@@ -1,0 +1,4 @@
+{% macro input(id, label, placeholder, value='') %}
+<label for="{{ id }}" class="form-label">{{ label }}:</label>
+<input type="text" id="{{ id }}" name="{{ id }}" placeholder="{{ placeholder }}" class="form-control rounded-1 mb-4 border-1 p-2" value="{{ value }}">
+{%- endmacro %}

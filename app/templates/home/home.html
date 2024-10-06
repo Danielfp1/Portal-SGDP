@@ -1,0 +1,15 @@
+{% extends 'base/base.html' %}
+{% from "home/_option.html" import option %}
+
+{% block head %}
+<title>Home</title>
+{% endblock %}
+
+{% block content %}
+<div class="list-group p-5">
+  {{ option('Meus atendimentos', 'atendimentos') }}
+  {{ option('Minhas modulações', 'modulacoes') }}
+  {{ option('Atestados', 'atestados') }}
+  {{ option('Recadastramento', 'recadastramento') }}
+</div>
+{% endblock %}

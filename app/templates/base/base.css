@@ -1,0 +1,22 @@
+:root {
+    --custom-green: #3b9c20;
+    --custom-dark-green: #024b08;
+    --custom-expresso-green: #0b7675;
+    --custom-dark-blue: #003366;
+}
+
+.bg-custom-green {
+    background-color: var(--custom-green) !important;
+}
+
+.bg-custom-dark-green {
+    background-color: var(--custom-dark-green) !important;
+}
+
+.text-custom-expresso-green {
+    color: var(--custom-expresso-green) !important;
+}
+
+.text-custom-dark-blue {
+    color: var(--custom-dark-blue) !important;
+}

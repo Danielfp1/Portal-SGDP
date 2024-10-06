@@ -1,0 +1,34 @@
+{% extends 'base/base.html' %}
+
+{% block head %}
+<title>Atendimentos</title>
+{% endblock %}
+
+{% block content %}
+<div class="container my-3 position-relative flex-grow-1">
+
+    {# Título #}
+    <h1 class="text-center mb-3 fw-bold fs-4 text-custom-dark-blue">MEUS ATENDIMENTOS</h1>
+
+    {# Tabela de atendimentos #}
+    {% include 'atendimentos/_tabela_atendimentos.html' %}
+
+    {# Voltar #}
+    <a href="{{ url_for('home_page.home') }}" class="text-decoration-none text-custom-expresso-green position-absolute bottom-0 d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='atendimentos/arrow-left.svg') }}" alt="Voltar">
+        <span>Voltar</span>
+    </a>
+
+    {# Novo atendimento #}
+    <button class="btn btn-link text-decoration-none text-custom-expresso-green position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoAtendimento">
+        <span>Novo Atendimento</span>
+        <img src="{{ url_for('static', filename='atendimentos/arrow-right.svg') }}" alt="Novo Atendimento">
+    </button>
+
+    {# Modal de novo atendimento #}
+    {% include 'atendimentos/_modal_novo_atendimento/_modal_novo_atendimento.html' %}
+
+    {# Modal de cancelar atendimento #}
+    {% include 'atendimentos/_modal_cancelar_atendimento/_modal_cancelar_atendimento.html' %}
+</div>
+{% endblock %}

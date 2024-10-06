@@ -1,0 +1,35 @@
+<script>
+    /* Variável para armazenar o ID do atendimento selecionado */
+    let itemId = null;
+
+    /* Função para setar o ID do atendimento selecionado */
+    function setItemId(id) {
+        itemId = id;
+    }
+
+    /* Função para cancelar o atendimento.
+    *
+    * Envia uma requisição DELETE para a rota /atendimentos/{id} para cancelar o atendimento.
+    *
+    * @returns {void}
+    */
+    function cancelarAtendimento() {
+        // Verifica se o ID do atendimento foi setado
+        if (itemId === null) {
+            console.error('Nenhum atendimento selecionado.');
+            return;
+        }
+        
+        // Cria um formulário para enviar a requisição DELETE
+        let form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/cancelar_atendimento/${itemId}`;
+        document.body.append(form);
+
+        // Adiciona token CSRF ao formulário
+        form.insertAdjacentHTML('beforeend', `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`);
+
+        // Submete o formulário
+        form.submit();
+    }
+</script>

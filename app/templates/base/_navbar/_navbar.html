@@ -1,0 +1,47 @@
+{# Bootstrap Navbar #}
+<nav class="navbar navbar-expand-lg bg-custom-green">
+    <div class="container-fluid">
+  
+      {# Logo e nome do sistema #}
+      <a class="navbar-brand d-flex align-items-center gap-3" href="#">
+        <img src="{{ url_for('static', filename='base/_navbar/logo_seduc.png') }}" alt="" height="80"
+          class="d-none d-lg-block">
+        <span class="fw-bold text-white fs-4 me-2">Sistema de Atendimento</span>
+      </a>
+  
+      {# Itens da navbar que só aparecem quando o usuário está logado #}
+      {% if current_user.is_authenticated %}
+
+      {# Botão de menu dropdown da navbar para telas pequenas #}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText"
+        aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse flex-column flex-lg-row justify-content-between" id="navbarText">
+
+        {# Itens da navbar #}
+        <ul class="navbar-nav">
+          <li class="nav-item d-lg-none">
+            <a class="nav-link text-white fs-5" href="/logout">Sair</a> {# Botão de logout para telas pequenas #}
+          </li>
+        </ul>
+  
+        {# Ícone do usuário com menu dropdown para telas grandes #}
+        <div class="dropdown d-none d-lg-block">
+  
+          <button class="btn p-0 border-0 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="fw-bold text-white me-2 text-nowrap">{{ current_user.nome }}</span>
+            <img src="{{ url_for('static', filename='base/_navbar/usuario.svg') }}" alt="" height="60"
+              class="d-inline-block bg-custom-dark-green rounded-circle p-1">
+          </button>
+  
+          {# Menu dropdown do usuário #}
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/logout">Sair</a></li>
+          </ul>
+  
+        </div>
+        {% endif %}
+  
+      </div>
+  </nav>
