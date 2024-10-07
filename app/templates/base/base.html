@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    {# Token CSRF para requisições #}
+    {% if current_user.is_authenticated %}
+      <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% endif %}
+
     {# Ícone da aplicação #}
     <link rel="icon" href="{{ url_for('static', filename='base/favicon.ico') }}" type="image/x-icon" />
     
