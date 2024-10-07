@@ -25,14 +25,13 @@ def login():
 
     # Verifica tipo de requisição
     if request.method == "POST":
-        cpf = request.form.get("cpf")
-        data_nascimento = request.form.get("data_nascimento")
-        nome_mae = request.form.get("nome_mae")
+        usuario = request.form.get("usuario")
+        senha = request.form.get("senha")
 
         # Verificar se os campos foram preenchidos
-        if not cpf or not data_nascimento or not nome_mae:
+        if not usuario or not senha:
             flash("Preencha todos os campos.", "error")
-            return render_template("login/login.html", cpf=cpf, data_nascimento=data_nascimento, nome_mae=nome_mae) # Volta para a página de login com os campos preenchidos
+            return render_template("login/login.html", usuario=usuario) # Volta para a página de login com os campos preenchidos
 
         # Buscar servidor pelo CPF
         result = get_servidor(cpf)

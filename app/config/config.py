@@ -23,7 +23,7 @@ def configure_flask(app, config) -> None:
     """
 
     app.config['SECRET_KEY'] = config['SECRET_KEY']     # Chave secreta para sessões
-    app.config['VERSION'] = '0.2.1'                    # Versão da aplicação
+    app.config['VERSION'] = '0.1.0'                    # Versão da aplicação
     app.template_folder = r'app\templates'              # Define o diretório de templates
     app.static_folder = r'app\templates'                # Define o diretório de arquivos estáticos
 

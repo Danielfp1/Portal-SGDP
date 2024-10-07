@@ -22,9 +22,8 @@
     <h1 class="text-center fw-light">LOGIN</h1>
 
     {# Campos do formulário #}
-    {{ input('cpf', 'CPF', 'Informe o seu CPF', cpf )}}
-    {{ input('data_nascimento', 'Data de nascimento', 'Informe a sua data de nascimento', data_nascimento)}}
-    {{ input('nome_mae', 'Nome da mãe', 'Informe o nome da sua mãe', nome_mae)}}
+    {{ input('usuario', 'Usuário', 'Informe o seu usuário', usuario) }}
+    {{ input('senha', 'Senha', 'Informe a sua senha', senha, 'password') }}
 
     {# Botão de login #}
     <button type="submit" class="btn btn-primary mt-2 bg-custom-green border-0 login-button-hover w-100">Entrar</button>
