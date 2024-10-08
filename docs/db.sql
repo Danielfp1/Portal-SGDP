@@ -299,7 +299,7 @@ CREATE TABLE `SGDP_SISTEMAS` (
 CREATE TABLE `SGDP_USUARIOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
   `servidor_id`   int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
-  `hash_senha`    varchar(60) NOT NULL COMMENT 'Hash da senha.',
+  `hash_senha`    varchar(255) NOT NULL COMMENT 'Hash da senha.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `servidor_id` (`servidor_id`),

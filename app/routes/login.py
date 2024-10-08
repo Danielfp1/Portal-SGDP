@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.services.login import autenticacao
+from app.services.login import autenticacao, cadastrar_usuario, valida_login
 
 login_page = Blueprint('login_page', __name__)
 
@@ -69,4 +69,48 @@ def logout():
     session.clear()
 
     # Redireciona para a página de login
+    return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/cadastro", methods=["POST"])
+def cadastro():
+    """
+    Rota para cadastro de usuários.
+    
+    - /cadastro (POST) - Verifica se os dados pessoais estão corretos para cadastrar o usuário.
+    
+    Returns:
+        redirect: Redireciona para a página de login.
+    """
+
+    # Pega os dados do formulário
+    cpf = request.form.get("cpf-cadastro")
+    senha = request.form.get("senha-cadastro")
+    confirmacao = request.form.get("senha-confirmacao")
+
+    # Verificar se os campos foram preenchidos
+    if not cpf or not senha or not confirmacao:
+        flash("Preencha todos os campos.", "error")
+        return render_template("login/login.html", cpf_cadastro=cpf)
+    
+    # Verificar se as senhas são iguais
+    if senha != confirmacao:
+        flash("As senhas não são iguais.", "error")
+        return render_template("login/login.html", cpf_cadastro=cpf)
+    
+    # Valida o CPF
+    result = valida_login(cpf)
+    servidor = result["servidor"]
+    if not servidor:
+        flash(result["message"], result["status"])
+        return render_template("login/login.html", cpf_cadastro=cpf)
+
+    # Cadastra o usuário
+    usuario = cadastrar_usuario(servidor, senha)
+    if not usuario:
+        flash("Erro ao cadastrar usuário.", "error")
+        return render_template("login/login.html", cpf_cadastro=cpf)
+    
+    # Mensagem de sucesso e redirecionamento para a página de login
+    flash("Usuário cadastrado com sucesso.", "success")
     return redirect(url_for('login_page.login'))

@@ -1,5 +1,6 @@
 from werkzeug.security import generate_password_hash, check_password_hash
 
+from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Usuario import Usuario
 
@@ -21,10 +22,13 @@ def autenticacao(cpf: str, senha: str) -> dict:
     cpf = formatar_cpf(cpf)
 
     # Buscar servidor pelo CPF
-    usuario = Usuario.query\
-        .join(Servidor, Usuario.servidor_id == Servidor.id)\
-        .filter(Servidor.cpf == cpf)\
-        .first()
+    try:
+        usuario = Usuario.query\
+            .join(Servidor, Usuario.servidor_id == Servidor.id)\
+            .filter(Servidor.cpf == cpf)\
+            .first()
+    except:
+        return {"status": "error", "message": "Erro ao buscar usuário."}
 
     # Verifica se o usuário existe
     if not usuario:
@@ -36,3 +40,57 @@ def autenticacao(cpf: str, senha: str) -> dict:
 
     # Retorna o usuário encontrado
     return {"status": "success", "mensagem": "Usuário encontrado.", "usuario": usuario}
+
+
+def valida_login(cpf: str) -> dict:
+    """
+    Função para validar o CPF de um servidor.
+
+    Args:
+        cpf (str): CPF do servidor.
+
+    Returns:
+        dict: Dicionário com o status da validação.
+    """
+
+    # Formatar CPF
+    cpf = formatar_cpf(cpf)
+
+    # Procura um servidor com o CPF
+    try:
+        servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+    except:
+        return {"status": "error", "message": "Erro ao buscar servidor.", "servidor": None}
+
+    # Verifica se o servidor existe
+    if not servidor:
+        return {"status": "error", "message": "Servidor não encontrado.", "servidor": None}
+    
+    return {"status": "success", "message": "Servidor encontrado.", "servidor": servidor}
+
+
+def cadastrar_usuario(servidor: Servidor, senha: str) -> Usuario:
+    """
+    Função para cadastrar um usuário.
+
+    Args:
+        servidor (Servidor): Servidor a ser cadastrado.
+        senha (str): Senha do servidor.
+
+    Returns:
+        Usuario: Usuário cadastrado.
+    """
+
+    # Cria um novo usuário
+    usuario = Usuario()
+    usuario.servidor_id = servidor.id
+    usuario.hash_senha = generate_password_hash(senha)
+
+    # Salva o usuário no banco
+    try:
+        db.session.add(usuario)
+        db.session.commit()
+    except:
+        return None
+
+    return usuario
