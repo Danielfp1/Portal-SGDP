@@ -6,9 +6,7 @@ from app.config.login import login_manager
 
 from app.routes.index import index_page
 from app.routes.login import login_page
-from app.routes.atendimentos import atendimentos_page
 from app.routes.home import home_page
-from app.routes.modulacoes import modulacoes_page
 
 from app.routes.error import error_404_page_not_found
 from app.routes.error import error_500_internal_server_error
@@ -23,7 +21,7 @@ def configure_flask(app, config) -> None:
     """
 
     app.config['SECRET_KEY'] = config['SECRET_KEY']     # Chave secreta para sessões
-    app.config['VERSION'] = '0.1.0'                    # Versão da aplicação
+    app.config['VERSION'] = '0.1.0'                     # Versão da aplicação
     app.template_folder = r'app\templates'              # Define o diretório de templates
     app.static_folder = r'app\templates'                # Define o diretório de arquivos estáticos
 
@@ -36,8 +34,6 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
-    app.register_blueprint(atendimentos_page)
-    app.register_blueprint(modulacoes_page)
     
 
 def configure_dotenv() -> dict:
@@ -85,17 +81,17 @@ def configure_login(app, config) -> None:
     login_manager.login_view = 'login_page.login'
 
     # Carrega o usuário
-    from app.models.Servidor import Servidor
+    from app.models.Usuario import Usuario
     @login_manager.user_loader
-    def load_user(servidor_id):
-        return Servidor.query.get(int(servidor_id))
+    def load_user(user_id):
+        return Usuario.query.get(int(user_id))
 
-    # Outras configurações de segurança se tratando de dados sensíveis
+    # Outras configurações de segurança se tratando de dados sensíveis.
     app.config['SESSION_PROTECTION'] = 'strong'                         # help prevent session fixation attacks.
     app.config['SESSION_COOKIE_HTTPONLY'] = True                        # help prevent XSS. 
     app.config['SESSION_COOKIE_SECURE'] = not eval(config['DEBUG'])     # you will want to set this to False during development. this is due to the lack of SSL during development.
     app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'                    # help prevent CSRF.
-    app.config['PERMANENT_SESSION_LIFETIME'] = 3600                     # session timeout. 3600 seconds = 1 hour.
+    # app.config['PERMANENT_SESSION_LIFETIME'] = 3600                     # session timeout. 3600 seconds = 1 hour.
     csrf = CSRFProtect(app)
 
 

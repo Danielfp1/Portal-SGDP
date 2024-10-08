@@ -1,8 +1,7 @@
 from flask import Blueprint, flash, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.services.login import get_servidor
-from app.utils.validacoes import validar_data
+from app.services.login import autenticacao
 
 login_page = Blueprint('login_page', __name__)
 
@@ -25,37 +24,29 @@ def login():
 
     # Verifica tipo de requisição
     if request.method == "POST":
-        usuario = request.form.get("usuario")
+        cpf = request.form.get("cpf")
         senha = request.form.get("senha")
 
         # Verificar se os campos foram preenchidos
-        if not usuario or not senha:
+        if not cpf or not senha:
             flash("Preencha todos os campos.", "error")
-            return render_template("login/login.html", usuario=usuario) # Volta para a página de login com os campos preenchidos
+            return render_template("login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
-        # Buscar servidor pelo CPF
-        result = get_servidor(cpf)
-        servidor = result["servidor"]
-        if not servidor:
-            flash(result["mensagem"], result["status"])
-            return render_template("login/login.html", cpf=cpf, data_nascimento=data_nascimento, nome_mae=nome_mae) # Volta para a página de login com os campos preenchidos
-        
-        # Validar data de nascimento
-        if not validar_data(data_nascimento):
-            flash("Data de nascimento inválida.", "error")
-            return render_template("login/login.html", cpf=cpf, data_nascimento=data_nascimento, nome_mae=nome_mae) # Volta para a página de login com os campos preenchidos
+        # Autentica o usuário
+        result = autenticacao(cpf, senha)
 
-        # Verificar dados pessoais
-        if servidor.data_nascimento != data_nascimento or servidor.nome_mae != nome_mae:
-            flash("Dados pessoais incorretos.", "error")
-            return render_template("login/login.html", cpf=cpf, data_nascimento=data_nascimento, nome_mae=nome_mae)
+        # Verificar se houve erro na autenticação
+        if result["status"] == "error":
+            flash(result["message"], result["status"])
+            return render_template("login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
         
-        # Realizar login do servidor
-        login_user(servidor)
+        # Realiza login do servidor
+        login_user(result["usuario"])
     
-        # Redirecionar para a página protegida
+        # Redireciona para a página inicial protegida
         return redirect(url_for('home_page.home'))
 
+    # Renderiza a página de login
     return render_template("login/login.html")
 
 

@@ -1,5 +1,4 @@
 {% extends 'base/base.html' %}
-{% from "login/_input.html" import input %}
 
 {% block head %}
 <title>Login</title>
@@ -21,12 +20,27 @@
     {# Título #}
     <h1 class="text-center fw-light">LOGIN</h1>
 
-    {# Campos do formulário #}
-    {{ input('usuario', 'Usuário', 'Informe o seu usuário', usuario) }}
-    {{ input('senha', 'Senha', 'Informe a sua senha', senha, 'password') }}
+    {# Usuário e senha #}
+    <label for="cpf" class="form-label">CPF:</label>
+    <input type="text" id="cpf" name="cpf" placeholder="Informe o seu CPF" class="form-control rounded-1 mb-4 border-1 p-2" value="{{ value }}">
+    
+    <label for="senha" class="form-label">Senha:</label>
+    <input type="password" id="senha" name="senha" placeholder="Informe a sua senha" class="form-control rounded-1 mb-4 border-1 p-2" value="{{ value }}">
 
     {# Botão de login #}
     <button type="submit" class="btn btn-primary mt-2 bg-custom-green border-0 login-button-hover w-100">Entrar</button>
     <style>.login-button-hover:hover {background-color: #0a8114 !important;}</style>
+
+    {# Cadastro e recuperação de senha #}
+    <div class="d-flex justify-content-evenly mt-3">
+        <button class="btn btn-link text-decoration-none text-custom-expresso-green" data-bs-toggle="modal" data-bs-target="#modalCadastro">
+            Cadastro
+        </button>
+        <button class="btn btn-link text-decoration-none text-custom-expresso-green" data-bs-toggle="modal" data-bs-target="#">
+            Esqueceu sua senha?
+        </button>
+    </div>
+
+    {% include 'login/_modal_cadastro/_modal_cadastro.html' %}
 </form>
 {% endblock %}
