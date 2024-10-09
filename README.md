@@ -2,7 +2,41 @@
 
 ## Descrição
 
-Sistemas para automatizar tarefas de rotina.
+Sistemas para automação de tarefas de rotina.
+
+## Estrutura do projeto
+
+### Árvore de diretórios
+
+```
+├── app
+│   ├── config
+│   ├── models
+│   ├── routes
+│   ├── services
+│   ├── templates
+│   ├── utils
+├── docs
+│   ├── base
+│   ├── error
+│   ├── home
+│   ├── login
+│   ├── sistema_banco_de_dados
+│   ├── sistema_gerenciamento_de_projetos
+main.py
+```
+
+### Descrição dos diretórios
+
+- `main.py`: ponto de entrada da aplicação.
+- `app`: diretório principal da aplicação.
+  - `config`: configurações no geral.
+  - `models`: modelos do banco de dados.
+  - `routes`: rotas da aplicação.
+  - `services`: lógica de negócio.
+  - `utils`: funções utilitárias gerais que não são específicas o suficiente para serem um serviço.
+  - `templates`: templates HTML. Os componentes de cada página possuem o nome iniciando com `_`.
+- `docs`: documentação de cada sistema.
 
 ## Instalação
 
@@ -13,12 +47,6 @@ Sistemas para automatizar tarefas de rotina.
 SECRET_KEY=
 DEBUG=
 DATABASE_URI=
-MDL_USERNAME=
-MDL_PASSWORD=
-EXPRESSO_USERNAME=
-EXPRESSO_PASSWORD=
-GOIAS_360_USERNAME=
-GOIAS_360_PASSWORD=
 ```
 
 3. Instale as dependências
