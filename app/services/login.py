@@ -59,12 +59,17 @@ def valida_login(cpf: str) -> dict:
     # Procura um servidor com o CPF
     try:
         servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
     except:
         return {"status": "error", "message": "Erro ao buscar servidor.", "servidor": None}
 
     # Verifica se o servidor existe
     if not servidor:
         return {"status": "error", "message": "Servidor não encontrado.", "servidor": None}
+    
+    # Verifica se já existe um usuário cadastrado com esse CPF
+    if usuario:
+        return {"status": "error", "message": "Já existe um usuário cadastrado com esse CPF.", "servidor": None}
     
     return {"status": "success", "message": "Servidor encontrado.", "servidor": servidor}
 
