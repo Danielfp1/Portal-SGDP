@@ -1,16 +1,34 @@
 from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date
+from datetime import date, datetime
 
 from app.config.db import db
+
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from app.models.Servidor import Servidor
+    from app.models.Modulacao import Modulacao
+    from app.models.VinculoCargo import VinculoCargo
+    from app.models.ModulacaoFechamento import ModulacaoFechamento
+    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
 
 class Vinculo(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_VINCULOS'
 
     # Define as colunas da tabela
-    id:                 Mapped[int] = mapped_column(primary_key=True)
-    vinculo:            Mapped[str]
-    servidor_id:        Mapped[int]
-    situacao_vinculo:   Mapped[str]
-    data_inicio:        Mapped[date]
-    data_fim:           Mapped[date]
+    id:                           Mapped[int] = mapped_column(primary_key=True)
+    vinculo:                      Mapped[str]
+    servidor_id:                  Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
+    situacao_vinculo:             Mapped[str]
+    data_inicio:                  Mapped[date]
+    data_fim:                     Mapped[date]
+    atualizado_em:                Mapped[datetime]
+    criado_em:                    Mapped[datetime]
+
+    # Define os relacionamentos com outras tabelas
+    servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
+    vinculos_cargos:              Mapped[List["VinculoCargo"]] = db.relationship("VinculoCargo", back_populates='vinculo')
+    modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
+    modulacoes_fechamento:        Mapped[List["ModulacaoFechamento"]] = db.relationship("ModulacaoFechamento", back_populates='vinculo')
+    rubricas_vinculos_fechamento: Mapped[List["RubricaVinculoFechamento"]] = db.relationship("RubricaVinculoFechamento", back_populates='vinculo')

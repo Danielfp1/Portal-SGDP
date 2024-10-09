@@ -11,6 +11,7 @@ from app.routes.home import home_page
 from app.routes.error import error_404_page_not_found
 from app.routes.error import error_500_internal_server_error
 
+
 def configure_flask(app, config) -> None:
     """
     Função para configurar o Flask.
@@ -107,6 +108,37 @@ def configure_error_handlers(app) -> None:
     app.register_error_handler(500, error_500_internal_server_error)
 
 
+def initialize_models():
+    from app.models.Acesso import Acesso
+    from app.models.Atendimento import Atendimento
+    from app.models.AtendimentoCoordenacaoRegional import AtendimentoCoordenacaoRegional
+    from app.models.Atualizacao import Atualizacao
+    from app.models.Aula import Aula
+    from app.models.AulaFechamento import AulaFechamento
+    from app.models.Cargo import Cargo
+    from app.models.CargoGrupo import CargoGrupo
+    from app.models.Contato import Contato
+    from app.models.CoordenacaoRegional import CoordenacaoRegional
+    from app.models.Endereco import Endereco
+    from app.models.Funcao import Funcao
+    from app.models.Modulacao import Modulacao
+    from app.models.ModulacaoFechamento import ModulacaoFechamento
+    from app.models.Municipio import Municipio
+    from app.models.NivelAcesso import NivelAcesso
+    from app.models.Referencia import Referencia
+    from app.models.Rubrica import Rubrica
+    from app.models.RubricaGrupo import RubricaGrupo
+    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
+    from app.models.Servidor import Servidor
+    from app.models.Sistema import Sistema
+    from app.models.Unidade import Unidade
+    from app.models.UnidadeHistorico import UnidadeHistorico
+    from app.models.UpdateLog import UpdateLog
+    from app.models.Usuario import Usuario
+    from app.models.Vinculo import Vinculo
+    from app.models.VinculoCargo import VinculoCargo
+
+
 def run(app) -> None:
     """
     Função para rodar a aplicação.
@@ -117,6 +149,7 @@ def run(app) -> None:
 
     # Configura a aplicação
     config = configure_dotenv()
+    initialize_models()
     configure_flask(app, config)
     configure_db(app, config)
     configure_login(app, config)

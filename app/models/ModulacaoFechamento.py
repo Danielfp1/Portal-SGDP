@@ -1,9 +1,18 @@
 from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date
+from datetime import date, datetime
 
 from app.config.db import db
 
-class Modulacao(db.Model):
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from app.models.Referencia import Referencia
+    from app.models.Vinculo import Vinculo
+    from app.models.Funcao import Funcao
+    from app.models.Unidade import Unidade
+    from app.models.AulaFechamento import AulaFechamento
+
+class ModulacaoFechamento(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_MODULACOES_FECHAMENTO'
 
@@ -16,3 +25,12 @@ class Modulacao(db.Model):
     data_inicio:        Mapped[date]
     data_fim:           Mapped[date]
     carga_horaria:      Mapped[int]
+    atualizado_em:      Mapped[datetime]
+    criado_em:          Mapped[datetime]
+
+    # Define os relacionamentos com outras tabelas
+    referencia:         Mapped["Referencia"] = db.relationship("Referencia", back_populates='modulacoes_fechamento')
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes_fechamento')
+    funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes_fechamento')
+    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes_fechamento')
+    aulas:              Mapped[List["AulaFechamento"]] = db.relationship("AulaFechamento", back_populates='modulacao')

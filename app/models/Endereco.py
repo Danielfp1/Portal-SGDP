@@ -1,6 +1,12 @@
 from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
 
 from app.config.db import db
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.Servidor import Servidor
 
 class Endereco(db.Model):
     # Define o nome da tabela no banco de dados
@@ -19,3 +25,8 @@ class Endereco(db.Model):
     municipio:                  Mapped[str]
     uf:                         Mapped[str]
     cep:                        Mapped[str]
+    atualizado_em:              Mapped[datetime]
+    criado_em:                  Mapped[datetime]
+
+    # Define os relacionamentos com as outras tabelas
+    servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='enderecos')

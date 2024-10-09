@@ -3,6 +3,11 @@ from datetime import datetime, date
 
 from app.config.db import db
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.Modulacao import Modulacao
+
 class Aula(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_AULAS'
@@ -27,3 +32,8 @@ class Aula(db.Model):
     substituicao:                   Mapped[str]
     data_inicial:                   Mapped[date]
     data_final:                     Mapped[date]
+    atualizado_em:                  Mapped[datetime]
+    criado_em:                      Mapped[datetime]
+
+    # Define os relacionamentos com as outras tabelas
+    modulacao:                      Mapped["Modulacao"] = db.relationship("Modulacao", back_populates='aulas')

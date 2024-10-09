@@ -3,6 +3,14 @@ from datetime import date, datetime
 
 from app.config.db import db
 
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from app.models.Vinculo import Vinculo
+    from app.models.Funcao import Funcao
+    from app.models.Unidade import Unidade
+    from app.models.Aula import Aula
+
 class Modulacao(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_MODULACOES'
@@ -15,3 +23,11 @@ class Modulacao(db.Model):
     carga_horaria:      Mapped[float]
     data_inicio:        Mapped[date]
     data_fim:           Mapped[date]
+    atualizado_em:      Mapped[datetime]
+    criado_em:          Mapped[datetime]
+
+    # Define os relacionamentos com outras tabelas
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes')
+    funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes')
+    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes')
+    aulas:              Mapped[List["Aula"]] = db.relationship("Aula", back_populates='modulacao')

@@ -6,6 +6,9 @@ CREATE TABLE `SGDP_REFERENCIAS` (
   `comparativos`                int DEFAULT NULL COMMENT 'Dia limite para a comparação.',
   `bloqueios`                   int DEFAULT NULL COMMENT 'Dia limite para bloqueio.',
   `entrega_tesouro`             int DEFAULT NULL COMMENT 'Dia limite da entrega.',
+  `atualizado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`)
 );
 
 
@@ -14,17 +17,20 @@ CREATE TABLE `SGDP_ATUALIZACOES` (
   `tabela`              varchar(50)  NOT NULL COMMENT 'Nome da tabela que foi atualizada.',
   `ultima_atualizacao`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização da tabela.',
   `atualizado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `tabela` (`tabela`)
 );
 
 
 CREATE TABLE `SGDP_UPDATE_LOGS` (
-  `fonte`           varchar(50) NOT NULL COMMENT 'Fonte do log. Exemplo: SGDP_VINCULOS, SGDP_UNIDADES.',
-  `tipo`            varchar(50) NOT NULL COMMENT 'Tipo de log. Exemplo: Aviso ou erro.',
-  `identificador`   int NOT NULL COMMENT 'Id na tabela especificada em fonte.',
-  `mensagem`        varchar(255) NOT NULL COMMENT  'Mensagem de log.',
-  `horario`         TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora do log que o log foi gerado.'
+  `fonte`               varchar(50) NOT NULL COMMENT 'Fonte do log. Exemplo: SGDP_VINCULOS, SGDP_UNIDADES.',
+  `tipo`                varchar(50) NOT NULL COMMENT 'Tipo de log. Exemplo: Aviso ou erro.',
+  `identificador`       int NOT NULL COMMENT 'Id na tabela especificada em fonte.',
+  `valor_identificador` varchar(50) NOT NULL COMMENT 'Valor do identificador.',
+  `mensagem`            varchar(255) NOT NULL COMMENT  'Mensagem de log.',
+  `criado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`fonte`, `tipo`, `valor_identificador`)
 );
 
 
@@ -33,6 +39,7 @@ CREATE TABLE `SGDP_COORDENACOES_REGIONAIS` (
   `nome`                    varchar(255) NOT NULL COMMENT 'Nome da coordenação regional.',
   `coordenacao_regional_id` int DEFAULT NULL COMMENT 'Id da coordenação regional superior.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nome` (`nome`)
 );
@@ -42,6 +49,7 @@ CREATE TABLE `SGDP_MUNICIPIOS` (
   `id`              int NOT NULL AUTO_INCREMENT,
   `nome`            varchar(255) NOT NULL COMMENT 'Nome do município.',
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nome` (`nome`)
 );
@@ -59,6 +67,7 @@ CREATE TABLE `SGDP_UNIDADES` (
   `tipo`                    varchar(100) COMMENT 'Tipo da escola no Escola Estrutura.xlsx do Goiás 360.',
   `unidade_superior`        varchar(5) DEFAULT NULL COMMENT 'MDL da unidade superior.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `mdl` (`mdl`),
   UNIQUE KEY `inep` (`inep`),
@@ -80,6 +89,7 @@ CREATE TABLE `SGDP_UNIDADES_HISTORICO` (
   `tipo`                    varchar(100) COMMENT 'Tipo da escola no Escola Estrutura.xlsx do Goiás 360.',
   `unidade_superior_id`     int DEFAULT NULL COMMENT 'Id referente à unidade superior.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (id),
   CONSTRAINT  `fk_sgdp_historico_unidades_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT  `fk_sgdp_historico_unidades_municipio_id` FOREIGN KEY (`municipio_id`) REFERENCES `SGDP_MUNICIPIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -98,6 +108,7 @@ CREATE TABLE `SGDP_SERVIDORES` (
   `escolaridade`    varchar(150) COMMENT 'Escolaridade do servidor.',
   `nome_mae`        varchar(80) COMMENT 'Nome da mãe do servidor.',
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `cpf` (`cpf`)
 );
@@ -117,6 +128,7 @@ CREATE TABLE `SGDP_ENDERECOS` (
   `uf`                      varchar(2) DEFAULT NULL,
   `cep`                     varchar(10) DEFAULT NULL,
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_enderecos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -128,6 +140,7 @@ CREATE TABLE `SGDP_CONTATOS` (
   `tipo_contato`    varchar(50) COMMENT 'Tipo de contato. Telefone, e-mail, celular.',
   `contato`         varchar(100) DEFAULT NULL COMMENT 'Contato do servidor.',
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `key_servidor_id_tipo_contato` (`servidor_id`,`tipo_contato`),
   CONSTRAINT `fk_sgdp_contatos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -140,6 +153,7 @@ CREATE TABLE `SGDP_FUNCOES` (
   `classificacao`           varchar(50) NOT NULL COMMENT 'Classificação da função. Consulte em MDL > Manter Funções.',
   `data_inicio_da_vigencia` DATE NOT NULL COMMENT 'Data de início da vigência da função. Consulte em MDL > Manter Funções.',
   `data_fim_da_vigencia`    DATE DEFAULT NULL COMMENT 'Data de fim da vigência da função. Consulte em MDL > Manter Funções.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   PRIMARY KEY (`id`)
 );
@@ -155,6 +169,7 @@ CREATE TABLE `SGDP_CARGOS_GRUPOS` (
   `regime_previdencia`              varchar(50) NOT NULL COMMENT 'Regime previdenciário. Consultar no RHNET > Cadastro > Cargo.',
   `status`                          varchar(15) NOT NULL COMMENT 'Status do grupo de cargos. Consultar no RHNET > Cadastro > Cargo.',
   `atualizado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`)
 );
 
@@ -168,6 +183,7 @@ CREATE TABLE `SGDP_CARGOS` (
     `simbolo`               varchar(25) NOT NULL COMMENT 'Símbolo do cargo. Consultar no RHNET > Cadastro > Cargo.',
     `data_de_extincao`      DATE DEFAULT NULL COMMENT 'Data de extinção do cargo. Consultar no RHNET > Cadastro > Cargo.',
     `atualizado_em`         TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
     PRIMARY KEY (`id`),
     CONSTRAINT `fk_sgdp_cargos_cargos_grupos_id` FOREIGN KEY (`cargos_grupos_id`) REFERENCES `SGDP_CARGOS_GRUPOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -181,6 +197,7 @@ CREATE TABLE `SGDP_VINCULOS` (
   `data_inicio`         DATE COMMENT 'Data de inclusão do vínculo.',
   `data_fim`            DATE COMMENT 'Data de exclusão do vínculo.',
   `atualizado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_vinculos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -193,6 +210,7 @@ CREATE TABLE `SGDP_VINCULOS_CARGOS` (
   `data_inicio`     DATE NOT NULL COMMENT 'Data de início do vínculo com o cargo.',
   `data_fim`        DATE DEFAULT NULL COMMENT 'Data de fim do vínculo com o cargo.',
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_cargos_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_cargos_vinculos_cargo_id` FOREIGN KEY (`cargo_id`) REFERENCES `SGDP_CARGOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -208,6 +226,7 @@ CREATE TABLE SGDP_MODULACOES (
   `data_inicio`     DATE COMMENT 'Data de início da modulação.',
   `data_fim`        DATE DEFAULT NULL COMMENT 'Data de fim da modulação.',
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_modulacoes_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_modulacoes_funcao_id` FOREIGN KEY (`funcao_id`) REFERENCES `SGDP_FUNCOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -225,6 +244,7 @@ CREATE TABLE SGDP_MODULACOES_FECHAMENTO (
   `data_inicio`   DATE NOT NULL COMMENT 'Data de início da modulação.',
   `data_fim`      DATE DEFAULT NULL COMMENT 'Data de fim da modulação.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_modulacoes_fechamento_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_modulacoes_fechamento_funcao_id` FOREIGN KEY (`funcao_id`) REFERENCES `SGDP_FUNCOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -253,6 +273,7 @@ CREATE TABLE `SGDP_AULAS` (
   `data_inicial`                DATE NOT NULL COMMENT 'Data de início das aulas.', 
   `data_final`                  DATE NOT NULL COMMENT 'Data final das aulas.',
   `atualizado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_aulas_modulacao_id` FOREIGN KEY (`modulacao_id`) REFERENCES `SGDP_MODULACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -260,7 +281,6 @@ CREATE TABLE `SGDP_AULAS` (
 
 CREATE TABLE `SGDP_AULAS_FECHAMENTO` (
   `id`                          int NOT NULL AUTO_INCREMENT,
-  `referencia`                  int NOT NULL COMMENT 'Referência da folha de pagamento a que se refere o registro. Exemplo: 82024, 122025.',
   `modulacao_id`                int NOT NULL COMMENT 'Id referente à modulação provida da tabela SGDP_MODULACOES.',
   `codigo_composicao`           int NOT NULL COMMENT 'Código da composição.',
   `composicao`                  varchar(255) NOT NULL COMMENT 'Curso no MDL. Ensino Fundamental Especial II - Anos Iniciais, Educação Especial de Jovens e Adultos - 3ª Etapa.',
@@ -280,8 +300,9 @@ CREATE TABLE `SGDP_AULAS_FECHAMENTO` (
   `data_inicial`                DATE NOT NULL COMMENT 'Data de início das aulas.', 
   `data_final`                  DATE NOT NULL COMMENT 'Data final das aulas.',
   `atualizado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_aulas_modulacao_id` FOREIGN KEY (`modulacao_id`) REFERENCES `SGDP_MODULACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_aulas_modulacao_fechamento_id` FOREIGN KEY (`modulacao_id`) REFERENCES `SGDP_MODULACOES_FECHAMENTO` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 
@@ -290,6 +311,7 @@ CREATE TABLE `SGDP_SISTEMAS` (
   `nome`          varchar(80) NOT NULL COMMENT 'Nome do sistema.',
   `versao`        varchar(10) NOT NULL COMMENT 'Versão do sistema.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nome` (`nome`)
 );
@@ -300,6 +322,7 @@ CREATE TABLE `SGDP_USUARIOS` (
   `servidor_id`   int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
   `hash_senha`    varchar(255) NOT NULL COMMENT 'Hash da senha.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `servidor_id` (`servidor_id`),
   CONSTRAINT `fk_sgdp_usuarios_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -308,23 +331,25 @@ CREATE TABLE `SGDP_USUARIOS` (
 
 CREATE TABLE `SGDP_NIVEIS_ACESSOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
-  `nivel`         int NOT NULL COMMENT 'Nível de acesso do usuário.',
+  `nivel`         varchar(50) NOT NULL COMMENT 'Nível de acesso do usuário.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nivel` (`nivel`)
 );
 
 
 CREATE TABLE `SGDP_ACESSOS` (
-  `id`            int NOT NULL AUTO_INCREMENT,
-  `usuario_id`    int NOT NULL COMMENT 'Id referente ao usuário provido da tabela SGDP_USUARIOS.',
-  `sistema_id`    int NOT NULL COMMENT 'Id referente ao sistema provido da tabela SGDP_SISTEMAS.',
-  `nivel_acesso`  int NOT NULL COMMENT 'Id referente ao nível de acesso provido da tabela SGDP_NIVEIS_ACESSOS.',
-  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `id`              int NOT NULL AUTO_INCREMENT,
+  `usuario_id`      int NOT NULL COMMENT 'Id referente ao usuário provido da tabela SGDP_USUARIOS.',
+  `sistema_id`      int NOT NULL COMMENT 'Id referente ao sistema provido da tabela SGDP_SISTEMAS.',
+  `nivel_acesso_id` int NOT NULL COMMENT 'Id referente ao nível de acesso provido da tabela SGDP_NIVEIS_ACESSOS.',
+  `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   UNIQUE KEY `id` (`id`),
   CONSTRAINT `fk_sgdp_acessos_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `SGDP_USUARIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_acessos_sistema_id` FOREIGN KEY (`sistema_id`) REFERENCES `SGDP_SISTEMAS` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_acessos_nivel_acesso` FOREIGN KEY (`nivel_acesso`) REFERENCES `SGDP_NIVEIS_ACESSOS` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_acessos_sistema_id` FOREIGN KEY (`sistema_id`) REFERENCES `SGDP_SISTEMAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_acessos_nivel_acesso` FOREIGN KEY (`nivel_acesso_id`) REFERENCES `SGDP_NIVEIS_ACESSOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 
@@ -332,6 +357,7 @@ CREATE TABLE `SGDP_RUBRICAS_GRUPOS` (
   `id`            int NOT NULL AUTO_INCREMENT COMMENT 'Código do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
   `descricao`     varchar(255) NOT NULL COMMENT 'Nome do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`)
 );
 
@@ -345,6 +371,7 @@ CREATE TABLE `SGDP_RUBRICAS` (
   `data_inclusao`     DATE NOT NULL COMMENT 'Data de início da vigência da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
   `status`            varchar(50) NOT NULL COMMENT 'Status da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
   `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_rubricas_grupo_rubricas_id` FOREIGN KEY (`grupo_rubricas_id`) REFERENCES `SGDP_RUBRICAS_GRUPOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -356,6 +383,7 @@ CREATE TABLE `SGDP_RUBRICAS_VINCULOS_FECHAMENTO` (
   `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
   `rubrica_id`    int NOT NULL COMMENT 'Id referente à rubrica provida da tabela SGDP_RUBRICAS.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_rubricas_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_rubricas_vinculos_rubrica_id` FOREIGN KEY (`rubrica_id`) REFERENCES `SGDP_RUBRICAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -371,6 +399,7 @@ CREATE TABLE `SGDP_CONTRATOS` (
   `valor_base`        float NOT NULL COMMENT 'Valor base para os cálculos de rubricas do acerto.',
   `tipo_contratacao`  varchar(50) NOT NULL COMMENT 'Tipo de contratação. Déficit ou substituição.',
   `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_contratos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -380,21 +409,22 @@ CREATE TABLE `SGDP_FERIAS_PEDIDOS` (
   `id`                int NOT NULL AUTO_INCREMENT,
   `vinculo_id`        int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
   `processo`          varchar(20) NOT NULL COMMENT 'Número do processo do SEI relacionado.',
-  `inicio_aquisitivo` date NOT NULL COMMENT 'Data de início do período aquisitivo.',
-  `fim_aquisitivo`    date NOT NULL COMMENT 'Data de fim do período aquisitivo.',
-  `dias`              int(2) DEFAULT NULL COMMENT 'Quantidade de dias para o gozo de férias.',
-  `inicio_gozo`       date NOT NULL COMMENT 'Data de início do período de gozo.',
-  `fim_gozo`          date NOT NULL COMMENT 'Data de fim do período de gozo.',
+  `inicio_aquisitivo` DATE NOT NULL COMMENT 'Data de início do período aquisitivo.',
+  `fim_aquisitivo`    DATE NOT NULL COMMENT 'Data de fim do período aquisitivo.',
+  `dias`              int DEFAULT NULL COMMENT 'Quantidade de dias para o gozo de férias.',
+  `inicio_gozo`       DATE NOT NULL COMMENT 'Data de início do período de gozo.',
+  `fim_gozo`          DATE NOT NULL COMMENT 'Data de fim do período de gozo.',
   `parcela`           varchar(50) NOT NULL COMMENT 'Status da parcela que será usufruido',
   `observacoes`       text DEFAULT NULL COMMENT 'Observações referentes ao pedido de férias.',
   `analista`          varchar(80) NOT NULL COMMENT 'Nome do analista que cadastrou o pedido',
-  `data_registro`     date NOT NULL COMMENT 'Data que foi cadastrado o pedido.',
+  `data_registro`     DATE NOT NULL COMMENT 'Data que foi cadastrado o pedido.',
   `bloco`             int NOT NULL COMMENT 'Número do bloco que será disponibilizado no SEI.',
   `documento`         int NOT NULL COMMENT 'Número do documento que foi gerado a concessão de férias.',
   `status_analise`    varchar(400) DEFAULT NULL COMMENT 'Status da análise do pedido de férias.',
   `status_rhnet`      varchar(255) DEFAULT NULL COMMENT 'Resposta da automação no Rhnet.',
   `status_sei`        varchar(255) DEFAULT NULL COMMENT 'Resposta da automação no SEI.',
   `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_ferias_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -405,6 +435,8 @@ CREATE TABLE `SGDP_FERIAS_BLOCOS_INTERNOS` (
   `mdl`   int NOT NULL COMMENT 'Número do MDL da unidade',
   `nome`  varchar(255) NOT NULL COMMENT  'Mensagem de log.',
   `grupo` int NOT NULL COMMENT  'Número do MDL do servidor',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`)
 );
 
@@ -415,6 +447,8 @@ CREATE TABLE `SGDP_FERIAS_PROCESSOS_CENTRALIZADA` (
   `modulacao_id`  int NOT NULL COMMENT  'Chave que referência a modulação do servidor.',
   `bloco_id`      int NOT NULL COMMENT  'Número do id referente ao bloco interno',
   `processo`      varchar(255) NOT NULL COMMENT  'Número do processo do servidor.',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',	
+  `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_ferias_processos_centralizada_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_ferias_processos_centralizada_modulacao_id` FOREIGN KEY (`modulacao_id`) REFERENCES `SGDP_MODULACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -430,6 +464,7 @@ CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS` (
   `descricao`               varchar(255) NOT NULL COMMENT 'Descrição do atendimento.',
   `atendido`                varchar(1) NOT NULL COMMENT 'Flag para indicar se o atendimento foi realizado.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_atendimentos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_sistema_atendimentos_coordenacao_regional_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT

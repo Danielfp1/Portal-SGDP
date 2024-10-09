@@ -1,6 +1,13 @@
 from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
 
 from app.config.db import db
+
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
+    from app.models.ModulacaoFechamento import ModulacaoFechamento
 
 class Referencia(db.Model):
     # Define o nome da tabela no banco de dados
@@ -14,3 +21,9 @@ class Referencia(db.Model):
     comparativos:               Mapped[int]
     bloqueios:                  Mapped[int]
     entrega_tesouro:            Mapped[int]
+    atualizado_em:              Mapped[datetime]
+    criado_em:                  Mapped[datetime]
+
+    # Define os relacionamentos com as outras tabelas
+    modulacoes_fechamento:        Mapped[List["ModulacaoFechamento"]] = db.relationship("ModulacaoFechamento", back_populates='referencia')
+    rubricas_vinculos_fechamento: Mapped[List["RubricaVinculoFechamento"]] = db.relationship("RubricaVinculoFechamento", back_populates='referencia')

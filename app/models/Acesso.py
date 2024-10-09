@@ -1,6 +1,14 @@
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
 
 from app.config.db import db
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.Usuario import Usuario
+    from app.models.Sistema import Sistema
+    from app.models.NivelAcesso import NivelAcesso
 
 class Acesso(db.Model):
     # Define o nome da tabela no banco de dados
@@ -10,9 +18,11 @@ class Acesso(db.Model):
     id:                 Mapped[int] = mapped_column(primary_key=True)
     usuario_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
     sistema_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMAS.id'))
-    nivel_acesso:       Mapped[int] = mapped_column(db.ForeignKey('SGDP_NIVEIS_ACESSOS.id'))
+    nivel_acesso_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_NIVEIS_ACESSOS.id'))
+    atualizado_em:      Mapped[datetime]
+    criado_em:          Mapped[datetime]
 
-    # Define as referências em outras tabelas
-    usuario:            Mapped["Usuario"] = relationship("Usuario") # type: ignore
-    sistema:            Mapped["Sistema"] = relationship("Sistema") # type: ignore
-    nivel_acesso:       Mapped["NivelAcesso"] = relationship("NivelAcesso") # type: ignore
+    # Define os relacionamentos com as outras tabelas
+    usuario:            Mapped["Usuario"] = db.relationship('Usuario', back_populates='acessos')
+    sistema:            Mapped["Sistema"] = db.relationship('Sistema', back_populates='acessos')
+    nivel_acesso:       Mapped["NivelAcesso"] = db.relationship('NivelAcesso', back_populates='acessos')

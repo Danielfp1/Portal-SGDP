@@ -11,3 +11,5 @@ class Atualizacao(db.Model):
     id:                     Mapped[int] = mapped_column(primary_key=True)
     tabela:                 Mapped[str]
     ultima_atualizacao:     Mapped[datetime]
+    atualizado_em:          Mapped[datetime]
+    criado_em:              Mapped[datetime]
