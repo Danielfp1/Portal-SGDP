@@ -8,6 +8,6 @@ class Contato(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:                Mapped[int] = mapped_column(foreign_key='SGDP_SERVIDORES.id')
+    servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
     tipo_contato:               Mapped[str]
     contato:                    Mapped[str]

@@ -16,4 +16,4 @@ class Unidade(db.Model):
     nome_analitico:             Mapped[str]
     caracteristica:             Mapped[str]
     tipo:                       Mapped[str]
-    unidade_superior_id:        Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
+    unidade_superior:           Mapped[str]

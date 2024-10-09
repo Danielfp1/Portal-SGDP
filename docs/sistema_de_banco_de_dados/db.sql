@@ -57,14 +57,13 @@ CREATE TABLE `SGDP_UNIDADES` (
   `nome_analitico`          varchar(255) NOT NULL COMMENT 'Nome da unidade no arquivo analítico.',
   `caracteristica`          varchar(100) DEFAULT NULL COMMENT 'Característica da unidade. Exemplo: CEPI 9h, CEPI 7h, etc.',
   `tipo`                    varchar(100) COMMENT 'Tipo da escola no Escola Estrutura.xlsx do Goiás 360.',
-  `unidade_superior_id`     int DEFAULT NULL COMMENT 'Id referente à unidade superior.',
+  `unidade_superior`        varchar(5) DEFAULT NULL COMMENT 'MDL da unidade superior.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `mdl` (`mdl`),
   UNIQUE KEY `inep` (`inep`),
   CONSTRAINT `fk_sgdp_unidades_municipio_id` FOREIGN KEY (`municipio_id`) REFERENCES `SGDP_MUNICIPIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_unidades_coordenacao_regional_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_unidades_unidade_superior_id` FOREIGN KEY (`unidade_superior_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_unidades_coordenacao_regional_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 

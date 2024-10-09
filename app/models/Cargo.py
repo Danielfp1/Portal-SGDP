@@ -10,7 +10,7 @@ class Cargo(db.Model):
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
     descricao:              Mapped[str]
-    cargos_grupos_id:       Mapped[int] = mapped_column(foreign_key='SGDP_CARGOS_GRUPOS.id')
+    cargos_grupos_id:       Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS_GRUPOS.id'))
     estrutura_salarial:     Mapped[str]
     jornada_de_trabalho:    Mapped[str]
     simbolo:                Mapped[str]

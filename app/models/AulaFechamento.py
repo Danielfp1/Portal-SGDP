@@ -9,7 +9,7 @@ class Aula(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    modulacao_id:                   Mapped[int] = mapped_column(foreign_key='SGDP_MODULACOES.id')
+    modulacao_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MODULACOES.id'))
     codigo_composicao:              Mapped[int]
     composicao:                     Mapped[str]
     serie:                          Mapped[str]

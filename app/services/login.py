@@ -3,6 +3,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Usuario import Usuario
+from app.models.Acesso import Acesso
 
 from app.utils.formatacoes import formatar_cpf
 
@@ -23,21 +24,20 @@ def autenticacao(cpf: str, senha: str) -> dict:
 
     # Buscar servidor pelo CPF
     try:
-        servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
-        usuario = Usuario.query.filter(Usuario.servidor_id == servidor.id).first()
+        usuario = Usuario.query.join(Servidor).filter(Usuario.servidor_id == Servidor.id).first()
     except:
-        return {"status": "error", "message": "Erro ao buscar usuário."}
+        return {"status": "error", "message": "Erro ao buscar usuário.", "usuario": None}
 
     # Verifica se o usuário existe
     if not usuario:
-        return {"status": "error", "message": "Usuário não encontrado.", "usuario": None, "servidor": None}
+        return {"status": "error", "message": "Usuário não encontrado.", "usuario": None}
     
     # Verifica se a senha está correta
     if not check_password_hash(usuario.hash_senha, senha):
-        return {"status": "error", "message": "Senha incorreta.", "usuario": None, "servidor": None}
+        return {"status": "error", "message": "Senha incorreta.", "usuario": None}
 
     # Retorna o usuário encontrado
-    return {"status": "success", "mensagem": "Usuário encontrado.", "usuario": usuario, "servidor": {"id": servidor.id, "nome": servidor.nome, "cpf": servidor.cpf}}
+    return {"status": "success", "mensagem": "Usuário encontrado.", "usuario": usuario}
 
 
 def valida_login(cpf: str) -> dict:

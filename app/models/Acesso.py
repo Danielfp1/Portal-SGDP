@@ -8,6 +8,11 @@ class Acesso(db.Model):
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    usuario_id:         Mapped[int] = mapped_column(foreign_key='SGDP_USUARIOS.id')
-    sistema_id:         Mapped[int] = mapped_column(foreign_key='SGDP_SISTEMAS.id')
-    nivel_acesso:       Mapped[int] = mapped_column(foreign_key='SGDP_NIVEIS_ACESSOS.id')
+    usuario_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
+    sistema_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMAS.id'))
+    nivel_acesso:       Mapped[int] = mapped_column(db.ForeignKey('SGDP_NIVEIS_ACESSOS.id'))
+
+    # Define as referências em outras tabelas
+    usuario:            Mapped["Usuario"] = relationship("Usuario") # type: ignore
+    sistema:            Mapped["Sistema"] = relationship("Sistema") # type: ignore
+    nivel_acesso:       Mapped["NivelAcesso"] = relationship("NivelAcesso") # type: ignore

@@ -8,6 +8,6 @@ class RubricaVinculoFechamento(db.Model):
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    referencia_id:      Mapped[int] = mapped_column(foreign_key='SGDP_REFERENCIAS.id')
-    vinculo_id:         Mapped[int] = mapped_column(foreign_key='SGDP_VINCULOS.id')
-    rubrica_id:         Mapped[int] = mapped_column(foreign_key='SGDP_RUBRICAS.id')
+    referencia_id:      Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
+    vinculo_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
+    rubrica_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_RUBRICAS.id'))

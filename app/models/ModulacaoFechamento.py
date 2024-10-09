@@ -9,10 +9,10 @@ class Modulacao(db.Model):
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    referencia_id:      Mapped[int] = mapped_column(foreign_key='SGDP_REFERENCIAS.id')
-    vinculo_id:         Mapped[int] = mapped_column(foreign_key='SGDP_VINCULOS.id')
-    funcao_id:          Mapped[int] = mapped_column(foreign_key='SGDP_FUNCOES.id')
-    unidade_id:         Mapped[int] = mapped_column(foreign_key='SGDP_UNIDADES.id')
+    referencia_id:      Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
+    vinculo_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
+    funcao_id:          Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id'))
+    unidade_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
     data_inicio:        Mapped[date]
     data_fim:           Mapped[date]
     carga_horaria:      Mapped[int]
