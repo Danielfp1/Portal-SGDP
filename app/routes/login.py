@@ -42,6 +42,7 @@ def login():
         
         # Realiza login do servidor
         login_user(result["usuario"])
+        session["servidor"] = result["servidor"]
     
         # Redireciona para a página inicial protegida
         return redirect(url_for('home_page.home'))

@@ -23,23 +23,21 @@ def autenticacao(cpf: str, senha: str) -> dict:
 
     # Buscar servidor pelo CPF
     try:
-        usuario = Usuario.query\
-            .join(Servidor, Usuario.servidor_id == Servidor.id)\
-            .filter(Servidor.cpf == cpf)\
-            .first()
+        servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+        usuario = Usuario.query.filter(Usuario.servidor_id == servidor.id).first()
     except:
         return {"status": "error", "message": "Erro ao buscar usuário."}
 
     # Verifica se o usuário existe
     if not usuario:
-        return {"status": "error", "message": "Usuário não encontrado.", "usuario": None}
+        return {"status": "error", "message": "Usuário não encontrado.", "usuario": None, "servidor": None}
     
     # Verifica se a senha está correta
     if not check_password_hash(usuario.hash_senha, senha):
-        return {"status": "error", "message": "Senha incorreta.", "usuario": None}
+        return {"status": "error", "message": "Senha incorreta.", "usuario": None, "servidor": None}
 
     # Retorna o usuário encontrado
-    return {"status": "success", "mensagem": "Usuário encontrado.", "usuario": usuario}
+    return {"status": "success", "mensagem": "Usuário encontrado.", "usuario": usuario, "servidor": {"id": servidor.id, "nome": servidor.nome, "cpf": servidor.cpf}}
 
 
 def valida_login(cpf: str) -> dict:
