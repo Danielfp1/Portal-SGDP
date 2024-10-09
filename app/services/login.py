@@ -97,3 +97,28 @@ def cadastrar_usuario(servidor: Servidor, senha: str) -> Usuario:
         return None
 
     return usuario
+
+
+def alterar_senha_service(usuario: Usuario, senha: str) -> bool:
+    """
+    Função para alterar a senha de um usuário.
+
+    Args:
+        usuario (Usuario): Usuário a ter a senha alterada.
+        senha (str): Nova senha do usuário.
+
+    Returns:
+        dict: Dicionário com o status da alteração.
+    """
+
+    # Altera a senha do usuário
+    usuario.hash_senha = generate_password_hash(senha)
+
+    # Salva a senha no banco
+    try:
+        db.session.commit()
+    except:
+        db.session.rollback()
+        return {"status": "error", "message": "Erro ao alterar senha."}
+
+    return {"status": "success", "message": "Senha alterada com sucesso."}

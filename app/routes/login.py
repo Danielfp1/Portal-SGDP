@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.services.login import autenticacao, cadastrar_usuario, valida_login
+from app.services.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
 
 login_page = Blueprint('login_page', __name__)
 
@@ -114,4 +114,39 @@ def cadastro():
     
     # Mensagem de sucesso e redirecionamento para a página de login
     flash("Usuário cadastrado com sucesso.", "success")
+    return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/alterar_senha", methods=["POST"])
+@login_required
+def alterar_senha():
+    """
+    Rota para alteração de senha de usuários.
+    
+    - /alterar_senha (POST) - Verifica se os dados pessoais estão corretos para alterar a senha do usuário.
+    
+    Returns:
+        redirect: Redireciona para a página de login.
+    """
+
+    # Pega os dados do formulário
+    senha_atual = request.form.get("senha-atual")
+    nova_senha = request.form.get("nova-senha")
+    confirmacao = request.form.get("senha-confirmacao")
+
+    # Verificar se os campos foram preenchidos
+    if not senha_atual or not nova_senha or not confirmacao:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for('home_page.home'))
+    
+    # Verificar se as senhas são iguais
+    if not nova_senha == confirmacao:
+        flash("As senhas não são iguais.", "error")
+        return redirect(url_for('home_page.home'))
+    
+    # Altera a senha do usuário
+    result = alterar_senha_service(current_user, nova_senha)
+    
+    # Mensagem de sucesso ou erro e redirecionamento para a página inicial
+    flash(result["message"], result["status"])
     return redirect(url_for('login_page.login'))

@@ -1,0 +1,36 @@
+<div class="modal fade" id="modalAlterarSenha" tabindex="-1" aria-labelledby="modalAlterarSenha" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('login_page.alterar_senha') }}" method="POST">
+
+                {# CSRF protection #}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                
+                {# Header #}
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalAlterarSenha">Alterar senha</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                {# Body #}
+                <div class="modal-body">
+                    <label for="senha-atual" class="form-label">Informe sua senha.</label>
+                    <input type="password" id="senha-atual" name="senha-atual" placeholder="Informe sua senha" class="form-control rounded-1 border-1 p-2 mb-4" value="{{ cpf_cadastro }}" required>
+            
+                    <label for="nova-senha" class="form-label">Escolha uma nova senha.</label>
+                    <input type="password" id="nova-senha" name="nova-senha" placeholder="Escolha uma senha" class="form-control rounded-1 border-1 p-2 mb-4" required>
+
+                    <label for="senha-confirmacao" class="form-label">Confirme a nova senha.</label>
+                    <input type="password" id="senha-confirmacao" name="senha-confirmacao" placeholder="Confirme sua senha" class="form-control rounded-1 border-1 p-2 mb-4" required>
+                </div>
+
+                {# Footer #}
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary bg-custom-green border-0 login-button-hover">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
