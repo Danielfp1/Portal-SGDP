@@ -94,6 +94,7 @@ def cadastrar_usuario(servidor: Servidor, senha: str) -> Usuario:
         db.session.add(usuario)
         db.session.commit()
     except:
+        db.session.rollback()
         return None
 
     return usuario
