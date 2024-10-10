@@ -1,14 +1,19 @@
 {% extends 'base/base.html' %}
-{% from "home/_option.html" import option %}
+{% from "home/_card/_card.html" import option %}
 
 {% block head %}
 <title>Home</title>
 {% endblock %}
 
 {% block content %}
-<div class="list-group p-5">
-  {% for sistema in sistemas %}
-    {{ option(sistema.nome, sistema.url) }}
-  {% endfor %}
+<div class="p-5 d-flex flex-wrap gap-5">
+    {% if sistemas|length == 0 %}
+      Não há sistemas cadastrados.
+    {% else %}
+      {% for sistema in sistemas %}
+        {{ option(sistema.nome, sistema.url) }}
+      {% endfor %}
+    {% endif %}
+
 </div>
 {% endblock %}
