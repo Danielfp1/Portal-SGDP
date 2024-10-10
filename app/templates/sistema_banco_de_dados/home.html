@@ -1,10 +1,28 @@
 {% extends 'base/base.html' %}
-{% from "home/_option.html" import option %}
 
 {% block head %}
 <title>Home</title>
 {% endblock %}
 
 {% block content %}
-Banco de dados
+
+<div class="container-fluid">
+  <ul class="nav nav-tabs">
+    <li class="nav-item">
+      <a class="nav-link text-black active" aria-current="page" href="#">Visualizar</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-black" href="#">Atualizar</a>
+    </li>
+  </ul>
+
+  <div class="container accordion py-5 px-xs-5" id="accordion">
+    {% for data in table_data %}
+      {% include 'sistema_banco_de_dados/_item_accordion/_item_accordion.html' %}
+    {% endfor %}
+  </div>
+</div>
+
+
+
 {% endblock %}

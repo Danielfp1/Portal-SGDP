@@ -14,7 +14,7 @@ class RubricaGrupo(db.Model):
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    nivel:              Mapped[int]
+    descricao:              Mapped[int]
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
