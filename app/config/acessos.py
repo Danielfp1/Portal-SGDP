@@ -1,22 +1,53 @@
 # app/decorators.py
 from functools import wraps
-from flask import flash, session, redirect, url_for
+from flask import flash, redirect, url_for
 from flask_login import current_user
 
-def acesso_requerido(acesso):
+from app.models.NivelAcesso import NivelAcesso
+
+from typing import List
+
+def acesso_requerido(sistema: str, nivel_minimo: str):
+    """
+    Decorator para verificar se o usuário possui acesso ao sistema.
+
+    Args:
+        sistema (str): Nome do sistema.
+        nivel_minimo (str): Nível de acesso mínimo.
+    
+    Returns:
+        function: Função decorada.
+    """
+
     def decorator(f):
+
         @wraps(f)
         def decorated_function(*args, **kwargs):
+
+            # Busca o usuário logado
             acessos = current_user.acessos
 
-            if not acessos:
-                flash("Usuário sem acessos cadastrados.", "error")
+            # Busca o nível de acesso mínimo no banco de dados
+            try:
+                nivel = NivelAcesso.query.filter(NivelAcesso.nivel == nivel_minimo).first()
+            except:
+                flash("Erro ao buscar nível de acesso.", "error")
                 return redirect(url_for('home_page.home'))
-            
-            
 
-            if acesso not in session.get('acessos'):
+            # Verifica se o nível de acesso mínimo foi encontrado
+            if not nivel:
+                flash(f"Nível de acesso não encontrado: {nivel_minimo}.", "error")
                 return redirect(url_for('home_page.home'))
-            return f(*args, **kwargs)
+
+            # Verifica se o usuário possui permissões suficientes para acessar o sistema
+            for acesso in acessos:
+                if acesso.sistema.nome == sistema and acesso.nivel_acesso.id >= nivel.id:
+                    return f(*args, **kwargs)
+
+            # Mensagem de erro
+            flash(f"Usuário não possui os acessos necessários para acessar o sistema: {sistema} - {nivel.nivel}.", "error")
+            return redirect(url_for('home_page.home'))
+
         return decorated_function
+    
     return decorator
