@@ -9,4 +9,4 @@ sistema_de_banco_de_dados = Blueprint('sistema_de_banco_de_dados', __name__)
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Administrador")
 def home():
-    return render_template("sistema_de_banco_de_dados/home.html")
+    return render_template("sistema_banco_de_dados/home.html")

@@ -7,9 +7,8 @@
 
 {% block content %}
 <div class="list-group p-5">
-  {{ option('Sistema de banco de dados', 'sistema_de_banco_de_dados') }}
-  {{ option('Minhas modulações', 'modulacoes') }}
-  {{ option('Atestados', 'atestados') }}
-  {{ option('Recadastramento', 'recadastramento') }}
+  {% for sistema in sistemas %}
+    {{ option(sistema.nome, sistema.url) }}
+  {% endfor %}
 </div>
 {% endblock %}

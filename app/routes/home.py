@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template
-from flask_login import login_required
+from flask_login import login_required, current_user
+
+from app.utils.formatacoes import formatar_nome_sistema
 
 home_page = Blueprint('home_page', __name__)
 
@@ -9,5 +11,12 @@ def home():
     """
     Página inicial protegida que só pode ser acessada por usuários autenticados.
     """
+
+    # Verifica os acessos do usuário
+    acessos = current_user.acessos
+
+    # Lista de sistemas que o usuário tem acesso
+    sistemas = [{"nome": acesso.sistema.nome, "url": formatar_nome_sistema(acesso.sistema.nome)} for acesso in acessos]
     
-    return render_template("home/home.html")
+    # Renderiza a página inicial
+    return render_template("home/home.html", sistemas=sistemas)

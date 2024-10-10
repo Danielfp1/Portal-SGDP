@@ -1,4 +1,6 @@
 from datetime import datetime
+from unicodedata import normalize
+import re
 
 def formatar_cpf(cpf: str) -> str:
     """
@@ -45,3 +47,39 @@ def formatar_em_timestamp(data: str, hora: str) -> datetime:
         return data
     except ValueError:
         return None
+    
+
+def formatar_nome_sistema(nome: str):
+    """
+    Remove os caracteres especiais, troca espaços por underline e coloca as letras minúsculas e adiciona sistema.
+
+    Exemplo:
+        "Banco de Dados" -> "sistema_banco_de_dados"
+        "Férias" -> "sistema_ferias"
+
+    Args:
+        nome (str): Nome a ser formatado.
+
+    Returns:
+        str: Nome formatado.
+    """
+
+    # Adiciona "sistema" na frente do nome
+    nome = f'sistema_{nome}'
+
+   # Separa acentos dos caracteres
+    nome = normalize('NFKD', nome)
+
+    # Remove acentos, mantendo apenas caracteres ASCII
+    nome = nome.encode('ascii', errors='ignore').decode('utf-8')
+
+    # Substitui espaços por underlines
+    nome = nome.replace(' ', '_')
+
+    # Remove outros caracteres especiais (mantém letras, números e underlines)
+    nome = re.sub(r'[^\w\s]', '', nome)
+
+    # Coloca tudo em minúsculas
+    nome = nome.lower()
+
+    return nome
