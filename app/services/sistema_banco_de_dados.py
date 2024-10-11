@@ -23,3 +23,39 @@ def get_tables_data() -> list:
 
     # Retorna o dicionário
     return table_data
+
+
+def get_webscraping_info() -> dict:
+    """
+    Retorna um dicionário com informações para a página de webscraping.
+
+    Returns:
+        dict: Dicionário com informações para a página de webscraping.
+    """
+    
+    # Dicionário com informações sobre os webscrapings
+    webscrapings = [
+        {"nome": "Buscar unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "rota": "buscar_unidades"},
+        {"nome": "Buscar escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "rota": "buscar_escola_estrutura"},
+        {"nome": "Buscar analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "rota": "buscar_analitico"},
+        {"nome": "Buscar rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "rota": "buscar_rubricas"},
+        {"nome": "Buscar folha", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "rota": "buscar_folha"},
+        {"nome": "Buscar cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "rota": "buscar_cargos"},
+        {"nome": "Buscar funções", "descricao": "Busca as funções registradas na modulação.", "rota": "buscar_funcoes"},
+    ]
+
+    # Retorna o dicionário
+    return webscrapings
+
+def get_update_info() -> dict:
+    
+    atualizacoes = [
+        {"descricao": "Cargos", "tabelas": ["SGDP_CARGOS", "SGDP_CARGOS_GRUPOS"]},
+        {"descricao": "Unidades", "tabelas": ["SGDP_UNIDADES", "SGDP_UNIDADES_HISTORICO", "SGDP_COORDENACOES_REGIONAIS", "SGDP_MUNICIPIOS", ]},
+        {"descricao": "Grupos", "tabelas": ["SGDP_GRUPOS", "SGDP_GRUPOS_PERMISSOES"]},
+        {"descricao": "Permissões", "tabelas": ["SGDP_PERMISSOES"]},
+        {"descricao": "Configurações", "tabelas": ["SGDP_CONFIGURACOES"]}
+    ]
+
+    # Retorna o dicionário
+    return atualizacoes

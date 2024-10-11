@@ -1,7 +1,10 @@
-from flask import Blueprint, render_template
+from flask import Blueprint
+from flask import redirect
+from flask import render_template
+from flask import url_for
 from flask_login import login_required
 
-from app.services.sistema_banco_de_dados import get_tables_data
+from app.services.sistema_banco_de_dados import get_tables_data, get_webscraping_info, get_update_info
 
 from app.config.acessos import acesso_requerido
 
@@ -9,19 +12,75 @@ sistema_de_banco_de_dados = Blueprint('sistema_de_banco_de_dados', __name__)
 
 @sistema_de_banco_de_dados.route("/")
 @login_required
-@acesso_requerido(sistema="Banco de dados", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
 def home():
     """
-    Rota para a página home do sistema de banco de dados.
+    Rota para a página principal do sistema de banco de dados.
 
-    - / (GET) - Renderiza a página home.html
+    - / (GET) - Redireciona para a rota /webscraping
 
     Returns:
-        render_template: Renderiza a página home.html
+        redirect: Redireciona para a rota /webscraping
+    """
+
+    return redirect(url_for('sistema_de_banco_de_dados.webscraping'))
+
+
+@sistema_de_banco_de_dados.route("/visualizacao")
+@login_required
+@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
+def visualizacao():
+    """
+    Rota para a página de visualização do sistema de banco de dados.
+
+    - / (GET) - Renderiza a página visualizacao.html
+
+    Returns:
+        render_template: Renderiza a página de visualização.html
     """
 
     # Obtém alguns dados de cada tabela do banco de dados
     table_data = get_tables_data()
 
-    # Renderiza a página home.html
-    return render_template("sistema_banco_de_dados/home.html", table_data=table_data)
+    # Renderiza a página
+    return render_template("sistema_banco_de_dados/visualizacao/visualizacao.html", table_data=table_data)
+
+
+@sistema_de_banco_de_dados.route("/webscraping")
+@login_required
+@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
+def webscraping():
+    """
+    Rota para a página de webscraping do sistema de banco de dados.
+
+    - /webscraping (GET) - Renderiza a página webscraping.html
+
+    Returns:
+        render_template: Renderiza a página webscraping.html
+    """
+
+    # Obtém alguns dados de cada tabela do banco de dados
+    webscrapings = get_webscraping_info()
+
+    # Renderiza a página
+    return render_template("sistema_banco_de_dados/webscraping/webscraping.html", webscrapings=webscrapings)
+
+
+@sistema_de_banco_de_dados.route("/atualizacao")
+@login_required
+@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
+def atualizacao():
+    """
+    Rota para a página de atualização do sistema de banco de dados.
+
+    - /atualizacao (GET) - Renderiza a página atualizacao.html
+
+    Returns:
+        render_template: Renderiza a página atualizacao.html
+    """
+
+    # Obtém alguns dados de cada tabela do banco de dados
+    update_info = get_update_info()
+
+    # Renderiza a página
+    return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", update_info=update_info)

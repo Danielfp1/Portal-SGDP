@@ -1,0 +1,17 @@
+<ul class="nav nav-tabs mt-3">
+
+    {# Aba de atualização #}
+    <li class="nav-item">
+        <a class="nav-link text-black {% if url_for('sistema_de_banco_de_dados.webscraping', _external=True) == request.url %}active{% endif %}" href="{{ url_for('sistema_de_banco_de_dados.webscraping') }}">Webscraping</a>
+    </li>
+
+    {# Aba de atualização #}
+    <li class="nav-item">
+        <a class="nav-link text-black {% if url_for('sistema_de_banco_de_dados.atualizacao', _external=True) == request.url %}active{% endif %}" href="{{ url_for('sistema_de_banco_de_dados.atualizacao') }}">Atualizar</a>
+    </li>
+
+    {# Aba de visualização #}
+    <li class="nav-item">
+        <a class="nav-link text-black {% if url_for('sistema_de_banco_de_dados.visualizacao', _external=True) == request.url %}active{% endif %}" aria-current="page" href="{{ url_for('sistema_de_banco_de_dados.visualizacao') }}">Visualizar</a>
+    </li>
+</ul>

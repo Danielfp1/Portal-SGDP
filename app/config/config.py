@@ -22,10 +22,11 @@ def configure_flask(app, config) -> None:
         config (dict): Dicionário com as variáveis de ambiente
     """
 
-    app.config['SECRET_KEY'] = config['SECRET_KEY']     # Chave secreta para sessões
-    app.config['VERSION'] = '0.3.0'                     # Versão da aplicação
-    app.template_folder = r'app\templates'              # Define o diretório de templates
-    app.static_folder = r'app\templates'                # Define o diretório de arquivos estáticos
+    app.config['SECRET_KEY'] = config['SECRET_KEY']         # Chave secreta para sessões
+    app.config['VERSION'] = '0.3.0'                         # Versão da aplicação
+    app.config['VERSION_SISTEMA_BANCO_DE_DADOS'] = '0.1.0'  # Versão do sistema de banco de dados
+    app.template_folder = r'app\templates'                  # Define o diretório de templates
+    app.static_folder = r'app\templates'                    # Define o diretório de arquivos estáticos
 
 
 def configure_blueprints(app) -> None:
