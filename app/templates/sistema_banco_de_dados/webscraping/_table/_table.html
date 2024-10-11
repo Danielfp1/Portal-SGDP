@@ -1,0 +1,36 @@
+<div class="table-responsive mt-5">
+    <table class="table rounded-3">
+
+        {# Cabeçalho da tabela #}
+        <thead class="container">
+            <tr class="row-cols-auto">
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Busca</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Descrição</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Última busca</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Ações</th>
+            </tr>
+        </thead>
+
+        {# Corpo da tabela. Exibe os dados, se houver, ou uma mensagem de nenhum dado encontrado #}
+        <tbody>
+            {% if webscrapings|length == 0 %}
+                <tr class="row-cols-auto">
+                    <td class="text-center align-middle col-auto" colspan="{{ data.colunas|length }}">Nenhum dado encontrado.</td>
+                </tr>
+            {% else %}
+                {% for webscraping in webscrapings %}
+                    <tr class="row-cols-auto">
+                        <td class="align-middle col-auto text-nowrap">{{ webscraping.nome }}</td>
+                        <td class="align-middle col-auto text-nowrap">{{ webscraping.descricao }}</td>
+                        <td class="text-center align-middle col-auto text-nowrap">teste</td>
+                        <td class="text-center align-middle col-auto text-nowrap">
+                            {% include 'sistema_banco_de_dados/webscraping/_table/_button/_button.html' %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        <tbody>
+
+        </tbody>
+    </table>
+</div>

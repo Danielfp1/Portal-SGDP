@@ -1,14 +1,14 @@
 {% extends 'base/base.html' %}
 
 {% block content %}
+        {# Abas da página #}
 
-    {# Abas da página #}
-    {% include 'sistema_banco_de_dados/base/_abas.html' %}
+        {% include 'sistema_banco_de_dados/base/_abas.html' %}
+
 
     {# Segunda camada de herança do template base. Utilize {{ super() }} no início do bloco content do próximo filho. #}
     {# {{ super() }} #}
     {# Conteúdo da página #}
-
 {% endblock %}
 
 {% block footer %}

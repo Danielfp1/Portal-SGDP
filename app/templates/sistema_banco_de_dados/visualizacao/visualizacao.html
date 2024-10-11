@@ -6,13 +6,17 @@
 
 {% block content %}
 
-{# Herda as abas do bloco content da template pai #}
-{{ super() }}
+<div class="container">
+    
+    {# Herda as abas do bloco content da template pai #}
+    {{ super() }}
 
-{# Accordion com tabelas do banco #}
-<div class="container accordion accordion-flush py-4 px-xs-5" id="accordion">
-  {% for data in table_data %}
-    {% include 'sistema_banco_de_dados/visualizacao/_item_accordion/_item_accordion.html' %}
-  {% endfor %}
+    {# Accordion com tabelas do banco #}
+    <div class="accordion accordion-flush py-4 px-xs-5" id="accordion">
+    {% for data in table_data %}
+        {% include 'sistema_banco_de_dados/visualizacao/_item_accordion/_item_accordion.html' %}
+    {% endfor %}
+    </div>
+
 </div>
 {% endblock %}

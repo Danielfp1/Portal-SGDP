@@ -5,6 +5,8 @@
 {% endblock %}
 
 {% block content %}
-    {{ super() }}
-
+    <div class="container">
+        {{ super() }}
+        {% include 'sistema_banco_de_dados/webscraping/_table/_table.html' %}
+    </div>
 {% endblock %}
