@@ -1,4 +1,5 @@
 from flask import Blueprint
+from flask import jsonify
 from flask import redirect
 from flask import render_template
 from flask import url_for
@@ -8,9 +9,9 @@ from app.services.sistema_banco_de_dados import get_tables_data, get_webscraping
 
 from app.config.acessos import acesso_requerido
 
-sistema_de_banco_de_dados = Blueprint('sistema_de_banco_de_dados', __name__)
+sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 
-@sistema_de_banco_de_dados.route("/")
+@sistema_banco_de_dados.route("/")
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
 def home():
@@ -23,10 +24,10 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
-    return redirect(url_for('sistema_de_banco_de_dados.webscraping'))
+    return redirect(url_for('sistema_banco_de_dados.webscraping'))
 
 
-@sistema_de_banco_de_dados.route("/visualizacao")
+@sistema_banco_de_dados.route("/visualizacao")
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
 def visualizacao():
@@ -46,7 +47,7 @@ def visualizacao():
     return render_template("sistema_banco_de_dados/visualizacao/visualizacao.html", table_data=table_data)
 
 
-@sistema_de_banco_de_dados.route("/webscraping")
+@sistema_banco_de_dados.route("/webscraping")
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
 def webscraping():
@@ -66,7 +67,7 @@ def webscraping():
     return render_template("sistema_banco_de_dados/webscraping/webscraping.html", webscrapings=webscrapings)
 
 
-@sistema_de_banco_de_dados.route("/atualizacao")
+@sistema_banco_de_dados.route("/atualizacao")
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
 def atualizacao():
@@ -84,3 +85,11 @@ def atualizacao():
 
     # Renderiza a página
     return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", update_info=update_info)
+
+
+@sistema_banco_de_dados.route("/webscraping/<string:service>")
+@login_required
+@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
+def webscrap_resource(service):
+
+    return jsonify({"message": "Not implemented yet!"}), 200
