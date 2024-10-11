@@ -31,13 +31,9 @@
     
           {# Ícone do usuário com menu dropdown para telas grandes #}
           <div class="dropdown d-none d-lg-block">
-            <button class="btn p-0 border-0 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-
-              <span class="fw-bold text-white me-2 text-nowrap navbar-nome-hover">{{ current_user.servidor.nome }}</span>
-              <style>.navbar-nome-hover:hover {color: #dfdfdf !important;}</style>
-
+            <button class="btn m-2 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="fw-bold text-white me-2 text-nowrap">{{ current_user.servidor.nome }}</span>
               <img src="{{ url_for('static', filename='base/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-dark-green rounded-circle p-1">
-
             </button>
     
             {# Menu dropdown do usuário #}
