@@ -6,8 +6,8 @@
 
 {% block content %}
 
-<div class="container-fluid">
-  <ul class="nav nav-tabs">
+<div class="container p-0">
+  <ul class="nav nav-tabs mt-3">
     <li class="nav-item">
       <a class="nav-link text-black active" aria-current="page" href="#">Visualizar</a>
     </li>
@@ -15,13 +15,15 @@
       <a class="nav-link text-black" href="#">Atualizar</a>
     </li>
   </ul>
-
-  <div class="container accordion py-5 px-xs-5" id="accordion">
+  
+  <div class="container accordion py-4 px-xs-5" id="accordion">
     {% for data in table_data %}
       {% include 'sistema_banco_de_dados/_item_accordion/_item_accordion.html' %}
     {% endfor %}
   </div>
 </div>
+
+
 
 
 

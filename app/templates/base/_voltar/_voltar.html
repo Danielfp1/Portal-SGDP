@@ -1,0 +1,6 @@
+{% if url_for('home_page.home') not in request.url and url_for('login_page.login') not in request.url %}
+    <a href="{{ url_for('home_page.home') }}" class="text-decoration-none text-custom-expresso-green mt-auto d-flex gap-2 align-content-center m-3">
+        <img src="{{ url_for('static', filename='base/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+{% endif %}

@@ -3,7 +3,7 @@
     <div class="container-fluid">
   
       {# Logo e nome do sistema #}
-      <a class="navbar-brand d-flex align-items-center gap-3" href="#">
+      <a class="navbar-brand d-flex align-items-center gap-3" href="{{ url_for('home_page.home') }}">
         <img src="{{ url_for('static', filename='base/_navbar/logo_seduc.png') }}" alt="" height="80"
           class="d-none d-lg-block">
         <span class="text-white fs-4 me-2 fw-semibold">PORTAL SGDP</span>
