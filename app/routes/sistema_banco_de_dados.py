@@ -1,11 +1,14 @@
-from flask import Blueprint
+from flask import Blueprint, request
 from flask import jsonify
 from flask import redirect
 from flask import render_template
 from flask import url_for
 from flask_login import login_required
 
-from app.services.sistema_banco_de_dados import get_tables_data, get_webscraping_info, get_update_info
+from app.services.sistema_banco_de_dados import get_tables_data
+from app.services.sistema_banco_de_dados import get_webscraping_info
+from app.services.sistema_banco_de_dados import get_update_info
+from app.services.sistema_banco_de_dados import buscar_unidades
 
 from app.config.acessos import acesso_requerido
 
@@ -87,9 +90,27 @@ def atualizacao():
     return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", update_info=update_info)
 
 
-@sistema_banco_de_dados.route("/webscraping/<string:service>")
+@sistema_banco_de_dados.route("/webscraping", methods=["POST"])
 @login_required
 @acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
-def webscrap_resource(service):
+def webscrap_resource():
+    """
+    Rota para executar as funções de webscraping.
 
-    return jsonify({"message": "Not implemented yet!"}), 200
+    - /webscraping (POST) - Executa a função de webscraping solicitada.
+
+    Returns:
+        jsonify: Retorna a resposta da função de webscraping.
+    """
+
+    # Obtém o corpo da requisição
+    body = request.json
+
+    # Obtém a função a ser executada
+    funcao = body.get("funcao")
+
+    # Executa a função
+    resposta = eval(funcao)
+
+    # Retorna a resposta
+    return jsonify(resposta)

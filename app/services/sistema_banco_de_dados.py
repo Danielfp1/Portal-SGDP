@@ -1,3 +1,10 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import UnexpectedAlertPresentException
+
 from app.config.db import db
 
 def get_tables_data() -> list:
@@ -35,13 +42,13 @@ def get_webscraping_info() -> dict:
     
     # Dicionário com informações sobre os webscrapings
     webscrapings = [
-        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "rota": "buscar_unidades"},
-        {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "rota": "buscar_escola_estrutura"},
-        {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "rota": "buscar_analitico"},
-        {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "rota": "buscar_rubricas"},
-        {"nome": "Arquivo geral", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "rota": "buscar_folha"},
-        {"nome": "Cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "rota": "buscar_cargos"},
-        {"nome": "Funções", "descricao": "Busca as funções registradas na modulação.", "rota": "buscar_funcoes"},
+        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()"},
+        {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "service": "buscar_escola_estrutura", "funcao": "buscar_escola_estrutura()"},
+        {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "service": "buscar_analitico", "funcao": "buscar_analitico()"},
+        {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "service": "buscar_rubricas", "funcao": "buscar_rubricas()"},
+        {"nome": "Arquivo geral", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "service": "buscar_folha", "funcao": "buscar_folha()"},
+        {"nome": "Cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "service": "buscar_cargos", "funcao": "buscar_cargos()"},
+        {"nome": "Funções", "descricao": "Busca as funções registradas na modulação.", "service": "buscar_funcoes", "funcao": "buscar_funcoes()"},
     ]
 
     # Retorna o dicionário
@@ -59,3 +66,16 @@ def get_update_info() -> dict:
 
     # Retorna o dicionário
     return atualizacoes
+
+
+def buscar_unidades() -> list:
+    """
+    Busca todas as unidades visíveis no RHNet.
+
+    Returns:
+        list: Lista com todas as unidades visíveis no RHNet.
+    """
+    
+    driver = webdriver.Chrome()
+    driver.implicitly_wait(5)
+    driver.get("https://aplicacoes.expresso.go.gov.br/")
