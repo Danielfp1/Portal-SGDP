@@ -1,0 +1,37 @@
+<script>
+    // Adiciona o evento de click no botão
+    document.getElementById('{{ webscraping.rota }}').addEventListener('click', async function() {
+
+        // Muda o conteúdo do botão para um spinner
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+
+        try 
+        {
+            // Faz uma requisição
+            const response = await fetch('{{ webscraping.url }}');
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao buscar dados.');
+            }
+
+            // Converte a resposta para JSON
+            const data = await response.json();
+
+            // Atualiza o conteúdo da tabela
+            document.findElementById('ultima-atualizacao-{{ webscraping.rota }}').innerHTML = new Date().toLocaleString();
+            this.innerHTML = 'Buscar';
+        }
+        catch (error) 
+        {
+            // Exibe o erro no console
+            console.error(error);
+
+            // Muda o conteúdo do botão para indicar erro
+            this.innerHTML = 'Erro';
+            this.classList.remove('btn-primary');
+            this.classList.add('btn-danger');
+        }
+    });
+</script>

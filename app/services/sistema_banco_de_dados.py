@@ -35,13 +35,13 @@ def get_webscraping_info() -> dict:
     
     # Dicionário com informações sobre os webscrapings
     webscrapings = [
-        {"nome": "Buscar unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "rota": "buscar_unidades"},
-        {"nome": "Buscar escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "rota": "buscar_escola_estrutura"},
-        {"nome": "Buscar analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "rota": "buscar_analitico"},
-        {"nome": "Buscar rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "rota": "buscar_rubricas"},
-        {"nome": "Buscar folha", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "rota": "buscar_folha"},
-        {"nome": "Buscar cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "rota": "buscar_cargos"},
-        {"nome": "Buscar funções", "descricao": "Busca as funções registradas na modulação.", "rota": "buscar_funcoes"},
+        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "rota": "buscar_unidades"},
+        {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "rota": "buscar_escola_estrutura"},
+        {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "rota": "buscar_analitico"},
+        {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "rota": "buscar_rubricas"},
+        {"nome": "Arquivo geral", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "rota": "buscar_folha"},
+        {"nome": "Cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "rota": "buscar_cargos"},
+        {"nome": "Funções", "descricao": "Busca as funções registradas na modulação.", "rota": "buscar_funcoes"},
     ]
 
     # Retorna o dicionário
