@@ -42,11 +42,13 @@ def configure_blueprints(app) -> None:
 
 def configure_dotenv() -> dict:
     """
-    Função para configurar as variáveis de ambiente.
+    Função para carregar as variáveis de ambiente.
 
     Returns:
         dict: Dicionário com as variáveis de ambiente.
     """
+
+    global config
 
     config = {
         **dotenv_values(".env"),

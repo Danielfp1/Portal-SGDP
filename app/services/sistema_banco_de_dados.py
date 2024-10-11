@@ -7,6 +7,8 @@ from selenium.common.exceptions import UnexpectedAlertPresentException
 
 from app.config.db import db
 
+from app.config.config import config
+
 def get_tables_data() -> list:
     """
     Retorna uma lista com o nome de todas as tabelas do banco de dados e os 10 primeiros registros de cada uma.
@@ -76,6 +78,19 @@ def buscar_unidades() -> list:
         list: Lista com todas as unidades visíveis no RHNet.
     """
     
+    # Inicializa o driver na página de login do Expresso
     driver = webdriver.Chrome()
     driver.implicitly_wait(5)
     driver.get("https://aplicacoes.expresso.go.gov.br/")
+
+    # Realiza o login
+    driver.find_element(By.ID, "usernameUserInput").send_keys(config["EXPRESSO_USERNAME"])
+    driver.find_element(By.ID, "password").send_keys(config["EXPRESSO_PASSWORD"])
+    driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
+
+    # Acessa a página de unidades administrativas
+    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
+    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
+    driver.execute_script('arguments[0].click();', WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Unidades Administrativas"]'))))
+    driver.find_element(By.NAME, "orrhCodg").send_keys("309")
+    driver.find_element(By.NAME, "pesquisar").click()
