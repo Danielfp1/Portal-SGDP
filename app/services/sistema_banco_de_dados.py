@@ -7,7 +7,7 @@ from selenium.common.exceptions import UnexpectedAlertPresentException
 
 from app.config.db import db
 
-from app.config.config import config
+# from app.config.config import config
 
 def get_tables_data() -> list:
     """
@@ -84,8 +84,8 @@ def buscar_unidades() -> list:
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
     # Realiza o login
-    driver.find_element(By.ID, "usernameUserInput").send_keys(config["EXPRESSO_USERNAME"])
-    driver.find_element(By.ID, "password").send_keys(config["EXPRESSO_PASSWORD"])
+    # driver.find_element(By.ID, "usernameUserInput").send_keys(config["EXPRESSO_USERNAME"])
+    # driver.find_element(By.ID, "password").send_keys(config["EXPRESSO_PASSWORD"])
     driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
 
     # Acessa a página de unidades administrativas

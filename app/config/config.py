@@ -1,5 +1,7 @@
+import os
+from io import StringIO
+from dotenv import load_dotenv
 from flask_wtf import CSRFProtect
-from dotenv import dotenv_values
 
 from app.config.db import db
 from app.config.login import login_manager
@@ -12,17 +14,18 @@ from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 from app.routes.error import error_404_page_not_found
 from app.routes.error import error_500_internal_server_error
 
+from app.utils.encode import encode
+from app.utils.encode import decode
 
-def configure_flask(app, config) -> None:
+def configure_flask(app) -> None:
     """
     Função para configurar o Flask.
 
     Args:
         app (Flask): Aplicação Flask.
-        config (dict): Dicionário com as variáveis de ambiente
     """
 
-    app.config['SECRET_KEY'] = config['SECRET_KEY']         # Chave secreta para sessões
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')      # Chave secreta para sessões
     app.config['VERSION'] = '0.3.0'                         # Versão da aplicação
     app.config['VERSION_SISTEMA_BANCO_DE_DADOS'] = '0.1.0'  # Versão do sistema de banco de dados
     app.template_folder = r'app\templates'                  # Define o diretório de templates
@@ -42,37 +45,48 @@ def configure_blueprints(app) -> None:
 
 def configure_dotenv() -> dict:
     """
-    Função para carregar as variáveis de ambiente.
+    Função para carregar as variáveis de ambiente em desenvolvimento e produção após instalação com pyinstaller e Innosetup.
 
     Returns:
         dict: Dicionário com as variáveis de ambiente.
     """
 
-    global config
+    # Carrega as variáveis de ambiente
+    load_dotenv()
 
-    config = {
-        **dotenv_values(".env"),
-        **dotenv_values("_internal/.env")
-    }
+    # Verifica se o arquivo .env está presente
+    if os.path.isfile('.env'):
 
-    return config
+        # Codifica o conteúdo do arquivo .env para gerar o arquivo .key
+        encode('.env', '.key')
+
+    # Verifica se a aplicação está rodando em produção
+    else:
+        
+        # Decodifica o conteúdo do arquivo .key
+        decoded_content = decode('_internal/.key')
+
+        # Cria uma stream com o conteúdo decodificado
+        env_file = StringIO(decoded_content)
+
+        # Carrega as variáveis de ambiente
+        load_dotenv(stream=env_file)
 
 
-def configure_db(app, config) -> None:
+def configure_db(app) -> None:
     """
     Função para configurar o banco de dados.
 
     Args:
         app (Flask): Aplicação Flask
-        config (dict): Dicionário com as variáveis de ambiente
     """
 
-    app.config['SQLALCHEMY_DATABASE_URI'] = config['DATABASE_URI']
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False # Remove warnings do SQLAlchemy
-    db.init_app(app)
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URI') # String de conexão com o banco de dados
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False              # Remove warnings do SQLAlchemy sobre feature que não está sendo utilizada
+    db.init_app(app)                                                  # Coneta o banco de dados com a aplicação
 
 
-def configure_login(app, config) -> None:
+def configure_login(app) -> None:
     """
     Função para setar as configurações de autenticação do Flask-Login.
 
@@ -95,7 +109,7 @@ def configure_login(app, config) -> None:
     # Outras configurações de segurança se tratando de dados sensíveis.
     app.config['SESSION_PROTECTION'] = 'strong'                         # help prevent session fixation attacks.
     app.config['SESSION_COOKIE_HTTPONLY'] = True                        # help prevent XSS. 
-    app.config['SESSION_COOKIE_SECURE'] = not eval(config['DEBUG'])     # you will want to set this to False during development. this is due to the lack of SSL during development.
+    app.config['SESSION_COOKIE_SECURE'] = not eval(os.getenv('DEBUG'))  # you will want to set this to False during development. this is due to the lack of SSL during development.
     app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'                    # help prevent CSRF.
     # app.config['PERMANENT_SESSION_LIFETIME'] = 3600                     # session timeout. 3600 seconds = 1 hour.
     csrf = CSRFProtect(app)
@@ -153,13 +167,13 @@ def run(app) -> None:
     """
 
     # Configura a aplicação
-    config = configure_dotenv()
+    configure_dotenv()
     initialize_models()
-    configure_flask(app, config)
-    configure_db(app, config)
-    configure_login(app, config)
+    configure_flask(app)
+    configure_db(app)
+    configure_login(app)
     configure_blueprints(app)
     configure_error_handlers(app)
 
     # Inicia a aplicação
-    app.run(debug=eval(config['DEBUG']))
+    app.run(debug=eval(os.getenv('DEBUG')))
