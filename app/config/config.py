@@ -1,7 +1,12 @@
 import os
+import sys
 from io import StringIO
+import traceback
 from dotenv import load_dotenv
 from flask_wtf import CSRFProtect
+
+import logging
+import logging.handlers
 
 from app.config.db import db
 from app.config.login import login_manager
@@ -13,6 +18,7 @@ from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 
 from app.routes.error import error_404_page_not_found
 from app.routes.error import error_500_internal_server_error
+from app.routes.error import uncaught_exception
 
 from app.utils.encode import encode
 from app.utils.encode import decode
@@ -125,6 +131,7 @@ def configure_error_handlers(app) -> None:
 
     app.register_error_handler(404, error_404_page_not_found)
     app.register_error_handler(500, error_500_internal_server_error)
+    app.register_error_handler(Exception, uncaught_exception)
 
 
 def initialize_models():
@@ -158,6 +165,15 @@ def initialize_models():
     from app.models.VinculoCargo import VinculoCargo
 
 
+def configure_logging():
+    """
+    Função para configurar o logging.
+    """
+
+    # Configurações básicas do logger
+    logging.basicConfig(filename='.log', filemode='a', level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
+
+
 def run(app) -> None:
     """
     Função para rodar a aplicação.
@@ -174,6 +190,7 @@ def run(app) -> None:
     configure_login(app)
     configure_blueprints(app)
     configure_error_handlers(app)
+    configure_logging()
 
     # Inicia a aplicação
     app.run(debug=eval(os.getenv('DEBUG')))
