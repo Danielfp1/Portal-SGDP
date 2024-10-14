@@ -1,5 +1,6 @@
 import os
 import logging
+import traceback
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -125,32 +126,32 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
     return unidades
 
 
-def main():
+def buscar_unidades():
     """
     Função principal do script.
 
     Realiza a extração de informações das unidades administrativas e exporta para um arquivo Excel.
     """
 
-    # Inicia o driver
-    driver = __iniciar_driver()
+    try:
+        # Inicia o driver
+        driver = __iniciar_driver()
 
-    # Extrai as unidades
-    unidades = __extrair_unidades(driver)
+        # Extrai as unidades
+        unidades = __extrair_unidades(driver)
 
-    # Extrai detalhes das unidades
-    unidades = __extrair_detalhes_unidades(driver, unidades)
+        # Extrai detalhes das unidades
+        unidades = __extrair_detalhes_unidades(driver, unidades)
 
-    # Finaliza o driver
-    driver.quit()
+        # Finaliza o driver
+        driver.quit()
 
-    # Exporta as unidades para um arquivo Excel
-    exportar_para_excel(unidades, r'tmp/unidades.xlsx')
+        # Exporta as unidades para um arquivo Excel
+        exportar_para_excel(unidades, r'tmp/unidades.xlsx')
 
-
-if __name__ == "__main__":
-    """
-    Executa a função main() caso o script seja executado diretamente.
-    """
-
-    main()
+        # Retorna uma resposta
+        return {"message": "Unidades extraídas com sucesso."}
+    
+    except Exception as e:
+        logging.error('Erro ao buscar unidades: ' + str(e) + '\n' + traceback.format_exc())
+        return {"error": "Erro ao buscar unidades."}

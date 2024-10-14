@@ -30,6 +30,12 @@
             // Converte a resposta para JSON
             const data = await response.json();
 
+            // Verifica se a resposta contém um erro
+            if (data.error) 
+            {
+                throw new Error(data.error);
+            }
+
             // Atualiza o conteúdo da tabela
             document.getElementById('ultima-atualizacao-{{ webscraping.service }}').innerHTML = new Date().toLocaleString();
             this.innerHTML = 'Buscar';

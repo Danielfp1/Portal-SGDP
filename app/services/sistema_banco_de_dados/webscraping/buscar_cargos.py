@@ -1,5 +1,6 @@
 import os
 import logging
+import traceback
 
 from datetime import datetime
 
@@ -154,35 +155,33 @@ def __consultar_cargos(driver: webdriver.Chrome, grupo: dict) -> list:
     return cargos
 
 
-def main():
+def buscar_cargos():
     """
     Função principal do script.
 
     Inicia o webscraping, extrai os grupos de cargos e os cargos, e exporta os dados para arquivos Excel.
     """
 
-    # Inicia o driver
-    driver = __iniciar_driver()
+    try:
+        # Inicia o driver
+        driver = __iniciar_driver()
 
-    # Extrai os grupos de cargos
-    grupos_de_cargos = __extrair_grupos_cargos(driver)
+        # Extrai os grupos de cargos
+        grupos_de_cargos = __extrair_grupos_cargos(driver)
 
-    # Consulta os cargos de cada grupo
-    cargos = []
-    for grupo in grupos_de_cargos:
-        cargos.extend(__consultar_cargos(driver, grupo))
+        # Consulta os cargos de cada grupo
+        cargos = []
+        for grupo in grupos_de_cargos:
+            cargos.extend(__consultar_cargos(driver, grupo))
 
-    # Exporta os dados para arquivos Excel
-    driver.quit()
+        # Exporta os dados para arquivos Excel
+        driver.quit()
+        exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
+        exportar_para_excel(cargos, r'tmp/cargos.xlsx')
 
-    # Exporta os dados para arquivos Excel
-    exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
-    exportar_para_excel(cargos, r'tmp/cargos.xlsx')
-
-
-if __name__ == "__main__":
-    """
-    Executa a função main() caso o script seja executado diretamente.
-    """
-
-    main()
+        # Retorna uma resposta
+        return {"message": "Cargos extraídos com sucesso."}
+    
+    except Exception as e:
+        logging.error('Erro ao buscar cargos: ' + str(e) + '\n' + traceback.format_exc())
+        return {"error": "Erro ao buscar cargos."}
