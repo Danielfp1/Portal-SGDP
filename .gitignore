@@ -1,3 +1,8 @@
+# Específicos do projeto.
+tmp/
+.key
+_internal/
+
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudiocode,python,flask
 
@@ -35,8 +40,6 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
-_internal/
-.key
 
 # PyInstaller
 #  Usually these files are written by a python script from a template

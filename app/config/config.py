@@ -1,7 +1,5 @@
 import os
-import sys
 from io import StringIO
-import traceback
 from dotenv import load_dotenv
 from flask_wtf import CSRFProtect
 
@@ -167,11 +165,28 @@ def initialize_models():
 
 def configure_logging():
     """
-    Função para configurar o logging.
+    Função para configurar o logging com limite de tamanho do log.
     """
 
-    # Configurações básicas do logger
-    logging.basicConfig(filename='.log', filemode='a', level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s', encoding='utf-8')
+    # Configura pasta temporária
+    if not os.path.exists('tmp'):
+        os.makedirs('tmp')
+
+    # Configura o RotatingFileHandler para limitar o tamanho do log
+    file_handler = logging.handlers.RotatingFileHandler('tmp/.log', maxBytes=500000, backupCount=1, encoding='utf-8')
+    file_handler.setLevel(logging.INFO)
+    file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+    
+    # Configura o StreamHandler para log no console
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+    console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+
+    # Obtém o logger padrão do Python e adiciona os handlers
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
 
 
 def run(app) -> None:
