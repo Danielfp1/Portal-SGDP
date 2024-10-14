@@ -3,10 +3,8 @@ import logging
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import StaleElementReferenceException
-from selenium.common.exceptions import UnexpectedAlertPresentException
 
 from app.utils.pandas_utils import exportar_para_excel
 
@@ -53,13 +51,20 @@ def __extrair_unidades(driver: webdriver.Chrome) -> list:
     unidades = []
     table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
     trs = table.find_elements(By.TAG_NAME, 'tr')
+
     for tr in trs:
+        # Extrai as informações da linha
         tds = tr.find_elements(By.TAG_NAME, 'td')
-        unidade = {
+
+        # Cria um dicionário com as informações da unidade
+        unidade = \
+        {
             'mdl': tds[1].text,
             'nome_folha': tds[2].text,
             'municipio': tds[3].text
         }
+
+        # Adiciona unidade à lista
         unidades.append(unidade)
 
     return unidades
@@ -87,13 +92,18 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
         driver.find_element(By.NAME, "descPesquisa").send_keys(unidade['nome_folha'])
         driver.find_element(By.NAME, "pesquisar").click()
 
-        # Consulta unidade verificando pelo código MDL
+        # Realiza consulta até encontrar a unidade
         while not sucesso:
             try:
+                # Itera sobre as linhas da tabela
                 table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
                 trs = table.find_elements(By.TAG_NAME, 'tr')        
                 for tr in trs:
+
+                    # Extrai as informações da linha
                     tds = tr.find_elements(By.TAG_NAME, 'td')
+
+                    # Verifica por múltiplas unidades com o mesmo nome utilizando o código MDL
                     if tds[1].text == unidade['mdl']:
                         tr.find_element(By.TAG_NAME, 'input').click()
                         driver.find_element(By.XPATH, '//*[@value="Consultar"]').click()
@@ -121,11 +131,21 @@ def main():
 
     Realiza a extração de informações das unidades administrativas e exporta para um arquivo Excel.
     """
+
+    # Inicia o driver
     driver = __iniciar_driver()
+
+    # Extrai as unidades
     unidades = __extrair_unidades(driver)
+
+    # Extrai detalhes das unidades
     unidades = __extrair_detalhes_unidades(driver, unidades)
+
+    # Finaliza o driver
     driver.quit()
-    exportar_para_excel(unidades, r'dados/unidades.xlsx')
+
+    # Exporta as unidades para um arquivo Excel
+    exportar_para_excel(unidades, r'tmp/unidades.xlsx')
 
 
 if __name__ == "__main__":
