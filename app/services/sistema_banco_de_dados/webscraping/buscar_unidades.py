@@ -8,85 +8,86 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import StaleElementReferenceException
 from selenium.common.exceptions import UnexpectedAlertPresentException
 
-def iniciar_driver() -> webdriver.Chrome:
+from app.utils.pandas_utils import exportar_para_excel
+
+def __iniciar_driver() -> webdriver.Chrome:
     """
-    Inicia e configura o WebDriver do Selenium.
+    Inicia o webdriver, realiza o login no Expresso e navega para a página de unidades administrativas.
 
     Returns:
         WebDriver: Instância do WebDriver configurado.
     """
+
+    logging.info("Iniciando driver.")
     driver = webdriver.Chrome()
     driver.implicitly_wait(5)
-    return driver
 
-def realizar_login(driver: webdriver.Chrome, usuario: str, senha: str) -> None:
-    """
-    Realiza o login no sistema Expresso.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        usuario (str): Nome de usuário.
-        senha (str): Senha do usuário.
-    """
-    logging.info("Iniciando consulta.")
+    logging.info("Iniciando login.")
     driver.get("https://aplicacoes.expresso.go.gov.br/")
-    driver.find_element(By.ID, "usernameUserInput").send_keys(usuario)
-    driver.find_element(By.ID, "password").send_keys(senha)
-    driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
-
-def buscar_unidades() -> list:
-    """
-    Busca todas as unidades visíveis no RHNet.
-
-    Returns:
-        list: Lista com todas as unidades visíveis no RHNet.
-    """
-
-    a = 1/0
-
-
-    options = webdriver.ChromeOptions()
-    options.add_argument('--log-level=ALL')  # Capture all logs
-
-    # Inicializa o driver na página de login do Expresso
-    logging.info("Iniciando consulta.")
-    driver = webdriver.Chrome(options=options)
-    driver.implicitly_wait(5)
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-
-    # Realiza o login
     driver.find_element(By.ID, "usernameUserInput").send_keys(os.getenv("EXPRESSO_USERNAME"))
     driver.find_element(By.ID, "password").send_keys(os.getenv("EXPRESSO_PASSWORD"))
     driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
 
-    # Acessa a página de unidades administrativas
+    logging.info("Navegando para página de unidades.")
     driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
     driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
     driver.execute_script('arguments[0].click();', WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Unidades Administrativas"]'))))
     driver.find_element(By.NAME, "orrhCodg").send_keys("309")
     driver.find_element(By.NAME, "pesquisar").click()
 
-    # Extrai as unidades
+    return driver
+
+
+def __extrair_unidades(driver: webdriver.Chrome) -> list:
+    """
+    Extrai informações sobre as unidades exibidas na tabela.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+
+    Returns:
+        list: Lista de dicionários contendo informações das unidades.
+    """
+
+    logging.info("Extraindo unidades administrativas.")
     unidades = []
     table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
     trs = table.find_elements(By.TAG_NAME, 'tr')
     for tr in trs:
         tds = tr.find_elements(By.TAG_NAME, 'td')
-        unidade = {'mdl': tds[1].text, 'nome_folha': tds[2].text, 'municipio': tds[3].text}
+        unidade = {
+            'mdl': tds[1].text,
+            'nome_folha': tds[2].text,
+            'municipio': tds[3].text
+        }
         unidades.append(unidade)
 
-    # Busca os detalhes de cada unidade
+    return unidades
+
+
+def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> list:
+    """
+    Extrai detalhes das unidades administrativas.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        unidades (list): Lista de dicionários com informações das unidades.
+
+    Returns:
+        list: Lista de dicionários com informações detalhadas das unidades.
+    """
+
+    logging.info("Consultando detalhes das unidades administrativas.")
     for unidade in unidades:
-        
         # Reseta flag de sucesso
         sucesso = False
 
-        # Pesquisa unidade
+        # Pesquisa unidade pelo nome
         driver.find_element(By.NAME, "descPesquisa").clear()
         driver.find_element(By.NAME, "descPesquisa").send_keys(unidade['nome_folha'])
         driver.find_element(By.NAME, "pesquisar").click()
 
-        # Consulta unidade
+        # Consulta unidade verificando pelo código MDL
         while not sucesso:
             try:
                 table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
@@ -102,18 +103,34 @@ def buscar_unidades() -> list:
                         sucesso = True
                         break
 
+                # Se não encontrou a unidade, limpa o campo de pesquisa e tenta novamente
                 if not sucesso:
                     driver.find_element(By.NAME, "descPesquisa").clear()
                     driver.find_element(By.NAME, "pesquisar").click()
 
-            except StaleElementReferenceException:
-                pass
-
-            except UnexpectedAlertPresentException:
-                driver.find_element(By.NAME, "descPesquisa").clear()
-                driver.find_element(By.NAME, "pesquisar").click()
-
             except Exception:
-                driver = iniciar_driver()
-                realizar_login(driver, env["EXPRESSO_USER"], env["EXPRESSO_SENHA"])
-                navegar_para_unidades(driver)
+                logging.info("Erro ao consultar unidade. Tentando novamente.")
+                driver = __iniciar_driver()
+                
+    return unidades
+
+
+def main():
+    """
+    Função principal do script.
+
+    Realiza a extração de informações das unidades administrativas e exporta para um arquivo Excel.
+    """
+    driver = __iniciar_driver()
+    unidades = __extrair_unidades(driver)
+    unidades = __extrair_detalhes_unidades(driver, unidades)
+    driver.quit()
+    exportar_para_excel(unidades, r'dados/unidades.xlsx')
+
+
+if __name__ == "__main__":
+    """
+    Executa a função main() caso o script seja executado diretamente.
+    """
+
+    main()

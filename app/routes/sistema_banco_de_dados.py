@@ -8,7 +8,7 @@ from flask_login import login_required
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_tables_data
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_webscraping_info
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_update_info
-from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades
+from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import main as buscar_unidades
 
 from app.config.acessos import acesso_requerido
 
