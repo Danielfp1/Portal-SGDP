@@ -1,0 +1,157 @@
+import os
+import logging
+import time
+from datetime import datetime
+import traceback
+
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import NoSuchElementException
+
+from app.utils.pandas_utils import exportar_para_excel
+from app.utils.selenium_utils import iniciar_driver
+from app.utils.mdl_utils import realizar_login
+
+def __acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
+    """
+    Navega até a página de funções no sistema MDL.
+
+    Args:
+        driver (webdriver.Chrome): Instância do WebDriver.
+    """
+
+    driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, "//*[text()='Manter Funções']"))
+    driver.find_element(By.ID, "cphFuncionalidade_btnListar").click()
+
+
+def __extrair_funcoes(driver: webdriver.Chrome) -> tuple:
+    """
+    Extrai as funções da tabela na página atual.
+
+    Args:
+        driver (webdriver.Chrome): Instância do WebDriver.
+
+    Returns:
+        tuple: Uma lista de dicionários contendo as funções extraídas e o texto da primeira linha da tabela.
+    """
+
+    # Inicializa a lista de funções
+    funcoes = []
+
+    # Extrai as linhas da tabela
+    rows = driver.find_elements(By.XPATH, "//*[@id='cphFuncionalidade_gdvListagem']/tbody/tr")[:10]
+    first_row = rows[0].text
+
+    # Itera sobre as linhas da tabela
+    for row in rows:
+
+        # Extrai as informações da linha
+        cells = row.find_elements(By.TAG_NAME, "td")
+
+        # Ignora linhas vazias
+        if cells[1].text == '...':
+            continue
+
+        # Cria um dicionário com as informações da função
+        funcao = \
+        {
+            'id': int(cells[1].text),
+            'descricao': cells[2].text,
+            'classificacao': cells[3].text,
+            'data_inicio_da_vigencia': datetime.strptime(cells[4].text, "%d/%m/%Y").strftime("%Y-%m-%d"),
+            'data_fim_da_vigencia': datetime.strptime(cells[5].text, "%d/%m/%Y").strftime("%Y-%m-%d") if cells[5].text != ' ' else None
+        }
+
+        # Adiciona a função à lista
+        funcoes.append(funcao)
+
+    # Retorna as funções e o texto da primeira linha
+    return funcoes, first_row
+
+
+def __navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, first_row: str) -> int:
+    """
+    Navega para a próxima página da tabela e verifica se a página foi atualizada corretamente.
+
+    Args:
+        driver (webdriver.Chrome): Instância do WebDriver.
+        proxima_pagina (int): Número da página a ser acessada.
+        first_row (str): Conteúdo da primeira linha da página anterior.
+
+    Returns:
+        bool: True se ainda houver páginas a serem navegadas, False caso contrário.
+    """
+
+    try:
+        # Tenta clicar no link da próxima página
+        driver.find_element(By.XPATH, f'//a[contains(text(),"{proxima_pagina}")]').click()
+    
+    except NoSuchElementException:
+        # Se não houver link para a próxima página, clica nos três pontos (próxima página)
+        tres_pontos = driver.find_elements(By.XPATH, f'//a[contains(text(),"...")]')
+        
+        # Se houver apenas um link para os três pontos, mas não for a última página, retorna -1
+        if len(tres_pontos) == 1 and proxima_pagina != 11:
+            return -1
+        
+        # Se houver mais de um link para os três pontos, clica no último
+        tres_pontos[-1].click()
+
+    # Aguarda a tabela ser atualizada
+    while True:
+        time.sleep(1)
+
+        # Verifica se a tabela foi atualizada
+        try:
+            if driver.find_element(By.XPATH, "//*[@id='cphFuncionalidade_gdvListagem']/tbody/tr[1]").text != first_row: # Compara o texto da primeira linha para verificar se a tabela foi atualizada
+                break
+        except StaleElementReferenceException:
+            pass
+
+    # Incrementa o número da próxima página
+    proxima_pagina += 1
+
+    # Retorna o número da próxima página
+    return proxima_pagina
+
+
+def buscar_funcoes() -> dict:
+    """
+    Busca as funções dos servidores no RHNet.
+
+    Returns:
+        dict: Mensagem de sucesso ou erro.
+    """
+
+    try:
+        # Inicia o driver
+        driver = iniciar_driver()
+
+        # Realiza o login
+        realizar_login(driver, os.getenv("MDL_USERNAME"), os.getenv("MDL_PASSWORD"))
+
+        # Acessa a página de funções
+        __acessar_pagina_funcoes(driver)
+
+        # Coleta as funções
+        funcoes = []
+        proxima_pagina = 2
+        while proxima_pagina != -1:
+            logging.info(f"Coletando funções da página {proxima_pagina-1}.")
+            novas_funcoes, first_row = __extrair_funcoes(driver)
+            funcoes.extend(novas_funcoes)
+            proxima_pagina = __navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
+
+        # Finaliza o driver
+        driver.quit()
+
+        # Exporta as funções para um arquivo Excel
+        exportar_para_excel(funcoes, r'tmp/funcoes.xlsx')
+
+        # Retorna uma resposta
+        return {"message": "Funções extraídas com sucesso."}
+
+    except Exception as e:
+        logging.error('Erro ao buscar as funções: ' + str(e) + '\n' + traceback.format_exc())
+        return {"error": "Erro ao buscar as funções."}

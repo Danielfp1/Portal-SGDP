@@ -8,9 +8,14 @@ from flask_login import login_required
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_tables_data
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_webscraping_info
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_update_info
-from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+
+from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_escola_estrutura import buscar_escola_estrutura # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.webscraping.buscar_folha import buscar_folha           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import buscar_funcoes # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import buscar_rubricas     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 from app.config.acessos import acesso_requerido
 

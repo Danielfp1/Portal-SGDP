@@ -37,7 +37,7 @@ def get_webscraping_info() -> dict:
     
     # Dicionário com informações sobre os webscrapings
     webscrapings = [
-        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()"},
+        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()", "arquivo": "unidades.xlsx"},
         {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "service": "buscar_escola_estrutura", "funcao": "buscar_escola_estrutura()"},
         {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "service": "buscar_analitico", "funcao": "buscar_analitico()"},
         {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "service": "buscar_rubricas", "funcao": "buscar_rubricas()"},

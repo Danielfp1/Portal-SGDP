@@ -6,10 +6,7 @@ import traceback
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 
-from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import alert_is_present, iniciar_driver
 from app.utils.file_utils import remover, unzipar
 from app.utils.expresso_utils import realizar_login
@@ -32,7 +29,7 @@ def __limpa_relatorios_antigos() -> None:
                 remover(os.path.join("tmp", file))
 
 
-def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> bool:
+def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> None:
     """
     Navega até a página do arquivo geral no RHNet e realiza o download.
 
@@ -41,7 +38,10 @@ def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_refe
         relative_path (str): Caminho relativo do arquivo a ser baixado.
 
     Returns:
-        bool: Indica se o download foi bem sucedido.
+        None
+
+    Raises:
+        Exception: Se ocorrer um erro ao baixar o arquivo
     """
 
     logging.info(f"Entrando no RHNet.")
@@ -59,14 +59,10 @@ def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_refe
         if alert_is_present(driver):
             message = driver.switch_to.alert.text
             driver.switch_to.alert.accept()
-            logging.error(f"Erro ao baixar arquivo: {message}")
-            return False
+            raise Exception(f"Erro ao baixar arquivo: {message}")
         
-        # Aguarda 1 segundo. Evita sobrecarregar o sistema.
+        # Aguarda ao menos 1 segundo por loop para evitar sobrecarregar o sistema
         time.sleep(1)
-
-    logging.info(f"Arquivo baixado com sucesso.")
-    return True
 
 
 def __download_arquivo_completo_pessoas_sem_vinculo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> bool:
@@ -106,11 +102,12 @@ def __download_arquivo_completo_pessoas_sem_vinculo(driver: webdriver, mes_refer
     return True
     
 
-def buscar_folha():
+def buscar_folha() -> dict:
     """
-    Função principal do script.
+    Busca a folha de pagamento do sistema RHNet.
 
-    Realiza a extração de informações das unidades administrativas e exporta para um arquivo Excel.
+    Returns:
+        dict: Mensagem de sucesso ou erro.
     """
 
     try:

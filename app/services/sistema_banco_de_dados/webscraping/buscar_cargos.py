@@ -10,38 +10,12 @@ from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
-
-def __iniciar_driver() -> webdriver.Chrome:
-    """
-    Inicia o webdriver, realiza o login no Expresso e navega para a página de grupos de cargos.
-
-    Returns:
-        WebDriver: Instância do WebDriver configurado.
-    """
-
-    logging.info("Iniciando driver.")
-    driver = webdriver.Chrome()
-    driver.implicitly_wait(5)
-
-    logging.info("Iniciando login.")
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-    driver.find_element(By.ID, "usernameUserInput").send_keys(os.getenv("EXPRESSO_USERNAME"))
-    driver.find_element(By.ID, "password").send_keys(os.getenv("EXPRESSO_PASSWORD"))
-    driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
-
-    logging.info("Navegando para a página de grupos de cargos.")
-    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
-    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
-    driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Cargo"]')[1])
-    driver.find_element(By.NAME, 'consultarGC').click()
-    driver.switch_to.window(driver.window_handles[-1])
-
-    return driver
-
+from app.utils.selenium_utils import iniciar_driver
+from app.utils.expresso_utils import realizar_login
 
 def __extrair_grupos_cargos(driver: webdriver.Chrome) -> list:
     """
-    Extrai informações sobre os grupos de cargos exibidos na tabela.
+    Navega para a página de grupos de cargos e extrai as informações dos grupos.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
@@ -49,6 +23,13 @@ def __extrair_grupos_cargos(driver: webdriver.Chrome) -> list:
     Returns:
         list: Lista de dicionários contendo informações dos grupos de cargos.
     """
+
+    logging.info("Navegando para a página de grupos de cargos.")
+    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
+    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
+    driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Cargo"]')[1])
+    driver.find_element(By.NAME, 'consultarGC').click()
+    driver.switch_to.window(driver.window_handles[-1])
 
     logging.info("Extraindo grupos de cargos.")
     grupos_de_cargos = []
@@ -110,7 +91,10 @@ def __consultar_cargos(driver: webdriver.Chrome, grupo: dict) -> list:
     table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
     rows = table.find_elements(By.TAG_NAME, "tr")
     for row in rows:
+        # Extrai as informações da linha
         cells = row.find_elements(By.TAG_NAME, "td")
+
+        # Se o grupo for encontrado, marca a linha
         if cells[1].text == str(grupo['id']):
             cells[0].find_element(By.TAG_NAME, "input").click()
             break
@@ -155,16 +139,20 @@ def __consultar_cargos(driver: webdriver.Chrome, grupo: dict) -> list:
     return cargos
 
 
-def buscar_cargos():
+def buscar_cargos() -> dict:
     """
-    Função principal do script.
-
     Inicia o webscraping, extrai os grupos de cargos e os cargos, e exporta os dados para arquivos Excel.
+
+    Returns:
+        dict: Mensagem de sucesso ou erro.
     """
 
     try:
         # Inicia o driver
-        driver = __iniciar_driver()
+        driver = iniciar_driver()
+
+        # Realiza o login
+        realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
 
         # Extrai os grupos de cargos
         grupos_de_cargos = __extrair_grupos_cargos(driver)

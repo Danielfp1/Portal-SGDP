@@ -6,6 +6,8 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import UnexpectedAlertPresentException
 
 from app.utils.pandas_utils import exportar_para_excel
 
@@ -119,18 +121,29 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
                     driver.find_element(By.NAME, "descPesquisa").clear()
                     driver.find_element(By.NAME, "pesquisar").click()
 
+            except StaleElementReferenceException:
+                pass
+
+            except UnexpectedAlertPresentException:
+                driver.find_element(By.NAME, "descPesquisa").clear()
+                driver.find_element(By.NAME, "pesquisar").click()
+
             except Exception:
                 logging.info("Erro ao consultar unidade. Tentando novamente.")
+                driver.quit()
                 driver = __iniciar_driver()
                 
     return unidades
 
 
-def buscar_unidades():
+def buscar_unidades() -> dict:
     """
     Função principal do script.
 
     Realiza a extração de informações das unidades administrativas e exporta para um arquivo Excel.
+
+    Returns:
+        dict: Mensagem de sucesso ou erro.
     """
 
     try:
