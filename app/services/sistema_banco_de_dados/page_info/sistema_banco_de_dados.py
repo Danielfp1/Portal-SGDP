@@ -1,5 +1,6 @@
 
 
+from datetime import datetime
 from app.config.db import db
 
 def get_tables_data() -> list:
@@ -34,10 +35,13 @@ def get_webscraping_info() -> dict:
     Returns:
         dict: Dicionário com informações para a página de webscraping.
     """
+
+    # Verifica se os 
     
     # Dicionário com informações sobre os webscrapings
-    webscrapings = [
-        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()", "arquivo": "unidades.xlsx"},
+    webscrapings = \
+    [
+        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()"},
         {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "service": "buscar_escola_estrutura", "funcao": "buscar_escola_estrutura()"},
         {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "service": "buscar_analitico", "funcao": "buscar_analitico()"},
         {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "service": "buscar_rubricas", "funcao": "buscar_rubricas()"},
@@ -51,7 +55,8 @@ def get_webscraping_info() -> dict:
 
 def get_update_info() -> dict:
     
-    atualizacoes = [
+    atualizacoes = \
+    [
         {"descricao": "Cargos", "tabelas": ["SGDP_CARGOS", "SGDP_CARGOS_GRUPOS"]},
         {"descricao": "Unidades", "tabelas": ["SGDP_UNIDADES", "SGDP_UNIDADES_HISTORICO", "SGDP_COORDENACOES_REGIONAIS", "SGDP_MUNICIPIOS", ]},
         {"descricao": "Grupos", "tabelas": ["SGDP_GRUPOS", "SGDP_GRUPOS_PERMISSOES"]},
