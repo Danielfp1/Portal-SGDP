@@ -176,8 +176,8 @@ def main():
     driver.quit()
 
     # Exporta os dados para arquivos Excel
-    exportar_para_excel(grupos_de_cargos, r'dados/grupos_de_cargos.xlsx')
-    exportar_para_excel(cargos, r'dados/cargos.xlsx')
+    exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
+    exportar_para_excel(cargos, r'tmp/cargos.xlsx')
 
 
 if __name__ == "__main__":
