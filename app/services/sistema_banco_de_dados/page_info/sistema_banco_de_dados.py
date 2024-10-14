@@ -1,7 +1,8 @@
-
-
 from datetime import datetime
+
 from app.config.db import db
+
+from app.models.Atualizacao import Atualizacao
 
 def get_tables_data() -> list:
     """
@@ -35,8 +36,6 @@ def get_webscraping_info() -> dict:
     Returns:
         dict: Dicionário com informações para a página de webscraping.
     """
-
-    # Verifica se os 
     
     # Dicionário com informações sobre os webscrapings
     webscrapings = \
@@ -54,15 +53,28 @@ def get_webscraping_info() -> dict:
     return webscrapings
 
 def get_update_info() -> dict:
+    """
+    Retorna um dicionário com informações para a página de atualizações.
+
+    Returns:
+        dict: Dicionário com informações para a página de atualizações.
+    """
     
+    # Dicionário com informações sobre as atualizações
     atualizacoes = \
     [
-        {"descricao": "Cargos", "tabelas": ["SGDP_CARGOS", "SGDP_CARGOS_GRUPOS"]},
-        {"descricao": "Unidades", "tabelas": ["SGDP_UNIDADES", "SGDP_UNIDADES_HISTORICO", "SGDP_COORDENACOES_REGIONAIS", "SGDP_MUNICIPIOS", ]},
-        {"descricao": "Grupos", "tabelas": ["SGDP_GRUPOS", "SGDP_GRUPOS_PERMISSOES"]},
-        {"descricao": "Permissões", "tabelas": ["SGDP_PERMISSOES"]},
-        {"descricao": "Configurações", "tabelas": ["SGDP_CONFIGURACOES"]}
+        {"nome": "Cargos", "descricao": "Atualiza as tabelas SGDP_CARGOS_GRUPOS e SGDP_CARGOS.", "tabela": "SGDP_CARGOS"},
+        {"nome": "Funções", "descricao": "Atualiza a tabela SGDP_FUNCOES.", "tabela": "SGDP_FUNCOES"}
     ]
+
+    # Busca a última atualização de cada tabela
+    for atualizacao in atualizacoes:
+        atualizacao_obj = Atualizacao.query.filter_by(tabela=atualizacao["nome"]).first()
+
+        if atualizacao_obj:
+            atualizacao["ultima_atualizacao"] = atualizacao_obj.data.strftime("%d/%m/%Y %H:%M:%S")
+        else:
+            atualizacao["ultima_atualizacao"] = "Não encontrado."
 
     # Retorna o dicionário
     return atualizacoes

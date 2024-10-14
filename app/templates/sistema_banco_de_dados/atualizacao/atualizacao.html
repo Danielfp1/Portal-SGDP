@@ -5,8 +5,11 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container">
-        {{ super() }}
-        teste
-    </div>
+<div class="container">
+    {# Adiciona o conteúdo do bloco pai #}
+    {{ super() }}
+
+    {# Adiciona a tabela de atualização #}
+    {% include 'sistema_banco_de_dados/atualizacao/_table/_table.html' %}
+</div>
 {% endblock %}

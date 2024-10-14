@@ -91,10 +91,10 @@ def atualizacao():
     """
 
     # Obtém alguns dados de cada tabela do banco de dados
-    update_info = get_update_info()
+    atualizacoes = get_update_info()
 
     # Renderiza a página
-    return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", update_info=update_info)
+    return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", atualizacoes=atualizacoes)
 
 
 @sistema_banco_de_dados.route("/webscraping", methods=["POST"])
