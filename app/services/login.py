@@ -24,7 +24,7 @@ def autenticacao(cpf: str, senha: str) -> dict:
 
     # Buscar servidor pelo CPF
     try:
-        usuario = Usuario.query.join(Servidor).filter(Usuario.servidor_id == Servidor.id).first()
+        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
     except:
         return {"status": "error", "message": "Erro ao buscar usuário.", "usuario": None}
 
