@@ -15,7 +15,6 @@ from app.routes.home import home_page
 from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 
 from app.routes.error import error_404_page_not_found
-from app.routes.error import error_500_internal_server_error
 from app.routes.error import uncaught_exception
 
 from app.utils.encode import encode
@@ -128,7 +127,6 @@ def configure_error_handlers(app) -> None:
     """
 
     app.register_error_handler(404, error_404_page_not_found)
-    app.register_error_handler(500, error_500_internal_server_error)
     app.register_error_handler(Exception, uncaught_exception)
 
 
