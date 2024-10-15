@@ -1,6 +1,6 @@
 <script>
     // Adiciona o evento de click no botão
-    document.getElementById('{{ webscraping.service }}').addEventListener('click', async function() {
+    document.getElementById('btn-{{ row.id }}').addEventListener('click', async function() {
 
         // Muda o conteúdo do botão para um spinner
         this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
@@ -18,7 +18,7 @@
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': csrf_token
                 },
-                body: JSON.stringify({ funcao: '{{ webscraping.funcao }}' })
+                body: JSON.stringify({ action: '{{ row.action }}' })
             });
 
             // Verifica se a requisição foi bem sucedida
@@ -37,7 +37,7 @@
             }
 
             // Atualiza o conteúdo da tabela
-            document.getElementById('ultima-atualizacao-{{ webscraping.service }}').innerHTML = new Date().toLocaleString();
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
             this.innerHTML = 'Buscar';
         }
         catch (error) 

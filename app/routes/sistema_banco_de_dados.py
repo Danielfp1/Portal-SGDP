@@ -5,7 +5,6 @@ from flask import render_template
 from flask import url_for
 from flask_login import login_required
 
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_tables_data
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_webscraping_info
 from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_update_info
 
@@ -34,67 +33,10 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
-    return render_template("sistema_banco_de_dados/home.html")
-
-
-@sistema_banco_de_dados.route("/visualizacao")
-@login_required
-@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
-def visualizacao():
-    """
-    Rota para a página de visualização do sistema de banco de dados.
-
-    - / (GET) - Renderiza a página visualizacao.html
-
-    Returns:
-        render_template: Renderiza a página de visualização.html
-    """
-
     # Obtém alguns dados de cada tabela do banco de dados
-    table_data = get_tables_data()
+    webscraping = get_webscraping_info()
 
-    # Renderiza a página
-    return render_template("sistema_banco_de_dados/visualizacao/visualizacao.html", table_data=table_data)
-
-
-@sistema_banco_de_dados.route("/webscraping")
-@login_required
-@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
-def webscraping():
-    """
-    Rota para a página de webscraping do sistema de banco de dados.
-
-    - /webscraping (GET) - Renderiza a página webscraping.html
-
-    Returns:
-        render_template: Renderiza a página webscraping.html
-    """
-
-    # Obtém alguns dados de cada tabela do banco de dados
-    webscrapings = get_webscraping_info()
-
-    # Renderiza a página
-    return render_template("sistema_banco_de_dados/webscraping/webscraping.html", webscrapings=webscrapings)
-
-
-@sistema_banco_de_dados.route("/atualizacao")
-@login_required
-@acesso_requerido(sistema="Banco de dados", nivel_minimo="Desenvolvedor")
-def atualizacao():
-    """
-    Rota para a página de atualização do sistema de banco de dados.
-
-    - /atualizacao (GET) - Renderiza a página atualizacao.html
-
-    Returns:
-        render_template: Renderiza a página atualizacao.html
-    """
-
-    # Obtém alguns dados de cada tabela do banco de dados
-    atualizacoes = get_update_info()
-
-    # Renderiza a página
-    return render_template("sistema_banco_de_dados/atualizacao/atualizacao.html", atualizacoes=atualizacoes)
+    return render_template("sistema_banco_de_dados/home.html", webscraping=webscraping)
 
 
 @sistema_banco_de_dados.route("/webscraping", methods=["POST"])
@@ -114,10 +56,10 @@ def webscrap_resource():
     body = request.json
 
     # Obtém a função a ser executada
-    funcao = body.get("funcao")
+    action = body.get("action")
 
     # Executa a função
-    resposta = eval(funcao)
+    resposta = eval(action)
 
     # Retorna a resposta
     return jsonify(resposta)

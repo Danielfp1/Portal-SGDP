@@ -4,31 +4,6 @@ from app.config.db import db
 
 from app.models.Atualizacao import Atualizacao
 
-def get_tables_data() -> list:
-    """
-    Retorna uma lista com o nome de todas as tabelas do banco de dados e os 10 primeiros registros de cada uma.
-
-    Returns:
-        list List[{tabela: str, dados: list}]: Lista com o nome de todas as tabelas do banco de dados e os 10 primeiros registros de cada uma.
-    """
-    
-    # Obtém a lista de tabelas
-    tables = db.Model.metadata.sorted_tables
-
-    # Dicionário para armazenar alguns dados de cada tabela
-    table_data = []
-    for table in tables:
-
-        # Obtém os 10 primeiros registros de cada tabela
-        data = db.session.query(db.Model.metadata.tables[table.name]).limit(10).all()
-
-        # Adiciona o nome da tabela e os dados obtidos ao dicionário
-        table_data.append({"tabela": table.name, "dados": data, "colunas": table.columns.keys()})
-
-    # Retorna o dicionário
-    return table_data
-
-
 def get_webscraping_info() -> dict:
     """
     Retorna um dicionário com informações para a página de webscraping.
@@ -36,21 +11,21 @@ def get_webscraping_info() -> dict:
     Returns:
         dict: Dicionário com informações para a página de webscraping.
     """
-    
+
     # Dicionário com informações sobre os webscrapings
-    webscrapings = \
+    webscraping = \
     [
-        {"nome": "Unidades", "descricao": "Busca todas as unidades visíveis no RHNet.", "service": "buscar_unidades", "funcao": "buscar_unidades()"},
-        {"nome": "Escola estrutura", "descricao": "Busca Escola Estrutura.xlsx no Goiás 360 para buscar algumas informações extras sobre as unidades.", "service": "buscar_escola_estrutura", "funcao": "buscar_escola_estrutura()"},
-        {"nome": "Analítico", "descricao": "Busca o relatório analítico de modulação no Goiás 360.", "service": "buscar_analitico", "funcao": "buscar_analitico()"},
-        {"nome": "Rubricas", "descricao": "Busca as rubricas visíveis no RHNet.", "service": "buscar_rubricas", "funcao": "buscar_rubricas()"},
-        {"nome": "Arquivo geral", "descricao": "Busca o arquivo geral dos servidores e pessoas sem vínculo (estagiários) para o mês atual no RHNet.", "service": "buscar_folha", "funcao": "buscar_folha()"},
-        {"nome": "Cargos", "descricao": "Busca todos os cargos visíveis no RHNet.", "service": "buscar_cargos", "funcao": "buscar_cargos()"},
-        {"nome": "Funções", "descricao": "Busca as funções registradas na modulação.", "service": "buscar_funcoes", "funcao": "buscar_funcoes()"},
+        {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()"},
+        {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()"},
+        {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()"},
+        {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()"},
+        {"nome": "Arquivo geral", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()"},
+        {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()"},
+        {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()"},
     ]
 
     # Retorna o dicionário
-    return webscrapings
+    return webscraping
 
 def get_update_info() -> dict:
     """
