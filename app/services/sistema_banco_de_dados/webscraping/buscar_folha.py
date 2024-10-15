@@ -11,6 +11,17 @@ from app.utils.selenium_utils import alert_is_present, iniciar_driver
 from app.utils.file_utils import remover, unzipar
 from app.utils.expresso_utils import realizar_login
 
+# Verifica qual arquivo geral deve ser baixado
+mes_referencia = datetime.now().strftime('%m')
+ano_referencia = datetime.now().strftime('%Y')
+
+# Define o caminho relativo do arquivo a ser baixado
+relative_path_zip_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
+relative_path_txt_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
+relative_path_zip_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
+relative_path_txt_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
+
+
 def __limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
@@ -111,16 +122,6 @@ def buscar_folha() -> dict:
     """
 
     try:
-        # Verifica qual arquivo geral deve ser baixado
-        mes_referencia = datetime.now().strftime('%m')
-        ano_referencia = datetime.now().strftime('%Y')
-
-        # Define o caminho relativo do arquivo a ser baixado
-        relative_path_zip_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
-        relative_path_txt_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
-        relative_path_zip_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
-        relative_path_txt_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
-
         # Limpa relatórios antigos
         __limpa_relatorios_antigos()
 

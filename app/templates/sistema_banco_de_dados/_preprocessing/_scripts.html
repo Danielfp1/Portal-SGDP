@@ -1,0 +1,54 @@
+<script>
+    // Adiciona o evento de click no botão
+    document.getElementById('btn-{{ row.id }}').addEventListener('click', async function() {
+
+        // Muda o conteúdo do botão para um spinner
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+
+        try 
+        {
+            // Busca o token csrf pela tag meta
+            const csrf_token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            // Faz uma requisição
+            const response = await fetch("{{ url_for('sistema_banco_de_dados.get_service') }}",
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf_token
+                },
+                body: JSON.stringify({ action: '{{ row.action }}' })
+            });
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao buscar dados.');
+            }
+
+            // Converte a resposta para JSON
+            const data = await response.json();
+
+            // Verifica se a resposta contém um erro
+            if (data.error) 
+            {
+                throw new Error(data.error);
+            }
+
+            // Atualiza o conteúdo da tabela
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
+            this.innerHTML = 'Buscar';
+        }
+        catch (error) 
+        {
+            // Exibe o erro no console
+            console.error(error);
+
+            // Muda o conteúdo do botão para indicar erro
+            this.innerHTML = 'Erro';
+            this.classList.remove('btn-primary');
+            this.classList.add('btn-danger');
+        }
+    });
+</script>

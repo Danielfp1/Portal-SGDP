@@ -13,6 +13,10 @@ from app.utils.selenium_utils import iniciar_driver
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
+# Define o caminho relativo do arquivo
+relative_path = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
+
+
 def __limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
@@ -67,9 +71,6 @@ def buscar_analitico() -> dict:
     """
 
     try:
-        # Define o caminho relativo do arquivo
-        relative_path = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
-
         # Inicializa o driver
         driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
         

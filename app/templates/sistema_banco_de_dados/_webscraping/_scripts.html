@@ -11,7 +11,7 @@
             const csrf_token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
             // Faz uma requisição
-            const response = await fetch("{{ url_for('sistema_banco_de_dados.webscrap_resource') }}",
+            const response = await fetch("{{ url_for('sistema_banco_de_dados.get_service') }}",
             {
                 method: 'POST',
                 headers: {
