@@ -34,7 +34,7 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
-    return redirect(url_for('sistema_banco_de_dados.webscraping'))
+    return render_template("sistema_banco_de_dados/home.html")
 
 
 @sistema_banco_de_dados.route("/visualizacao")
