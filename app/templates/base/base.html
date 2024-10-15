@@ -30,18 +30,15 @@
     {# Inclui o modal de flash #}
     {% include 'base/_modal/_modal.html' %}
     
+    {# Container principal da página #}
     <main class="container-fluid p-0 d-flex flex-column flex-grow-1">
-      
-        {# Bloco para inserir conteúdo pelas páginas que estendem este layout #}
-        <div class="container-fluid p-0 d-flex flex-column flex-grow-1">
+        <div class="container p-0 d-flex flex-column flex-grow-1">
+            {# Bloco para inserir conteúdo pelas páginas que estendem este layout #}
             {% block content %}{% endblock %}
-        </div>
 
-        {# Inclui o botão de voltar #}
-        <div class="container mt-auto mb-2">
+            {# Inclui o botão de voltar #}
             {% include 'base/_voltar/_voltar.html' %}
         </div>
-
     </main>
     
     {# Footer #}
