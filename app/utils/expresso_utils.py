@@ -6,7 +6,7 @@ from selenium.webdriver.common.by import By
 
 from app.utils.selenium_utils import click, send_keys
 
-def realizar_login(driver: webdriver, usuario: str, senha: str) -> bool:
+def realizar_login(driver: webdriver, usuario: str, senha: str) -> None:
     """
     Realiza o login no sistema Expresso.
 
@@ -14,19 +14,21 @@ def realizar_login(driver: webdriver, usuario: str, senha: str) -> bool:
         driver (WebDriver): Instância do WebDriver.
         usuario (str): Nome de usuário.
         senha (str): Senha do usuário.
-
-    Returns:
-        bool: Indica se o login foi realizado com sucesso.
     """
 
     try:
-        logging.info("Realizando login pelo Expresso.")
+
+        # Acessa a página de login
         driver.get("https://aplicacoes.expresso.go.gov.br/")
+
+        # Envia as credenciais
         send_keys(driver, (By.ID, "usernameUserInput"), usuario)
         send_keys(driver, (By.ID, "password"), senha)
+
+        # Clica no botão de login
         click(driver, (By.XPATH, '//*[text()="Continuar"]'))
-        return True
 
     except Exception as e:
-        logging.error('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())
-        return False
+
+        # Registra o erro
+        raise Exception('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())

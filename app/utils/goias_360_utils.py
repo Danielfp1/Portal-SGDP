@@ -4,7 +4,9 @@ import traceback
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 
-def realizar_login(driver: webdriver.Chrome, usuario: str, senha: str) -> bool:
+from app.utils.selenium_utils import send_keys, click
+
+def realizar_login(driver: webdriver.Chrome, usuario: str, senha: str) -> None:
     """
     Realiza o login no sistema Goiás 360.
 
@@ -13,18 +15,23 @@ def realizar_login(driver: webdriver.Chrome, usuario: str, senha: str) -> bool:
         usuario (str): Nome de usuário.
         senha (str): Senha do usuário.
 
-    Returns:
-        bool: Indica se o login foi realizado com sucesso.
+    Raises:
+        Exception: Se ocorrer um erro ao realizar o login.
     """
 
     try:
-        logging.info("Realizando login pelo Goiás 360.")
+
+        # Acessa a página de login
         driver.get("https://goias360.educacao.go.gov.br/Login.html")
-        driver.find_element(By.ID, "usuario").send_keys(usuario)
-        driver.find_element(By.ID, "senha").send_keys(senha)
-        driver.find_element(By.XPATH, '//*[@id="login"]/div[1]/div[3]/div/div[2]/div/div[3]/div/input').click()
-        return True
+
+        # Envia as credenciais
+        send_keys(driver, (By.ID, "usuario"), usuario)
+        send_keys(driver, (By.ID, "senha"), senha)
+
+        # Clica no botão de login
+        click(driver, (By.XPATH, '//*[@id="login"]/div[1]/div[3]/div/div[2]/div/div[3]/div/input'))
     
     except Exception as e:
-        logging.error('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())
-        return False
+
+        # Registra o erro
+        raise Exception('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())

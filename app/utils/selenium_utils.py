@@ -109,8 +109,8 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
     # Verifica se o número de tentativas foi excedido
     if attempts == retries:
 
-        # Loga o erro
-        logging.error(f"Não foi possível clicar no elemento após {retries} tentativas.")
+        # Cria uma exceção para indicar que o elemento não foi encontrado
+        raise Exception(f"Não foi possível clicar no elemento {locator} após {retries} tentativas.")
 
 
 def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1):
@@ -155,8 +155,8 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
     # Verifica se o número de tentativas foi excedido
     if attempts == retries:
 
-        # Loga o erro
-        logging.error(f"Não foi possível inserir texto no campo após {retries} tentativas.")
+        # Cria uma exceção para indicar que o elemento não foi encontrado
+        raise Exception(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas.")
 
 
 def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
@@ -200,5 +200,5 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
     # Verifica se o número de tentativas foi excedido
     if attempts == retries:
 
-        # Loga o erro
-        logging.error(f"Não foi possível limpar o campo após {retries} tentativas.")
+        # Cria uma exceção para indicar que o elemento não foi encontrado
+        raise Exception(f"Não foi possível limpar o campo {locator} após {retries} tentativas.")
