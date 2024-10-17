@@ -17,8 +17,8 @@ from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 from app.routes.error import error_404_page_not_found
 from app.routes.error import uncaught_exception
 
-from app.utils.encode import encode
-from app.utils.encode import decode
+from app.utils.encode_utils import encode
+from app.utils.encode_utils import decode
 
 def configure_flask(app) -> None:
     """

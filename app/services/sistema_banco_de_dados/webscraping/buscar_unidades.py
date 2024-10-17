@@ -6,28 +6,19 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import StaleElementReferenceException
-from selenium.common.exceptions import UnexpectedAlertPresentException
+from selenium.common import exceptions
 
 from app.utils.pandas_utils import exportar_para_excel
+from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear
+from app.utils.expresso_utils import realizar_login
 
-def __iniciar_driver() -> webdriver.Chrome:
+def __navegar_para_unidades(driver: webdriver.Chrome) -> None:
     """
-    Inicia o webdriver, realiza o login no Expresso e navega para a página de unidades administrativas.
+    Navega para a página de unidades administrativas.
 
-    Returns:
-        WebDriver: Instância do WebDriver configurado.
+    Args:
+        driver (WebDriver): Instância do WebDriver.
     """
-
-    logging.info("Iniciando driver.")
-    driver = webdriver.Chrome()
-    driver.implicitly_wait(5)
-
-    logging.info("Iniciando login.")
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-    driver.find_element(By.ID, "usernameUserInput").send_keys(os.getenv("EXPRESSO_USERNAME"))
-    driver.find_element(By.ID, "password").send_keys(os.getenv("EXPRESSO_PASSWORD"))
-    driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
 
     logging.info("Navegando para página de unidades.")
     driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
@@ -35,6 +26,24 @@ def __iniciar_driver() -> webdriver.Chrome:
     driver.execute_script('arguments[0].click();', WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Unidades Administrativas"]'))))
     driver.find_element(By.NAME, "orrhCodg").send_keys("309")
     driver.find_element(By.NAME, "pesquisar").click()
+
+
+def __prepara_driver() -> webdriver.Chrome:
+    """
+    Inicializa o WebDriver e realiza o login no sistema Expresso.
+
+    Returns:
+        WebDriver: Instância do WebDriver.
+    """
+
+    # Inicializa o driver
+    driver = webdriver.Chrome()
+
+    # Realiza o login
+    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+
+    # Navega para a página de unidades
+    __navegar_para_unidades(driver)
 
     return driver
 
@@ -91,9 +100,9 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
         sucesso = False
 
         # Pesquisa unidade pelo nome
-        driver.find_element(By.NAME, "descPesquisa").clear()
-        driver.find_element(By.NAME, "descPesquisa").send_keys(unidade['nome_folha'])
-        driver.find_element(By.NAME, "pesquisar").click()
+        clear(driver, (By.NAME, "descPesquisa"))
+        send_keys(driver, (By.NAME, "descPesquisa"), unidade['nome_folha'])
+        click(driver, (By.NAME, "pesquisar"))
 
         # Realiza consulta até encontrar a unidade
         while not sucesso:
@@ -121,17 +130,17 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
                     driver.find_element(By.NAME, "descPesquisa").clear()
                     driver.find_element(By.NAME, "pesquisar").click()
 
-            except StaleElementReferenceException:
+            except exceptions.StaleElementReferenceException:
                 pass
 
-            except UnexpectedAlertPresentException:
+            except exceptions.UnexpectedAlertPresentException:
                 driver.find_element(By.NAME, "descPesquisa").clear()
                 driver.find_element(By.NAME, "pesquisar").click()
 
             except Exception:
                 logging.info("Erro ao consultar unidade. Tentando novamente.")
                 driver.quit()
-                driver = __iniciar_driver()
+                driver = __prepara_driver()
                 
     return unidades
 
@@ -147,8 +156,8 @@ def buscar_unidades() -> dict:
     """
 
     try:
-        # Inicia o driver
-        driver = __iniciar_driver()
+        # Prepara o driver
+        driver = __prepara_driver()
 
         # Extrai as unidades
         unidades = __extrair_unidades(driver)

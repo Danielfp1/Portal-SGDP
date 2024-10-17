@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template
 from flask_login import login_required, current_user
 
-from app.utils.formatacoes import formatar_nome_sistema
+from app.utils.formatacoes_utils import formatar_nome_sistema
 
 home_page = Blueprint('home_page', __name__)
 

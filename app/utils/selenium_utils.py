@@ -66,3 +66,139 @@ def alert_is_present(driver: webdriver) -> bool:
 
         # Retorna False se o alerta não estiver presente
         return False
+    
+
+def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
+    """
+    Clica em um elemento da página.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        retries (int): Número de tentativas para clicar no elemento.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o elemento
+            element = driver.find_element(*locator)
+
+            # Clica no elemento
+            element.click()
+
+            # Sai do loop
+            break
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Loga o erro
+            logging.error(f"Erro ao clicar no elemento: {e}")
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+    # Verifica se o número de tentativas foi excedido
+    if attempts == retries:
+
+        # Loga o erro
+        logging.error(f"Não foi possível clicar no elemento após {retries} tentativas.")
+
+
+def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1):
+    """
+    Insere texto em um campo de texto.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        keys (str): Texto a ser inserido no campo.
+        retries (int): Número de tentativas para inserir o texto.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o elemento
+            element = driver.find_element(*locator)
+
+            # Insere o texto no campo
+            element.send_keys(keys)
+
+            # Sai do loop
+            break
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Loga o erro
+            logging.error(f"Erro ao inserir texto no campo: {e}")
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+    # Verifica se o número de tentativas foi excedido
+    if attempts == retries:
+
+        # Loga o erro
+        logging.error(f"Não foi possível inserir texto no campo após {retries} tentativas.")
+
+
+def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
+    """
+    Limpa um campo de texto.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        retries (int): Número de tentativas para limpar o campo.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o elemento
+            element = driver.find_element(*locator)
+
+            # Limpa o campo
+            element.clear()
+
+            # Sai do loop
+            break
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Loga o erro
+            logging.error(f"Erro ao limpar o campo: {e}")
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+    # Verifica se o número de tentativas foi excedido
+    if attempts == retries:
+
+        # Loga o erro
+        logging.error(f"Não foi possível limpar o campo após {retries} tentativas.")

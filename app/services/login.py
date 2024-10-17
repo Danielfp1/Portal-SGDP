@@ -5,7 +5,7 @@ from app.models.Servidor import Servidor
 from app.models.Usuario import Usuario
 from app.models.Acesso import Acesso
 
-from app.utils.formatacoes import formatar_cpf
+from app.utils.formatacoes_utils import formatar_cpf
 
 def autenticacao(cpf: str, senha: str) -> dict:
     """

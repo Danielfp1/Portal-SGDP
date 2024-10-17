@@ -4,6 +4,8 @@ import traceback
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 
+from app.utils.selenium_utils import click, send_keys
+
 def realizar_login(driver: webdriver, usuario: str, senha: str) -> bool:
     """
     Realiza o login no sistema Expresso.
@@ -20,9 +22,9 @@ def realizar_login(driver: webdriver, usuario: str, senha: str) -> bool:
     try:
         logging.info("Realizando login pelo Expresso.")
         driver.get("https://aplicacoes.expresso.go.gov.br/")
-        driver.find_element(By.ID, "usernameUserInput").send_keys(usuario)
-        driver.find_element(By.ID, "password").send_keys(senha)
-        driver.find_element(By.XPATH, '//*[text()="Continuar"]').click()
+        send_keys(driver, (By.ID, "usernameUserInput"), usuario)
+        send_keys(driver, (By.ID, "password"), senha)
+        click(driver, (By.XPATH, '//*[text()="Continuar"]'))
         return True
 
     except Exception as e:
