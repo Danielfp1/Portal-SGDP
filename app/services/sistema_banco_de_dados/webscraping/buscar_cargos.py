@@ -1,16 +1,12 @@
 import os
 import logging
-import traceback
 
 from datetime import datetime
 
-from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait, Select
-from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver, click, send_keys, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data
+from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data
 from app.utils.expresso_utils import realizar_login
 
 def __extrair_cargos() -> tuple:
