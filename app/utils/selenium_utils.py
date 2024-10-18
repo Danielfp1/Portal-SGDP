@@ -271,7 +271,7 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -
                 return False
             
 
-def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple, timeout: float = 30) -> None:
+def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple, timeout: float = 2) -> None:
     """
     Aguarda até que um elemento fique obsoleto.
 
