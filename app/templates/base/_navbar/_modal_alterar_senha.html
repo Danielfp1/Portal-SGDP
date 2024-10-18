@@ -3,9 +3,6 @@
         <div class="modal-content">
             <form action="{{ url_for('login_page.alterar_senha') }}" method="POST">
 
-                {# CSRF protection #}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                
                 {# Header #}
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalAlterarSenha">Alterar senha</h1>

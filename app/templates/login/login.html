@@ -11,9 +11,6 @@
 {% block content %}
 <form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm" style="max-width: 500px;">
 
-    {# CSRF protection #}
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-
     {# Logo #}
     <img src="{{ url_for('static', filename='login/LogoDiretoria_FundoBranco.png') }}" height=100 alt="Logo" class=" img-fluid"/>
     
