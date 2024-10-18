@@ -110,12 +110,12 @@ def configure_login(app) -> None:
         return Usuario.query.get(int(user_id))
 
     # Outras configurações de segurança se tratando de dados sensíveis.
-    app.config['SESSION_PROTECTION'] = 'strong'                         # help prevent session fixation attacks.
-    app.config['SESSION_COOKIE_HTTPONLY'] = True                        # help prevent XSS. 
-    app.config['SESSION_COOKIE_SECURE'] = not eval(os.getenv('DEBUG'))  # you will want to set this to False during development. this is due to the lack of SSL during development.
-    app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'                    # help prevent CSRF.
+    # app.config['SESSION_PROTECTION'] = 'strong'                         # help prevent session fixation attacks.
+    # app.config['SESSION_COOKIE_HTTPONLY'] = True                        # help prevent XSS. 
+    # app.config['SESSION_COOKIE_SECURE'] = not eval(os.getenv('DEBUG'))  # you will want to set this to False during development. this is due to the lack of SSL during development.
+    # app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'                    # help prevent CSRF.
     # app.config['PERMANENT_SESSION_LIFETIME'] = 3600                     # session timeout. 3600 seconds = 1 hour.
-    csrf = CSRFProtect(app)
+    # csrf = CSRFProtect(app)
 
 
 def configure_error_handlers(app) -> None:
@@ -131,6 +131,9 @@ def configure_error_handlers(app) -> None:
 
 
 def initialize_models():
+    """
+    Função para inicializar os modelos do banco de dados.
+    """
     from app.models.Acesso import Acesso
     from app.models.Atendimento import Atendimento
     from app.models.AtendimentoCoordenacaoRegional import AtendimentoCoordenacaoRegional
