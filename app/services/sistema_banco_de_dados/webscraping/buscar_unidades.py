@@ -9,7 +9,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common import exceptions
 
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear
+from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear, click_on_invisible_element, wait_for_staleness
 from app.utils.expresso_utils import realizar_login
 
 def __navegar_para_unidades(driver: webdriver.Chrome) -> None:
@@ -20,12 +20,20 @@ def __navegar_para_unidades(driver: webdriver.Chrome) -> None:
         driver (WebDriver): Instância do WebDriver.
     """
 
-    logging.info("Navegando para página de unidades.")
-    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
+    # Clica em RHNet
+    click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+
+    # Muda para o frame principal
     driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
-    driver.execute_script('arguments[0].click();', WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Unidades Administrativas"]'))))
-    driver.find_element(By.NAME, "orrhCodg").send_keys("309")
-    driver.find_element(By.NAME, "pesquisar").click()
+
+    # Clica em Unidades Administrativas
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Unidades Administrativas"]'))
+
+    # Digita o código do órgão
+    send_keys(driver, (By.NAME, "orrhCodg"), "309")
+
+    # Clica em Pesquisar
+    click(driver, (By.NAME, "pesquisar"))
 
 
 def __prepara_driver() -> webdriver.Chrome:
@@ -36,13 +44,13 @@ def __prepara_driver() -> webdriver.Chrome:
         WebDriver: Instância do WebDriver.
     """
 
-    # Inicializa o driver
-    driver = webdriver.Chrome()
+    logging.info("Iniciando o driver.")
+    driver = iniciar_driver()
 
-    # Realiza o login
+    logging.info("Realizando login no sistema Expresso.")
     realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
 
-    # Navega para a página de unidades
+    logging.info("Navegando para página de unidades.")
     __navegar_para_unidades(driver)
 
     return driver
@@ -59,7 +67,6 @@ def __extrair_unidades(driver: webdriver.Chrome) -> list:
         list: Lista de dicionários contendo informações das unidades.
     """
 
-    logging.info("Extraindo unidades administrativas.")
     unidades = []
     table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
     trs = table.find_elements(By.TAG_NAME, 'tr')
@@ -94,22 +101,26 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
         list: Lista de dicionários com informações detalhadas das unidades.
     """
 
-    logging.info("Consultando detalhes das unidades administrativas.")
     for unidade in unidades:
-        # Reseta flag de sucesso
-        sucesso = False
 
         # Pesquisa unidade pelo nome
         clear(driver, (By.NAME, "descPesquisa"))
         send_keys(driver, (By.NAME, "descPesquisa"), unidade['nome_folha'])
         click(driver, (By.NAME, "pesquisar"))
 
+        # Aguarda a tabela ser atualizada
+        wait_for_staleness(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
+
         # Realiza consulta até encontrar a unidade
-        while not sucesso:
+        while True:
+
             try:
-                # Itera sobre as linhas da tabela
+
+                # Reencontra a tabela a cada unidade ou quando ocorre erro
                 table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
-                trs = table.find_elements(By.TAG_NAME, 'tr')        
+                trs = table.find_elements(By.TAG_NAME, 'tr')   
+
+                # Itera sobre as linhas da tabela
                 for tr in trs:
 
                     # Extrai as informações da linha
@@ -117,31 +128,22 @@ def __extrair_detalhes_unidades(driver: webdriver.Chrome, unidades: list) -> lis
 
                     # Verifica por múltiplas unidades com o mesmo nome utilizando o código MDL
                     if tds[1].text == unidade['mdl']:
-                        tr.find_element(By.TAG_NAME, 'input').click()
-                        driver.find_element(By.XPATH, '//*[@value="Consultar"]').click()
+
+                        # Consulta detalhes da unidade
+                        click(driver, (By.TAG_NAME, 'input'))
+                        click(driver, (By.XPATH, '//*[@value="Consultar"]'))
                         unidade_superior = driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
                         unidade['unidade_superior'] = unidade_superior
-                        driver.find_element(By.XPATH, '//*[@value="OK"]').click()
-                        sucesso = True
+                        click(driver, (By.XPATH, '//*[@value="OK"]'))
                         break
 
-                # Se não encontrou a unidade, limpa o campo de pesquisa e tenta novamente
-                if not sucesso:
-                    driver.find_element(By.NAME, "descPesquisa").clear()
-                    driver.find_element(By.NAME, "pesquisar").click()
-
-            except exceptions.StaleElementReferenceException:
-                pass
-
-            except exceptions.UnexpectedAlertPresentException:
-                driver.find_element(By.NAME, "descPesquisa").clear()
-                driver.find_element(By.NAME, "pesquisar").click()
-
-            except Exception:
-                logging.info("Erro ao consultar unidade. Tentando novamente.")
+            # Reinicia a consulta se ocorrer erro
+            except Exception as e:
+                logging.error(f"Erro ao consultar unidade: {e}. Tentando novamente.")
                 driver.quit()
                 driver = __prepara_driver()
-                
+
+    # Retorna lista de unidades com detalhes       
     return unidades
 
 
@@ -156,24 +158,26 @@ def buscar_unidades() -> dict:
     """
 
     try:
-        # Prepara o driver
+        
+        logging.info("Preparando o driver.")
         driver = __prepara_driver()
 
-        # Extrai as unidades
+        logging.info("Extraindo unidades administrativas.")
         unidades = __extrair_unidades(driver)
 
-        # Extrai detalhes das unidades
+        logging.info("Extraindo detalhes das unidades.")
         unidades = __extrair_detalhes_unidades(driver, unidades)
 
-        # Finaliza o driver
+        logging.info("Fechando o driver.")
         driver.quit()
 
-        # Exporta as unidades para um arquivo Excel
+        logging.info("Exportando unidades para Excel.")
         exportar_para_excel(unidades, r'tmp/unidades.xlsx')
 
-        # Retorna uma resposta
+        logging.info("Unidades extraídas com sucesso.")
         return {"message": "Unidades extraídas com sucesso."}
     
     except Exception as e:
+
         logging.error('Erro ao buscar unidades: ' + str(e) + '\n' + traceback.format_exc())
         return {"error": "Erro ao buscar unidades."}

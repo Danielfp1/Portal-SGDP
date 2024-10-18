@@ -1,8 +1,12 @@
 import os
 import time
 import logging
+import traceback
 
 from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 def iniciar_driver(download_path: str = None, headless: bool = False) -> webdriver.Chrome:
     """
@@ -68,14 +72,16 @@ def alert_is_present(driver: webdriver) -> bool:
         return False
     
 
-def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
+def click(driver: webdriver, locator: tuple, wait: float = 3, retries: int = 5, delay: int = 1):
     """
     Clica em um elemento da página.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         locator (tuple): Localizador do elemento.
+        wait (float): Tempo de espera para o elemento ser clicável.
         retries (int): Número de tentativas para clicar no elemento.
+        delay (int): Tempo de espera entre as tentativas.
     """
 
     # Inicia o contador de tentativas
@@ -85,6 +91,9 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
     while attempts < retries:
 
         try:
+
+            # Aguarda o elemento ser clicável
+            WebDriverWait(driver, wait).until(EC.element_to_be_clickable(locator))
 
             # Busca o elemento
             element = driver.find_element(*locator)
@@ -101,27 +110,31 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
             attempts += 1
 
             # Loga o erro
-            logging.error(f"Erro ao clicar no elemento: {e}")
+            logging.error(f"{attempts}ª tentativa: Erro ao clicar no elemento: {e}")
 
             # Aguarda o tempo de delay antes de tentar novamente
             time.sleep(delay)
 
-    # Verifica se o número de tentativas foi excedido
-    if attempts == retries:
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
 
-        # Cria uma exceção para indicar que o elemento não foi encontrado
-        raise Exception(f"Não foi possível clicar no elemento {locator} após {retries} tentativas.")
+                # Loga o erro
+                logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Cria uma exceção para indicar que o elemento não foi encontrado
+                raise Exception(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
 
-def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1):
+def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
     """
-    Insere texto em um campo de texto.
+    Clica em um elemento da página que possui display: none.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         locator (tuple): Localizador do elemento.
-        keys (str): Texto a ser inserido no campo.
-        retries (int): Número de tentativas para inserir o texto.
+        wait (float): Tempo de espera para o elemento ser clicável.
+        retries (int): Número de tentativas para clicar no elemento.
+        delay (int): Tempo de espera entre as tentativas.
     """
 
     # Inicia o contador de tentativas
@@ -131,6 +144,60 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
     while attempts < retries:
 
         try:
+
+            # Busca o elemento
+            element = driver.find_element(*locator)
+
+            # Clica no elemento
+            driver.execute_script("arguments[0].click();", element)
+
+            # Sai do loop
+            break
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Loga o erro
+            logging.error(f"{attempts}ª tentativa: Erro ao clicar no elemento: {e}")
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Cria uma exceção para indicar que o elemento não foi encontrado
+                raise Exception(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+    
+
+def send_keys(driver: webdriver, locator: tuple, keys: str, wait: float = 3, retries: int = 5, delay: int = 1):
+    """
+    Insere texto em um campo de texto.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        keys (str): Texto a ser inserido no campo.
+        wait (float): Tempo de espera para o elemento ser clicável.
+        retries (int): Número de tentativas para inserir o texto.
+        delay (int): Tempo de espera entre as tentativas.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Aguarda o elemento ser clicável
+            WebDriverWait(driver, wait).until(EC.element_to_be_clickable(locator))
 
             # Busca o elemento
             element = driver.find_element(*locator)
@@ -147,26 +214,31 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
             attempts += 1
 
             # Loga o erro
-            logging.error(f"Erro ao inserir texto no campo: {e}")
+            logging.error(f"{attempts}ª tentativa: Erro ao inserir texto no campo: {e}")
 
             # Aguarda o tempo de delay antes de tentar novamente
             time.sleep(delay)
 
-    # Verifica se o número de tentativas foi excedido
-    if attempts == retries:
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
 
-        # Cria uma exceção para indicar que o elemento não foi encontrado
-        raise Exception(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas.")
+                # Loga o erro
+                logging.error(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Cria uma exceção para indicar que o elemento não foi encontrado
+                raise Exception(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
 
-def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
+def clear(driver: webdriver, locator: tuple, wait: float = 3, retries: int = 5, delay: int = 1):
     """
     Limpa um campo de texto.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         locator (tuple): Localizador do elemento.
+        wait (float): Tempo de espera para o elemento ser clicável.
         retries (int): Número de tentativas para limpar o campo.
+        delay (int): Tempo de espera entre as tentativas.
     """
 
     # Inicia o contador de tentativas
@@ -176,6 +248,9 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
     while attempts < retries:
 
         try:
+
+            # Aguarda o elemento ser clicável
+            WebDriverWait(driver, wait).until(EC.element_to_be_clickable(locator))
 
             # Busca o elemento
             element = driver.find_element(*locator)
@@ -192,13 +267,63 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1):
             attempts += 1
 
             # Loga o erro
-            logging.error(f"Erro ao limpar o campo: {e}")
+            logging.error(f"{attempts}ª tentativa: Erro ao limpar o campo: {e}")
 
             # Aguarda o tempo de delay antes de tentar novamente
             time.sleep(delay)
 
-    # Verifica se o número de tentativas foi excedido
-    if attempts == retries:
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
 
-        # Cria uma exceção para indicar que o elemento não foi encontrado
-        raise Exception(f"Não foi possível limpar o campo {locator} após {retries} tentativas.")
+                # Loga o erro
+                logging.error(f"Não foi possível limpar o campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Cria uma exceção para indicar que o elemento não foi encontrado
+                raise Exception(f"Não foi possível limpar o campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+    
+
+def wait_for_staleness(driver: webdriver, locator: tuple, wait: float = 3, retries: int = 1, delay: int = 1):
+    """
+    Aguarda até que um elemento fique obsoleto.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        wait (float): Tempo de espera para o elemento ficar obsoleto.
+        retries (int): Número de tentativas para aguardar o elemento ficar obsoleto.
+        delay (int): Tempo de espera entre as tentativas.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Aguarda até que o elemento fique obsoleto
+            WebDriverWait(driver, wait).until(EC.staleness_of(driver.find_element(*locator)))
+
+            # Sai do loop
+            break
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Loga o erro
+            logging.error(f"{attempts}ª tentativa: Erro ao aguardar elemento ficar obsoleto: {e}")
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                logging.error(f"Não foi possível aguardar elemento ficar obsoleto {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Cria uma exceção para indicar que o elemento não foi encontrado
+                raise Exception(f"Não foi possível aguardar elemento ficar obsoleto {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())

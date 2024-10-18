@@ -30,5 +30,8 @@ def realizar_login(driver: webdriver, usuario: str, senha: str) -> None:
 
     except Exception as e:
 
+        # Loga o erro
+        logging.error('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())
+
         # Registra o erro
         raise Exception('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())
