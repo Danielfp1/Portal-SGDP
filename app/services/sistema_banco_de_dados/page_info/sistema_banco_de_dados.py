@@ -71,9 +71,9 @@ def get_update_info() -> dict:
     ]
 
     # Busca a última atualização de cada tabela
-    for att in atualizacoes:
-        atualizacao = Atualizacao.query.filter_by(tabela=att["tabela"]).first()
-        att["ultima_atualizacao"] = atualizacao.data.strftime("%d/%m/%Y %H:%M:%S") if atualizacao else "Não encontrado."
+    # for att in atualizacoes:
+    #     atualizacao = Atualizacao.query.filter_by(tabela=att["tabela"]).first()
+    #     att["ultima_atualizacao"] = atualizacao.data.strftime("%d/%m/%Y %H:%M:%S") if atualizacao else "Não encontrado."
 
     # Retorna o dicionário
     return atualizacoes

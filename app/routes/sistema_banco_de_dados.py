@@ -38,9 +38,9 @@ def home():
     # Obtém alguns dados de cada tabela do banco de dados
     webscraping = get_webscraping_info()
     preprocessing = get_preprocessing_info()
-    atualizacoes = get_update_info()
+    updates = get_update_info()
 
-    return render_template("sistema_banco_de_dados/home.html", webscraping=webscraping, preprocessing=preprocessing, atualizacoes=atualizacoes)
+    return render_template("sistema_banco_de_dados/home.html", webscraping=webscraping, preprocessing=preprocessing, updates=updates)
 
 
 @sistema_banco_de_dados.route("/service", methods=["POST"])
