@@ -10,133 +10,132 @@ from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver
+from app.utils.selenium_utils import iniciar_driver, click, send_keys, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data
 from app.utils.expresso_utils import realizar_login
 
-def __extrair_grupos_cargos(driver: webdriver.Chrome) -> list:
+def __extrair_cargos() -> tuple:
     """
-    Navega para a página de grupos de cargos e extrai as informações dos grupos.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
+    Extrai os cargos visíveis no RHNet.
 
     Returns:
-        list: Lista de dicionários contendo informações dos grupos de cargos.
+        tuple: Cargos e grupos de cargos extraídos.
     """
 
-    logging.info("Navegando para a página de grupos de cargos.")
-    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
-    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
-    driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Cargo"]')[1])
-    driver.find_element(By.NAME, 'consultarGC').click()
+    # Inicia o driver
+    driver = iniciar_driver()
+
+    # Realiza o login
+    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+
+    # Entra no RHNet
+    click(driver, (By.XPATH ,'//*[text()="RHNet"]'))
+
+    # Muda para o frame principal
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Navega até a página de consulta de cargos
+    click_on_invisible_element(driver, (By.XPATH, '(//*[text()="Cargo"])[2]'))
+
+    # Abre a janela de grupos de cargos
+    click(driver, (By.NAME, 'consultarGC'))
+
+    # Muda de janela
     driver.switch_to.window(driver.window_handles[-1])
 
-    logging.info("Extraindo grupos de cargos.")
-    grupos_de_cargos = []
-    table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
-    rows = table.find_elements(By.TAG_NAME, "tr")
+    # Extrai os dados da tabela de grupos de cargos
+    table_data = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'))
 
-    # Itera sobre as linhas da tabela
-    for row in rows:
-        # Extrai as informações da linha
-        cells = row.find_elements(By.TAG_NAME, "td")
+    # Inicializa a lista de grupos de cargos
+    grupos_de_cargos = []
+
+    # Itera sobre as linhas da tabela para buscar os grupos de cargo
+    for row in table_data:
 
         # Cria um dicionário com as informações do grupo
         grupo = \
         {
-            'id': int(cells[1].text),
-            'descricao': cells[2].text,
-            'tipo': cells[3].text,
-            'categoria_trabalhador': cells[4].text,
-            'unidade_de_pagamento': cells[5].text,
-            'tipo_de_contrato_de_trabalho': cells[6].text,
-            'regime_previdencia': cells[7].text,
-            'status': cells[8].text
+            'id': int(row[1]),
+            'descricao': row[2],
+            'tipo': row[3],
+            'categoria_trabalhador': row[4],
+            'unidade_de_pagamento': row[5],
+            'tipo_de_contrato_de_trabalho': row[6],
+            'regime_previdencia': row[7],
+            'status': row[8]
         }
 
         # Adiciona o grupo à lista
         grupos_de_cargos.append(grupo)
 
-    # Fecha a janela de consulta
+    # Fecha a janela de grupos de cargos
     driver.close()
+
+    # Volta para a janela principal
     driver.switch_to.window(driver.window_handles[0])
-    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
 
-    # Retorna a lista de grupos de cargos
-    return grupos_de_cargos
+    # Volta para o frame principal
+    switch_to_frame(driver, (By.NAME, "principal"))
 
-
-def __consultar_cargos(driver: webdriver.Chrome, grupo: dict) -> list:
-    """
-    Consulta os cargos pertencentes a um grupo específico.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        grupo (dict): Dicionário contendo informações do grupo de cargos.
-
-    Returns:
-        list: Lista de dicionários contendo informações dos cargos.
-    """
-
-    logging.info(f"Consultando cargos para o grupo ID {grupo['id']}.")
+    # Inicializa as listas de cargos e grupos de cargos
     cargos = []
-    driver.find_element(By.NAME, 'consultarGC').click()
 
-    # Busca o grupo na janela de consulta
-    driver.switch_to.window(driver.window_handles[-1])
-    driver.find_element(By.NAME, 'filtroGridRh').send_keys(grupo['id'])
+    # Itera sobre os grupos de cargos para buscar os cargos
+    for grupo in grupos_de_cargos:
+         
+         # Abre a janela de consulta de grupos de cargos para selecionar o grupo
+        click(driver, (By.NAME, 'consultarGC'))
 
-    # Itera sobre as linhas da tabela até encontrar o grupo
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')))
-    table = driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody')
-    rows = table.find_elements(By.TAG_NAME, "tr")
-    for row in rows:
-        # Extrai as informações da linha
-        cells = row.find_elements(By.TAG_NAME, "td")
+        # Muda de janela
+        driver.switch_to.window(driver.window_handles[-1])
 
-        # Se o grupo for encontrado, marca a linha
-        if cells[1].text == str(grupo['id']):
-            cells[0].find_element(By.TAG_NAME, "input").click()
-            break
+        # Seleciona o grupo
+        click(driver, (By.XPATH, f'//*[text()="{grupo["id"]}"]/preceding-sibling::td/input'), delay=0.1)
 
-    # Consulta os cargos do grupo
-    driver.find_element(By.XPATH, '/html/body/form/center/input[1]').click()
-    driver.switch_to.window(driver.window_handles[0])
-    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
-    Select(driver.find_element(By.NAME, 'txtSituacao')).select_by_visible_text('Todos')
-    driver.find_element(By.XPATH, '/html/body/form/div/center/input').click()
+        # Confirma
+        click(driver, (By.XPATH, '//*[@value="OK"]'))
 
-    # Itera sobre as linhas da tabela de cargos
-    tbody = driver.find_element(By.XPATH, '/html/body/form/div[2]/div[2]/div/div[2]/table/tbody')
-    rows = tbody.find_elements(By.TAG_NAME, "tr")
-    for row in rows:
-        # Extrai as informações da linha
-        cells = row.find_elements(By.TAG_NAME, "td")
+        # Retorna para a janela principal
+        driver.switch_to.window(driver.window_handles[0])
 
-        # Ignora linhas sem dados
-        if cells[0].text == 'Nenhum registro disponível.':
-            continue
+        # Retorna para o frame principal
+        switch_to_frame(driver, (By.NAME, "principal"))
 
-        # Cria um dicionário com as informações do cargo
-        cargo = \
-        {
-            'id': int(cells[1].text),
-            'grupo_cargos_id': grupo['id'],
-            'descricao': cells[2].text,
-            'estrutura_salarial': cells[4].text,
-            'jornada_de_trabalho': cells[5].text,
-            'simbolo': cells[6].text,
-            'data_de_extincao': datetime.strptime(cells[7].text, '%d/%m/%Y').strftime('%Y-%m-%d') if cells[7].text != '-' else None
-        }
+        # Consulta os cargos do grupo
+        click(driver, (By.XPATH, '//*[@value="Pesquisar"]'))
 
-        # Adiciona o cargo à lista
-        cargos.append(cargo)
+        # Extrai os dados da tabela de cargos
+        table_data = get_table_data(driver, (By.XPATH, '/html/body/form/div[2]/div[2]/div/div[2]/table/tbody'))
 
-    # Limpa o grupo
-    driver.find_element(By.XPATH, '/html/body/form/center/input[2]').click()
+        # Itera sobre as linhas da tabela para buscar os cargos
+        for row in table_data:
 
-    # Retorna a lista de cargos
-    return cargos
+            # Ignora tabelas com "Nenhum registro disponível"
+            if len(row) == 1:
+                continue
+
+            # Inicializa o dicionário do cargo
+            cargo = \
+            {
+                'id': row[1],
+                'grupo_cargos_id': grupo['id'],
+                'descricao': row[2],
+                'estrutura_salarial': row[4],
+                'jornada_de_trabalho': row[5],
+                'simbolo': row[6],
+                'data_de_extincao': datetime.strptime(row[7], '%d/%m/%Y').strftime('%Y-%m-%d') if row[7] != '-' else None
+            }
+
+            # Adiciona o cargo à lista
+            cargos.append(cargo)
+
+        # Limpa o grupo
+        click(driver, (By.XPATH, '//*[@value="Limpar"]'))
+
+    # Fecha o driver
+    driver.quit()
+
+    # Retorna os cargos e grupos de cargos
+    return cargos, grupos_de_cargos
 
 
 def buscar_cargos() -> dict:
@@ -147,29 +146,12 @@ def buscar_cargos() -> dict:
         dict: Mensagem de sucesso ou erro.
     """
 
-    try:
-        # Inicia o driver
-        driver = iniciar_driver()
+    logging.info("Extraindo cargos.")
+    cargos, grupos_de_cargos = __extrair_cargos()
 
-        # Realiza o login
-        realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    logging.info("Exportando cargos para Excel.")
+    exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
+    exportar_para_excel(cargos, r'tmp/cargos.xlsx')
 
-        # Extrai os grupos de cargos
-        grupos_de_cargos = __extrair_grupos_cargos(driver)
-
-        # Consulta os cargos de cada grupo
-        cargos = []
-        for grupo in grupos_de_cargos:
-            cargos.extend(__consultar_cargos(driver, grupo))
-
-        # Exporta os dados para arquivos Excel
-        driver.quit()
-        exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
-        exportar_para_excel(cargos, r'tmp/cargos.xlsx')
-
-        # Retorna uma resposta
-        return {"message": "Cargos extraídos com sucesso."}
-    
-    except Exception as e:
-        logging.error('Erro ao buscar cargos: ' + str(e) + '\n' + traceback.format_exc())
-        return {"error": "Erro ao buscar cargos."}
+    logging.info("Cargos extraídos com sucesso.")
+    return {"message": "Cargos extraídos com sucesso."}

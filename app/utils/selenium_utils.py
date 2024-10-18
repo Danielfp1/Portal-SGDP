@@ -316,3 +316,53 @@ def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: i
     # Retorna os dados extraídos da tabela
     return data
         
+
+def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> bool:
+    """
+    Alterna o foco para um frame.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do frame.
+        retries (int): Número de tentativas para alternar o foco.
+        delay (int): Tempo de espera entre as tentativas.
+
+    Returns:
+        bool: Indica se o foco foi alterado com sucesso.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o frame
+            frame = driver.find_element(*locator)
+
+            # Alterna o foco para o frame
+            driver.switch_to.frame(frame)
+
+            # Retorna True se o foco foi alterado com sucesso
+            return True
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                logging.error(f"Não foi possível alternar o foco para o frame {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Retorna False se o foco não foi alterado com sucesso
+                return False
+            
+
