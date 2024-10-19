@@ -209,11 +209,19 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
             # Busca o elemento
             element = driver.find_element(*locator)
 
+            # Limpa o campo antes de inserir o texto
+            element.clear()
+
             # Insere o texto no campo
             element.send_keys(keys)
 
-            # Retorna True se o texto foi inserido com sucesso
-            return True
+            # Verifica se o texto foi inserido corretamente
+            if element.get_attribute("value") == keys:
+                    
+                # Retorna True se o texto foi inserido com sucesso
+                return True
+            
+            raise Exception("Texto não inserido corretamente")
         
         except Exception as e:
 
