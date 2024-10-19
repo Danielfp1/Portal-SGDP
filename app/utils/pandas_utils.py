@@ -1,7 +1,7 @@
 import logging
 import pandas as pd
 
-def exportar_para_excel(data: dict, filename: str) -> None:
+def exportar_para_excel(data: list, filename: str) -> None:
     """
     Exporta dados para um arquivo Excel.
 

@@ -3,6 +3,7 @@ import logging
 import time
 from datetime import datetime
 import traceback
+import pandas as pd
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -12,6 +13,10 @@ from selenium.common.exceptions import NoSuchElementException
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver
 from app.utils.mdl_utils import realizar_login
+
+# Define o caminho relativo do arquivo
+relative_path = r'tmp/funcoes.xlsx'
+
 
 def __acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     """
@@ -25,19 +30,17 @@ def __acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     driver.find_element(By.ID, "cphFuncionalidade_btnListar").click()
 
 
-def __extrair_funcoes(driver: webdriver.Chrome) -> tuple:
+def __extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
     """
     Extrai as funções da tabela na página atual.
 
     Args:
         driver (webdriver.Chrome): Instância do WebDriver.
+        funcoes (list): Lista de funções extraídas.
 
     Returns:
-        tuple: Uma lista de dicionários contendo as funções extraídas e o texto da primeira linha da tabela.
+        tuple: Um DataFrame com as funções extraídas e o texto da primeira linha da tabela.
     """
-
-    # Inicializa a lista de funções
-    funcoes = []
 
     # Extrai as linhas da tabela
     rows = driver.find_elements(By.XPATH, "//*[@id='cphFuncionalidade_gdvListagem']/tbody/tr")[:10]
@@ -77,7 +80,7 @@ def __extrair_funcoes(driver: webdriver.Chrome) -> tuple:
         funcoes.append(funcao)
 
     # Retorna as funções e o texto da primeira linha
-    return funcoes, first_row
+    return first_row
 
 
 def __navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, first_row: str) -> int:
@@ -148,15 +151,14 @@ def buscar_funcoes() -> dict:
         funcoes = []
         proxima_pagina = 2
         while proxima_pagina != -1:
-            novas_funcoes, first_row = __extrair_funcoes(driver)
-            funcoes.extend(novas_funcoes)
+            first_row = __extrair_funcoes(driver, funcoes)
             proxima_pagina = __navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
 
         # Finaliza o driver
         driver.quit()
 
         # Exporta as funções para um arquivo Excel
-        exportar_para_excel(funcoes, r'tmp/funcoes.xlsx')
+        exportar_para_excel(funcoes, relative_path)
 
         # Retorna uma resposta
         return {"message": "Funções extraídas com sucesso."}
