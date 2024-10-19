@@ -13,7 +13,7 @@
 
         <tbody>
             {# Se não houver dados, exibe uma mensagem #}
-            {% if updates|length == 0 %}
+            {% if atualizacoes_diarias|length == 0 %}
 
                 <tr class="row-cols-auto">
                     <td class="text-center align-middle col-auto" colspan="{{ data.colunas|length }}">Nenhum dado encontrado.</td>
@@ -21,7 +21,7 @@
 
             {# Loop para exibir os dados #}
             {% else %}
-                {% for row in updates %}
+                {% for row in atualizacoes_diarias %}
                     <tr class="row-cols-auto">
                         <td class="align-middle col-auto text-nowrap">{{ row.nome }}</td>
                         <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
@@ -29,7 +29,7 @@
                         <td class="text-center align-middle col-auto text-nowrap">
                             <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-{{ row.id }}">Atualizar</button>
                         </td>
-                        {% include 'sistema_banco_de_dados/_updates/_scripts.html' %}
+                        {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_scripts.html' %}
                     </tr>
                 {% endfor %}
             {% endif %}

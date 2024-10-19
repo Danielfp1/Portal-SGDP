@@ -1,13 +1,11 @@
 from flask import Blueprint, request
 from flask import jsonify
-from flask import redirect
 from flask import render_template
-from flask import url_for
 from flask_login import login_required
 
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_webscraping_info
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_update_info
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import get_preprocessing_info
+from app.config.acessos import acesso_requerido
+
+from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import WEBSCRAPING_INFO, PREPROCESSING_INFO, ATUALIZACOES_DIARIAS, ATUALIZACOES_FECHAMENTO
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -18,8 +16,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import busc
 from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import preprocessar_analitico # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import preprocessar_folha         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
-from app.config.acessos import acesso_requerido
+from app.services.sistema_banco_de_dados.updates.funcoes import get_funcoes                                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 
@@ -36,12 +33,7 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
-    # Obtém alguns dados de cada tabela do banco de dados
-    webscraping = get_webscraping_info()
-    preprocessing = get_preprocessing_info()
-    updates = get_update_info()
-
-    return render_template("sistema_banco_de_dados/home.html", webscraping=webscraping, preprocessing=preprocessing, updates=updates)
+    return render_template("sistema_banco_de_dados/home.html", webscraping=WEBSCRAPING_INFO, preprocessing=PREPROCESSING_INFO, atualizacoes_diarias=ATUALIZACOES_DIARIAS, atualizacoes_fechamento=ATUALIZACOES_FECHAMENTO)
 
 
 @sistema_banco_de_dados.route("/service", methods=["POST"])
