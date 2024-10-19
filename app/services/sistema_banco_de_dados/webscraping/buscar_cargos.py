@@ -77,9 +77,12 @@ def __extrair_cargos() -> tuple:
 
     # Itera sobre os grupos de cargos para buscar os cargos
     for grupo in grupos_de_cargos:
+
+        # verifica o numero de janelas pois a janela de consulta de grupos de cargos pode não abrir corretamente
+        while len(driver.window_handles) == 1:
          
-         # Abre a janela de consulta de grupos de cargos para selecionar o grupo
-        click(driver, (By.NAME, 'consultarGC'))
+            # Abre a janela de consulta de grupos de cargos para selecionar o grupo
+            click(driver, (By.NAME, 'consultarGC'))
 
         # Muda de janela
         driver.switch_to.window(driver.window_handles[-1])
