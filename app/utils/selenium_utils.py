@@ -4,6 +4,7 @@ import logging
 import traceback
 
 from selenium import webdriver
+from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -290,21 +291,35 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
                 return False
             
 
-def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple, timeout: float = 2) -> None:
+def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple = None, element: WebElement = None, timeout: float = 2) -> None:
     """
     Aguarda até que um elemento fique obsoleto.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        locator (tuple): Localizador do elemento.
+        locator (tuple): Localizador do elemento. Se fornecido, o elemento será buscado.
+        element (WebElement): Elemento a ser verificado. Se fornecido, o localizador será ignorado.
         timeout (float): Tempo máximo de espera em segundos.
     """
 
     try:
 
-        # Aguarda até que o elemento fique obsoleto
-        WebDriverWait(driver, timeout).until(EC.staleness_of(driver.find_element(*locator)))
+        # Se o elemento for fornecido, aguarda até que ele fique obsoleto
+        if element:
 
+            # Aguarda até que o elemento fique obsoleto
+            WebDriverWait(driver, timeout).until(EC.staleness_of(element))
+
+        # Se o elemento não for fornecido, busca o elemento pelo localizador e aguarda até que ele fique obsoleto
+        else:
+
+            # Busca o elemento
+            element = driver.find_element(*locator)
+
+            # Aguarda até que o elemento fique obsoleto
+            WebDriverWait(driver, timeout).until(EC.staleness_of(driver.find_element(*locator)))
+
+    # Ignora exceções de tempo limite
     except exceptions.TimeoutException:
         pass
 
