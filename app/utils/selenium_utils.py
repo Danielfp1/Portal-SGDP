@@ -74,7 +74,7 @@ def alert_is_present(driver: webdriver) -> bool:
         return False
     
 
-def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> bool:
+def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
     """
     Clica em um elemento da página.
 
@@ -83,6 +83,7 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -
         locator (tuple): Localizador do elemento.
         retries (int): Número de tentativas para clicar no elemento.
         delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
 
     Returns:
         bool: Indica se o elemento foi clicado com sucesso.
@@ -119,11 +120,15 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -
                 # Loga o erro
                 logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
                 # Retorna False se o elemento não foi clicado com sucesso
                 return False
 
 
-def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> bool:
+def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
     """
     Clica em um elemento da página que possui display: none.
 
@@ -132,6 +137,7 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
         locator (tuple): Localizador do elemento.
         retries (int): Número de tentativas para clicar no elemento.
         delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
 
     Returns:
         bool: Indica se o elemento foi clicado com sucesso.
@@ -168,11 +174,15 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
                 # Loga o erro
                 logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
                 # Retorna False se o elemento não foi clicado com sucesso
                 return False
     
 
-def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1) -> bool:
+def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
     """
     Insere texto em um campo de texto.
 
@@ -218,11 +228,15 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
                 # Loga o erro
                 logging.error(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
                 # Retorna False se o texto não foi inserido com sucesso
                 return False
 
 
-def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> bool:
+def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
     """
     Limpa um campo de texto.
 
@@ -231,6 +245,7 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -
         locator (tuple): Localizador do elemento.
         retries (int): Número de tentativas para limpar o campo.
         delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
 
     Returns:
         bool: Indica se o campo foi limpo com sucesso.
@@ -266,6 +281,10 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -
 
                 # Loga o erro
                 logging.error(f"Não foi possível limpar o campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
 
                 # Retorna False se o campo não foi limpo com sucesso
                 return False
@@ -317,7 +336,7 @@ def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: i
     return data
         
 
-def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> bool:
+def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
     """
     Alterna o foco para um frame.
 
@@ -326,6 +345,7 @@ def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: 
         locator (tuple): Localizador do frame.
         retries (int): Número de tentativas para alternar o foco.
         delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
 
     Returns:
         bool: Indica se o foco foi alterado com sucesso.
@@ -361,6 +381,10 @@ def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: 
 
                 # Loga o erro
                 logging.error(f"Não foi possível alternar o foco para o frame {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
 
                 # Retorna False se o foco não foi alterado com sucesso
                 return False

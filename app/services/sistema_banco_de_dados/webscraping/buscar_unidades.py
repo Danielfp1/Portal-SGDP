@@ -3,6 +3,8 @@ import logging
 
 from selenium.webdriver.common.by import By
 from selenium.common import exceptions
+from selenium.webdriver.support.wait import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
@@ -64,10 +66,13 @@ def __extrair_unidades() -> list:
             wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"), 2)
 
             # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1)
+            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1, exception=True)
 
-        except exceptions.UnexpectedAlertPresentException:
+        except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException) as e:
                 
+            # Explica possível mensagem de erro no console
+            logging.info(f"Tratando erro {e} ao buscar a unidade {row[1]}.")
+
             # Fecha alerta de erro
             if alert_is_present(driver):
                 driver.switch_to.alert.accept()
@@ -82,7 +87,7 @@ def __extrair_unidades() -> list:
             wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"), 2)
 
             # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1)
+            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1, exception=True)
 
         # Clica em Consultar
         click(driver, (By.XPATH, '//*[@value="Consultar"]'), delay=0.1)
