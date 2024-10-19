@@ -1,13 +1,15 @@
 import os
 import logging
+import time
 
-from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait, Select
+from selenium.webdriver.support.ui import Select
+from selenium.common import exceptions
+from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data
+from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
 from app.utils.expresso_utils import realizar_login
 
 def __extrair_rubricas() -> tuple:
@@ -33,6 +35,9 @@ def __extrair_rubricas() -> tuple:
     # Navega até a página de consulta de rubricas
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Rubrica"]'))
 
+    # Aguarda as rubricas carregarem
+    wait_for_staleness_or_timeout(driver, (By.NAME, "txtCodigoGrupoRubrica"))
+
     # Extrai os grupos de rubricas do select
     select = Select(driver.find_element(By.NAME, "txtCodigoGrupoRubrica"))
     grupos_de_rubricas = [{'id': option.get_attribute("value"), 'descricao': option.text} for option in select.options if option.text]
@@ -44,13 +49,23 @@ def __extrair_rubricas() -> tuple:
     for grupo in grupos_de_rubricas:
 
         # Seleciona o grupo de rubricas
-        Select(driver.find_element(By.NAME, "txtCodigoGrupoRubrica")).select_by_value(grupo['id'])
-        
+        select_option(driver, (By.NAME, "txtCodigoGrupoRubrica"), option_value=grupo['id'])
+
         # Confirma
         click(driver, (By.XPATH, "//*[@value='Pesquisar']"))
 
-        # Aguarda a tabela carregar
-        wait_for_staleness_or_timeout(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'), 2)
+        try:
+
+            # Aguarda a tabela carregar
+            wait_for_staleness_or_timeout(driver, None, driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'), 2)
+
+        except exceptions.NoSuchElementException:
+
+            # Confirma novamente caso o clique anterior não tenha funcionado
+            click(driver, (By.XPATH, "//*[@value='Pesquisar']"))
+
+            # Aguarda a tabela carregar
+            wait_for_staleness_or_timeout(driver, None, driver.find_element(By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'), 2)
 
         # Extrai as rubricas da tabela do grupo selecionado
         table_data = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'))

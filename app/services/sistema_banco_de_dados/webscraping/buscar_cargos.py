@@ -6,7 +6,7 @@ from datetime import datetime
 from selenium.webdriver.common.by import By
 
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data
+from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
 def __extrair_cargos() -> tuple:
@@ -127,8 +127,14 @@ def __extrair_cargos() -> tuple:
             # Adiciona o cargo à lista
             cargos.append(cargo)
 
+        # Busca elemento que será utilizado para verificar se a página foi atualizada
+        element = driver.find_element(By.NAME, 'codigoGrupoCargo')
+
         # Limpa o grupo
         click(driver, (By.XPATH, '//*[@value="Limpar"]'))
+
+        # Aguarda a página ser atualizada
+        wait_for_staleness_or_timeout(driver, None, element, 2)
 
     # Fecha o driver
     driver.quit()

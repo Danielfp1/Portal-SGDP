@@ -139,4 +139,6 @@ def preprocessar_analitico() -> None:
     vinculos.to_csv("tmp/analitico_vinculos.csv", index=False)
     servidores.to_csv("tmp/analitico_servidores.csv", index=False)
     aulas.to_csv("tmp/analitico_aulas.csv", index=False)
+    
     logging.info("Pré-processamento concluído.")
+    return {"message": "Relatórios extraídos com sucesso."}

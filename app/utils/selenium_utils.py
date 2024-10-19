@@ -75,7 +75,7 @@ def alert_is_present(driver: webdriver) -> bool:
         return False
     
 
-def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
+def click(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Clica em um elemento da página.
 
@@ -85,6 +85,7 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
         retries (int): Número de tentativas para clicar no elemento.
         delay (int): Tempo de espera entre as tentativas.
         exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
     Returns:
         bool: Indica se o elemento foi clicado com sucesso.
@@ -119,7 +120,8 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
             if attempts == retries:
 
                 # Loga o erro
-                logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+                if verbose:
+                    logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
                 # Lança uma exceção se a flag exception estiver ativada
                 if exception:
@@ -129,7 +131,7 @@ def click(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
                 return False
 
 
-def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
+def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Clica em um elemento da página que possui display: none.
 
@@ -139,6 +141,7 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
         retries (int): Número de tentativas para clicar no elemento.
         delay (int): Tempo de espera entre as tentativas.
         exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
     Returns:
         bool: Indica se o elemento foi clicado com sucesso.
@@ -173,7 +176,8 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
             if attempts == retries:
 
                 # Loga o erro
-                logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+                if verbose:
+                    logging.error(f"Não foi possível clicar no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
                 # Lança uma exceção se a flag exception estiver ativada
                 if exception:
@@ -183,7 +187,7 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
                 return False
     
 
-def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
+def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Insere texto em um campo de texto.
 
@@ -193,6 +197,7 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
         keys (str): Texto a ser inserido no campo.
         retries (int): Número de tentativas para inserir o texto.
         delay (int): Tempo de espera entre as tentativas.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
     Returns:
         bool: Indica se o texto foi inserido com sucesso.
@@ -235,7 +240,8 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
             if attempts == retries:
 
                 # Loga o erro
-                logging.error(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+                if verbose:
+                    logging.error(f"Não foi possível inserir texto no campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
                 # Lança uma exceção se a flag exception estiver ativada
                 if exception:
@@ -245,7 +251,7 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
                 return False
 
 
-def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
+def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Limpa um campo de texto.
 
@@ -255,6 +261,7 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
         retries (int): Número de tentativas para limpar o campo.
         delay (int): Tempo de espera entre as tentativas.
         exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
     Returns:
         bool: Indica se o campo foi limpo com sucesso.
@@ -289,7 +296,8 @@ def clear(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, e
             if attempts == retries:
 
                 # Loga o erro
-                logging.error(f"Não foi possível limpar o campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+                if verbose:
+                    logging.error(f"Não foi possível limpar o campo {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
                 # Lança uma exceção se a flag exception estiver ativada
                 if exception:
@@ -312,27 +320,22 @@ def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple = None, elem
 
     try:
 
-        # Se o elemento for fornecido, aguarda até que ele fique obsoleto
-        if element:
-
-            # Aguarda até que o elemento fique obsoleto
-            WebDriverWait(driver, timeout).until(EC.staleness_of(element))
-
-        # Se o elemento não for fornecido, busca o elemento pelo localizador e aguarda até que ele fique obsoleto
-        else:
-
+        # Se o elemento não for fornecido, busca o elemento pelo localizador
+        if not element:
+                
             # Busca o elemento
             element = driver.find_element(*locator)
 
-            # Aguarda até que o elemento fique obsoleto
-            WebDriverWait(driver, timeout).until(EC.staleness_of(driver.find_element(*locator)))
+        # Aguarda até que o elemento fique obsoleto
+        WebDriverWait(driver, timeout).until(EC.staleness_of(element))
+
 
     # Ignora exceções de tempo limite
     except exceptions.TimeoutException:
         pass
 
 
-def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1) -> list:
+def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> list:
     """
     Extrai dados de uma tabela.
 
@@ -344,22 +347,47 @@ def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: i
         list: Lista de linhas da tabela contendo uma lista de células.
     """
 
+    # Inicia o contador de tentativas
+    attempts = 0
 
-    # Busca a tabela
-    table = driver.find_element(*locator)
+    # Realiza as tentativas
+    while attempts < retries:
 
-    # Extrai os dados da tabela
-    data = []
-    rows = table.find_elements(By.TAG_NAME, 'tr')
-    for row in rows:
-        cells = row.find_elements(By.TAG_NAME, 'td')
-        data.append([cell.text for cell in cells])
+        try:
 
-    # Retorna os dados extraídos da tabela
-    return data
+            # Busca a tabela
+            table = driver.find_element(*locator)
+
+            # Extrai os dados da tabela
+            table_data = [[cell.text for cell in row.find_elements(By.TAG_NAME, "td")] for row in table.find_elements(By.TAG_NAME, "tr")]
+
+            # Retorna os dados da tabela
+            return table_data
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível extrair os dados da tabela {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna uma lista vazia se os dados da tabela não foram extraídos com sucesso
+                return []
         
 
-def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: int = 1, exception: bool = False) -> bool:
+def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Alterna o foco para um frame.
 
@@ -369,6 +397,7 @@ def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: 
         retries (int): Número de tentativas para alternar o foco.
         delay (int): Tempo de espera entre as tentativas.
         exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
     Returns:
         bool: Indica se o foco foi alterado com sucesso.
@@ -403,7 +432,8 @@ def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: 
             if attempts == retries:
 
                 # Loga o erro
-                logging.error(f"Não foi possível alternar o foco para o frame {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+                if verbose:
+                    logging.error(f"Não foi possível alternar o foco para o frame {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
 
                 # Lança uma exceção se a flag exception estiver ativada
                 if exception:
@@ -413,3 +443,64 @@ def switch_to_frame(driver: webdriver, locator: tuple, retries: int = 5, delay: 
                 return False
             
 
+def select_option(driver: webdriver, locator: tuple, option_text: str = None, option_value: str = None, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
+    """
+    Seleciona uma opção em um campo select.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do campo select.
+        option_text (str): Texto da opção a ser selecionada.
+        option_value (str): Valor da opção a ser selecionada. Se fornecido, o texto da opção será ignorado.
+        retries (int): Número de tentativas para selecionar a opção.
+        delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
+
+    Returns:
+        bool: Indica se a opção foi selecionada com sucesso.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o campo select
+            select = driver.find_element(*locator)
+            
+            # Seleciona a opção pelo value
+            if option_value:
+                select.find_element(By.CSS_SELECTOR, f"option[value='{option_value}']").click()
+
+            # Seleciona a opção pelo texto
+            else:
+                select.find_element(By.XPATH, f"//*[text()='{option_text}']").click()
+
+            # Retorna True se a opção foi selecionada com sucesso
+            return True
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível selecionar a opção {option_text or option_value} no campo select {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna False se a opção não foi selecionada com sucesso
+                return False

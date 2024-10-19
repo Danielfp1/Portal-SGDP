@@ -40,7 +40,7 @@ def __extrair_unidades() -> list:
     click(driver, (By.NAME, "pesquisar"))
 
     # Aguarda a tabela ser atualizada
-    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"), 2)
+    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
 
     # Extraindo dados da tabela
     table_data = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table/tbody'))
@@ -52,45 +52,42 @@ def __extrair_unidades() -> list:
     for row in table_data:
         
         # Limpa o filtro de pesquisa
-        clear(driver, (By.NAME, "descPesquisa"), delay=0.1)
+        clear(driver, (By.NAME, "descPesquisa"))
 
         # Procura unidade pelo nome
-        send_keys(driver, (By.NAME, "descPesquisa"), row[2], delay=0.1)
+        send_keys(driver, (By.NAME, "descPesquisa"), row[2])
 
         # Clica em Pesquisar
-        click(driver, (By.NAME, "pesquisar"), delay=0.1)
+        click(driver, (By.NAME, "pesquisar"))
 
         try:
 
             # Aguarda a tabela ser atualizada
-            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"), 2)
+            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
 
             # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1, exception=True)
+            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), verbose=False)
 
-        except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException) as e:
-                
-            # Explica possível mensagem de erro no console
-            logging.info(f"Tratando erro {e} ao buscar a unidade {row[1]}.")
+        except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException):
 
             # Fecha alerta de erro
             if alert_is_present(driver):
                 driver.switch_to.alert.accept()
 
             # Limpa o filtro
-            clear(driver, (By.NAME, "descPesquisa"), delay=0.1)
+            clear(driver, (By.NAME, "descPesquisa"))
 
             # Confirma pesquisa sem filtro
-            click(driver, (By.NAME, "pesquisar"), delay=0.1)
+            click(driver, (By.NAME, "pesquisar"))
 
             # Aguarda a tabela ser atualizada
-            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"), 2)
+            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
 
             # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), delay=0.1, exception=True)
+            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'))
 
         # Clica em Consultar
-        click(driver, (By.XPATH, '//*[@value="Consultar"]'), delay=0.1)
+        click(driver, (By.XPATH, '//*[@value="Consultar"]'))
 
         # Inicializa dicionário de unidade
         unidade = \
@@ -105,7 +102,7 @@ def __extrair_unidades() -> list:
         unidades.append(unidade)
 
         # Clica em OK
-        click(driver, (By.XPATH, '//*[@value="OK"]'), delay=0.1)
+        click(driver, (By.XPATH, '//*[@value="OK"]'))
 
     # Encerra o driver
     driver.quit()
