@@ -8,7 +8,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from app.utils.selenium_utils import iniciar_driver
+from app.utils.selenium_utils import iniciar_driver, click
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
@@ -42,15 +42,15 @@ def __download_escolas(driver: webdriver.Chrome, relative_path: str) -> None:
     """
 
     logging.info(f"Baixando escolas.")
-    driver.find_element(By.CLASS_NAME, 'icone-educacao360').click()
-    driver.find_element(By.CLASS_NAME, 'icon-escola').click()
-    driver.find_element(By.XPATH, '//*[@id="escola"]/div[1]/div[1]/div/div/div').click()
+    click(driver, (By.CLASS_NAME, 'icone-educacao360'))
+    click(driver, (By.CLASS_NAME, 'icon-escola'))
+    click(driver, (By.XPATH, '//*[@id="escola"]/div[1]/div[1]/div/div/div'))
     
     logging.info(f"Aguardando o carregamento da página.")
     WebDriverWait(driver, 120).until(EC.presence_of_element_located((By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]'))) # Aguarda o botão de download aparecer
     
     logging.info(f"Realizando o download do arquivo.")
-    driver.find_element(By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]').click()
+    click(driver, (By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]'))
 
     logging.info(f"Aguardando o download do arquivo.")
     while not os.path.exists(relative_path):
