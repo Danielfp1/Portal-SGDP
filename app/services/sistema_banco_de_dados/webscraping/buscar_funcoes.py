@@ -63,6 +63,16 @@ def __extrair_funcoes(driver: webdriver.Chrome) -> tuple:
             'data_fim_da_vigencia': datetime.strptime(cells[5].text, "%d/%m/%Y").strftime("%Y-%m-%d") if cells[5].text != ' ' else None
         }
 
+        # Verifica se a função já existe na lista
+        f = next((f for f in funcoes if f['id'] == funcao['id']), None)
+
+        # Se a função já existe, atualiza os dados
+        if f:
+            f['descricao'] = funcao['descricao']
+            f['classificacao'] = funcao['classificacao']
+            f['data_fim_da_vigencia'] = funcao['data_fim_da_vigencia']
+            continue
+
         # Adiciona a função à lista
         funcoes.append(funcao)
 
@@ -138,7 +148,6 @@ def buscar_funcoes() -> dict:
         funcoes = []
         proxima_pagina = 2
         while proxima_pagina != -1:
-            logging.info(f"Coletando funções da página {proxima_pagina-1}.")
             novas_funcoes, first_row = __extrair_funcoes(driver)
             funcoes.extend(novas_funcoes)
             proxima_pagina = __navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
