@@ -86,6 +86,11 @@ def configure_db(app) -> None:
 
     app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URI') # String de conexão com o banco de dados
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False              # Remove warnings do SQLAlchemy sobre feature que não está sendo utilizada
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_recycle': 600,                                          # Recycle connections after 600 seconds
+        'pool_pre_ping': True                                         # Enable pre-ping to ensure connections are valid
+    }
+
     db.init_app(app)                                                  # Coneta o banco de dados com a aplicação
 
 
