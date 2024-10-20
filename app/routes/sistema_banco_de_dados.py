@@ -16,7 +16,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import busc
 from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import preprocessar_analitico # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import preprocessar_folha         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.funcoes import get_funcoes                                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.funcoes import atualizar_funcoes                           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 
