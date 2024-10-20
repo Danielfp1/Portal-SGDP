@@ -50,7 +50,7 @@ def retornar_atualizacoes(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas
     merged = pd.merge(df1, df2, on=on, how='outer', indicator=True, suffixes=suffixes)
     
     # Preenche valores nulos com vazio para evitar problemas na comparação
-    merged = merged.replace({pd.NA: '', None: ''})
+    merged = merged.replace({pd.NA: '', None: '', 'None': ''})
 
     # Filtra as linhas que possuem diferenças baseadas nas colunas especificadas
     diff = pd.concat([merged[(merged[col + suffixes[0]] != merged[col + suffixes[1]])] for col in colunas])
