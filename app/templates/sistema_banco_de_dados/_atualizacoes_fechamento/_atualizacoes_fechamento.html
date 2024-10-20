@@ -27,7 +27,8 @@
                         <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
                         <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}"></td>
                         <td class="text-center align-middle col-auto text-nowrap">
-                            <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-{{ row.id }}">Atualizar</button>
+                            <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-atualizar-{{ row.id }}">Atualizar</button>
+                            <button type="button" class="btn btn-success d-none" style="width: 90px;" id="btn-verificar-{{ row.id }}">Verificar</button>
                         </td>
                         {% include 'sistema_banco_de_dados/_atualizacoes_fechamento/_scripts.html' %}
                     </tr>
