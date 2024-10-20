@@ -101,3 +101,77 @@ def retornar_diferencas(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> 
 
     # Retorna o dataframe contendo as diferenças
     return diff
+
+
+def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, colunas: list, indicator: str) -> None:
+    """
+    Exporta um DataFrame para um arquivo HTML.
+
+    Args:
+        df (pd.DataFrame): DataFrame a ser exportado.
+        suffixes (tuple): Sufixos utilizados na comparação das colunas equivalentes.
+        identificador (str): Coluna de identificação.
+        colunas (list): Colunas a serem comparadas sem os sufixos.
+        indicator (str): Coluna de indicador de diferenças do método pd.merge.
+
+    Returns:
+        str: Código HTML contendo a tabela customizada.
+
+    Examples:
+        >>> df = pd.DataFrame({
+        ...     'id': [1, 2, 3],
+        ...     'value_banco': [None, 'B', 'C'],
+        ...     'value_modulacao': ['A_updated', 'B_updated', None],
+        ...     '_merge': ['left_only', 'both', 'right_only']
+        ... })
+        >>> html = convert_diff_to_html(df, "id", ("_banco", "_modulacao"), ["value"], "_merge")
+        >>> print(html)
+        >>> <table class="table table-bordered">
+        >>>     <thead>
+        >>>         <tr>
+        >>>             <th scope='col' class='table-secondary'>id</th>
+        >>>             <th scope='col' class='table-secondary'>value</th>
+        >>>         </tr>
+        >>>     </thead>
+        >>>     <tr class='table-danger'><td>1</td><td>None -> A_updated</td></tr>
+        >>>     <tr class='table-primary'><td>2</td><td>B -> B_updated</td></tr>
+        >>>     <tr class='table-success'><td>3</td><td>C</td></tr>
+        >>> </table>
+    """
+
+    # Cria tabela html customizada com bootstrap 5.3 para destacar linhas com diferenças
+    html = f"""
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+    """
+
+    # Adiciona os cabeçalhos das colunas
+    for col in colunas:
+        html += f"<th scope='col' class='table-secondary'>{col}</th>"
+
+    # Fecha a linha do cabeçalho    
+    html += "</tr>"
+
+    # Se merge for right_only, adiciona a classe table-danger, se for both, adiciona a classe table-primary e se for left_only, adiciona a classe table-success na linha.
+    for index, row in df.iterrows():
+        html += "<tr class='table-danger'>" if row["merge"] == "right_only" else "<tr class='table-primary'>" if row["merge"] == "both" else "<tr class='table-success'>"
+        for col in colunas:
+            if col == identificador:
+                html += f"<td>{row[col]}</td>"
+            elif row[col + suffixes[0]] == row[col + suffixes[1]]:
+                html += f"<td>{row[col + suffixes[0]]}</td>"
+            else:
+                html += f"<td>{row[col + suffixes[0]]} -> {row[col + suffixes[1]]}</td>"
+        html += "</tr>"
+
+    if df.empty:
+        html += f"<tr><td colspan='{len(colunas)}'>Nenhuma alteração encontrada.</td></tr>"
+
+    # Fecha a tabela
+    html += """
+        </thead>
+    </table>
+    """
+
+    return html

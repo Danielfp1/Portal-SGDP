@@ -7,7 +7,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import relat
 
 from app.models.Funcao import Funcao
 
-from app.utils.pandas_utils import retornar_atualizacoes
+from app.utils.pandas_utils import retornar_atualizacoes, convert_diff_to_html
 
 def _obter_funcoes_banco():
     """Obtém as funções do banco de dados."""
@@ -70,7 +70,7 @@ def atualizar_funcoes():
     Função para obter as funções do banco de dados.
 
     Returns:
-        list: Lista de dicionários com as funções.
+        dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
     logging.info("Obtendo as funções do banco de dados.")
@@ -86,4 +86,4 @@ def atualizar_funcoes():
     _atualizar_funcoes(diff)
 
     logging.info("Atualização das funções finalizada.")
-    return diff.to_dict(orient="records")
+    return {"html": convert_diff_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], "merge")}

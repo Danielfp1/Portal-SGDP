@@ -6,6 +6,8 @@
     */
     document.getElementById('btn-atualizar-{{ row.id }}').addEventListener('click', async function() {
 
+        debugger;
+
         // Atualiza o botão
         this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
         this.disabled = true;
@@ -37,25 +39,24 @@
                 throw new Error(data.error);
             }
 
-            // Verifica se há alguma alteração
-            if (data.length === 0) 
-            {
-                // Atualiza o botão
-                this.innerHTML = 'Atualizar';
-                this.disabled = false;
+            // Atualiza o conteúdo da tabela
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
 
-                // Atualiza o conteúdo da tabela
-                document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
-
-                // Para a execução
-                return;
-            }
-
-            debugger;
-
-            // Atualiza o botão
+            // Substitui o botão atualizar pelo botão verificar
             this.classList.add('d-none');
-            document.getElementById('btn-verificar-{{ row.id }}').classList.remove('d-none');
+            let btnVerificacao = document.getElementById('btn-verificar-{{ row.id }}')
+            btnVerificacao.classList.remove('d-none');
+
+            // Verifica se há alguma verificação pendente
+            if (data.verificacoes) 
+            {
+                // Adiciona indicador de verificação pendente
+                btnVerificacao.classList.add('btn-warning');
+            }
+            
+            // Atualiza a tabela do modal com os dados retornados
+            let modalBody = document.getElementById('modal-body-{{ row.id }}');
+            modalBody.innerHTML = data.html;
         }
         catch (error) 
         {
@@ -69,18 +70,4 @@
             this.disabled = false;
         }
     });
-
-
-   /*
-    * Adiciona o evento de click no botão verificar.
-    *
-    * Essa função apenas atualiza o botão. O modal com as alterações é aberto pelo bootstrap.
-    */
-   document.getElementById('btn-verificar-{{ row.id }}').addEventListener('click', async function() {
-
-        // Atualiza o botão
-        this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
-        this.disabled = true;
-
-   });
 </script>

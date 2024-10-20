@@ -1,6 +1,11 @@
 <div class="table-responsive mt-5">
-    <table class="table rounded-3">
 
+    {# Os modais devem ser incluídos fora do loop devido ao comportamento do Bootstrap #}
+    {% for row in atualizacoes_diarias %}
+        {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_modal_table.html' %}
+    {% endfor %}
+
+    <table class="table rounded-3">
         {# Cabeçalho da tabela #}
         <thead class="container">
             <tr class="row-cols-auto">
@@ -18,23 +23,21 @@
                 <tr class="row-cols-auto">
                     <td class="text-center align-middle col-auto" colspan="{{ data.colunas|length }}">Nenhum dado encontrado.</td>
                 </tr>
+            {% endif %}
 
             {# Loop para exibir os dados #}
-            {% else %}
-                {% for row in atualizacoes_diarias %}
-                    <tr class="row-cols-auto">
-                        <td class="align-middle col-auto text-nowrap">{{ row.nome }}</td>
-                        <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
-                        <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}"></td>
-                        <td class="text-center align-middle col-auto text-nowrap">
-                            <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-atualizar-{{ row.id }}">Atualizar</button>
-                            <button type="button" class="btn btn-success d-none" style="width: 90px;" id="btn-verificar-{{ row.id }}" data-bs-toggle="modal" data-bs-target="#{{ row.id }}_modal">Verificar</button>
-                        </td>
-                        {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_scripts.html' %}
-                        {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_modal_table.html' %}
-                    </tr>
-                {% endfor %}
-            {% endif %}
+            {% for row in atualizacoes_diarias %}
+                <tr class="row-cols-auto">
+                    <td class="align-middle col-auto text-nowrap">{{ row.nome }}</td>
+                    <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
+                    <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}"></td>
+                    <td class="text-center align-middle col-auto text-nowrap">
+                        <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-atualizar-{{ row.id }}">Atualizar</button>
+                        <button type="button" class="btn btn-success d-none" style="width: 90px;" id="btn-verificar-{{ row.id }}" data-bs-toggle="modal" data-bs-target="#{{ row.id }}_modal">Verificar</button>
+                    </td>
+                    {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_scripts.html' %}
+                </tr>
+            {% endfor %}
         </tbody>
     </table>
 </div>
