@@ -5,7 +5,7 @@ from datetime import datetime
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import relative_path
 
-def __renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
+def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
     """
     Renomeia as colunas do DataFrame.
 
@@ -56,7 +56,7 @@ def __renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def __extraindo_relatorios(df: pd.DataFrame) -> tuple:
+def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     """
     Extrai relatórios do DataFrame.
 
@@ -126,10 +126,10 @@ def preprocessar_analitico() -> None:
     df = pd.read_excel(relative_path, dtype="str")
 
     logging.info("Renomeando colunas.")
-    df = __renomear_colunas(df)
+    df = _renomear_colunas(df)
 
     logging.info("Extraindo relatórios.")
-    modulacoes, unidades, coordenacoes, municipios, vinculos, servidores, aulas = __extraindo_relatorios(df)
+    modulacoes, unidades, coordenacoes, municipios, vinculos, servidores, aulas = _extraindo_relatorios(df)
 
     logging.info("Salvando dados.")
     modulacoes.to_csv("tmp/analitico_modulacoes.csv", index=False)

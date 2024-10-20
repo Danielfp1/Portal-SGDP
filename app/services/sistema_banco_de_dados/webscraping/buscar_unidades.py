@@ -10,7 +10,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login
 
-def __extrair_unidades() -> list:
+def _extrair_unidades() -> list:
     """
     Extrai unidades administrativas. visíveis no RHNet.
 
@@ -122,7 +122,7 @@ def buscar_unidades() -> dict:
     """
     
     logging.info("Extraindo unidade administrativas.")
-    unidades = __extrair_unidades()
+    unidades = _extrair_unidades()
 
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, r'tmp/unidades.xlsx')

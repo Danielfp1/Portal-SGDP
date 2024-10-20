@@ -22,7 +22,7 @@ relative_path_zip_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_
 relative_path_txt_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
 
 
-def __limpa_relatorios_antigos() -> None:
+def _limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
     """
@@ -40,7 +40,7 @@ def __limpa_relatorios_antigos() -> None:
                 remover(os.path.join("tmp", file))
 
 
-def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> None:
+def _download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> None:
     """
     Navega até a página do arquivo geral no RHNet e realiza o download.
 
@@ -76,7 +76,7 @@ def __download_arquivo_completo(driver: webdriver, mes_referencia: str, ano_refe
         time.sleep(1)
 
 
-def __download_arquivo_completo_pessoas_sem_vinculo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> bool:
+def _download_arquivo_completo_pessoas_sem_vinculo(driver: webdriver, mes_referencia: str, ano_referencia: str, relative_path: str) -> bool:
     """
     Navega até a página do arquivo geral no RHNet e realiza o download.
 
@@ -123,18 +123,18 @@ def buscar_folha() -> dict:
 
     try:
         # Limpa relatórios antigos
-        __limpa_relatorios_antigos()
+        _limpa_relatorios_antigos()
 
         # Realiza download do arquivo geral de pessoas sem vínculo
         driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
         realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
-        __download_arquivo_completo_pessoas_sem_vinculo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo_sem_vinculo)
+        _download_arquivo_completo_pessoas_sem_vinculo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo_sem_vinculo)
         driver.quit()
 
         # Realiza download do arquivo geral
         driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
         realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
-        __download_arquivo_completo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo)
+        _download_arquivo_completo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo)
         driver.quit()
 
         # Unzipa o arquivo

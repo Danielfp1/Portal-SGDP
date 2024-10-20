@@ -17,7 +17,7 @@ from app.utils.goias_360_utils import realizar_login
 relative_path = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
 
 
-def __limpa_relatorios_antigos() -> None:
+def _limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
     """
@@ -35,7 +35,7 @@ def __limpa_relatorios_antigos() -> None:
                 remover(os.path.join("tmp", file))
 
 
-def __download_analitico(driver: webdriver.Chrome, relative_path: str) -> None:
+def _download_analitico(driver: webdriver.Chrome, relative_path: str) -> None:
     """
     Navega até a página de download do Analítico no sistema Goiás 360.
 
@@ -78,10 +78,10 @@ def buscar_analitico() -> dict:
         realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
         
         # Limpa os relatórios antigos
-        __limpa_relatorios_antigos()
+        _limpa_relatorios_antigos()
 
         # Baixa o arquivo analítico
-        __download_analitico(driver, relative_path)
+        _download_analitico(driver, relative_path)
 
         # Finaliza o driver
         driver.quit()

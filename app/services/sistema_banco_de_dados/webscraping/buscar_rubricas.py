@@ -12,7 +12,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
 from app.utils.expresso_utils import realizar_login
 
-def __extrair_rubricas() -> tuple:
+def _extrair_rubricas() -> tuple:
     """
     Extrai as rubricas e grupos de rubricas visíveis no RHNet.
 
@@ -101,7 +101,7 @@ def buscar_rubricas() -> dict:
     """
 
     logging.info("Extraindo rubricas.")
-    grupos_de_rubricas, rubricas = __extrair_rubricas()
+    grupos_de_rubricas, rubricas = _extrair_rubricas()
 
     logging.info("Exportando rubricas para Excel.")
     exportar_para_excel(grupos_de_rubricas, r'tmp/grupos_de_rubricas.xlsx')

@@ -5,7 +5,7 @@ from datetime import datetime
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_folha import relative_path_txt_arquivo_completo, relative_path_zip_arquivo_completo_sem_vinculo
 
-def __renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
+def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
     """
     Renomeia as colunas do DataFrame.
 
@@ -83,7 +83,7 @@ def __renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame
     return df_servidores, df_sem_vinculo
 
 
-def __extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> tuple:
+def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> tuple:
     """
     Extrai relatórios do DataFrame.
 
@@ -199,10 +199,10 @@ def preprocessar_folha() -> None:
     df_sem_vinculo = pd.read_csv(relative_path_zip_arquivo_completo_sem_vinculo, skiprows=1, sep=';', encoding='latin1', dtype='str')
 
     logging.info("Renomeando colunas.")
-    df_servidores, df_sem_vinculo = __renomear_colunas(df_servidores, df_sem_vinculo)
+    df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
 
     logging.info("Extraindo relatórios.")
-    servidores, vinculos = __extraindo_relatorios(df_servidores, df_sem_vinculo)
+    servidores, vinculos = _extraindo_relatorios(df_servidores, df_sem_vinculo)
 
     logging.info("Salvando dados.")
     servidores.to_csv("tmp/folha_servidores.csv", index=False)

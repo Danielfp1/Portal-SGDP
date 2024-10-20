@@ -9,7 +9,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
-def __extrair_cargos() -> tuple:
+def _extrair_cargos() -> tuple:
     """
     Extrai os cargos visíveis no RHNet.
 
@@ -152,7 +152,7 @@ def buscar_cargos() -> dict:
     """
 
     logging.info("Extraindo cargos.")
-    cargos, grupos_de_cargos = __extrair_cargos()
+    cargos, grupos_de_cargos = _extrair_cargos()
 
     logging.info("Exportando cargos para Excel.")
     exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')

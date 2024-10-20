@@ -18,7 +18,7 @@ from app.utils.mdl_utils import realizar_login
 relative_path = r'tmp/funcoes.xlsx'
 
 
-def __acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
+def _acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     """
     Navega até a página de funções no sistema MDL.
 
@@ -30,7 +30,7 @@ def __acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     driver.find_element(By.ID, "cphFuncionalidade_btnListar").click()
 
 
-def __extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
+def _extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
     """
     Extrai as funções da tabela na página atual.
 
@@ -83,7 +83,7 @@ def __extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
     return first_row
 
 
-def __navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, first_row: str) -> int:
+def _navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, first_row: str) -> int:
     """
     Navega para a próxima página da tabela e verifica se a página foi atualizada corretamente.
 
@@ -145,14 +145,14 @@ def buscar_funcoes() -> dict:
         realizar_login(driver, os.getenv("MDL_USERNAME"), os.getenv("MDL_PASSWORD"))
 
         # Acessa a página de funções
-        __acessar_pagina_funcoes(driver)
+        _acessar_pagina_funcoes(driver)
 
         # Coleta as funções
         funcoes = []
         proxima_pagina = 2
         while proxima_pagina != -1:
-            first_row = __extrair_funcoes(driver, funcoes)
-            proxima_pagina = __navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
+            first_row = _extrair_funcoes(driver, funcoes)
+            proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
 
         # Finaliza o driver
         driver.quit()

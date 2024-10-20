@@ -12,7 +12,7 @@ from app.utils.selenium_utils import iniciar_driver, click
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
-def __limpa_relatorios_antigos() -> None:
+def _limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
     """
@@ -30,7 +30,7 @@ def __limpa_relatorios_antigos() -> None:
                 remover(os.path.join("tmp", file))
 
 
-def __download_escolas(driver: webdriver.Chrome, relative_path: str) -> None:
+def _download_escolas(driver: webdriver.Chrome, relative_path: str) -> None:
     """
     Navega até a página de download do Analítico no sistema Goiás 360.
 
@@ -76,10 +76,10 @@ def buscar_escola_estrutura() -> dict:
         realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
         
         # Limpa os relatórios antigos
-        __limpa_relatorios_antigos()
+        _limpa_relatorios_antigos()
 
         # Baixa o arquivo 
-        __download_escolas(driver, relative_path)
+        _download_escolas(driver, relative_path)
 
         # Finaliza o driver
         driver.quit()
