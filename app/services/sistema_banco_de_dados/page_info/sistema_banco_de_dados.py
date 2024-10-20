@@ -15,9 +15,10 @@ PREPROCESSING_INFO = [
 
 ATUALIZACOES_DIARIAS = [
     {"nome": "Funções", "descricao": "Atualiza a tabela SGDP_FUNCOES.", "tabela": "SGDP_FUNCOES", "id": "atualizar_funcoes", "action": "atualizar_funcoes()"},
-    {"nome": "Cargos", "descricao": "Atualiza as tabelas SGDP_CARGOS_GRUPOS e SGDP_CARGOS.", "tabela": "SGDP_CARGOS", "id": "atualizar_cargos", "action": "atualizar_cargos()"},
+    {"nome": "Grupos de cargos", "descricao": "Atualiza a tabela SGDP_CARGOS_GRUPOS.", "tabela": "SGDP_CARGOS_GRUPOS", "id": "atualizar_cargos_grupos", "action": "atualizar_cargos_grupos()"},
+    {"nome": "Cargos", "descricao": "Atualiza a tabela SGDP_CARGOS.", "tabela": "SGDP_CARGOS", "id": "atualizar_cargos", "action": "atualizar_cargos()"},
     {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS e SGDP_RUBRICAS_GRUPOS.", "tabela": "SGDP_RUBRICAS", "id": "atualizar_rubricas", "action": "atualizar_rubricas()"},
-    {"nome": "Coordenações Regionais", "descricao": "Atualiza a tabela SGDP_COORDENACOES_REGIONAIS.", "tabela": "SGDP_COORDENACOES_REGIONAIS", "id": "atualizar_coordenacoes_regionais", "action": "atualizar_coordenacoes_regionais()"},
+    {"nome": "Coordenações regionais", "descricao": "Atualiza a tabela SGDP_COORDENACOES_REGIONAIS.", "tabela": "SGDP_COORDENACOES_REGIONAIS", "id": "atualizar_coordenacoes_regionais", "action": "atualizar_coordenacoes_regionais()"},
     {"nome": "Municípios", "descricao": "Atualiza a tabela SGDP_MUNICIPIOS.", "tabela": "SGDP_MUNICIPIOS", "id": "atualizar_municipios", "action": "atualizar_municipios()"},
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades()"},
     {"nome": "Servidores", "descricao": "Atualiza a tabela SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()"},

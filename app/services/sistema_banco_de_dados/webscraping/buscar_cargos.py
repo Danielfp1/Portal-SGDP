@@ -9,6 +9,10 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
+# Define o caminho relativo do arquivo
+relative_path_cargos = r'tmp/cargos.xlsx'
+relative_path_grupos_de_cargos = r'tmp/grupos_de_cargos.xlsx'
+
 def _extrair_cargos() -> tuple:
     """
     Extrai os cargos visíveis no RHNet.
@@ -116,7 +120,7 @@ def _extrair_cargos() -> tuple:
             cargo = \
             {
                 'id': row[1],
-                'grupo_cargos_id': grupo['id'],
+                'cargos_grupos_id': grupo['id'],
                 'descricao': row[2],
                 'estrutura_salarial': row[4],
                 'jornada_de_trabalho': row[5],
@@ -155,8 +159,8 @@ def buscar_cargos() -> dict:
     cargos, grupos_de_cargos = _extrair_cargos()
 
     logging.info("Exportando cargos para Excel.")
-    exportar_para_excel(grupos_de_cargos, r'tmp/grupos_de_cargos.xlsx')
-    exportar_para_excel(cargos, r'tmp/cargos.xlsx')
+    exportar_para_excel(grupos_de_cargos, relative_path_grupos_de_cargos)
+    exportar_para_excel(cargos, relative_path_cargos)
 
     logging.info("Cargos extraídos com sucesso.")
     return {"message": "Cargos extraídos com sucesso."}

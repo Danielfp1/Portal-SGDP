@@ -155,7 +155,9 @@ def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, 
 
     # Se merge for right_only, adiciona a classe table-danger, se for both, adiciona a classe table-primary e se for left_only, adiciona a classe table-success na linha.
     for index, row in df.iterrows():
-        html += "<tr class='table-danger'>" if row["merge"] == "right_only" else "<tr class='table-primary'>" if row["merge"] == "both" else "<tr class='table-success'>"
+        html += "<tr class='"
+        html += "table-danger" if row["merge"] == "left_only" else "table-primary" if row["merge"] == "both" else "table-success"
+        html += " text-nowrap'>"
         for col in colunas:
             if col == identificador:
                 html += f"<td>{row[col]}</td>"

@@ -5,7 +5,10 @@ from flask_login import login_required
 
 from app.config.acessos import acesso_requerido
 
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import WEBSCRAPING_INFO, PREPROCESSING_INFO, ATUALIZACOES_DIARIAS, ATUALIZACOES_FECHAMENTO
+from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import WEBSCRAPING_INFO
+from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import PREPROCESSING_INFO
+from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import ATUALIZACOES_DIARIAS
+from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import ATUALIZACOES_FECHAMENTO
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -17,6 +20,8 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import busc
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import preprocessar_analitico # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import preprocessar_folha         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.funcoes import atualizar_funcoes                           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.cargos_grupos import atualizar_cargos_grupos               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.cargos import atualizar_cargos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 
