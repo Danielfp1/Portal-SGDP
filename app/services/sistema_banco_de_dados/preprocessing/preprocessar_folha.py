@@ -5,6 +5,11 @@ from datetime import datetime
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_folha import relative_path_txt_arquivo_completo, relative_path_zip_arquivo_completo_sem_vinculo
 
+# Define o caminho relativo dos arquivos
+relative_path_servidores = "tmp/folha_servidores.csv"
+relative_path_vinculos = "tmp/folha_vinculos.csv"
+
+
 def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
     """
     Renomeia as colunas do DataFrame.
@@ -138,7 +143,6 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
         "uf",
         "cep",
     ]].copy().drop_duplicates()
-
     pessoas_sem_vinculo = df_sem_vinculo[[
         "cpf",
         "nome", 
@@ -157,8 +161,10 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
         "municipio",
         "cep",
     ]].copy()
-
     servidores = pd.concat([servidores, pessoas_sem_vinculo], ignore_index=True)
+    servidores['telefone'] = servidores['ddd'] + servidores['telefone']
+    servidores['telefone_2'] = servidores['ddd'] + servidores['telefone_2']
+    servidores = servidores.drop(columns=['ddd'])
 
     logging.info("Extraindo informações de vínculo.")
     vinculos = df_servidores[[
