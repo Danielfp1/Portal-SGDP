@@ -15,7 +15,21 @@ def exportar_para_excel(data: list, filename: str) -> None:
     df.to_excel(filename, index=False)
     logging.info(f"Dados exportados para o arquivo {filename}.")
 
+from functools import wraps
+from time import time
 
+def timing(f):
+    @wraps(f)
+    def wrap(*args, **kw):
+        ts = time()
+        result = f(*args, **kw)
+        te = time()
+        print('func:%r args:[%r, %r] took: %2.4f sec' % \
+          (f.__name__, args, kw, te-ts))
+        return result
+    return wrap
+
+@timing
 def return_updates(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list, suffixes: tuple) -> pd.DataFrame:
     """
     Retorna as atualizações entre dois DataFrames. Recomendado para verificar as diferenças entre dois DataFrames que possuam um identificador único.
@@ -60,6 +74,58 @@ def return_updates(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list,
 
     # Retorna o dataframe contendo as atualizações
     return diff
+
+@timing
+def return_updates2(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list, suffixes: tuple) -> pd.DataFrame:
+    """
+    Retorna as atualizações entre dois DataFrames. Recomendado para verificar as diferenças entre dois DataFrames que possuam um identificador único.
+
+    Args:
+        df1 (pd.DataFrame): DataFrame 1.
+        df2 (pd.DataFrame): DataFrame 2.
+        on (str): Coluna de junção.
+        colunas (list): Colunas a serem comparadas.
+        suffixes (tuple): Sufixos a serem utilizados.
+
+    Returns:
+        pd.DataFrame: DataFrame contendo as atualizações.
+
+    Examples:
+        >>> df1 = pd.DataFrame({
+        ...     'id': [1, 2, 3],
+        ...     'value': ['A', 'B', 'C'],
+        ... })
+        >>> df2 = pd.DataFrame({
+        ...     'id': [2, 3, 4],
+        ...     'value': ['B', 'C_updated', 'D'],
+        ... })
+        >>> diff_df = return_updates(df1, df2, "id", ["value"], ("_banco", "_modulacao"))
+        >>> print(diff_df)
+        >>>    id value_banco value_modulacao
+        >>> 1   3           C       C_updated
+        >>> 2   4         NaN               D
+    """
+
+    # Realiza a junção dos DataFrames de acordo com os parâmetros
+    merged = pd.merge(df1, df2, on=on, how='outer', indicator=True, suffixes=suffixes)
+    
+    # Preenche valores nulos com vazio para evitar problemas na comparação
+    merged = merged.replace({pd.NA: '', None: '', 'None': ''})
+
+    # Filtrar diferenças parando na primeira encontrada
+    diff_rows = []
+    for _, row in merged.iterrows():
+        for col in colunas:
+            if row[col + suffixes[0]] != row[col + suffixes[1]]:
+                diff_rows.append(row)
+                break
+
+    # Converte a lista de linhas com diferenças em um DataFrame
+    diff = pd.DataFrame(diff_rows)
+
+    # Retorna o dataframe contendo as atualizações
+    return diff
+
 
 
 def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, colunas: list, source: tuple) -> pd.DataFrame:
