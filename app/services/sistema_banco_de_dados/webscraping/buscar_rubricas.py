@@ -1,12 +1,11 @@
 import os
 import logging
 import time
+from datetime import datetime
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.common import exceptions
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
@@ -81,12 +80,12 @@ def _extrair_rubricas() -> tuple:
             # Cria um dicionário com as informações da rubrica
             rubrica = \
             {
-                'grupo': grupo['id'],
-                'codigo': row[1],
+                'id': row[1],
+                'grupo_rubricas_id': grupo['id'],
                 'nome_abreviado': row[2],
                 'classe': row[3],
                 'tipo': row[4],
-                'data_inclusao': row[5],
+                'data_inclusao': datetime.strptime(row[5], "%d/%m/%Y").strftime("%Y-%m-%d"),
                 'status': row[6]
             }
 

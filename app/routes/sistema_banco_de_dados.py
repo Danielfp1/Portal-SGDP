@@ -23,7 +23,7 @@ from app.services.sistema_banco_de_dados.updates.funcoes import atualizar_funcoe
 from app.services.sistema_banco_de_dados.updates.cargos_grupos import atualizar_cargos_grupos               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.cargos import atualizar_cargos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.rubricas_grupos import atualizar_rubricas_grupos                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
+from app.services.sistema_banco_de_dados.updates.rubricas import atualizar_rubricas                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 

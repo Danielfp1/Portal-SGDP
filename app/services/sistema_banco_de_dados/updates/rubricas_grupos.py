@@ -68,7 +68,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
 
 def atualizar_rubricas_grupos():
     """
-    Função para obter as funções do banco de dados.
+    Função para atualizar os grupos de rubricas no banco de dados.
 
     Returns:
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
