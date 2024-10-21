@@ -12,6 +12,11 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
 from app.utils.expresso_utils import realizar_login
 
+# Define o caminho relativo do arquivo
+relative_path_grupos_de_rubricas = r'tmp/grupos_de_rubricas.xlsx'
+relative_path_rubricas = r'tmp/rubricas.xlsx'
+
+
 def _extrair_rubricas() -> tuple:
     """
     Extrai as rubricas e grupos de rubricas visíveis no RHNet.
