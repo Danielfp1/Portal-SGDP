@@ -106,8 +106,10 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     coordenacoes = coordenacoes.rename(columns={'coordenacao_regional': 'nome'})
 
     logging.info("Extraindo municípios.")
-    municipios = unidades[['municipio']].drop_duplicates()
+    municipios = unidades[['municipio', 'coordenacao_regional']]
     municipios = municipios.rename(columns={'municipio': 'nome'})
+    municipios["nome"] = municipios["nome"].str.strip()
+    municipios = municipios.drop_duplicates(subset=['nome'], keep='first')
 
     logging.info("Extraindo vínculos.")
     vinculos = df[['vinculo', 'situacao_vinculo', 'cpf', 'nome', 'id_cargo', 'cargo', 'data_inicio_cargo']].drop_duplicates()

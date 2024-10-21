@@ -29,7 +29,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ("banco", "analitico"))
+    diff = return_diff(df_banco, df_analitico, ["nome"], ("banco", "analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -50,7 +50,7 @@ def _atualizar_dados(diff: pd.DataFrame):
     for row in diff.itertuples(index=False):
 
         # Verifica se o cargo ainda não existe no banco de dados
-        if row.source == "rhnet":
+        if row.source == "analitico":
             coordenacao_regional = CoordenacaoRegional(nome=row.nome)
             db.session.add(coordenacao_regional)
 

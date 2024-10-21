@@ -62,14 +62,15 @@ def return_updates(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list,
     return diff
 
 
-def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> pd.DataFrame:
+def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, colunas: list, source: tuple) -> pd.DataFrame:
     """
     Retorna as linhas únicas entre dois DataFrames. Recomendado para verificar a diferença em uma relação de muitos para muitos.
 
     Args:
         df1 (pd.DataFrame): DataFrame 1.
         df2 (pd.DataFrame): DataFrame 2.
-        source (tuple): Tupla contendo os nomes das fontes dos DataFrames.
+        colunas (list): Colunas a serem comparadas.
+        source (tuple): Tupla contendo o nome das fontes dos DataFrames.
 
     Returns:
         pd.DataFrame: DataFrame contendo as diferenças.
@@ -97,7 +98,7 @@ def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> pd.DataF
     df2['source'] = source[1]
 
     # Realiza a junção dos DataFrames
-    diff = pd.concat([df1, df2]).drop_duplicates(subset=df1.columns.difference(['source']), keep=False)
+    diff = pd.concat([df1, df2]).drop_duplicates(subset=colunas, keep=False)
 
     # Retorna o dataframe contendo as diferenças
     return diff
