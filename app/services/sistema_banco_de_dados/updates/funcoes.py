@@ -7,7 +7,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import relat
 
 from app.models.Funcao import Funcao
 
-from app.utils.pandas_utils import retornar_atualizacoes, convert_diff_to_html
+from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_funcoes_banco():
     """Obtém as funções do banco de dados."""
@@ -53,7 +53,7 @@ def _calcular_diferencas(df_banco, df_modulacao):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = retornar_atualizacoes(df_banco, df_modulacao, "id", ["descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], ("_banco", "_modulacao"))
+    diff = return_updates(df_banco, df_modulacao, "id", ["descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], ("_banco", "_modulacao"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -86,4 +86,4 @@ def atualizar_funcoes():
     _atualizar_funcoes(diff)
 
     logging.info("Atualização das funções finalizada.")
-    return {"html": convert_diff_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], "merge")}
+    return {"html": update_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], "merge")}

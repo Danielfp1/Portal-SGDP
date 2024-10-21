@@ -5,6 +5,16 @@ from datetime import datetime
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import relative_path
 
+# Define o caminho dos arquivos
+relative_path_modulacoes = r"tmp/analitico_modulacoes.csv"
+relative_path_unidades = r"tmp/analitico_unidades.csv"
+relative_path_coordenacoes = r"tmp/analitico_coordenacoes.csv"
+relative_path_muncipios = r"tmp/analitico_municipios.csv"
+relative_path_vinculos = r"tmp/analitico_vinculos.csv"
+relative_path_servidores = r"tmp/analitico_servidores.csv"
+relative_path_aulas = r"tmp/analitico_aulas.csv"
+
+
 def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
     """
     Renomeia as colunas do DataFrame.
@@ -72,10 +82,6 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     logging.info("Substituindo valores nulos.")
     df = df.replace({pd.NA: None, '': None, "-": None})
 
-    logging.info("Convertendo formato das datas.")
-    df['data_inicio'] = df['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
-    df['data_termino'] = df['data_termino'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
-
     logging.info("Filtrando modulações aprovadas pela centralizada.")
     df = df[df["situacao_modulacao"] == "Modulado Centralizada"]
 
@@ -83,14 +89,25 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     df = df[~df['cpf'].isna()]
     df = df[~df['relatorio'].str.contains('GRATIFICAÇÃO')]
 
+    logging.info("Convertendo formato das datas.")
+    df['data_inicio'] = df['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df['data_termino'] = df['data_termino'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+
+    logging.info("Padronizando nome dos municípios e coordenações regionais.")
+    df['coordenacao_regional'] = df['coordenacao_regional'].str.upper()
+    df['coordenacao_regional'] = df['coordenacao_regional'].replace({'CENTRO DE ATEND. ED. FLORECER': 'CENTRO DE ATEND. ED. FLORESCER'})
+    df['municipio'] = df['municipio'].str.upper()
+
     logging.info("Extraindo unidades.")
     unidades = df[['coordenacao_regional', 'municipio', 'mdl', 'inep', 'lotacao', 'caracteristica']].drop_duplicates()
 
     logging.info("Extraindo coordenações regionais.")
-    coordenacoes = unidades['coordenacao_regional'].drop_duplicates()
+    coordenacoes = unidades[['coordenacao_regional']].drop_duplicates()
+    coordenacoes = coordenacoes.rename(columns={'coordenacao_regional': 'nome'})
 
     logging.info("Extraindo municípios.")
-    municipios = unidades['municipio'].drop_duplicates()
+    municipios = unidades[['municipio']].drop_duplicates()
+    municipios = municipios.rename(columns={'municipio': 'nome'})
 
     logging.info("Extraindo vínculos.")
     vinculos = df[['vinculo', 'situacao_vinculo', 'cpf', 'nome', 'id_cargo', 'cargo', 'data_inicio_cargo']].drop_duplicates()
@@ -132,13 +149,13 @@ def preprocessar_analitico() -> None:
     modulacoes, unidades, coordenacoes, municipios, vinculos, servidores, aulas = _extraindo_relatorios(df)
 
     logging.info("Salvando dados.")
-    modulacoes.to_csv("tmp/analitico_modulacoes.csv", index=False)
-    unidades.to_csv("tmp/analitico_unidades.csv", index=False)
-    coordenacoes.to_csv("tmp/analitico_coordenacoes.csv", index=False)
-    municipios.to_csv("tmp/analitico_municipios.csv", index=False)
-    vinculos.to_csv("tmp/analitico_vinculos.csv", index=False)
-    servidores.to_csv("tmp/analitico_servidores.csv", index=False)
-    aulas.to_csv("tmp/analitico_aulas.csv", index=False)
+    modulacoes.to_csv(relative_path_modulacoes, index=False)
+    unidades.to_csv(relative_path_unidades, index=False)
+    coordenacoes.to_csv(relative_path_coordenacoes, index=False)
+    municipios.to_csv(relative_path_muncipios, index=False)
+    vinculos.to_csv(relative_path_vinculos, index=False)
+    servidores.to_csv(relative_path_servidores, index=False)
+    aulas.to_csv(relative_path_aulas, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso."}

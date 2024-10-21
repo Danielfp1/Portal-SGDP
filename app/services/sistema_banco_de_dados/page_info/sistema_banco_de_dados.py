@@ -9,7 +9,7 @@ WEBSCRAPING_INFO = [
 ]
 
 PREPROCESSING_INFO = [
-    {"nome": "Analítico", "descricao": "Extrai sub-relatórios do analítico e Escola Estrutura.", "id": "preprocessar_analitico", "action": "preprocessar_analitico()"},
+    {"nome": "Analítico", "descricao": "Extrai sub-relatórios do analítico.", "id": "preprocessar_analitico", "action": "preprocessar_analitico()"},
     {"nome": "Arquivo completo", "descricao": "Extrai sub-relatórios do arquivo completo.", "id": "preprocessar_folha", "action": "preprocessar_folha()"},
 ]
 

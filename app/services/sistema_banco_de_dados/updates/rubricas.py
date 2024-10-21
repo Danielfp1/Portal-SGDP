@@ -7,7 +7,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import rela
 
 from app.models.Rubrica import Rubrica
 
-from app.utils.pandas_utils import retornar_atualizacoes, convert_diff_to_html
+from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
@@ -67,7 +67,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = retornar_atualizacoes(df_banco, df_rhnet, "id", ["grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], ("_banco", "_rhnet"))
+    diff = return_updates(df_banco, df_rhnet, "id", ["grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], ("_banco", "_rhnet"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -100,4 +100,4 @@ def atualizar_rubricas():
     _atualizar_rubricas(diff)
 
     logging.info("Atualização dos cargos finalizada.")
-    return {"html": convert_diff_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], "merge")}
+    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], "merge")}

@@ -16,7 +16,7 @@ def exportar_para_excel(data: list, filename: str) -> None:
     logging.info(f"Dados exportados para o arquivo {filename}.")
 
 
-def retornar_atualizacoes(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list, suffixes: tuple) -> pd.DataFrame:
+def return_updates(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list, suffixes: tuple) -> pd.DataFrame:
     """
     Retorna as atualizações entre dois DataFrames. Recomendado para verificar as diferenças entre dois DataFrames que possuam um identificador único.
 
@@ -39,7 +39,7 @@ def retornar_atualizacoes(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas
         ...     'id': [2, 3, 4],
         ...     'value': ['B', 'C_updated', 'D'],
         ... })
-        >>> diff_df = retornar_atualizacoes(df1, df2, "id", ["value"], ("_banco", "_modulacao"))
+        >>> diff_df = return_updates(df1, df2, "id", ["value"], ("_banco", "_modulacao"))
         >>> print(diff_df)
         >>>    id value_banco value_modulacao
         >>> 1   3           C       C_updated
@@ -62,7 +62,7 @@ def retornar_atualizacoes(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas
     return diff
 
 
-def retornar_diferencas(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> pd.DataFrame:
+def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> pd.DataFrame:
     """
     Retorna as linhas únicas entre dois DataFrames. Recomendado para verificar a diferença em uma relação de muitos para muitos.
 
@@ -85,7 +85,7 @@ def retornar_diferencas(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> 
         ... })
         >>> modulacoes_banco['source'] = 'modulacoes_banco'
         >>> modulacoes_mdl['source'] = 'modulacoes_mdl'
-        >>> diff_df = retornar_diferencas(modulacoes_banco, modulacoes_mdl, ('modulacoes_banco', 'modulacoes_mdl'))
+        >>> diff_df = return_diff(modulacoes_banco, modulacoes_mdl, ('modulacoes_banco', 'modulacoes_mdl'))
         >>> print(diff_df)
         >>>    id description source
         >>> 2   1          C   modulacoes_banco
@@ -103,7 +103,7 @@ def retornar_diferencas(df1: pd.DataFrame, df2: pd.DataFrame, source: tuple) -> 
     return diff
 
 
-def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, colunas: list, indicator: str) -> None:
+def update_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, colunas: list, indicator: str) -> None:
     """
     Exporta um DataFrame para um arquivo HTML.
 
@@ -124,7 +124,7 @@ def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, 
         ...     'value_modulacao': ['A_updated', 'B_updated', None],
         ...     '_merge': ['left_only', 'both', 'right_only']
         ... })
-        >>> html = convert_diff_to_html(df, "id", ("_banco", "_modulacao"), ["value"], "_merge")
+        >>> html = update_to_html(df, "id", ("_banco", "_modulacao"), ["value"], "_merge")
         >>> print(html)
         >>> <table class="table table-bordered">
         >>>     <thead>
@@ -156,7 +156,7 @@ def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, 
     # Se merge for right_only, adiciona a classe table-danger, se for both, adiciona a classe table-primary e se for left_only, adiciona a classe table-success na linha.
     for index, row in df.iterrows():
         html += "<tr class='"
-        html += "table-danger" if row["merge"] == "left_only" else "table-primary" if row["merge"] == "both" else "table-success"
+        html += "table-danger" if row[indicator] == "left_only" else "table-primary" if row[indicator] == "both" else "table-success"
         html += " text-nowrap'>"
         for col in colunas:
             if col == identificador:
@@ -169,6 +169,73 @@ def convert_diff_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, 
 
     if df.empty:
         html += f"<tr><td colspan='{len(colunas)}'>Nenhuma alteração encontrada.</td></tr>"
+
+    # Fecha a tabela
+    html += """
+        </thead>
+    </table>
+    """
+
+    return html
+
+
+def diff_to_html(df: pd.DataFrame, source: tuple) -> None:
+    """
+    Exporta um DataFrame para um arquivo HTML.
+
+    Args:
+        df (pd.DataFrame): DataFrame a ser exportado.
+        source (tuple): Tupla contendo o nome das fontes dos DataFrames.
+
+    Returns:
+        str: Código HTML contendo a tabela customizada.
+
+    Examples:
+        >>> df = pd.DataFrame({
+        ...     'id': [1, 2, 3],
+        ...     'description': ['A', 'B', 'C'],
+        ...     'source': ['banco', 'mdl', 'mdl']
+        ... })
+        >>> html = diff_to_html(df, "source")
+        >>> print(html)
+        >>> <table class="table table-bordered">
+        >>>     <thead>
+        >>>         <tr>
+        >>>             <th scope='col' class='table-secondary'>id</th>
+        >>>             <th scope='col' class='table-secondary'>description</th>
+        >>>         </tr>
+        >>>     </thead>
+        >>>     <tr class='table-danger'><td>1</td><td>A</td></tr>
+        >>>     <tr class='table-primary'><td>2</td><td>B</td></tr>
+        >>>     <tr class='table-primary'><td>3</td><td>C</td></tr>
+        >>> </table>
+    """
+
+    # Cria tabela html customizada com bootstrap 5.3 para destacar linhas com diferenças
+    html = f"""
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+    """
+
+    # Adiciona os cabeçalhos das colunas
+    for col in df.columns:
+        html += f"<th scope='col' class='table-secondary'>{col}</th>"
+
+    # Fecha a linha do cabeçalho    
+    html += "</tr>"
+
+    # Se merge for right_only, adiciona a classe table-danger, se for both, adiciona a classe table-primary e se for left_only, adiciona a classe table-success na linha.
+    for index, row in df.iterrows():
+        html += "<tr class='"
+        html += "table-danger" if row["source"] == source[0] else "table-success"
+        html += " text-nowrap'>"
+        for col in df.columns:
+            html += f"<td>{row[col]}</td>"
+        html += "</tr>"
+
+    if df.empty:
+        html += f"<tr><td colspan='{len(df.columns)}'>Nenhuma alteração encontrada.</td></tr>"
 
     # Fecha a tabela
     html += """

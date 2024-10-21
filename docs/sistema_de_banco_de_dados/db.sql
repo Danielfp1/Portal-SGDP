@@ -37,9 +37,8 @@ CREATE TABLE `SGDP_UPDATE_LOGS` (
 CREATE TABLE `SGDP_COORDENACOES_REGIONAIS` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `nome`                    varchar(255) NOT NULL COMMENT 'Nome da coordenação regional.',
-  `coordenacao_regional_id` int DEFAULT NULL COMMENT 'Id da coordenação regional superior.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `nome` (`nome`)
 );

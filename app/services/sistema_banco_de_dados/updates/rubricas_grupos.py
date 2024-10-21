@@ -7,7 +7,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import rela
 
 from app.models.RubricaGrupo import RubricaGrupo
 
-from app.utils.pandas_utils import retornar_atualizacoes, convert_diff_to_html
+from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_rubricas_grupos_banco():
     """Obtém os grupos de rubricas do banco de dados."""
@@ -54,7 +54,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = retornar_atualizacoes(df_banco, df_rhnet, "id", ["descricao"], ("_banco", "_rhnet"))
+    diff = return_updates(df_banco, df_rhnet, "id", ["descricao"], ("_banco", "_rhnet"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -87,4 +87,4 @@ def atualizar_rubricas_grupos():
     _atualizar_rubricas_grupos(diff)
 
     logging.info("Atualização dos cargos finalizada.")
-    return {"html": convert_diff_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao"], "merge")}
+    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao"], "merge")}

@@ -7,7 +7,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import relati
 
 from app.models.CargoGrupo import CargoGrupo
 
-from app.utils.pandas_utils import retornar_atualizacoes, convert_diff_to_html
+from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_cargos_grupos_banco():
     """Obtém os grupos de cargos do banco de dados."""
@@ -70,7 +70,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = retornar_atualizacoes(df_banco, df_rhnet, "id", ["descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], ("_banco", "_rhnet"))
+    diff = return_updates(df_banco, df_rhnet, "id", ["descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], ("_banco", "_rhnet"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -103,4 +103,4 @@ def atualizar_cargos_grupos():
     _atualizar_grupos_de_cargos(diff)
 
     logging.info("Atualização dos grupos de cargos finalizada.")
-    return {"html": convert_diff_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], "merge")}
+    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], "merge")}
