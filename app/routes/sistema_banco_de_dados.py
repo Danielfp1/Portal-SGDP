@@ -27,6 +27,7 @@ from app.services.sistema_banco_de_dados.updates.rubricas import atualizar_rubri
 from app.services.sistema_banco_de_dados.updates.coordenacoes_regionais import atualizar_coordenacoes_regionais                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.municipios import atualizar_municipios                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
 

@@ -12,7 +12,7 @@ from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import
 from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
-    """Obtém as funções do banco de dados."""
+    """Obtém os dados do banco de dados."""
     query = """
         SELECT
             SGDP_SERVIDORES.cpf,
@@ -108,15 +108,7 @@ def _atualizar_dados(diff):
 
 
 def _adicionar_novo_registro(row: pd.Series) -> Servidor:
-    """
-    Adiciona um novo registro ao banco de dados.
-
-    Args:
-        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
-
-    Returns:
-        Servidor: Objeto Servidor criado.
-    """
+    """Adiciona um novo registro ao banco de dados."""
 
     # Cria o servidor
     servidor = Servidor(cpf=row.cpf, nome=row.nome_folha, data_nascimento=row.data_nascimento_folha, sexo=row.sexo_folha, rg=row.rg_folha, escolaridade=row.escolaridade_folha, nome_mae=row.nome_mae_folha)
@@ -144,12 +136,7 @@ def _adicionar_novo_registro(row: pd.Series) -> Servidor:
 
 
 def _atualizar_registro(row: pd.Series) -> None:
-    """
-    Atualiza um registro no banco de dados.
-
-    Args:
-        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
-    """
+    """Atualiza um registro no banco de dados."""
 
     # Procura o servidor no banco de dados
     servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
@@ -222,16 +209,16 @@ def _atualizar_registro(row: pd.Series) -> None:
 
 def atualizar_servidores():
     """
-    Função para obter as funções do banco de dados.
+    Função para atualizar os servidores no banco de dados.
 
     Returns:
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo as funções do banco de dados.")
+    logging.info("Obtendo os servidores do banco de dados.")
     df_banco = _obter_dados_banco()
 
-    logging.info("Obtendo as funções extraídas da modulação.")
+    logging.info("Obtendo os servidores extraídas da folha.")
     df_folha = _obter_dados_datasource()
 
     logging.info("Calculando as diferenças.")
