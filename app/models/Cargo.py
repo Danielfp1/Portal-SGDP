@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, List
 
 if TYPE_CHECKING:
     from app.models.CargoGrupo import CargoGrupo
-    from app.models.VinculoCargo import VinculoCargo
+    from app.models.Vinculo import Vinculo
 
 class Cargo(db.Model):
     # Define o nome da tabela no banco de dados
@@ -26,4 +26,4 @@ class Cargo(db.Model):
 
     # Define os relacionamentos com as outras tabelas
     cargo_grupo:          Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
-    vinculos_cargos:      Mapped[List["VinculoCargo"]] = db.relationship("VinculoCargo", back_populates='cargo')
+    vinculos:      Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')

@@ -51,11 +51,11 @@ def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
         "CÓDIGO DA FUNÇÃO": "id_funcao",
         "FUNÇÃO": "funcao",
         "TIPO DE FUNÇÃO": "tipo_funcao",
-        "CÓDIGO CARGO": "id_cargo",
+        "CÓDIGO CARGO": "cargo_id",
         "NOME CARGO": "cargo",
         "DATA INÍCIO CARGO": "data_inicio_cargo",
-        "DATA INÍCIO": "data_inicio",
-        "DATA TERMINO": "data_termino",
+        "DATA INÍCIO": "data_inicio_funcao",
+        "DATA TERMINO": "data_termino_funcao",
         "RELATÓRIO": "relatorio",
         "TIPO RELATÓRIO": "tipo_relatorio",
         "TIPO RELATÓRIO AGRUPADO": "tipo_relatorio_agrupado",
@@ -90,8 +90,9 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     df = df[~df['relatorio'].str.contains('GRATIFICAÇÃO')]
 
     logging.info("Convertendo formato das datas.")
-    df['data_inicio'] = df['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
-    df['data_termino'] = df['data_termino'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df['data_inicio_cargo'] = df['data_inicio_cargo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df['data_inicio_funcao'] = df['data_inicio_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df['data_termino_funcao'] = df['data_termino_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
 
     logging.info("Padronizando nome dos municípios e coordenações regionais.")
     df['coordenacao_regional'] = df['coordenacao_regional'].str.upper()
@@ -112,13 +113,14 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     municipios = municipios.drop_duplicates(subset=['nome'], keep='first')
 
     logging.info("Extraindo vínculos.")
-    vinculos = df[['vinculo', 'situacao_vinculo', 'cpf', 'nome', 'id_cargo', 'cargo', 'data_inicio_cargo']].drop_duplicates()
+    vinculos = df[['vinculo', 'cpf', 'situacao_vinculo', 'cargo_id', 'data_inicio_cargo']].drop_duplicates()
 
     logging.info("Extraindo servidores.")
-    servidores = vinculos[['cpf', 'nome']].drop_duplicates()
+    servidores = df[['cpf', 'nome']].drop_duplicates()
 
     logging.info("Extraindo modulações.")
-    modulacoes = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio', 'data_termino']].copy() # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
+    modulacoes = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy() # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
+    modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
 
     logging.info("Convertendo cargas horárias em hora-aula para hora-relógio.")
     modulacoes['carga_horaria'] = modulacoes['carga_horaria'].replace({None: 0})
@@ -127,7 +129,8 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     modulacoes = modulacoes.drop(columns=['tipo_carga_horaria'])
 
     logging.info("Extraindo aulas.")
-    aulas = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'serie', 'turma', 'integral', 'turno', 'inep', 'codigo_disciplina', 'disciplina', 'carga_horaria', 'tipo_carga_horaria', 'substituicao', 'data_inicio', 'data_termino', 'situacao_modulacao', 'tipo_relatorio_agrupado', 'relatorio']]
+    aulas = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'serie', 'turma', 'integral', 'turno', 'inep', 'codigo_disciplina', 'disciplina', 'carga_horaria', 'tipo_carga_horaria', 'substituicao', 'data_inicio_funcao', 'data_termino_funcao', 'situacao_modulacao', 'tipo_relatorio_agrupado', 'relatorio']]
+    aulas = aulas.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
     aulas = aulas[aulas['tipo_relatorio_agrupado'].str.contains('Regentes')] # Filtra apenas as regências
     aulas = aulas.drop(columns=['tipo_relatorio_agrupado', 'relatorio']) # Remove colunas desnecessárias
 

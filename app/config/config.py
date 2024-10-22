@@ -166,7 +166,6 @@ def initialize_models():
     from app.models.UpdateLog import UpdateLog
     from app.models.Usuario import Usuario
     from app.models.Vinculo import Vinculo
-    from app.models.VinculoCargo import VinculoCargo
 
 
 def configure_logging():
