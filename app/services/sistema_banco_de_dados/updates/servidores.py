@@ -2,13 +2,12 @@ import logging
 import pandas as pd
 
 from app.config.db import db
-
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import relative_path_servidores as path_servidores_analitico
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import relative_path_servidores as path_servidores_folha
-
 from app.models.Servidor import Servidor
 from app.models.Endereco import Endereco
 from app.models.Contato import Contato
+
+from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import relative_path_servidores as path_servidores_analitico
+from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import relative_path_servidores as path_servidores_folha
 
 from app.utils.pandas_utils import return_updates, update_to_html
 
@@ -61,6 +60,7 @@ def _obter_dados_datasource():
     # Retornando o DataFrame
     return df_folha
 
+
 def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
 
@@ -77,84 +77,147 @@ def _calcular_diferencas(df_banco, df_folha):
     return diff
 
 
-def _atualizar_funcoes(diff):
+def _atualizar_dados(diff):
     """Atualiza as funções no banco de dados de acordo com as diferenças."""
+
+    # Lista para armazenar os novos servidores
+    novos_servidores = []
 
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se a função ainda não existe no banco de dados
         if row.merge == "right_only":
-            servidor = Servidor(
-                cpf=row.cpf,
-                nome=row.nome,
-                data_nascimento=row.data_nascimento,
-                sexo=row.sexo,
-                rg=row.rg,
-                escolaridade=row.escolaridade,
-                nome_mae=row.nome_mae
-            )
-            endereco = Endereco(
-                tipo_logradouro=row.tipo_logradouro,
-                logradouro=row.logradouro,
-                informacao_complementar=row.informacao_complementar,
-                numero_imovel=row.numero_imovel,
-                quadra=row.quadra,
-                lote=row.lote,
-                bairro=row.bairro,
-                municipio=row.municipio,
-                uf=row.uf,
-                cep=row.cep
-            )
-            email = Contato(
-                contato=row.email,
-                tipo_contato="E-mail primário"
-            )
-            email_2 = Contato(
-                contato=row.email_2,
-                tipo_contato="E-mail secundário"
-            )
-            telefone = Contato(
-                contato=row.telefone,
-                tipo_contato="Telefone primário"
-            )
-            telefone_2 = Contato(
-                contato=row.telefone_2,
-                tipo_contato="Telefone secundário"
-            )
-            servidor.enderecos.append(endereco)
-            servidor.contatos.append(email)
-            servidor.contatos.append(email_2)
-            servidor.contatos.append(telefone)
-            servidor.contatos.append(telefone_2)
-            db.session.add(servidor)
+
+            # Cria um registro a ser adicionado ao banco de dados
+            servidor = _adicionar_novo_registro(row)
+            novos_servidores.append(servidor)
 
         # Verifica se a função já existe no banco de dados, mas foi modificada
-        elif row.merge == "both" and row.data_nascimento is not None:
-            servidor = Servidor.query.filter_by(cpf=row.cpf).first()
-            servidor.nome = row.nome
-            servidor.data_nascimento = row.data_nascimento
-            servidor.sexo = row.sexo
-            servidor.rg = row.rg
-            servidor.escolaridade = row.escolaridade
-            servidor.nome_mae = row.nome_mae
-            servidor.enderecos[0].tipo_logradouro = row.tipo_logradouro
-            servidor.enderecos[0].logradouro = row.logradouro
-            servidor.enderecos[0].informacao_complementar = row.informacao_complementar
-            servidor.enderecos[0].numero_imovel = row.numero_imovel
-            servidor.enderecos[0].quadra = row.quadra
-            servidor.enderecos[0].lote = row.lote
-            servidor.enderecos[0].bairro = row.bairro
-            servidor.enderecos[0].municipio = row.municipio
-            servidor.enderecos[0].uf = row.uf
-            servidor.enderecos[0].cep = row.cep
-            servidor.contatos[0].contato = row.email
-            servidor.contatos[1].contato = row.email_2
-            servidor.contatos[2].contato = row.telefone
-            servidor.contatos[3].contato = row.telefone_2
+        elif row.merge == "both" and row.data_nascimento_folha is not None:
+
+            # Atualiza o registro
+            _atualizar_registro(row)
+
+    # Adiciona os novos servidores ao banco de dados
+    if novos_servidores:
+        db.session.add_all(novos_servidores)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
+
+
+def _adicionar_novo_registro(row: pd.Series) -> Servidor:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        Servidor: Objeto Servidor criado.
+    """
+
+    # Cria o servidor
+    servidor = Servidor(cpf=row.cpf, nome=row.nome_folha, data_nascimento=row.data_nascimento_folha, sexo=row.sexo_folha, rg=row.rg_folha, escolaridade=row.escolaridade_folha, nome_mae=row.nome_mae_folha)
+    
+    # Cria o endereço
+    endereco = Endereco(tipo_logradouro=row.tipo_logradouro_folha, nome_logradouro=row.nome_logradouro_folha, informacao_complementar=row.informacao_complementar_folha, numero_imovel=row.numero_imovel_folha, quadra=row.quadra_folha, lote=row.lote_folha, bairro=row.bairro_folha, municipio=row.municipio_folha, uf=row.uf_folha, cep=row.cep_folha)
+    servidor.enderecos.append(endereco)
+
+    # Cria os contatos
+    if row.email_folha:
+        email = Contato(contato=row.email_folha, tipo_contato="E-mail primário")
+        servidor.contatos.append(email)
+    if row.email_2_folha:
+        email_2 = Contato(contato=row.email_2_folha, tipo_contato="E-mail secundário")
+        servidor.contatos.append(email_2)
+    if row.telefone_folha:
+        telefone = Contato(contato=row.telefone_folha, tipo_contato="Telefone primário")
+        servidor.contatos.append(telefone)
+    if row.telefone_2_folha:
+        telefone_2 = Contato(contato=row.telefone_2_folha, tipo_contato="Telefone secundário")
+        servidor.contatos.append(telefone_2)
+
+    # Retorna o servidor
+    return servidor
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+
+    # Procura o servidor no banco de dados
+    servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
+
+    # Atualiza os dados do servidor
+    servidor.nome = row.nome_folha
+    servidor.data_nascimento = row.data_nascimento_folha
+    servidor.sexo = row.sexo_folha
+    servidor.rg = row.rg_folha
+    servidor.escolaridade = row.escolaridade_folha
+    servidor.nome_mae = row.nome_mae_folha
+
+    # Atualiza os dados do endereço
+    if servidor.enderecos:
+        servidor.enderecos[0].tipo_logradouro = row.tipo_logradouro_folha
+        servidor.enderecos[0].nome_logradouro = row.nome_logradouro_folha
+        servidor.enderecos[0].informacao_complementar = row.informacao_complementar_folha
+        servidor.enderecos[0].numero_imovel = row.numero_imovel_folha
+        servidor.enderecos[0].quadra = row.quadra_folha
+        servidor.enderecos[0].lote = row.lote_folha
+        servidor.enderecos[0].bairro = row.bairro_folha
+        servidor.enderecos[0].municipio = row.municipio_folha
+        servidor.enderecos[0].uf = row.uf_folha
+        servidor.enderecos[0].cep = row.cep_folha
+
+    # Cria um novo endereço caso não exista
+    else:
+        endereco = Endereco(tipo_logradouro=row.tipo_logradouro_folha, nome_logradouro=row.nome_logradouro_folha, informacao_complementar=row.informacao_complementar_folha, numero_imovel=row.numero_imovel_folha, quadra=row.quadra_folha, lote=row.lote_folha, bairro=row.bairro_folha, municipio=row.municipio_folha, uf=row.uf_folha, cep=row.cep_folha)
+        servidor.enderecos.append(endereco)
+
+    # Atualiza os dados dos contatos
+    if servidor.contatos:
+
+        # Cria um dicionário com os contatos do servidor registrados no banco
+        contatos = {contato.tipo_contato: contato for contato in servidor.contatos}
+
+        # Cria um dicionário com os tipos de contatos
+        tipos_contatos = {"E-mail primário": row.email_folha, "E-mail secundário": row.email_2_folha, "Telefone primário": row.telefone_folha, "Telefone secundário": row.telefone_2_folha}
+
+        # Atualiza os contatos correspondentes
+        for tipo_contato, contato in tipos_contatos.items():
+
+            # Verificação por None
+            if contato:
+
+                # Atualiza o contato se existir, senão cria um novo
+                if contatos.get(tipo_contato):
+                    contatos[tipo_contato].contato = contato
+                else:
+                    novo_contato = Contato(contato=contato, tipo_contato=tipo_contato)
+                    servidor.contatos.append(novo_contato)
+
+    # Cria os contatos caso não existam
+    else:
+
+        # Verifica por None antes de criar o contato
+        if row.email_folha:
+            email = Contato(contato=row.email_folha, tipo_contato="E-mail primário")
+            servidor.contatos.append(email)
+        if row.email_2_folha:
+            email_2 = Contato(contato=row.email_2_folha, tipo_contato="E-mail secundário")
+            servidor.contatos.append(email_2)
+        if row.telefone_folha:
+            telefone = Contato(contato=row.telefone_folha, tipo_contato="Telefone primário")
+            servidor.contatos.append(telefone)
+        if row.telefone_2_folha:
+            telefone_2 = Contato(contato=row.telefone_2_folha, tipo_contato="Telefone secundário")
+            servidor.contatos.append(telefone_2)
 
 
 def atualizar_servidores():
@@ -175,7 +238,7 @@ def atualizar_servidores():
     diff = _calcular_diferencas(df_banco, df_folha)
 
     logging.info("Corrigindo as inconsistências.")
-    _atualizar_funcoes(diff)
+    _atualizar_dados(diff)
 
-    logging.info("Atualização das funções finalizada.")
+    logging.info("Atualização finalizada.")
     return {"html": update_to_html(diff, "cpf", ("_banco", "_folha"), ["cpf", "nome", "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep"], "merge")}
