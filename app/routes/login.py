@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from app.services.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
+from app.services.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
 
 login_page = Blueprint('login_page', __name__)
 
