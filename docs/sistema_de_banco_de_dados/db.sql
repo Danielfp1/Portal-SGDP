@@ -23,17 +23,6 @@ CREATE TABLE `SGDP_ATUALIZACOES` (
 );
 
 
-CREATE TABLE `SGDP_UPDATE_LOGS` (
-  `fonte`               varchar(50) NOT NULL COMMENT 'Fonte do log. Exemplo: SGDP_VINCULOS, SGDP_UNIDADES.',
-  `tipo`                varchar(50) NOT NULL COMMENT 'Tipo de log. Exemplo: Aviso ou erro.',
-  `identificador`       int NOT NULL COMMENT 'Id na tabela especificada em fonte.',
-  `valor_identificador` varchar(50) NOT NULL COMMENT 'Valor do identificador.',
-  `mensagem`            varchar(255) NOT NULL COMMENT  'Mensagem de log.',
-  `criado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`fonte`, `tipo`, `valor_identificador`)
-);
-
-
 CREATE TABLE `SGDP_COORDENACOES_REGIONAIS` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `nome`                    varchar(255) NOT NULL COMMENT 'Nome da coordenação regional.',
@@ -393,21 +382,6 @@ CREATE TABLE `SGDP_RUBRICAS_VINCULOS_FECHAMENTO` (
 );
 
 
-CREATE TABLE `SGDP_CONTRATOS` (
-  `id`                int NOT NULL AUTO_INCREMENT,
-  `vinculo_id`        int NOT NULL,
-  `processo`          varchar(50) NOT NULL COMMENT 'Número do processo do SEI relacionado.',
-  `usuario_pc`        varchar(50) NOT NULL COMMENT 'Usuário do PC que cadastrou o contrato.',
-  `cpf_usuario`       varchar(50) NOT NULL COMMENT 'CPF do usuário do PC que cadastrou o contrato.',
-  `valor_base`        float NOT NULL COMMENT 'Valor base para os cálculos de rubricas do acerto.',
-  `tipo_contratacao`  varchar(50) NOT NULL COMMENT 'Tipo de contratação. Déficit ou substituição.',
-  `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_sistema_contratos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-
-
 CREATE TABLE `SGDP_FERIAS_PEDIDOS` (
   `id`                int NOT NULL AUTO_INCREMENT,
   `vinculo_id`        int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
@@ -483,4 +457,15 @@ CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS_COORDENACOES_REGIONAIS`(
   `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_atendimentos_coordenacoes_regionais_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_BANCO_DE_DADOS_LOG_VINCULOS` (
+  `id`            int NOT NULL AUTO_INCREMENT,
+  `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
+  `mensagem`      varchar(255) NOT NULL COMMENT 'Mensagem de log.',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_banco_de_dados_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );

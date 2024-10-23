@@ -114,6 +114,8 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
 
     logging.info("Extraindo vínculos.")
     vinculos = df[['vinculo', 'cpf', 'situacao_vinculo', 'cargo_id', 'data_inicio_cargo']].drop_duplicates()
+    vinculos = vinculos[vinculos['situacao_vinculo'] != 'SEM VÍNCULO SEGPLAN']
+    vinculos['source'] = 'analitico'
 
     logging.info("Extraindo servidores.")
     servidores = df[['cpf', 'nome']].drop_duplicates()

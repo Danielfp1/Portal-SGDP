@@ -9,7 +9,7 @@ from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import relati
 # Define o caminho relativo dos arquivos
 relative_path_servidores = "tmp/folha_servidores.csv"
 relative_path_vinculos = "tmp/folha_vinculos.csv"
-
+relative_path_sem_vinculo = "tmp/folha_pessoas_sem_vinculo.csv"
 
 def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
     """
@@ -65,8 +65,8 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "NOME PESSOA SEM VÍNCULO": "nome",
         "DATA NASCIMENTO": "data_nascimento",
         "TIPO PESSOA SEM VÍNCULO": "situacao_vinculo",
-        "DATA INÍCIO CONTRATO": "data_inicio_contrato_sem_vinculo",
-        "DATA TÉRMINO CONTRATO": "data_termino_contrato_sem_vinculo",
+        "DATA INÍCIO CONTRATO": "data_inicio",
+        "DATA TÉRMINO CONTRATO": "data_fim",
         "SEXO": "sexo",
         "RG": "rg",
         "GRAU INSTRUÇÃO PESSOA SEM VÍNCULO": "escolaridade",
@@ -118,21 +118,27 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     df_servidores['data_exercicio_cargo_contrato_temporario'] = df_servidores['data_exercicio_cargo_contrato_temporario'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_servidores['data_exclusao_cargo_contrato_temporario'] = df_servidores['data_exclusao_cargo_contrato_temporario'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_sem_vinculo['data_nascimento'] = df_sem_vinculo['data_nascimento'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
-    df_sem_vinculo['data_inicio_contrato_sem_vinculo'] = df_sem_vinculo['data_inicio_contrato_sem_vinculo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
-    df_sem_vinculo['data_termino_contrato_sem_vinculo'] = df_sem_vinculo['data_termino_contrato_sem_vinculo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df_sem_vinculo['data_inicio'] = df_sem_vinculo['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+    df_sem_vinculo['data_fim'] = df_sem_vinculo['data_fim'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     
     logging.info("Extraindo dados pessoais.")
     servidores = df_servidores[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "ddd", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep",]].copy().drop_duplicates()
-    pessoas_sem_vinculo = df_sem_vinculo[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "cep",]].copy()
-    servidores = pd.concat([servidores, pessoas_sem_vinculo], ignore_index=True)
     servidores['telefone'] = servidores['ddd'] + servidores['telefone']
     servidores['telefone_2'] = servidores['ddd'] + servidores['telefone_2']
     servidores = servidores.drop(columns=['ddd'])
+    pessoas_sem_vinculo = df_sem_vinculo[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "cep",]].copy()
+    servidores = pd.concat([servidores, pessoas_sem_vinculo], ignore_index=True)
 
     logging.info("Extraindo informações de vínculo.")
+
+    # Separa dados de servidores sem vínculo
+    pessoas_sem_vinculo = df_sem_vinculo[["cpf", "situacao_vinculo", "data_inicio", "data_fim"]].copy()
+
+    # Separando dados de servidores com vínculo
     vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario",]].copy()
-    pessoas_sem_vinculo = df_sem_vinculo[["cpf", "situacao_vinculo", "data_inicio_contrato_sem_vinculo", "data_termino_contrato_sem_vinculo"]].copy()
-    vinculos = pd.concat([vinculos, pessoas_sem_vinculo], ignore_index=True)
+    
+    # Adiciona origem dos dados
+    vinculos['source'] = 'folha'
 
     logging.info("Organizando a relação de cargos do arquivo completo.")
     vinculos['data_inicio'] = None
@@ -160,19 +166,14 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
             vinculos.loc[index, 'data_fim'] = row['data_exclusao_cargo_contrato_temporario']
             vinculos.loc[index, 'cargo'] = row['cargo_contrato_temporario']
 
-        # Verifica se o servidor é da relação de servidores sem vínculo
-        elif row['data_inicio_contrato_sem_vinculo']:
-            vinculos.loc[index, 'data_inicio'] = row['data_inicio_contrato_sem_vinculo']
-            vinculos.loc[index, 'data_fim'] = row['data_termino_contrato_sem_vinculo']
-
     # Busca o ID do cargo no DataFrame de cargos
     vinculos = vinculos.merge(df_cargos[['descricao', 'id']], left_on='cargo', right_on='descricao', how='left').drop(columns=['descricao']).rename(columns={'id': 'cargo_id'})
 
     # Remove as colunas de cargos efetivos, comissionados e contratos temporários
-    vinculos = vinculos.drop(columns=["cargo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "data_inicio_contrato_sem_vinculo", "data_termino_contrato_sem_vinculo",])
+    vinculos = vinculos.drop(columns=["cargo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario"])
 
     # Retorna os DataFrames de servidores e vínculos
-    return servidores, vinculos
+    return servidores, vinculos, pessoas_sem_vinculo
 
 
 def preprocessar_folha() -> None:
@@ -191,11 +192,12 @@ def preprocessar_folha() -> None:
     df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
 
     logging.info("Extraindo relatórios.")
-    servidores, vinculos = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos)
+    servidores, vinculos, pessoas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos)
 
     logging.info("Salvando dados.")
-    servidores.to_csv("tmp/folha_servidores.csv", index=False)
-    vinculos.to_csv("tmp/folha_vinculos.csv", index=False)
+    servidores.to_csv(relative_path_servidores, index=False)
+    vinculos.to_csv(relative_path_vinculos, index=False)
+    pessoas_sem_vinculo.to_csv(relative_path_sem_vinculo, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso."}
