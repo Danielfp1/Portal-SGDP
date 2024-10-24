@@ -1,35 +1,48 @@
+import os
+from datetime import datetime
+
 from flask import Blueprint, request
 from flask import jsonify
 from flask import render_template
 from flask_login import login_required
 
+from app.services.sistema_banco_de_dados.page_info.page_info import WEBSCRAPING_INFO
+from app.services.sistema_banco_de_dados.page_info.page_info import PREPROCESSING_INFO
+from app.services.sistema_banco_de_dados.page_info.page_info import ATUALIZACOES_DIARIAS
+from app.services.sistema_banco_de_dados.page_info.page_info import ATUALIZACOES_FECHAMENTO
+
+from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_escola_estrutura import buscar_escola_estrutura     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_folha import buscar_folha                           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import buscar_funcoes                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import buscar_rubricas                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import preprocessar_analitico     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import preprocessar_folha             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.funcoes import atualizar_funcoes                               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.cargos_grupos import atualizar_cargos_grupos                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.cargos import atualizar_cargos                                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.rubricas_grupos import atualizar_rubricas_grupos               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.rubricas import atualizar_rubricas                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.coordenacoes_regionais import atualizar_coordenacoes_regionais # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.municipios import atualizar_municipios                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+
 from app.config.acessos import acesso_requerido
 
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import WEBSCRAPING_INFO
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import PREPROCESSING_INFO
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import ATUALIZACOES_DIARIAS
-from app.services.sistema_banco_de_dados.page_info.sistema_banco_de_dados import ATUALIZACOES_FECHAMENTO
+from app.models.Atualizacao import Atualizacao
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_escola_estrutura import buscar_escola_estrutura # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_folha import buscar_folha                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import buscar_funcoes                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import buscar_rubricas                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.webscraping.buscar_unidades import buscar_unidades                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import preprocessar_analitico # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import preprocessar_folha         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.funcoes import atualizar_funcoes                           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.cargos_grupos import atualizar_cargos_grupos               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.cargos import atualizar_cargos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.rubricas_grupos import atualizar_rubricas_grupos                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.rubricas import atualizar_rubricas                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.coordenacoes_regionais import atualizar_coordenacoes_regionais                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.municipios import atualizar_municipios                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
 
 sistema_banco_de_dados = Blueprint('sistema_banco_de_dados', __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
 
 @sistema_banco_de_dados.route("/")
 @login_required
@@ -44,6 +57,22 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
+    # Procura a data da última modificação do arquivo em WEBSCRAPING_INFO e PREPROCESSING_INFO
+    for info in WEBSCRAPING_INFO + PREPROCESSING_INFO:
+        if os.path.exists(info["path"]):
+            info["ultima_atualizacao"] = datetime.fromtimestamp(os.path.getmtime(info["path"])).strftime("%d/%m/%Y %H:%M:%S")
+        else:
+            info["ultima_atualizacao"] = "Não encontrado."
+
+    # Procura a data da última atualização de cada tabela
+    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_FECHAMENTO:
+        atualizacao = Atualizacao.query.filter_by(tabela=info["tabela"]).first()
+        if atualizacao:
+            info["ultima_atualizacao"] = atualizacao.ultima_atualizacao.strftime("%d/%m/%Y %H:%M:%S")
+        else:
+            info["ultima_atualizacao"] = "Não encontrado."
+
+    # Renderiza a página
     return render_template("sistema_banco_de_dados/home.html", webscraping=WEBSCRAPING_INFO, preprocessing=PREPROCESSING_INFO, atualizacoes_diarias=ATUALIZACOES_DIARIAS, atualizacoes_fechamento=ATUALIZACOES_FECHAMENTO)
 
 

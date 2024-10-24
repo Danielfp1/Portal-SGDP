@@ -1,7 +1,8 @@
 import os
 from io import StringIO
 from dotenv import load_dotenv
-from flask_wtf import CSRFProtect
+
+from flask import Flask
 
 import logging
 import logging.handlers

@@ -1,6 +1,5 @@
 import os
 import logging
-
 from datetime import datetime
 
 from selenium.webdriver.common.by import By
@@ -9,9 +8,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
-# Define o caminho relativo do arquivo
-relative_path_cargos = r'tmp/cargos.xlsx'
-relative_path_grupos_de_cargos = r'tmp/grupos_de_cargos.xlsx'
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
 
 def _extrair_cargos() -> tuple:
     """
@@ -159,8 +156,8 @@ def buscar_cargos() -> dict:
     cargos, grupos_de_cargos = _extrair_cargos()
 
     logging.info("Exportando cargos para Excel.")
-    exportar_para_excel(grupos_de_cargos, relative_path_grupos_de_cargos)
-    exportar_para_excel(cargos, relative_path_cargos)
+    exportar_para_excel(grupos_de_cargos, PATH_CARGOS_GRUPOS)
+    exportar_para_excel(cargos, PATH_CARGOS)
 
     logging.info("Cargos extraídos com sucesso.")
-    return {"message": "Cargos extraídos com sucesso."}
+    return {"message": "Cargos extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

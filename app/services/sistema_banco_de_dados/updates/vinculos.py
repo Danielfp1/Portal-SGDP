@@ -8,9 +8,7 @@ from app.models.Vinculo import Vinculo
 from app.models.Cargo import Cargo
 from app.models.LogVinculo import LogVinculo
 
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import relative_path_vinculos as path_vinculos_analitico
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import relative_path_vinculos as path_vinculos_folha
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import relative_path_sem_vinculo as path_sem_vinculos_folha
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_ESTAGIARIOS
 
 from app.utils.pandas_utils import return_updates, update_to_html
 
@@ -46,9 +44,9 @@ def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
     
     # Carregando os DataFrames
-    df_folha = pd.read_csv(path_vinculos_folha, dtype="str")
-    df_analitico = pd.read_csv(path_vinculos_analitico, dtype="str")
-    df_sem_vinculos = pd.read_csv(path_sem_vinculos_folha, dtype="str")
+    df_folha = pd.read_csv(PATH_VINCULOS_FOLHA, dtype="str")
+    df_analitico = pd.read_csv(PATH_VINCULOS_ANALITICO, dtype="str")
+    df_estagiarios = pd.read_csv(PATH_CONTRATOS_ESTAGIARIOS, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['vinculo'].isin(set(df_analitico['vinculo']) - set(df_folha['vinculo']))]
@@ -57,7 +55,7 @@ def _obter_dados_datasource():
     df_folha = pd.concat([df_folha, apenas_no_analitico], ignore_index=True)
 
     # Retornando o DataFrame
-    return df_folha, df_sem_vinculos
+    return df_folha, df_estagiarios
 
 
 def _calcular_diferencas(df_banco, df_folha):
@@ -174,11 +172,11 @@ def _verificar_registro(row: pd.Series) -> None:
     vinculo.update_logs.append(LogVinculo(mensagem="Verificar por data de exclusão."))
 
 
-def _atualizar_pessoas_sem_vinculo(df_sem_vinculo):
+def _atualizar_pessoas_sem_vinculo(df_estagiarios):
     """Atualiza as pessoas sem vínculo no banco de dados."""
 
     # Itera sobre as pessoas sem vínculo
-    for row in df_sem_vinculo.itertuples(index=False):
+    for row in df_estagiarios.itertuples(index=False):
 
         # Busca o servidor no banco de dados
         servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
@@ -218,14 +216,14 @@ def atualizar_vinculos():
     df_banco = _obter_dados_banco()
 
     logging.info("Obtendo os vínculos extraídos das fontes de dados.")
-    df_folha, df_sem_vinculo = _obter_dados_datasource()
+    df_folha, df_estagiarios = _obter_dados_datasource()
 
     logging.info("Calculando as diferenças.")
     diff = _calcular_diferencas(df_banco, df_folha)
 
     logging.info("Corrigindo as inconsistências.")
     _atualizar_dados(diff)
-    _atualizar_pessoas_sem_vinculo(df_sem_vinculo)
+    _atualizar_pessoas_sem_vinculo(df_estagiarios)
 
     logging.info("Atualização finalizada.")
     return {"html": update_to_html(diff, "vinculo", ("_banco", "_folha"), ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge")}

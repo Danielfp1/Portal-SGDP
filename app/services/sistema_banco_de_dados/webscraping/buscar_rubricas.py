@@ -1,6 +1,5 @@
 import os
 import logging
-import time
 from datetime import datetime
 
 from selenium.webdriver.common.by import By
@@ -112,4 +111,4 @@ def buscar_rubricas() -> dict:
     exportar_para_excel(rubricas, r'tmp/rubricas.xlsx')
 
     logging.info("Rubricas extraídas com sucesso.")
-    return {"message": "Rubricas extraídas com sucesso."}
+    return {"message": "Rubricas extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

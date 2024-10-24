@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import logging
 import time
@@ -12,25 +13,19 @@ from app.utils.selenium_utils import iniciar_driver, click
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_ESCOLA_ESTRUTURA
+
 def _limpa_relatorios_antigos() -> None:
     """
     Remove os relatórios antigos.
     """
 
     logging.info(f"Removendo relatórios antigos.")
-
-    # Verifica se a pasta temporária existe
-    if os.path.exists('tmp'):
-
-        # Itera sobre os arquivos na pasta temporária
-        for file in os.listdir("tmp"):
-
-            # Verifica se são os arquivos do RHNet pelo nome
-            if file.startswith("Escola Estrutura.xlsx"):
-                remover(os.path.join("tmp", file))
+    if os.path.exists(PATH_ESCOLA_ESTRUTURA):
+        os.remove(PATH_ESCOLA_ESTRUTURA)
 
 
-def _download_escolas(driver: webdriver.Chrome, relative_path: str) -> None:
+def _download_escolas(driver: webdriver.Chrome, download_filename: str) -> None:
     """
     Navega até a página de download do Analítico no sistema Goiás 360.
 
@@ -53,8 +48,9 @@ def _download_escolas(driver: webdriver.Chrome, relative_path: str) -> None:
     click(driver, (By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]'))
 
     logging.info(f"Aguardando o download do arquivo.")
-    while not os.path.exists(relative_path):
+    while not os.path.exists(download_filename):
         time.sleep(1)
+    logging.info(f"Download concluído.")
 
 
 def buscar_escola_estrutura() -> dict:
@@ -65,28 +61,26 @@ def buscar_escola_estrutura() -> dict:
         dict: Mensagem de sucesso ou erro.
     """
 
-    try:
-        # Define o caminho relativo do arquivo
-        relative_path = f"tmp/Escola Estrutura.xlsx"
+    # Define o caminho relativo do arquivo
+    download_filename = f"tmp/Escola Estrutura.xlsx"
 
-        # Inicializa o driver
-        driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
-        
-        # Realiza o login
-        realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
-        
-        # Limpa os relatórios antigos
-        _limpa_relatorios_antigos()
-
-        # Baixa o arquivo 
-        _download_escolas(driver, relative_path)
-
-        # Finaliza o driver
-        driver.quit()
-        
-        # Retorna uma resposta
-        return {"message": "Escola estrutura baixado com sucesso."}
+    # Inicializa o driver
+    driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
     
-    except Exception as e:
-        logging.error('Erro ao buscar o Escola Estrutura: ' + str(e) + '\n' + traceback.format_exc())
-        return {"error": "Erro ao buscar o Escola Estrutura."}
+    # Realiza o login
+    realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
+    
+    # Limpa os relatórios antigos
+    _limpa_relatorios_antigos()
+
+    # Baixa o arquivo 
+    _download_escolas(driver, download_filename)
+
+    # Finaliza o driver
+    driver.quit()
+
+    # Renomeia o arquivo
+    os.rename(download_filename, PATH_ESCOLA_ESTRUTURA)
+    
+    # Retorna uma resposta
+    return {"message": "Escola estrutura baixado com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

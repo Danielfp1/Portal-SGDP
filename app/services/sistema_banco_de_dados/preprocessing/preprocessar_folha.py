@@ -3,13 +3,7 @@ import pandas as pd
 
 from datetime import datetime
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_folha import relative_path_txt_arquivo_completo, relative_path_zip_arquivo_completo_sem_vinculo
-from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import relative_path_cargos
-
-# Define o caminho relativo dos arquivos
-relative_path_servidores = "tmp/folha_servidores.csv"
-relative_path_vinculos = "tmp/folha_vinculos.csv"
-relative_path_sem_vinculo = "tmp/folha_pessoas_sem_vinculo.csv"
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FOLHA, PATH_SERVIDORES_FOLHA, PATH_VINCULOS_FOLHA, PATH_CARGOS, PATH_ESTAGIARIOS_FOLHA, PATH_CONTRATOS_ESTAGIARIOS
 
 def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
     """
@@ -184,9 +178,9 @@ def preprocessar_folha() -> None:
     """
 
     logging.info("Carregando dados.")
-    df_servidores = pd.read_csv(relative_path_txt_arquivo_completo, skiprows=1, sep=';', encoding='latin1', dtype='str')
-    df_sem_vinculo = pd.read_csv(relative_path_zip_arquivo_completo_sem_vinculo, skiprows=1, sep=';', encoding='latin1', dtype='str')
-    df_cargos = pd.read_excel(relative_path_cargos, dtype='str')
+    df_servidores = pd.read_csv(PATH_FOLHA, skiprows=1, sep=';', encoding='latin1', dtype='str')
+    df_sem_vinculo = pd.read_csv(PATH_ESTAGIARIOS_FOLHA, skiprows=1, sep=';', encoding='latin1', dtype='str')
+    df_cargos = pd.read_excel(PATH_CARGOS, dtype='str')
 
     logging.info("Renomeando colunas.")
     df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
@@ -195,9 +189,9 @@ def preprocessar_folha() -> None:
     servidores, vinculos, pessoas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos)
 
     logging.info("Salvando dados.")
-    servidores.to_csv(relative_path_servidores, index=False)
-    vinculos.to_csv(relative_path_vinculos, index=False)
-    pessoas_sem_vinculo.to_csv(relative_path_sem_vinculo, index=False)
+    servidores.to_csv(PATH_SERVIDORES_FOLHA, index=False)
+    vinculos.to_csv(PATH_VINCULOS_FOLHA, index=False)
+    pessoas_sem_vinculo.to_csv(PATH_CONTRATOS_ESTAGIARIOS, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso."}

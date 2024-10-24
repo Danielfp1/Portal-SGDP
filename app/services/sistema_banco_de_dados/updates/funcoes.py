@@ -3,7 +3,7 @@ import pandas as pd
 
 from app.config.db import db
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_funcoes import relative_path
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FUNCOES
 
 from app.models.Funcao import Funcao
 
@@ -17,7 +17,7 @@ def _obter_funcoes_banco():
 
 def _obter_funcoes_modulacao():
     """Obtém as funções extraídas da modulação."""
-    return pd.read_excel(relative_path, dtype="str")
+    return pd.read_excel(PATH_FUNCOES, dtype="str")
 
 
 def _atualizar_funcoes(diff):

@@ -1,14 +1,15 @@
 import os
 import logging
+from datetime import datetime
 
 from selenium.webdriver.common.by import By
 from selenium.common import exceptions
-from selenium.webdriver.support.wait import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login
+
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_UNIDADES
 
 def _extrair_unidades() -> list:
     """
@@ -125,7 +126,7 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Exportando unidades para Excel.")
-    exportar_para_excel(unidades, r'tmp/unidades.xlsx')
+    exportar_para_excel(unidades, PATH_UNIDADES)
 
     logging.info("Unidades extraídas com sucesso.")
-    return {"message": "Unidades extraídas com sucesso."}
+    return {"message": "Unidades extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

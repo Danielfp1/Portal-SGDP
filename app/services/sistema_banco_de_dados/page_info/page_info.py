@@ -1,16 +1,36 @@
+PATH_UNIDADES = r"tmp\unidades.xlsx"
+PATH_RUBRICAS = r"tmp\rubricas.xlsx"
+PATH_RUBRICAS_GRUPOS = r"tmp\rubricas_grupos.xlsx"
+PATH_CARGOS = r"tmp\cargos.xlsx"
+PATH_CARGOS_GRUPOS = r"tmp\cargos_grupos.xlsx"
+PATH_FUNCOES = r"tmp\funcoes.xlsx"
+PATH_ESCOLA_ESTRUTURA = r"tmp\escolas.xlsx"
+PATH_COORDENACOES_REGIONAIS = r"tmp\coordenacoes_regionais.xlsx"
+PATH_MUNICIPIOS = r"tmp\municipios.xlsx"
+PATH_ANALITICO = r"tmp\analitico.xlsx"
+PATH_FOLHA = r"tmp\folha.xlsx"
+PATH_ESTAGIARIOS_FOLHA = r"tmp\sem_vinculo.xlsx"
+PATH_SERVIDORES_ANALITICO = r"tmp\servidores_analitico.xlsx"
+PATH_SERVIDORES_FOLHA = r"tmp\servidores_folha.xlsx"
+PATH_CONTRATOS_ESTAGIARIOS = r"tmp\contrato_estagiarios.xlsx"
+PATH_VINCULOS_ANALITICO = r"tmp\vinculos_analitico.xlsx"
+PATH_VINCULOS_FOLHA = r"tmp\vinculos_folha.xlsx"
+PATH_MODULACOES = r"tmp\modulacoes_analitico.xlsx"
+
+
 WEBSCRAPING_INFO = [
-    {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()"},
-    {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()"},
-    {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()"},
-    {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()"},
-    {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()"},
-    {"nome": "Arquivo geral", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()"},
-    {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()"},
+    {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()", "path": PATH_UNIDADES},
+    {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()", "path": PATH_ANALITICO},
+    {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()", "path": PATH_RUBRICAS},
+    {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()", "path": PATH_CARGOS},
+    {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()", "path": PATH_FUNCOES},
+    {"nome": "Arquivo geral", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA},
+    {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA},
 ]
 
 PREPROCESSING_INFO = [
-    {"nome": "Analítico", "descricao": "Extrai sub-relatórios do analítico.", "id": "preprocessar_analitico", "action": "preprocessar_analitico()"},
-    {"nome": "Arquivo completo", "descricao": "Extrai sub-relatórios do arquivo completo.", "id": "preprocessar_folha", "action": "preprocessar_folha()"},
+    {"nome": "Analítico", "descricao": "Extrai sub-relatórios do analítico.", "id": "preprocessar_analitico", "action": "preprocessar_analitico()", "path": PATH_SERVIDORES_ANALITICO},
+    {"nome": "Arquivo completo", "descricao": "Extrai sub-relatórios do arquivo completo.", "id": "preprocessar_folha", "action": "preprocessar_folha()", "path": PATH_SERVIDORES_FOLHA},
 ]
 
 ATUALIZACOES_DIARIAS = [

@@ -2,7 +2,6 @@ import os
 import logging
 import time
 from datetime import datetime
-import traceback
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -11,16 +10,7 @@ from app.utils.selenium_utils import alert_is_present, iniciar_driver
 from app.utils.file_utils import remover, unzipar
 from app.utils.expresso_utils import realizar_login
 
-# Verifica qual arquivo geral deve ser baixado
-mes_referencia = datetime.now().strftime('%m')
-ano_referencia = datetime.now().strftime('%Y')
-
-# Define o caminho relativo do arquivo a ser baixado
-relative_path_zip_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
-relative_path_txt_arquivo_completo = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
-relative_path_zip_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
-relative_path_txt_arquivo_completo_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
-
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FOLHA, PATH_ESTAGIARIOS_FOLHA
 
 def _limpa_relatorios_antigos() -> None:
     """
@@ -121,29 +111,44 @@ def buscar_folha() -> dict:
         dict: Mensagem de sucesso ou erro.
     """
 
-    try:
-        # Limpa relatórios antigos
-        _limpa_relatorios_antigos()
+    # Verifica qual arquivo geral será baixado
+    mes_referencia = datetime.now().strftime('%m')
+    ano_referencia = datetime.now().strftime('%Y')
 
-        # Realiza download do arquivo geral de pessoas sem vínculo
-        driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
-        realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
-        _download_arquivo_completo_pessoas_sem_vinculo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo_sem_vinculo)
-        driver.quit()
+    # Define os caminhos dos arquivos
+    download_filename = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
+    download_filename_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
+    unzip_filename = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
+    unzip_filename2 = f"tmp/ARQUIVO_COMPLETO_2_309_{mes_referencia}{ano_referencia}.txt"
+    unzip_filename_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
 
-        # Realiza download do arquivo geral
-        driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
-        realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
-        _download_arquivo_completo(driver, mes_referencia, ano_referencia, relative_path_zip_arquivo_completo)
-        driver.quit()
+    # Limpa relatórios antigos
+    _limpa_relatorios_antigos()
 
-        # Unzipa o arquivo
-        unzipar(relative_path_zip_arquivo_completo, "tmp")
-        unzipar(relative_path_zip_arquivo_completo_sem_vinculo, "tmp")
+    # Realiza download do arquivo geral de pessoas sem vínculo
+    driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
+    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    _download_arquivo_completo_pessoas_sem_vinculo(driver, mes_referencia, ano_referencia, download_filename_sem_vinculo)
+    driver.quit()
 
-        # Retorna uma resposta
-        return {"message": "Folha extraída com sucesso."}
-    
-    except Exception as e:
-        logging.error('Erro ao buscar o arquivo completo: ' + str(e) + '\n' + traceback.format_exc())
-        return {"error": "Erro ao buscar o arquivo completo."}
+    # Realiza download do arquivo geral
+    driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
+    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    _download_arquivo_completo(driver, mes_referencia, ano_referencia, download_filename)
+    driver.quit()
+
+    # Unzipa o arquivo
+    unzipar(download_filename, "tmp")
+    unzipar(download_filename_sem_vinculo, "tmp")
+
+    # Renomeia o arquivo
+    os.rename(unzip_filename, PATH_FOLHA)
+    os.rename(unzip_filename_sem_vinculo, PATH_ESTAGIARIOS_FOLHA)
+
+    # Remove arquivos desnecessários trazidos juntos
+    os.remove(download_filename)
+    os.remove(download_filename_sem_vinculo)
+    os.remove(unzip_filename2)
+
+    # Retorna uma resposta
+    return {"message": "Folha extraída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

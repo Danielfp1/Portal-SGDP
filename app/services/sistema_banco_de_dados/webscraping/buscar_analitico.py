@@ -2,7 +2,6 @@ import os
 import logging
 import time
 from datetime import datetime
-import traceback
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -13,9 +12,7 @@ from app.utils.selenium_utils import iniciar_driver
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
-# Define o caminho relativo do arquivo
-relative_path = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
-
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_ANALITICO
 
 def _limpa_relatorios_antigos() -> None:
     """
@@ -35,7 +32,7 @@ def _limpa_relatorios_antigos() -> None:
                 remover(os.path.join("tmp", file))
 
 
-def _download_analitico(driver: webdriver.Chrome, relative_path: str) -> None:
+def _download_analitico(driver: webdriver.Chrome, download_filename: str) -> None:
     """
     Navega até a página de download do Analítico no sistema Goiás 360.
 
@@ -58,8 +55,14 @@ def _download_analitico(driver: webdriver.Chrome, relative_path: str) -> None:
     driver.find_element(By.XPATH, '//*[@id="cargaHorariaMatrizModuladaAnalitico"]/div/div[2]/div/div[1]/div[1]/div[1]/button[2]').click()
     
     logging.info(f"Aguardando o download do arquivo.")
-    while not os.path.exists(relative_path):
+    while not os.path.exists(download_filename):
+
+        if driver.find_element(By.XPATH, '//*[text()="Ocorreu um erro!"]').is_displayed():
+            raise Exception("Erro ao baixar o arquivo analítico.")
+
         time.sleep(1)
+
+    logging.info(f"Download concluído.")
 
 
 def buscar_analitico() -> dict:
@@ -70,25 +73,27 @@ def buscar_analitico() -> dict:
         dict: Mensagem de sucesso ou erro.
     """
 
-    try:
-        # Inicializa o driver
-        driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
-        
-        # Realiza o login
-        realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
-        
-        # Limpa os relatórios antigos
-        _limpa_relatorios_antigos()
+    # Define o caminho de download com nome padrão do arquivo
+    download_filename = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
 
-        # Baixa o arquivo analítico
-        _download_analitico(driver, relative_path)
-
-        # Finaliza o driver
-        driver.quit()
-        
-        # Retorna uma resposta
-        return {"message": "Analítico baixado com sucesso."}
+    # Inicializa o driver
+    driver = iniciar_driver(download_filename=os.path.join(os.getcwd(), "tmp"))
     
-    except Exception as e:
-        logging.error('Erro ao buscar o arquivo analítico: ' + str(e) + '\n' + traceback.format_exc())
-        return {"error": "Erro ao buscar o arquivo analítico."}
+    # Realiza o login
+    realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
+    
+    # Limpa os relatórios antigos
+    _limpa_relatorios_antigos()
+
+    # Baixa o arquivo analítico
+    _download_analitico(driver, download_filename)
+
+    # Finaliza o driver
+    driver.quit()
+
+    # Renomeia o arquivo
+    os.rename(download_filename, PATH_ANALITICO)
+    
+    # Retorna uma resposta
+    return {"message": "Analítico baixado com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+    

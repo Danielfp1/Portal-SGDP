@@ -3,7 +3,7 @@ import pandas as pd
 
 from datetime import datetime
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import relative_path
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_ANALITICO
 
 # Define o caminho dos arquivos
 relative_path_modulacoes = r"tmp/analitico_modulacoes.csv"
@@ -147,7 +147,7 @@ def preprocessar_analitico() -> None:
     """
 
     logging.info("Carregando dados.")
-    df = pd.read_excel(relative_path, dtype="str")
+    df = pd.read_excel(PATH_ANALITICO, dtype="str")
 
     logging.info("Renomeando colunas.")
     df = _renomear_colunas(df)

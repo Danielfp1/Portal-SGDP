@@ -6,8 +6,7 @@ from app.models.Servidor import Servidor
 from app.models.Endereco import Endereco
 from app.models.Contato import Contato
 
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import relative_path_servidores as path_servidores_analitico
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_folha import relative_path_servidores as path_servidores_folha
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_SERVIDORES_FOLHA, PATH_SERVIDORES_ANALITICO
 
 from app.utils.pandas_utils import return_updates, update_to_html
 
@@ -48,8 +47,8 @@ def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
     
     # Carregando os DataFrames
-    df_folha = pd.read_csv(path_servidores_folha, dtype="str")
-    df_analitico = pd.read_csv(path_servidores_analitico, dtype="str")
+    df_folha = pd.read_csv(PATH_SERVIDORES_FOLHA, dtype="str")
+    df_analitico = pd.read_csv(PATH_SERVIDORES_ANALITICO, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['cpf'].isin(set(df_analitico['cpf']) - set(df_folha['cpf']))]

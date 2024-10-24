@@ -3,7 +3,7 @@ import pandas as pd
 
 from app.config.db import db
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_rubricas import relative_path_rubricas
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_RUBRICAS
 
 from app.models.Rubrica import Rubrica
 
@@ -16,7 +16,7 @@ def _obter_rubricas_banco():
 
 def _obter_rubricas_rhnet():
     """Obtém as rubricas extraídas do RHNet."""
-    return pd.read_excel(relative_path_rubricas, dtype="str")
+    return pd.read_excel(PATH_RUBRICAS, dtype="str")
 
 
 def _atualizar_rubricas(diff: pd.DataFrame):

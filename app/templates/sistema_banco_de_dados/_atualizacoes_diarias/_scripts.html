@@ -40,7 +40,7 @@
             }
 
             // Atualiza o conteúdo da tabela
-            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
 
             // Substitui o botão atualizar pelo botão verificar
             this.classList.add('d-none');

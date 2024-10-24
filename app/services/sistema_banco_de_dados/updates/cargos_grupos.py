@@ -3,7 +3,7 @@ import pandas as pd
 
 from app.config.db import db
 
-from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import relative_path_grupos_de_cargos
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_CARGOS_GRUPOS
 
 from app.models.CargoGrupo import CargoGrupo
 
@@ -17,7 +17,7 @@ def _obter_cargos_grupos_banco():
 
 def _obter_cargos_grupos_rhnet():
     """Obtém os grupos de cargos extraídos do RHNet."""
-    return pd.read_excel(relative_path_grupos_de_cargos, dtype="str")
+    return pd.read_excel(PATH_CARGOS_GRUPOS, dtype="str")
 
 
 def _atualizar_grupos_de_cargos(diff: pd.DataFrame):

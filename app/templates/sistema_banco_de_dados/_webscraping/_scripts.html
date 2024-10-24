@@ -36,9 +36,11 @@
             // Atualiza o botão
             this.innerHTML = 'Buscar';
             this.disabled = false;
+            this.classList.remove('btn-danger')
+            this.classList.add('btn-success');
 
             // Atualiza o conteúdo da tabela
-            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = new Date().toLocaleString();
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
         }
         catch (error) 
         {

@@ -3,7 +3,7 @@ import pandas as pd
 
 from app.config.db import db
 
-from app.services.sistema_banco_de_dados.preprocessing.preprocessar_analitico import relative_path_coordenacoes
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_COORDENACOES_REGIONAIS
 
 from app.models.CoordenacaoRegional import CoordenacaoRegional
 
@@ -16,7 +16,7 @@ def _obter_dados_banco():
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    return pd.read_csv(relative_path_coordenacoes, dtype="str")
+    return pd.read_csv(PATH_COORDENACOES_REGIONAIS, dtype="str")
 
 
 def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):

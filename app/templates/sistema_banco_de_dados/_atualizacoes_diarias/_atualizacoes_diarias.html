@@ -30,7 +30,7 @@
                 <tr class="row-cols-auto">
                     <td class="align-middle col-auto text-nowrap">{{ row.nome }}</td>
                     <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
-                    <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}"></td>
+                    <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}">{{ row.ultima_atualizacao }}</td>
                     <td class="text-center align-middle col-auto text-nowrap">
                         <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-atualizar-{{ row.id }}">Atualizar</button>
                         <button type="button" class="btn btn-success d-none" style="width: 90px;" id="btn-verificar-{{ row.id }}" data-bs-toggle="modal" data-bs-target="#{{ row.id }}_modal">Verificar</button>

@@ -2,8 +2,6 @@ import os
 import logging
 import time
 from datetime import datetime
-import traceback
-import pandas as pd
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -137,32 +135,27 @@ def buscar_funcoes() -> dict:
         dict: Mensagem de sucesso ou erro.
     """
 
-    try:
-        # Inicia o driver
-        driver = iniciar_driver()
+    # Inicia o driver
+    driver = iniciar_driver()
 
-        # Realiza o login
-        realizar_login(driver, os.getenv("MDL_USERNAME"), os.getenv("MDL_PASSWORD"))
+    # Realiza o login
+    realizar_login(driver, os.getenv("MDL_USERNAME"), os.getenv("MDL_PASSWORD"))
 
-        # Acessa a página de funções
-        _acessar_pagina_funcoes(driver)
+    # Acessa a página de funções
+    _acessar_pagina_funcoes(driver)
 
-        # Coleta as funções
-        funcoes = []
-        proxima_pagina = 2
-        while proxima_pagina != -1:
-            first_row = _extrair_funcoes(driver, funcoes)
-            proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
+    # Coleta as funções
+    funcoes = []
+    proxima_pagina = 2
+    while proxima_pagina != -1:
+        first_row = _extrair_funcoes(driver, funcoes)
+        proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
 
-        # Finaliza o driver
-        driver.quit()
+    # Finaliza o driver
+    driver.quit()
 
-        # Exporta as funções para um arquivo Excel
-        exportar_para_excel(funcoes, relative_path)
+    # Exporta as funções para um arquivo Excel
+    exportar_para_excel(funcoes, relative_path)
 
-        # Retorna uma resposta
-        return {"message": "Funções extraídas com sucesso."}
-
-    except Exception as e:
-        logging.error('Erro ao buscar as funções: ' + str(e) + '\n' + traceback.format_exc())
-        return {"error": "Erro ao buscar as funções."}
+    # Retorna uma resposta
+    return {"message": "Funções extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
