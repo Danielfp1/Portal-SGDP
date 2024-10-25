@@ -1,14 +1,21 @@
+# Imports padrões
 import os
 import logging
 from datetime import datetime
 
+# Imports de terceiros
 from selenium.webdriver.common.by import By
 
+# Imports locais
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
+
+# ==================================================================================================================================================================
+# Funções auxiliares
+# ==================================================================================================================================================================
 
 def _extrair_cargos() -> tuple:
     """
@@ -143,6 +150,9 @@ def _extrair_cargos() -> tuple:
     # Retorna os cargos e grupos de cargos
     return cargos, grupos_de_cargos
 
+# ==================================================================================================================================================================
+# Função principal
+# ==================================================================================================================================================================
 
 def buscar_cargos() -> dict:
     """

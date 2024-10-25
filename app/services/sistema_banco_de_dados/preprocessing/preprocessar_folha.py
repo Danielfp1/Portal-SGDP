@@ -1,9 +1,21 @@
+# Imports padrões
 import logging
 import pandas as pd
-
 from datetime import datetime
 
-from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FOLHA, PATH_SERVIDORES_FOLHA, PATH_VINCULOS_FOLHA, PATH_CARGOS, PATH_ESTAGIARIOS_FOLHA, PATH_CONTRATOS_ESTAGIARIOS
+# Imports locais
+from app.services.sistema_banco_de_dados.page_info.page_info import (
+    PATH_FOLHA, 
+    PATH_SERVIDORES_FOLHA, 
+    PATH_VINCULOS_FOLHA, 
+    PATH_CARGOS, 
+    PATH_FOLHA_SEM_VINCULOS, 
+    PATH_CONTRATOS_SEM_VINCULOS_FOLHA
+)
+
+# ==================================================================================================================================================================
+# Funções auxiliares
+# ==================================================================================================================================================================
 
 def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame) -> pd.DataFrame:
     """
@@ -17,7 +29,8 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         pd.DataFrame: DataFrame renomeado.
     """
 
-    logging.info("Iniciando renomeação de colunas.")
+    logging.info("Renomeando colunas.")
+
     df_servidores = df_servidores.rename(columns={
         "IDEN VÍNCULO": "vinculo",
         "CPF": "cpf",
@@ -79,7 +92,6 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "NOME BAIRRO": "bairro",
         "NUMERO CEP": "cep",
     })
-    logging.info("Colunas renomeadas.")
 
     return df_servidores, df_sem_vinculo
 
@@ -97,13 +109,11 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
         tuple: Tupla contendo os DataFrames de servidores e vínculos.
     """
 
-    logging.info("Iniciando extração de dados.")
-
-    logging.info("Substituindo valores nulos.")
+    # Substitui os valores nulos por None
     df_servidores = df_servidores.replace({pd.NA: None, '': None, "-": None})
     df_sem_vinculo = df_sem_vinculo.replace({pd.NA: None, '': None, "-": None})
 
-    logging.info("Convertendo formato das datas.")
+    # Converte as datas para o formato correto
     df_servidores['data_nascimento'] = df_servidores['data_nascimento'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_servidores['data_exercicio_cargo_efetivo'] = df_servidores['data_exercicio_cargo_efetivo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_servidores['data_exclusao_cargo_efetivo'] = df_servidores['data_exclusao_cargo_efetivo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
@@ -115,15 +125,16 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     df_sem_vinculo['data_inicio'] = df_sem_vinculo['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_sem_vinculo['data_fim'] = df_sem_vinculo['data_fim'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     
-    logging.info("Extraindo dados pessoais.")
-    servidores = df_servidores[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "ddd", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep",]].copy().drop_duplicates()
-    servidores['telefone'] = servidores['ddd'] + servidores['telefone']
-    servidores['telefone_2'] = servidores['ddd'] + servidores['telefone_2']
-    servidores = servidores.drop(columns=['ddd'])
+    # Formata os telefones
+    df_servidores['telefone'] = df_servidores['ddd'] + df_servidores['telefone']
+    df_servidores['telefone_2'] = df_servidores['ddd'] + df_servidores['telefone_2']
+
+    logging.info("Extraindo dados dos servidores.")
+    servidores = df_servidores[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep",]].copy().drop_duplicates()
     pessoas_sem_vinculo = df_sem_vinculo[["cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "cep",]].copy()
     servidores = pd.concat([servidores, pessoas_sem_vinculo], ignore_index=True)
 
-    logging.info("Extraindo informações de vínculo.")
+    logging.info("Extraindo vínculos.")
 
     # Separa dados de servidores sem vínculo
     pessoas_sem_vinculo = df_sem_vinculo[["cpf", "situacao_vinculo", "data_inicio", "data_fim"]].copy()
@@ -131,10 +142,10 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     # Separando dados de servidores com vínculo
     vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario",]].copy()
     
-    # Adiciona origem dos dados
+    # Adiciona origem dos dados para posterior comparação
     vinculos['source'] = 'folha'
 
-    logging.info("Organizando a relação de cargos do arquivo completo.")
+    # Cria colunas para consolidar os dados de diferentes tipos de vínculos (efetivos, comissionados e contratos)
     vinculos['data_inicio'] = None
     vinculos['data_fim'] = None
     vinculos['cargo'] = None
@@ -169,17 +180,21 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     # Retorna os DataFrames de servidores e vínculos
     return servidores, vinculos, pessoas_sem_vinculo
 
+# ==================================================================================================================================================================
+# Função principal
+# ==================================================================================================================================================================
 
-def preprocessar_folha() -> None:
+def preprocessar_folha() -> dict:
     """
-    Função para pré-processar o analítico.
+    Função que aplica o serviço de pré-processamento na folha de pagamento.
 
-    - Extrai sub-relatórios do analítico e Escola Estrutura e salva em arquivos CSV.
+    Returns:
+        dict: Dicionário com a mensagem de conclusão do pré-processamento e a data da última atualização.
     """
 
     logging.info("Carregando dados.")
     df_servidores = pd.read_csv(PATH_FOLHA, skiprows=1, sep=';', encoding='latin1', dtype='str')
-    df_sem_vinculo = pd.read_csv(PATH_ESTAGIARIOS_FOLHA, skiprows=1, sep=';', encoding='latin1', dtype='str')
+    df_sem_vinculo = pd.read_csv(PATH_FOLHA_SEM_VINCULOS, skiprows=1, sep=';', encoding='latin1', dtype='str')
     df_cargos = pd.read_excel(PATH_CARGOS, dtype='str')
 
     logging.info("Renomeando colunas.")
@@ -191,7 +206,7 @@ def preprocessar_folha() -> None:
     logging.info("Salvando dados.")
     servidores.to_csv(PATH_SERVIDORES_FOLHA, index=False)
     vinculos.to_csv(PATH_VINCULOS_FOLHA, index=False)
-    pessoas_sem_vinculo.to_csv(PATH_CONTRATOS_ESTAGIARIOS, index=False)
+    pessoas_sem_vinculo.to_csv(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

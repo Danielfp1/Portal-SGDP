@@ -1,20 +1,24 @@
+# Imports padrões
 import os
 import logging
 import time
 from datetime import datetime
 
+# Imports de terceiros
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.common.exceptions import StaleElementReferenceException
 from selenium.common.exceptions import NoSuchElementException
 
+# Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver
+from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element
 from app.utils.mdl_utils import realizar_login
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FUNCOES
 
-# Define o caminho relativo do arquivo
-relative_path = r'tmp/funcoes.xlsx'
-
+# ==================================================================================================================================================================
+# Funções auxiliares
+# ==================================================================================================================================================================
 
 def _acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     """
@@ -24,8 +28,8 @@ def _acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
         driver (webdriver.Chrome): Instância do WebDriver.
     """
 
-    driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, "//*[text()='Manter Funções']"))
-    driver.find_element(By.ID, "cphFuncionalidade_btnListar").click()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Manter Funções"]'))
+    click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
 
 
 def _extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
@@ -96,7 +100,7 @@ def _navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, 
 
     try:
         # Tenta clicar no link da próxima página
-        driver.find_element(By.XPATH, f'//a[contains(text(),"{proxima_pagina}")]').click()
+        click(driver, (By.XPATH, f'//a[contains(text(),"{proxima_pagina}")]'), verbose=False)
     
     except NoSuchElementException:
         # Se não houver link para a próxima página, clica nos três pontos (próxima página)
@@ -126,6 +130,9 @@ def _navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, 
     # Retorna o número da próxima página
     return proxima_pagina
 
+# ==================================================================================================================================================================
+# Função principal
+# ==================================================================================================================================================================
 
 def buscar_funcoes() -> dict:
     """
@@ -155,7 +162,7 @@ def buscar_funcoes() -> dict:
     driver.quit()
 
     # Exporta as funções para um arquivo Excel
-    exportar_para_excel(funcoes, relative_path)
+    exportar_para_excel(funcoes, PATH_FUNCOES)
 
     # Retorna uma resposta
     return {"message": "Funções extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

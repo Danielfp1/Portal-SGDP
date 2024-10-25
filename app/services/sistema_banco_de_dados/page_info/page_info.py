@@ -1,21 +1,27 @@
-PATH_UNIDADES = r"tmp\unidades.xlsx"
-PATH_RUBRICAS = r"tmp\rubricas.xlsx"
-PATH_RUBRICAS_GRUPOS = r"tmp\rubricas_grupos.xlsx"
-PATH_CARGOS = r"tmp\cargos.xlsx"
-PATH_CARGOS_GRUPOS = r"tmp\cargos_grupos.xlsx"
-PATH_FUNCOES = r"tmp\funcoes.xlsx"
-PATH_ESCOLA_ESTRUTURA = r"tmp\escolas.xlsx"
-PATH_COORDENACOES_REGIONAIS = r"tmp\coordenacoes_regionais.xlsx"
-PATH_MUNICIPIOS = r"tmp\municipios.xlsx"
-PATH_ANALITICO = r"tmp\analitico.xlsx"
-PATH_FOLHA = r"tmp\folha.txt"
-PATH_ESTAGIARIOS_FOLHA = r"tmp\sem_vinculo.txt"
-PATH_SERVIDORES_ANALITICO = r"tmp\servidores_analitico.xlsx"
-PATH_SERVIDORES_FOLHA = r"tmp\servidores_folha.xlsx"
-PATH_CONTRATOS_ESTAGIARIOS = r"tmp\contrato_estagiarios.xlsx"
-PATH_VINCULOS_ANALITICO = r"tmp\vinculos_analitico.xlsx"
-PATH_VINCULOS_FOLHA = r"tmp\vinculos_folha.xlsx"
-PATH_MODULACOES = r"tmp\modulacoes_analitico.xlsx"
+import os
+
+RELATIVE_PATH = os.path.join(os.getcwd(), "tmp")
+PATH_UNIDADES = RELATIVE_PATH + r"\rhnet_unidades.xlsx"
+PATH_RUBRICAS = RELATIVE_PATH + r"\rhnet_rubricas.xlsx"
+PATH_RUBRICAS_GRUPOS = RELATIVE_PATH + r"\rhnet_rubricas_grupos.xlsx"
+PATH_CARGOS = RELATIVE_PATH + r"\rhnet_cargos.xlsx"
+PATH_CARGOS_GRUPOS = RELATIVE_PATH + r"\rhnet_cargos_grupos.xlsx"
+PATH_FUNCOES = RELATIVE_PATH + r"\mdl_funcoes.xlsx"
+PATH_ESCOLA_ESTRUTURA = RELATIVE_PATH + r"\goias_360_escolas.xlsx"
+PATH_ANALITICO = RELATIVE_PATH + r"\analitico.xlsx"
+PATH_FOLHA = RELATIVE_PATH + r"\folha.txt"
+PATH_FOLHA_SEM_VINCULOS = RELATIVE_PATH + r"\folha_sem_vinculo.txt"
+PATH_SERVIDORES_FOLHA = RELATIVE_PATH + r"\folha_servidores.xlsx"
+PATH_CONTRATOS_SEM_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_sem_vinculos.xlsx"
+PATH_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_vinculos.xlsx"
+PATH_SERVIDORES_ANALITICO = RELATIVE_PATH + r"\analitico_servidores.xlsx"
+PATH_VINCULOS_ANALITICO = RELATIVE_PATH + r"\analitico_vinculos.xlsx"
+PATH_SEM_VINCULOS_ANALITICO = RELATIVE_PATH + r"\analitico_sem_vinculos.xlsx"
+PATH_COORDENACOES_REGIONAIS_ANALITICO = RELATIVE_PATH + r"\analitico_coordenacoes.xlsx"
+PATH_MUNICIPIOS_ANALITICO = RELATIVE_PATH + r"\analitico_municipios.xlsx"
+PATH_UNIDADES_ANALITICO = RELATIVE_PATH + r"\analitico_unidades.xlsx"
+PATH_MODULACOES_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes.xlsx"
+PATH_AULAS_ANALITICO = RELATIVE_PATH + r"\analitico_aulas.xlsx"
 
 
 WEBSCRAPING_INFO = [
@@ -28,10 +34,12 @@ WEBSCRAPING_INFO = [
     {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA},
 ]
 
+
 PREPROCESSING_INFO = [
     {"nome": "Analítico", "descricao": "Extrai sub-relatórios do analítico.", "id": "preprocessar_analitico", "action": "preprocessar_analitico()", "path": PATH_SERVIDORES_ANALITICO},
     {"nome": "Arquivo completo", "descricao": "Extrai sub-relatórios do arquivo completo.", "id": "preprocessar_folha", "action": "preprocessar_folha()", "path": PATH_SERVIDORES_FOLHA},
 ]
+
 
 ATUALIZACOES_DIARIAS = [
     {"nome": "Funções", "descricao": "Atualiza a tabela SGDP_FUNCOES.", "tabela": "SGDP_FUNCOES", "id": "atualizar_funcoes", "action": "atualizar_funcoes()"},
@@ -46,6 +54,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Vínculos", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()"},
     {"nome": "Modulações", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()"},
 ]
+
 
 ATUALIZACOES_FECHAMENTO = [
     {"nome": "Modulações Fechamento", "descricao": "Atualiza a tabela SGDP_MODULACOES_FECHAMENTO.", "tabela": "SGDP_MODULACOES_FECHAMENTO", "id": "atualizar_modulacoes_fechamento", "action": "atualizar_modulacoes_fechamento()"},

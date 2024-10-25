@@ -8,7 +8,7 @@ from app.models.Vinculo import Vinculo
 from app.models.Cargo import Cargo
 from app.models.LogVinculo import LogVinculo
 
-from app.services.sistema_banco_de_dados.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_ESTAGIARIOS
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_SEM_VINCULOS_FOLHA
 
 from app.utils.pandas_utils import return_updates, update_to_html
 
@@ -46,7 +46,7 @@ def _obter_dados_datasource():
     # Carregando os DataFrames
     df_folha = pd.read_csv(PATH_VINCULOS_FOLHA, dtype="str")
     df_analitico = pd.read_csv(PATH_VINCULOS_ANALITICO, dtype="str")
-    df_estagiarios = pd.read_csv(PATH_CONTRATOS_ESTAGIARIOS, dtype="str")
+    df_estagiarios = pd.read_csv(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['vinculo'].isin(set(df_analitico['vinculo']) - set(df_folha['vinculo']))]

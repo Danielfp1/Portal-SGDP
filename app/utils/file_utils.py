@@ -1,4 +1,3 @@
-from datetime import time
 import os
 import logging
 import zipfile
@@ -13,6 +12,7 @@ def remover(filepath: str) -> bool:
     Returns:
         bool: Indica se o arquivo foi removido com sucesso.
     """
+
     try:
         logging.info(f"Removendo arquivo {filepath}.")
         os.remove(filepath)

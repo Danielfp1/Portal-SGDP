@@ -1,19 +1,22 @@
+# Imports padrões
 import os
 import logging
 from datetime import datetime
 
+# Imports de terceiros
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.common import exceptions
 
+# Imports locais
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
 from app.utils.expresso_utils import realizar_login
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_RUBRICAS, PATH_RUBRICAS_GRUPOS
 
-# Define o caminho relativo do arquivo
-relative_path_grupos_de_rubricas = r'tmp/grupos_de_rubricas.xlsx'
-relative_path_rubricas = r'tmp/rubricas.xlsx'
-
+# ==================================================================================================================================================================
+# Funções auxiliares
+# ==================================================================================================================================================================
 
 def _extrair_rubricas() -> tuple:
     """
@@ -94,6 +97,9 @@ def _extrair_rubricas() -> tuple:
     # Retorna os grupos de rubricas e rubricas
     return grupos_de_rubricas, rubricas
 
+# ==================================================================================================================================================================
+# Função principal
+# ==================================================================================================================================================================
 
 def buscar_rubricas() -> dict:
     """
@@ -107,8 +113,8 @@ def buscar_rubricas() -> dict:
     grupos_de_rubricas, rubricas = _extrair_rubricas()
 
     logging.info("Exportando rubricas para Excel.")
-    exportar_para_excel(grupos_de_rubricas, r'tmp/grupos_de_rubricas.xlsx')
-    exportar_para_excel(rubricas, r'tmp/rubricas.xlsx')
+    exportar_para_excel(grupos_de_rubricas, PATH_RUBRICAS_GRUPOS)
+    exportar_para_excel(rubricas, PATH_RUBRICAS)
 
     logging.info("Rubricas extraídas com sucesso.")
     return {"message": "Rubricas extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

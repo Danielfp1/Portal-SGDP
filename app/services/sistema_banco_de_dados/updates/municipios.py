@@ -3,7 +3,7 @@ import pandas as pd
 
 from app.config.db import db
 
-from app.services.sistema_banco_de_dados.page_info.page_info import PATH_MUNICIPIOS
+from app.services.sistema_banco_de_dados.page_info.page_info import PATH_MUNICIPIOS_ANALITICO
 
 from app.models.Municipio import Municipio
 from app.models.CoordenacaoRegional import CoordenacaoRegional
@@ -17,7 +17,7 @@ def _obter_dados_banco():
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    df = pd.read_csv(PATH_MUNICIPIOS, dtype="str")
+    df = pd.read_csv(PATH_MUNICIPIOS_ANALITICO, dtype="str")
 
     # Substitui o nome da coordenação regional pelo ID
     coordenacoes_regionais = CoordenacaoRegional.query.all()

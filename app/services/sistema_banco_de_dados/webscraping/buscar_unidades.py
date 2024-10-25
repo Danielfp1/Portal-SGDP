@@ -1,17 +1,22 @@
+# Imports padrões
 import os
 import logging
 from datetime import datetime
 
+# Imports de terceiros
 from selenium.webdriver.common.by import By
 from selenium.common import exceptions
 
+# Imports locais
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_driver, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_UNIDADES
+from app.utils.multiprocessing_utils import criar_processos
 
-from app.utils.multiprocessing_utils import criar_processos, criar_threads
+# ==================================================================================================================================================================
+# Funções auxiliares
+# ==================================================================================================================================================================
 
 def _extrair_unidades() -> list:
     """
@@ -190,6 +195,9 @@ def _extrair_detalhes_unidades(unidades: list) -> list:
     # Retorna lista de unidades
     return unidades
 
+# ==================================================================================================================================================================
+# Função principal
+# ==================================================================================================================================================================    
 
 def buscar_unidades() -> dict:
     """
