@@ -165,4 +165,4 @@ def preprocessar_analitico() -> None:
     aulas.to_csv(relative_path_aulas, index=False)
     
     logging.info("Pré-processamento concluído.")
-    return {"message": "Relatórios extraídos com sucesso."}
+    return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

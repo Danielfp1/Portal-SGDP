@@ -77,7 +77,7 @@ def buscar_analitico() -> dict:
     download_filename = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
 
     # Inicializa o driver
-    driver = iniciar_driver(download_filename=os.path.join(os.getcwd(), "tmp"))
+    driver = iniciar_driver(download_path=os.path.join(os.getcwd(), "tmp"))
     
     # Realiza o login
     realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))

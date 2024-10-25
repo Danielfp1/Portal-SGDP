@@ -194,4 +194,4 @@ def preprocessar_folha() -> None:
     pessoas_sem_vinculo.to_csv(PATH_CONTRATOS_ESTAGIARIOS, index=False)
     
     logging.info("Pré-processamento concluído.")
-    return {"message": "Relatórios extraídos com sucesso."}
+    return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
