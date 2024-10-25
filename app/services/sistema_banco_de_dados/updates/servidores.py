@@ -1,14 +1,25 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Endereco import Endereco
 from app.models.Contato import Contato
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_SERVIDORES_FOLHA, PATH_SERVIDORES_ANALITICO
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
@@ -99,8 +110,7 @@ def _atualizar_dados(diff):
             _atualizar_registro(row)
 
     # Adiciona os novos servidores ao banco de dados
-    if novos_servidores:
-        db.session.add_all(novos_servidores)
+    db.session.add_all(novos_servidores)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
@@ -206,6 +216,10 @@ def _atualizar_registro(row: pd.Series) -> None:
             servidor.contatos.append(telefone_2)
 
 
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_servidores():
     """
     Função para atualizar os servidores no banco de dados.
@@ -214,17 +228,16 @@ def atualizar_servidores():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os servidores do banco de dados.")
+    logging.info("Carregando dados de servidores.")
     df_banco = _obter_dados_banco()
-
-    logging.info("Obtendo os servidores extraídas da folha.")
     df_folha = _obter_dados_datasource()
 
-    logging.info("Calculando as diferenças.")
+    logging.info("Corrigindo as inconsistências de servidores.")
     diff = _calcular_diferencas(df_banco, df_folha)
-
-    logging.info("Corrigindo as inconsistências.")
     _atualizar_dados(diff)
 
     logging.info("Atualização finalizada.")
-    return {"html": update_to_html(diff, "cpf", ("_banco", "_folha"), ["cpf", "nome", "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep"], "merge")}
+    return {
+        "html": update_to_html(diff, "cpf", ("_banco", "_folha"), ["cpf", "nome", "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

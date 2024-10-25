@@ -1,14 +1,29 @@
-from flask_login import UserMixin
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import datetime
+from typing import TYPE_CHECKING, List
+
+# Imports de terceiros
+from flask_login import UserMixin
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING, List
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Servidor import Servidor
     from app.models.Acesso import Acesso
+
+# =================================================================================================================================================================
+# Model de Usuario
+# =================================================================================================================================================================
 
 class Usuario(db.Model, UserMixin):
     # Define o nome da tabela no banco de dados
@@ -21,6 +36,9 @@ class Usuario(db.Model, UserMixin):
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
-    # Define os relacionamentos
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     servidor:           Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
     acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')

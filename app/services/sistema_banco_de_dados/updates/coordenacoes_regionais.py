@@ -1,13 +1,23 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_COORDENACOES_REGIONAIS_ANALITICO
-
 from app.models.CoordenacaoRegional import CoordenacaoRegional
-
 from app.utils.pandas_utils import return_diff, diff_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
@@ -46,17 +56,43 @@ def _atualizar_dados(diff: pd.DataFrame):
         diff (pd.DataFrame): DataFrame com as diferenças encontradas.
     """
 
+    # Lista para armazenar os novos registros
+    novos_registros = []
+
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.source == "analitico":
-            coordenacao_regional = CoordenacaoRegional(nome=row.nome)
-            db.session.add(coordenacao_regional)
+            
+            # Adiciona um novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
+
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
 
+
+def _adicionar_novo_registro(row: pd.Series) -> CoordenacaoRegional:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        CoordenacaoRegional: Novo registro a ser adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return CoordenacaoRegional(nome=row.nome)
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
 
 def atualizar_coordenacoes_regionais():
     """
@@ -66,17 +102,16 @@ def atualizar_coordenacoes_regionais():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os cargos do banco de dados.")
+    logging.info("Carregando dados das coordenações regionais.")
     df_banco = _obter_dados_banco()
+    df_analitico = _obter_dados_datasource()
 
-    logging.info("Obtendo os cargos extraídos do RHNet.")
-    df_rhnet = _obter_dados_datasource()
-
-    logging.info("Calculando as diferenças.")
-    diff = _calcular_diferencas(df_banco, df_rhnet)
-
-    logging.info("Corrigindo as inconsistências.")
+    logging.info("Corrigindo as inconsistências das coordenações regionais.")
+    diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
 
-    logging.info("Atualização dos cargos finalizada.")
-    return {"html": diff_to_html(diff, ("banco", "analitico"))}
+    logging.info("Atualização das coordenações regionais finalizada.")
+    return {
+        "html": diff_to_html(diff, ("banco", "analitico")),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

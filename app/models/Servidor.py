@@ -1,9 +1,20 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date, datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from typing import TYPE_CHECKING, List
+from datetime import datetime, date
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING, List
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Usuario import Usuario
@@ -11,6 +22,10 @@ if TYPE_CHECKING:
     from app.models.Contato import Contato
     from app.models.Vinculo import Vinculo
     from app.models.Atendimento import Atendimento
+
+# =================================================================================================================================================================
+# Model de Servidor
+# =================================================================================================================================================================
 
 class Servidor(db.Model):
     # Define o nome da tabela no banco de dados
@@ -28,7 +43,10 @@ class Servidor(db.Model):
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
-    # Define os relacionamentos com outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='servidor')
     enderecos:         Mapped[List["Endereco"]] = db.relationship("Endereco", back_populates='servidor')
     contatos:          Mapped[List["Contato"]] = db.relationship("Contato", back_populates='servidor')

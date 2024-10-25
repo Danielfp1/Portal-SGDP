@@ -1,13 +1,28 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Servidor import Servidor
     from app.models.CoordenacaoRegional import CoordenacaoRegional
+
+# =================================================================================================================================================================
+# Model de Atendimento
+# =================================================================================================================================================================
 
 class Atendimento(db.Model):
     # Define o nome da tabela no banco de dados
@@ -23,6 +38,9 @@ class Atendimento(db.Model):
     atualizado_em:              Mapped[datetime]
     criado_em:                  Mapped[datetime]
 
-    # Define os relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='atendimentos')
     coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='atendimentos')

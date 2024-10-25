@@ -1,13 +1,28 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date, datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import date, datetime
+from typing import TYPE_CHECKING, List
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING, List
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.CargoGrupo import CargoGrupo
     from app.models.Vinculo import Vinculo
+
+# =================================================================================================================================================================
+# Model de Cargo
+# =================================================================================================================================================================
 
 class Cargo(db.Model):
     # Define o nome da tabela no banco de dados
@@ -24,6 +39,9 @@ class Cargo(db.Model):
     atualizado_em:          Mapped[datetime]
     criado_em:              Mapped[datetime]
 
-    # Define os relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     cargo_grupo:          Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
     vinculos:      Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')

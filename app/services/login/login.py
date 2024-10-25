@@ -1,11 +1,21 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+
+# Imports de terceiros
 from werkzeug.security import generate_password_hash, check_password_hash
 
+# Imports locais
 from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Usuario import Usuario
-from app.models.Acesso import Acesso
-
 from app.utils.formatacoes_utils import formatar_cpf
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def autenticacao(cpf: str, senha: str) -> dict:
     """

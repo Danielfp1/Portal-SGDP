@@ -1,7 +1,13 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
 # Imports padrões
 import logging
 import pandas as pd
 from datetime import datetime
+
+# Imports de terceiros
 
 # Imports locais
 from app.services.sistema_banco_de_dados.page_info.page_info import (

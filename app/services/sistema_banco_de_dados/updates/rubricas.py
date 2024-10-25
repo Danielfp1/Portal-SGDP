@@ -1,13 +1,23 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_RUBRICAS
-
 from app.models.Rubrica import Rubrica
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
@@ -27,31 +37,26 @@ def _atualizar_rubricas(diff: pd.DataFrame):
         diff (pd.DataFrame): DataFrame com as diferenças encontradas.
     """
 
+    # Cria uma lista para armazenar os novos registros
+    novos_registros = []
+
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.merge == "right_only":
-            rubrica = Rubrica(
-                id=row.id,
-                grupo_rubricas_id=row.grupo_rubricas_id_rhnet,
-                nome_abreviado=row.nome_abreviado_rhnet,
-                classe=row.classe_rhnet,
-                tipo=row.tipo_rhnet,
-                data_inclusao=row.data_inclusao_rhnet,
-                status=row.status_rhnet
-            )
-            db.session.add(rubrica)
+            
+            # Adiciona o novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
 
         # Verifica se o cargo já existe no banco de dados, mas foi modificado
         elif row.merge == "both":
-            rubrica = Rubrica.query.get(row.id)
-            rubrica.grupo_rubricas_id = row.grupo_rubricas_id_rhnet
-            rubrica.nome_abreviado = row.nome_abreviado_rhnet
-            rubrica.classe = row.classe_rhnet
-            rubrica.tipo = row.tipo_rhnet
-            rubrica.data_inclusao = row.data_inclusao_rhnet
-            rubrica.status = row.status_rhnet
+            
+            # Atualiza o registro
+            _atualizar_registro(row)
+
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
@@ -79,6 +84,53 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     return diff
 
 
+def _adicionar_novo_registro(row: pd.Series) -> Rubrica:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        Rubrica: Novo registro adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return Rubrica(
+        id=row.id,
+        grupo_rubricas_id=row.grupo_rubricas_id_rhnet,
+        nome_abreviado=row.nome_abreviado_rhnet,
+        classe=row.classe_rhnet,
+        tipo=row.tipo_rhnet,
+        data_inclusao=row.data_inclusao_rhnet,
+        status=row.status_rhnet
+    )
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o registro no banco de dados
+    rubrica = Rubrica.query.get(row.id)
+
+    # Atualiza o registro
+    rubrica.grupo_rubricas_id = row.grupo_rubricas_id_rhnet
+    rubrica.nome_abreviado = row.nome_abreviado_rhnet
+    rubrica.classe = row.classe_rhnet
+    rubrica.tipo = row.tipo_rhnet
+    rubrica.data_inclusao = row.data_inclusao_rhnet
+    rubrica.status = row.status_rhnet
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_rubricas():
     """
     Função para obter as rubricas do banco de dados e do RHNet, calcular as diferenças e atualizar as rubricas no banco de dados.
@@ -87,17 +139,16 @@ def atualizar_rubricas():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os cargos do banco de dados.")
+    logging.info("Carregando dados de rubricas.")
     df_banco = _obter_rubricas_banco()
-
-    logging.info("Obtendo os cargos extraídos do RHNet.")
     df_rhnet = _obter_rubricas_rhnet()
 
-    logging.info("Calculando as diferenças.")
+    logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-
-    logging.info("Corrigindo as inconsistências.")
     _atualizar_rubricas(diff)
 
-    logging.info("Atualização dos cargos finalizada.")
-    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], "merge")}
+    logging.info("Atualização das rubricas finalizada.")
+    return {
+        "html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "grupo_rubricas_id", "nome_abreviado", "classe", "tipo", "data_inclusao", "status"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

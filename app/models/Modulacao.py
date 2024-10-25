@@ -1,15 +1,30 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date, datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import date, datetime
+from typing import TYPE_CHECKING, List
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING, List
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Vinculo import Vinculo
     from app.models.Funcao import Funcao
     from app.models.Unidade import Unidade
     from app.models.Aula import Aula
+
+# =================================================================================================================================================================
+# Model de Modulacao
+# =================================================================================================================================================================
 
 class Modulacao(db.Model):
     # Define o nome da tabela no banco de dados
@@ -26,7 +41,10 @@ class Modulacao(db.Model):
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
-    # Define os relacionamentos com outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes')
     funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes')
     unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes')

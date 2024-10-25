@@ -1,15 +1,27 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
 import os
 from datetime import datetime
 
+# Imports de terceiros
 from flask import Blueprint, request
 from flask import jsonify
 from flask import render_template
 from flask_login import login_required
 
-from app.services.sistema_banco_de_dados.page_info.page_info import WEBSCRAPING_INFO
-from app.services.sistema_banco_de_dados.page_info.page_info import PREPROCESSING_INFO
-from app.services.sistema_banco_de_dados.page_info.page_info import ATUALIZACOES_DIARIAS
-from app.services.sistema_banco_de_dados.page_info.page_info import ATUALIZACOES_FECHAMENTO
+# Imports locais
+from app.config.acessos import acesso_requerido
+from app.models.Atualizacao import Atualizacao
+
+from app.services.sistema_banco_de_dados.page_info.page_info import (
+    WEBSCRAPING_INFO,
+    PREPROCESSING_INFO,
+    ATUALIZACOES_DIARIAS,
+    ATUALIZACOES_FECHAMENTO
+)
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.webscraping.buscar_cargos import buscar_cargos                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -29,10 +41,6 @@ from app.services.sistema_banco_de_dados.updates.coordenacoes_regionais import a
 from app.services.sistema_banco_de_dados.updates.municipios import atualizar_municipios                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
-from app.config.acessos import acesso_requerido
-
-from app.models.Atualizacao import Atualizacao
 
 ################################################################################################################################################################################################
 # Blueprint

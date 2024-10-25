@@ -1,13 +1,23 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
 import logging
+from datetime import datetime
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_CARGOS_GRUPOS
-
 from app.models.CargoGrupo import CargoGrupo
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_cargos_grupos_banco():
     """Obtém os grupos de cargos do banco de dados."""
@@ -18,46 +28,6 @@ def _obter_cargos_grupos_banco():
 def _obter_cargos_grupos_rhnet():
     """Obtém os grupos de cargos extraídos do RHNet."""
     return pd.read_excel(PATH_CARGOS_GRUPOS, dtype="str")
-
-
-def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
-    """
-    Atualiza os grupos de cargos no banco de dados de acordo com as diferenças.
-
-    Args:
-        diff (pd.DataFrame): DataFrame com as diferenças encontradas.
-    """
-
-    # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
-
-        # Verifica se o grupo de cargo ainda não existe no banco de dados
-        if row.merge == "right_only":
-            grupo_de_cargo = CargoGrupo(
-                id=row.id,
-                descricao=row.descricao_rhnet,
-                tipo=row.tipo_rhnet,
-                categoria_trabalhador=row.categoria_trabalhador_rhnet,
-                unidade_de_pagamento=row.unidade_de_pagamento_rhnet,
-                tipo_de_contrato_de_trabalho=row.tipo_de_contrato_de_trabalho_rhnet,
-                regime_previdencia=row.regime_previdencia_rhnet,
-                status=row.status_rhnet,
-            )
-            db.session.add(grupo_de_cargo)
-
-        # Verifica se o grupo de cargo já existe no banco de dados, mas foi modificado
-        elif row.merge == "both":
-            grupo_de_cargo = CargoGrupo.query.get(row.id)
-            grupo_de_cargo.descricao = row.descricao_rhnet
-            grupo_de_cargo.tipo = row.tipo_rhnet
-            grupo_de_cargo.categoria_trabalhador = row.categoria_trabalhador_rhnet
-            grupo_de_cargo.unidade_de_pagamento = row.unidade_de_pagamento_rhnet
-            grupo_de_cargo.tipo_de_contrato_de_trabalho = row.tipo_de_contrato_de_trabalho_rhnet
-            grupo_de_cargo.regime_previdencia = row.regime_previdencia_rhnet
-            grupo_de_cargo.status = row.status_rhnet
-
-    # Envia as alterações para o banco de dados
-    db.session.commit()
 
 
 def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
@@ -82,6 +52,88 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     return diff
 
 
+def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
+    """
+    Atualiza os grupos de cargos no banco de dados de acordo com as diferenças.
+
+    Args:
+        diff (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Cria uma lista para armazenar os novos registros
+    novos_registros = []
+
+    # Itera sobre as diferenças
+    for row in diff.itertuples(index=False):
+
+        # Verifica se o grupo de cargo ainda não existe no banco de dados
+        if row.merge == "right_only":
+
+            # Adiciona o novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
+
+        # Verifica se o grupo de cargo já existe no banco de dados, mas foi modificado
+        elif row.merge == "both":
+            
+            # Atualiza o registro
+            _atualizar_registro(row)
+
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
+
+    # Envia as alterações para o banco de dados
+    db.session.commit()
+
+
+def _adicionar_novo_registro(row: pd.Series) -> CargoGrupo:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        CargoGrupo: Novo registro adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return CargoGrupo(
+        id=row.id,
+        descricao=row.descricao_rhnet,
+        tipo=row.tipo_rhnet,
+        categoria_trabalhador=row.categoria_trabalhador_rhnet,
+        unidade_de_pagamento=row.unidade_de_pagamento_rhnet,
+        tipo_de_contrato_de_trabalho=row.tipo_de_contrato_de_trabalho_rhnet,
+        regime_previdencia=row.regime_previdencia_rhnet,
+        status=row.status_rhnet,
+    )
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o registro no banco de dados
+    grupo_de_cargo = CargoGrupo.query.get(row.id)
+
+    # Atualiza os dados
+    grupo_de_cargo.descricao = row.descricao_rhnet
+    grupo_de_cargo.tipo = row.tipo_rhnet
+    grupo_de_cargo.categoria_trabalhador = row.categoria_trabalhador_rhnet
+    grupo_de_cargo.unidade_de_pagamento = row.unidade_de_pagamento_rhnet
+    grupo_de_cargo.tipo_de_contrato_de_trabalho = row.tipo_de_contrato_de_trabalho_rhnet
+    grupo_de_cargo.regime_previdencia = row.regime_previdencia_rhnet
+    grupo_de_cargo.status = row.status_rhnet
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_cargos_grupos():
     """
     Função para obter as funções do banco de dados.
@@ -90,17 +142,16 @@ def atualizar_cargos_grupos():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os grupos de cargos do banco de dados.")
+    logging.info("Carregando dados de grupos de cargos.")
     df_banco = _obter_cargos_grupos_banco()
-
-    logging.info("Obtendo os grupos de cargos extraídos do RHNet.")
     df_rhnet = _obter_cargos_grupos_rhnet()
 
-    logging.info("Calculando as diferenças.")
+    logging.info("Corrigindo as inconsistências dos grupos de cargos.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-
-    logging.info("Corrigindo as inconsistências.")
     _atualizar_grupos_de_cargos(diff)
 
     logging.info("Atualização dos grupos de cargos finalizada.")
-    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], "merge")}
+    return {
+            "html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao", "tipo", "categoria_trabalhador", "unidade_de_pagamento", "tipo_de_contrato_de_trabalho", "regime_previdencia", "status"], "merge"),
+            "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

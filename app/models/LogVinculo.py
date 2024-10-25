@@ -1,13 +1,27 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Vinculo import Vinculo
 
+# =================================================================================================================================================================
+# Model de LogVinculo
+# =================================================================================================================================================================
 class LogVinculo(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_SISTEMA_BANCO_DE_DADOS_LOG_VINCULOS'
@@ -19,5 +33,8 @@ class LogVinculo(db.Model):
     atualizado_em:          Mapped[datetime]
     criado_em:              Mapped[datetime]
 
-    # Define os relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     vinculo:                Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='update_logs')

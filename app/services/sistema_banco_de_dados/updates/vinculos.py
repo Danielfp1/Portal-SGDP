@@ -1,16 +1,27 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 import numpy as np
 
+# Imports locais
 from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Vinculo import Vinculo
 from app.models.Cargo import Cargo
 from app.models.LogVinculo import LogVinculo
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_SEM_VINCULOS_FOLHA
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
@@ -75,7 +86,7 @@ def _calcular_diferencas(df_banco, df_folha):
 
 
 def _atualizar_dados(diff):
-    """Atualiza as funções no banco de dados de acordo com as diferenças."""
+    """Atualiza os vínculos no banco de dados de acordo com as diferenças."""
 
     # Lista para armazenar os novos vínculos
     novos_vinculos = []
@@ -204,6 +215,10 @@ def _atualizar_pessoas_sem_vinculo(df_estagiarios):
     db.session.commit()
 
 
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_vinculos():
     """
     Função para atualizar os vínculos no banco de dados.
@@ -212,18 +227,17 @@ def atualizar_vinculos():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os vínculos do banco de dados.")
+    logging.info("Carregando dados.")
     df_banco = _obter_dados_banco()
-
-    logging.info("Obtendo os vínculos extraídos das fontes de dados.")
     df_folha, df_estagiarios = _obter_dados_datasource()
 
-    logging.info("Calculando as diferenças.")
-    diff = _calcular_diferencas(df_banco, df_folha)
-
     logging.info("Corrigindo as inconsistências.")
+    diff = _calcular_diferencas(df_banco, df_folha)
     _atualizar_dados(diff)
     _atualizar_pessoas_sem_vinculo(df_estagiarios)
 
-    logging.info("Atualização finalizada.")
-    return {"html": update_to_html(diff, "vinculo", ("_banco", "_folha"), ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge")}
+    logging.info("Atualização de vínculos finalizada.")
+    return {
+        "html": update_to_html(diff, "vinculo", ("_banco", "_folha"), ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

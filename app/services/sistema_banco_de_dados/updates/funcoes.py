@@ -1,13 +1,23 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FUNCOES
-
 from app.models.Funcao import Funcao
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_funcoes_banco():
     """Obtém as funções do banco de dados."""
@@ -23,27 +33,26 @@ def _obter_funcoes_modulacao():
 def _atualizar_funcoes(diff):
     """Atualiza as funções no banco de dados de acordo com as diferenças."""
 
+    # Lista para armazenar os novos registros
+    novos_registros = []
+
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se a função ainda não existe no banco de dados
         if row.merge == "right_only":
-            funcao = Funcao(
-                id=row.id,
-                descricao=row.descricao_modulacao,
-                classificacao=row.classificacao_modulacao,
-                data_inicio_da_vigencia=row.data_inicio_da_vigencia_modulacao,
-                data_fim_da_vigencia=row.data_fim_da_vigencia_modulacao,
-            )
-            db.session.add(funcao)
+            
+            # Adiciona o novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
 
         # Verifica se a função já existe no banco de dados, mas foi modificada
         elif row.merge == "both":
-            funcao = Funcao.query.get(row.id)
-            funcao.descricao = row.descricao_modulacao
-            funcao.classificacao = row.classificacao_modulacao
-            funcao.data_inicio_da_vigencia = row.data_inicio_da_vigencia_modulacao
-            funcao.data_fim_da_vigencia = row.data_fim_da_vigencia_modulacao
+            
+            # Atualiza o registro
+            _atualizar_registro(row)
+            
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
@@ -65,6 +74,49 @@ def _calcular_diferencas(df_banco, df_modulacao):
     return diff
 
 
+def _adicionar_novo_registro(row: pd.Series) -> Funcao:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        Funcao: Novo registro adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return Funcao(
+        id=row.id,
+        descricao=row.descricao_modulacao,
+        classificacao=row.classificacao_modulacao,
+        data_inicio_da_vigencia=row.data_inicio_da_vigencia_modulacao,
+        data_fim_da_vigencia=row.data_fim_da_vigencia_modulacao,
+    )
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o registro no banco de dados
+    funcao = Funcao.query.get(row.id)
+
+    # Atualiza o registro
+    funcao.descricao = row.descricao_modulacao
+    funcao.classificacao = row.classificacao_modulacao
+    funcao.data_inicio_da_vigencia = row.data_inicio_da_vigencia_modulacao
+    funcao.data_fim_da_vigencia = row.data_fim_da_vigencia_modulacao
+    
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_funcoes():
     """
     Função para obter as funções do banco de dados.
@@ -73,17 +125,16 @@ def atualizar_funcoes():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo as funções do banco de dados.")
+    logging.info("Carregando dados de funções.")
     df_banco = _obter_funcoes_banco()
-
-    logging.info("Obtendo as funções extraídas da modulação.")
     df_modulacao = _obter_funcoes_modulacao()
 
-    logging.info("Calculando as diferenças.")
+    logging.info("Corrigindo as inconsistências de funções.")
     diff = _calcular_diferencas(df_banco, df_modulacao)
-
-    logging.info("Corrigindo as inconsistências.")
     _atualizar_funcoes(diff)
 
     logging.info("Atualização das funções finalizada.")
-    return {"html": update_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], "merge")}
+    return {
+        "html": update_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao", "classificacao", "data_inicio_da_vigencia", "data_fim_da_vigencia"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

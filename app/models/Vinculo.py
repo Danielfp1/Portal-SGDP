@@ -1,9 +1,20 @@
-from sqlalchemy.orm import Mapped, mapped_column
-from datetime import date, datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import datetime, date
+from typing import TYPE_CHECKING, List
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING, List
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Servidor import Servidor
@@ -12,6 +23,11 @@ if TYPE_CHECKING:
     from app.models.ModulacaoFechamento import ModulacaoFechamento
     from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
     from app.models.LogVinculo import LogVinculo
+
+
+# =================================================================================================================================================================
+# Model de Vinculo
+# =================================================================================================================================================================
 
 class Vinculo(db.Model):
     # Define o nome da tabela no banco de dados
@@ -28,7 +44,10 @@ class Vinculo(db.Model):
     atualizado_em:                Mapped[datetime]
     criado_em:                    Mapped[datetime]
 
-    # Define os relacionamentos com outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
     cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
     modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')

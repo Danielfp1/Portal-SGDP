@@ -1,14 +1,29 @@
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
 
+# Imports padrões
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+# Imports locais
 from app.config.db import db
 
-from typing import TYPE_CHECKING
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
 
 if TYPE_CHECKING:
     from app.models.Usuario import Usuario
     from app.models.Sistema import Sistema
     from app.models.NivelAcesso import NivelAcesso
+
+# =================================================================================================================================================================
+# Model de Acesso
+# =================================================================================================================================================================
 
 class Acesso(db.Model):
     # Define o nome da tabela no banco de dados
@@ -22,7 +37,10 @@ class Acesso(db.Model):
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
-    # Define os relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
     usuario:            Mapped["Usuario"] = db.relationship('Usuario', back_populates='acessos')
     sistema:            Mapped["Sistema"] = db.relationship('Sistema', back_populates='acessos')
     nivel_acesso:       Mapped["NivelAcesso"] = db.relationship('NivelAcesso', back_populates='acessos')

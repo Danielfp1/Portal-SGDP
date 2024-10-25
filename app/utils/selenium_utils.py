@@ -1,14 +1,25 @@
-import os
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
 import time
 import logging
 import traceback
 
+# Imports de terceiros
 from selenium import webdriver
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common import exceptions
+
+# Imports locais
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def iniciar_driver(download_path: str = None, headless: bool = False, implicit_wait: float = 3) -> webdriver.Chrome:
     """

@@ -1,13 +1,23 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_RUBRICAS_GRUPOS
-
 from app.models.RubricaGrupo import RubricaGrupo
-
 from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_rubricas_grupos_banco():
     """Obtém os grupos de rubricas do banco de dados."""
@@ -27,18 +37,26 @@ def _atualizar_rubricas_grupos(diff: pd.DataFrame):
         diff (pd.DataFrame): DataFrame com as diferenças encontradas.
     """
 
+    # Lista para armazenar os novos registros
+    novos_registros = []
+
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.merge == "right_only":
-            grupo_de_rubrica = RubricaGrupo(id=row.id, descricao=row.descricao_rhnet)
-            db.session.add(grupo_de_rubrica)
+            
+            # Adiciona o novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
 
         # Verifica se o cargo já existe no banco de dados, mas foi modificado
         elif row.merge == "both":
-            grupo_de_rubrica = RubricaGrupo.query.get(row.id)
-            grupo_de_rubrica.descricao = row.descricao_rhnet
+            
+            # Atualiza o registro
+            _atualizar_registro(row)
+
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
@@ -66,6 +84,40 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     return diff
 
 
+def _adicionar_novo_registro(row: pd.Series) -> RubricaGrupo:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        RubricaGrupo: Novo registro adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return RubricaGrupo(id=row.id, descricao=row.descricao_rhnet)
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o registro no banco de dados
+    grupo_de_rubrica = RubricaGrupo.query.get(row.id)
+
+    # Atualiza o registro
+    grupo_de_rubrica.descricao = row.descricao_rhnet
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
 def atualizar_rubricas_grupos():
     """
     Função para atualizar os grupos de rubricas no banco de dados.
@@ -74,17 +126,16 @@ def atualizar_rubricas_grupos():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os cargos do banco de dados.")
+    logging.info("Carregando dados de grupos de rubricas.")
     df_banco = _obter_rubricas_grupos_banco()
-
-    logging.info("Obtendo os cargos extraídos do RHNet.")
     df_rhnet = _obter_rubricas_grupos_rhnet()
 
-    logging.info("Calculando as diferenças.")
+    logging.info("Corrigindo as inconsistências de grupos de rubricas.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-
-    logging.info("Corrigindo as inconsistências.")
     _atualizar_rubricas_grupos(diff)
 
-    logging.info("Atualização dos cargos finalizada.")
-    return {"html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao"], "merge")}
+    logging.info("Atualização dos grupos de rubricas finalizada.")
+    return {
+        "html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

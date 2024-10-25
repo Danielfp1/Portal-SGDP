@@ -1,14 +1,24 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
 import logging
+
+# Imports de terceiros
 import pandas as pd
 
+# Imports locais
 from app.config.db import db
-
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_MUNICIPIOS_ANALITICO
-
 from app.models.Municipio import Municipio
 from app.models.CoordenacaoRegional import CoordenacaoRegional
-
 from app.utils.pandas_utils import return_diff, diff_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
@@ -55,17 +65,43 @@ def _atualizar_dados(diff: pd.DataFrame):
         diff (pd.DataFrame): DataFrame com as diferenças encontradas.
     """
 
+    # Lista para armazenar os novos registros
+    novos_registros = []
+
     # Itera sobre as diferenças
     for row in diff.itertuples(index=False):
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.source == "analitico":
-            municipio = Municipio(nome=row.nome, coordenacao_regional_id=row.coordenacao_regional_id)
-            db.session.add(municipio)
+
+            # Adiciona o novo registro à lista
+            novos_registros.append(_adicionar_novo_registro(row))
+
+    # Adiciona os novos registros ao banco de dados
+    db.session.add_all(novos_registros)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
 
+
+def _adicionar_novo_registro(row: pd.Series) -> Municipio:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+
+    Returns:
+        Municipio: Novo registro adicionado ao banco de dados.
+    """
+
+    # Cria e retorna o novo registro
+    return Municipio(nome=row.nome, coordenacao_regional_id=row.coordenacao_regional_id)
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
 
 def atualizar_municipios():
     """
@@ -75,17 +111,16 @@ def atualizar_municipios():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Obtendo os cargos do banco de dados.")
+    logging.info("Carregando dados de municípios.")
     df_banco = _obter_dados_banco()
+    df_analitico = _obter_dados_datasource()
 
-    logging.info("Obtendo os cargos extraídos do RHNet.")
-    df_rhnet = _obter_dados_datasource()
-
-    logging.info("Calculando as diferenças.")
-    diff = _calcular_diferencas(df_banco, df_rhnet)
-
-    logging.info("Corrigindo as inconsistências.")
+    logging.info("Corrigindo as inconsistências de municípios.")
+    diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
 
-    logging.info("Atualização dos cargos finalizada.")
-    return {"html": diff_to_html(diff, ("banco", "analitico"))}
+    logging.info("Atualização dos municípios finalizada.")
+    return {
+        "html": diff_to_html(diff, ("banco", "analitico")),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }
