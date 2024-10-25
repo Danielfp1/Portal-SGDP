@@ -11,6 +11,8 @@ from app.utils.expresso_utils import realizar_login
 
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_UNIDADES
 
+from app.utils.multiprocessing_utils import criar_processos, criar_threads
+
 def _extrair_unidades() -> list:
     """
     Extrai unidades administrativas. visíveis no RHNet.
@@ -52,58 +54,135 @@ def _extrair_unidades() -> list:
     # Itera sobre as linhas da tabela
     for row in table_data:
         
-        # Limpa o filtro de pesquisa
-        clear(driver, (By.NAME, "descPesquisa"))
-
-        # Procura unidade pelo nome
-        send_keys(driver, (By.NAME, "descPesquisa"), row[2])
-
-        # Clica em Pesquisar
-        click(driver, (By.NAME, "pesquisar"))
-
-        try:
-
-            # Aguarda a tabela ser atualizada
-            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
-
-            # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'), verbose=False)
-
-        except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException):
-
-            # Fecha alerta de erro
-            if alert_is_present(driver):
-                driver.switch_to.alert.accept()
-
-            # Limpa o filtro
-            clear(driver, (By.NAME, "descPesquisa"))
-
-            # Confirma pesquisa sem filtro
-            click(driver, (By.NAME, "pesquisar"))
-
-            # Aguarda a tabela ser atualizada
-            wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
-
-            # Busca unidade
-            click(driver, (By.XPATH, f'//*[text()="{row[1]}"]/preceding-sibling::td/input'))
-
-        # Clica em Consultar
-        click(driver, (By.XPATH, '//*[@value="Consultar"]'))
-
         # Inicializa dicionário de unidade
         unidade = \
         {
             'mdl': row[1],
             'nome_folha': row[2],
-            'municipio': row[3],
-            'unidade_superior': driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
+            'municipio': row[3]
         }
 
         # Adiciona unidade à lista
         unidades.append(unidade)
 
-        # Clica em OK
-        click(driver, (By.XPATH, '//*[@value="OK"]'))
+    # Encerra o driver
+    driver.quit()
+
+    # Retorna lista de unidades
+    return unidades
+
+
+def _extrair_detalhes_unidades(unidades: list) -> list:
+    """
+    Extrai detalhes das unidades administrativas.
+
+    Args:
+        unidades (list): Lista de dicionários com informações básicas das unidades.
+
+    Returns:
+        list: Lista de dicionários com informações detalhadas das unidades.
+    """
+
+    # Iniciando o driver
+    driver = iniciar_driver()
+
+    # Realiza login no Expresso
+    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+
+    # Acessa o RHNet
+    click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+
+    # Entra no frame principal
+    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
+
+    # Clica em Unidades Administrativas
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Unidades Administrativas"]'))
+
+    # Preenche o código do órgão
+    send_keys(driver, (By.NAME, "orrhCodg"), "309")
+
+    # Itera sobre as unidades
+    for unidade in unidades:
+
+        # Inicializa flag de sucesso
+        sucesso = False
+
+        while not sucesso:
+
+            try:
+
+                # Limpa o filtro de pesquisa
+                clear(driver, (By.NAME, "descPesquisa"))
+
+                # Procura unidade pelo nome
+                send_keys(driver, (By.NAME, "descPesquisa"), unidade['nome_folha'])
+
+                # Clica em Pesquisar
+                click(driver, (By.NAME, "pesquisar"))
+
+                try:
+
+                    # Aguarda a tabela ser atualizada
+                    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
+
+                    # Busca unidade
+                    click(driver, (By.XPATH, f'//*[text()="{unidade['mdl']}"]/preceding-sibling::td/input'), verbose=False)
+
+                except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException):
+
+                    # Fecha alerta de erro
+                    if alert_is_present(driver):
+                        driver.switch_to.alert.accept()
+
+                    # Limpa o filtro
+                    clear(driver, (By.NAME, "descPesquisa"))
+
+                    # Confirma pesquisa sem filtro
+                    click(driver, (By.NAME, "pesquisar"))
+
+                    # Aguarda a tabela ser atualizada
+                    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
+
+                    # Busca unidade
+                    click(driver, (By.XPATH, f'//*[text()="{unidade['mdl']}"]/preceding-sibling::td/input'))
+
+                # Clica em Consultar
+                click(driver, (By.XPATH, '//*[@value="Consultar"]'), verbose=False)
+
+                # Busca a unidade superior
+                unidade['unidade_superior'] = driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
+
+                # Clica em OK
+                sucesso = True
+
+                # Clica em OK
+                click(driver, (By.XPATH, '//*[@value="OK"]'))
+
+            except:
+
+                # Loga erro inesperado
+                logging.info(f"Erro ao extrair detalhes da unidade: {unidade['mdl']}. Tentando novamente.")
+
+                # Fecha o driver
+                driver.quit()
+
+                # Iniciando o driver
+                driver = iniciar_driver()
+
+                # Realiza login no Expresso
+                realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+
+                # Acessa o RHNet
+                click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+
+                # Entra no frame principal
+                driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
+
+                # Clica em Unidades Administrativas
+                click_on_invisible_element(driver, (By.XPATH, '//*[text()="Unidades Administrativas"]'))
+
+                # Preenche o código do órgão
+                send_keys(driver, (By.NAME, "orrhCodg"), "309")
 
     # Encerra o driver
     driver.quit()
@@ -124,6 +203,9 @@ def buscar_unidades() -> dict:
     
     logging.info("Extraindo unidade administrativas.")
     unidades = _extrair_unidades()
+
+    logging.info("Extraindo detalhes das unidades administrativas.")
+    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 10)
 
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)
