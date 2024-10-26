@@ -126,16 +126,17 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     municipios = municipios.drop_duplicates(subset=['nome'], keep='first')
 
     logging.info("Extraindo vínculos.")
-    vinculos = df[['vinculo', 'cpf', 'situacao_vinculo', 'cargo_id', 'data_inicio_cargo']].drop_duplicates()
-    sem_vinculos = vinculos[vinculos['situacao_vinculo'] == 'SEM VÍNCULO SEGPLAN']                                                                                  # Separa servidores sem vínculo com a seduc
-    vinculos = vinculos[vinculos['situacao_vinculo'] != 'SEM VÍNCULO SEGPLAN']
-    vinculos['source'] = 'analitico'                                                                                                                                # Adiciona a fonte dos dados para posterior comparação
+    vinculos = df[['vinculo', 'cpf', 'situacao_vinculo', 'cargo_id', 'data_inicio_cargo', 'data_inicio_funcao', 'data_termino_funcao']].drop_duplicates()
+    sem_vinculos = vinculos[vinculos['situacao_vinculo'] == 'SEM VÍNCULO SEGPLAN'].drop(columns=['data_inicio_cargo']).rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim'}) # Separa servidores sem vínculo com a seduc
+    vinculos = vinculos[vinculos['situacao_vinculo'] != 'SEM VÍNCULO SEGPLAN'].drop(columns=['data_inicio_funcao', 'data_termino_funcao']).rename(columns={'data_inicio_cargo': 'data_inicio'})                 # Separa servidores com vínculo com a seduc
+    sem_vinculos['source'] = 'analitico'                                                                                                                                                                        # Adiciona a fonte dos dados para posterior comparação
+    vinculos['source'] = 'analitico'                                                                                                                                                                            # Adiciona a fonte dos dados para posterior comparação
 
     logging.info("Extraindo servidores.")
     servidores = df[['cpf', 'nome']].drop_duplicates()
 
     logging.info("Extraindo modulações.")
-    modulacoes = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()              # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
+    modulacoes = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
     modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
 
     # Converte a carga horária de aula para hora-relógio para as modulações

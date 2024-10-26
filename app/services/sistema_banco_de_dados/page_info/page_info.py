@@ -65,7 +65,8 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades()"},
     {"nome": "Servidores", "descricao": "Atualiza as tabelas SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()"},
     {"nome": "Vínculos", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()"},
-    {"nome": "Modulações", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()"},
+    {"nome": "Sem vínculos", "descricao": "Atualiza a tabela SGDP_VINCULOS com os servidores sem vínculo.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()"},
+    {"nome": "Modulações", "descricao": "Atualiza a tabela SGDP_MODULACOES e SGDP_AULAS.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()"},
 ]
 
 

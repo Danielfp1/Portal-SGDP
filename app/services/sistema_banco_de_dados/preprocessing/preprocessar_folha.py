@@ -145,6 +145,9 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     # Separa dados de servidores sem vínculo
     pessoas_sem_vinculo = df_sem_vinculo[["cpf", "situacao_vinculo", "data_inicio", "data_fim"]].copy()
 
+    # Adiciona origem dos dados para posterior comparação
+    pessoas_sem_vinculo['source'] = 'folha'
+
     # Separando dados de servidores com vínculo
     vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario",]].copy()
     
@@ -210,9 +213,9 @@ def preprocessar_folha() -> dict:
     servidores, vinculos, pessoas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos)
 
     logging.info("Salvando dados.")
-    servidores.to_csv(PATH_SERVIDORES_FOLHA, index=False)
-    vinculos.to_csv(PATH_VINCULOS_FOLHA, index=False)
-    pessoas_sem_vinculo.to_csv(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, index=False)
+    servidores.to_excel(PATH_SERVIDORES_FOLHA, index=False)
+    vinculos.to_excel(PATH_VINCULOS_FOLHA, index=False)
+    pessoas_sem_vinculo.to_excel(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
