@@ -89,7 +89,7 @@ def _atualizar_dados(diff):
     novos_vinculos = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o vínculo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -111,7 +111,7 @@ def _atualizar_dados(diff):
         else:
 
             # Finaliza o registro
-            _finalizar_registro(row)
+            _finalizar_registro(row, diff)
             
     # Adiciona os novos vínculos ao banco de dados
     if novos_vinculos:
@@ -170,19 +170,29 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.data_fim = row.data_fim_folha
 
 
-def _finalizar_registro(row: pd.Series) -> None:
+def _finalizar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
     Finaliza (adiciona data fim) um registro no banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem finalizados.
+        df (pd.DataFrame): DataFrame com as diferenças.
     """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "cargo_id_folha"] = row.cargo_id_banco
+    df.loc[row.Index, "situacao_vinculo_folha"] = row.situacao_vinculo_banco
+    df.loc[row.Index, "data_inicio_folha"] = row.data_inicio_banco
+
+    # Adiciona a data fim
+    data_fim = datetime.now().strftime('%Y-%m-%d')
+    df.loc[row.Index, "data_fim_folha"] = data_fim
 
     # Procura o vínculo no banco de dados
     vinculo = Vinculo.query.join(Servidor, Vinculo.servidor_id == Servidor.id).filter(Servidor.cpf == row.cpf).first()
 
     # Finaliza o vínculo
-    vinculo.data_fim = datetime.now().strftime('%Y-%m-%d')
+    vinculo.data_fim = data_fim
 
 
 # =================================================================================================================================================================

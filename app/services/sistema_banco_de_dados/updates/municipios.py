@@ -48,7 +48,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ["nome", "coordenacao_regional_id"], ("banco", "analitico"))
+    diff = return_diff(df_banco, df_analitico, ["nome", "coordenacao_regional_id"], ("_banco", "_analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -69,13 +69,25 @@ def _atualizar_dados(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
-        if row.source == "analitico":
+        if row.merge == "right_only":
 
             # Adiciona o novo registro à lista
             novos_registros.append(_adicionar_novo_registro(row))
+
+        # Verifica se o cargo já existe no banco de dados, mas foi modificado
+        elif row.merge == "both":
+                
+            # Atualiza o registro
+            _atualizar_registro(row)
+        
+        # Verifica se o cargo já existe no banco de dados, mas sumiu do analítico
+        else:
+
+            # Verifica o registro
+            _verificar_registro(row, diff)
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -99,9 +111,39 @@ def _adicionar_novo_registro(row: pd.Series) -> Municipio:
     return Municipio(nome=row.nome, coordenacao_regional_id=row.coordenacao_regional_id)
 
 
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o registro no banco de dados
+    municipio = Municipio.query.filter_by(nome=row.nome_banco).first()
+
+    # Atualiza o registro
+    municipio.coordenacao_regional_id = row.coordenacao_regional_id_analitico
+
+
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "nome_analitico"] = row.nome_banco
+    df.loc[row.Index, "coordenacao_regional_id_analitico"] = row.coordenacao_regional_id_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_municipios():
     """
@@ -121,6 +163,6 @@ def atualizar_municipios():
 
     logging.info("Atualização dos municípios finalizada.")
     return {
-        "html": diff_to_html(diff, ("banco", "analitico")),
+        "html": diff_to_html(diff, ("_banco", "_analitico")),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }

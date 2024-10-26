@@ -39,7 +39,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ["nome"], ("banco", "analitico"))
+    diff = return_diff(df_banco, df_analitico, ["nome"], ("_banco", "_analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -60,13 +60,26 @@ def _atualizar_dados(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
-        if row.source == "analitico":
+        if row.merge == "right_only":
             
             # Adiciona um novo registro à lista
             novos_registros.append(_adicionar_novo_registro(row))
+
+        # Verifica se o cargo já existe no banco de dados, mas foi modificado
+        elif row.merge == "both":
+
+            # Não vai acontecer porque não temos campos para atualizar
+            pass
+
+        else:
+                
+            # Verifica o registro
+            _verificar_registro(row, diff)
+
+
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -90,9 +103,23 @@ def _adicionar_novo_registro(row: pd.Series) -> CoordenacaoRegional:
     return CoordenacaoRegional(nome=row.nome)
 
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "nome_modulacao"] = row.nome_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_coordenacoes_regionais():
     """
@@ -112,6 +139,6 @@ def atualizar_coordenacoes_regionais():
 
     logging.info("Atualização das coordenações regionais finalizada.")
     return {
-        "html": diff_to_html(diff, ("banco", "analitico")),
+        "html": diff_to_html(diff, ("_banco", "_analitico")),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }

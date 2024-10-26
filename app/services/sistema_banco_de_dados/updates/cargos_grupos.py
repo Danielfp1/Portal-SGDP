@@ -52,7 +52,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     return diff
 
 
-def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
+def _atualizar_dados(diff: pd.DataFrame):
     """
     Atualiza os grupos de cargos no banco de dados de acordo com as diferenças.
 
@@ -64,7 +64,7 @@ def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o grupo de cargo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -77,6 +77,12 @@ def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
             
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se o grupo de cargo já existe no banco de dados, mas sumiu do RHNet
+        else:
+
+            # Verifica o registro
+            _verificar_registro(row, diff)
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -130,9 +136,29 @@ def _atualizar_registro(row: pd.Series) -> None:
     grupo_de_cargo.status = row.status_rhnet
 
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "descricao_rhnet"] = row.descricao_banco
+    df.loc[row.Index, "tipo_rhnet"] = row.tipo_banco
+    df.loc[row.Index, "categoria_trabalhador_rhnet"] = row.categoria_trabalhador_banco
+    df.loc[row.Index, "unidade_de_pagamento_rhnet"] = row.unidade_de_pagamento_banco
+    df.loc[row.Index, "tipo_de_contrato_de_trabalho_rhnet"] = row.tipo_de_contrato_de_trabalho_banco
+    df.loc[row.Index, "regime_previdencia_rhnet"] = row.regime_previdencia_banco
+    df.loc[row.Index, "status_rhnet"] = row.status_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_cargos_grupos():
     """
@@ -148,7 +174,7 @@ def atualizar_cargos_grupos():
 
     logging.info("Corrigindo as inconsistências dos grupos de cargos.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-    _atualizar_grupos_de_cargos(diff)
+    _atualizar_dados(diff)
 
     logging.info("Atualização dos grupos de cargos finalizada.")
     return {

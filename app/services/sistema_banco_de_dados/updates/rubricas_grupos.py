@@ -29,7 +29,7 @@ def _obter_rubricas_grupos_rhnet():
     return pd.read_excel(PATH_RUBRICAS_GRUPOS, dtype="str")
 
 
-def _atualizar_rubricas_grupos(diff: pd.DataFrame):
+def _atualizar_dados(diff: pd.DataFrame):
     """
     Atualiza os grupos de rubricas no banco de dados.
 
@@ -41,7 +41,7 @@ def _atualizar_rubricas_grupos(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -54,6 +54,12 @@ def _atualizar_rubricas_grupos(diff: pd.DataFrame):
             
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se o cargo já existe no banco de dados, mas sumiu do RHNet
+        else:
+                
+            # Verifica o registro
+            _verificar_registro(row, diff)  
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -114,6 +120,19 @@ def _atualizar_registro(row: pd.Series) -> None:
     grupo_de_rubrica.descricao = row.descricao_rhnet
 
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "descricao_rhnet"] = row.descricao_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -132,7 +151,7 @@ def atualizar_rubricas_grupos():
 
     logging.info("Corrigindo as inconsistências de grupos de rubricas.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-    _atualizar_rubricas_grupos(diff)
+    _atualizar_dados(diff)
 
     logging.info("Atualização dos grupos de rubricas finalizada.")
     return {

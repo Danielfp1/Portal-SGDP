@@ -30,7 +30,7 @@ def _obter_cargos_rhnet():
     return pd.read_excel(PATH_CARGOS, dtype="str")
 
 
-def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
+def _atualizar_dados(diff: pd.DataFrame):
     """
     Atualiza os cargos no banco de dados de acordo com as diferenças.
 
@@ -42,7 +42,7 @@ def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -55,6 +55,11 @@ def _atualizar_grupos_de_cargos(diff: pd.DataFrame):
             
             # Atualiza o registro
             _atualizar_registro(row)
+
+        else:
+
+            # Verifica o registro
+            _verificar_registro(row, diff)
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -128,9 +133,28 @@ def _atualizar_registro(row: pd.Series) -> None:
     cargo.data_de_extincao = row.data_de_extincao_rhnet
 
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "descricao_rhnet"] = row.descricao_banco
+    df.loc[row.Index, "cargos_grupos_id_rhnet"] = row.cargos_grupos_id_banco
+    df.loc[row.Index, "estrutura_salarial_rhnet"] = row.estrutura_salarial_banco
+    df.loc[row.Index, "jornada_de_trabalho_rhnet"] = row.jornada_de_trabalho_banco
+    df.loc[row.Index, "simbolo_rhnet"] = row.simbolo_banco
+    df.loc[row.Index, "data_de_extincao_rhnet"] = row.data_de_extincao_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_cargos():
     """
@@ -146,7 +170,7 @@ def atualizar_cargos():
 
     logging.info("Corrigindo as inconsistências dos cargos.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-    _atualizar_grupos_de_cargos(diff)
+    _atualizar_dados(diff)
 
     logging.info("Atualização dos cargos finalizada.")
     return {

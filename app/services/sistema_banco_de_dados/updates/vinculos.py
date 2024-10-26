@@ -57,7 +57,6 @@ def _obter_dados_datasource():
     # Carregando os DataFrames
     df_folha = pd.read_csv(PATH_VINCULOS_FOLHA, dtype="str")
     df_analitico = pd.read_csv(PATH_VINCULOS_ANALITICO, dtype="str")
-    df_estagiarios = pd.read_csv(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['vinculo'].isin(set(df_analitico['vinculo']) - set(df_folha['vinculo']))]
@@ -66,7 +65,7 @@ def _obter_dados_datasource():
     df_folha = pd.concat([df_folha, apenas_no_analitico], ignore_index=True)
 
     # Retornando o DataFrame
-    return df_folha, df_estagiarios
+    return df_folha
 
 
 def _calcular_diferencas(df_banco, df_folha):
@@ -92,7 +91,7 @@ def _atualizar_dados(diff):
     novos_vinculos = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o vínculo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -114,7 +113,7 @@ def _atualizar_dados(diff):
         else:
 
             # Salva um log para verificar o registro posteriormente
-            _verificar_registro(row)
+            _verificar_registro(row, diff)  
             
     # Adiciona os novos vínculos ao banco de dados
     if novos_vinculos:
@@ -170,54 +169,31 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.data_fim = row.data_fim_folha
 
 
-def _verificar_registro(row: pd.Series) -> None:
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
     Salva um log para verificar um registro no banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças.
     """
 
-    servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
-    vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo and Vinculo.servidor_id == servidor.id).first()
+    # Adiciona um log para verificar o registro
+    vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
     vinculo.update_logs.append(LogVinculo(mensagem="Verificar por data de exclusão."))
 
-
-def _atualizar_pessoas_sem_vinculo(df_estagiarios):
-    """Atualiza as pessoas sem vínculo no banco de dados."""
-
-    # Itera sobre as pessoas sem vínculo
-    for row in df_estagiarios.itertuples(index=False):
-
-        # Busca o servidor no banco de dados
-        servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
-
-        # Busca o vínculo no banco de dados
-        vinculo = Vinculo.query.filter(Vinculo.servidor_id == servidor.id).first()
-
-        # Verifica se o vínculo existe
-        if vinculo:
-
-            # Atualiza o vínculo
-            vinculo.situacao_vinculo = row.situacao_vinculo
-            vinculo.data_inicio = row.data_inicio
-            vinculo.data_fim = row.data_fim
-
-        else:
-
-            # Cria um novo vínculo
-            vinculo = Vinculo(vinculo=None, servidor_id=servidor.id, cargo_id=None, situacao_vinculo=row.situacao_vinculo, data_inicio=row.data_inicio, data_fim=row.data_fim)
-
-            # Adiciona o novo vínculo ao banco de dados
-            db.session.add(vinculo)
-
-    # Envia as alterações para o banco de dados
-    db.session.commit()
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "cpf_folha"] = row.cpf_banco
+    df.loc[row.Index, "cargo_id_folha"] = row.cargo_id_banco
+    df.loc[row.Index, "situacao_vinculo_folha"] = row.situacao_vinculo_banco
+    df.loc[row.Index, "data_inicio_folha"] = row.data_inicio_banco
+    df.loc[row.Index, "data_fim_folha"] = row.data_fim_banco
 
 
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_vinculos():
     """
@@ -229,12 +205,11 @@ def atualizar_vinculos():
 
     logging.info("Carregando dados.")
     df_banco = _obter_dados_banco()
-    df_folha, df_estagiarios = _obter_dados_datasource()
+    df_folha = _obter_dados_datasource()
 
     logging.info("Corrigindo as inconsistências.")
     diff = _calcular_diferencas(df_banco, df_folha)
     _atualizar_dados(diff)
-    _atualizar_pessoas_sem_vinculo(df_estagiarios)
 
     logging.info("Atualização de vínculos finalizada.")
     return {

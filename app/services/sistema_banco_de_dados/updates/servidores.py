@@ -93,8 +93,11 @@ def _atualizar_dados(diff):
     # Lista para armazenar os novos servidores
     novos_servidores = []
 
+    # Ignora os registros que estão no banco, mas sumiram da folha
+    diff = diff[diff.merge != "left_only"]
+
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se a função ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -108,6 +111,12 @@ def _atualizar_dados(diff):
 
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se a função já existe no banco de dados, mas sumiu da folha
+        else:
+
+            # Casos removidos
+            pass
 
     # Adiciona os novos servidores ao banco de dados
     db.session.add_all(novos_servidores)
@@ -219,6 +228,7 @@ def _atualizar_registro(row: pd.Series) -> None:
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_servidores():
     """

@@ -30,14 +30,14 @@ def _obter_funcoes_modulacao():
     return pd.read_excel(PATH_FUNCOES, dtype="str")
 
 
-def _atualizar_funcoes(diff):
+def _atualizar_dados(diff):
     """Atualiza as funções no banco de dados de acordo com as diferenças."""
 
     # Lista para armazenar os novos registros
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se a função ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -50,6 +50,12 @@ def _atualizar_funcoes(diff):
             
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se a função já existe no banco de dados, mas sumiu da modulação
+        else:
+                
+            # Verifica o registro
+            _verificar_registro(row, diff)
             
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -113,9 +119,26 @@ def _atualizar_registro(row: pd.Series) -> None:
     funcao.data_fim_da_vigencia = row.data_fim_da_vigencia_modulacao
     
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "descricao_modulacao"] = row.descricao_banco
+    df.loc[row.Index, "classificacao_modulacao"] = row.classificacao_banco
+    df.loc[row.Index, "data_inicio_da_vigencia_modulacao"] = row.data_inicio_da_vigencia_banco
+    df.loc[row.Index, "data_fim_da_vigencia_modulacao"] = row.data_fim_da_vigencia_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_funcoes():
     """
@@ -131,7 +154,7 @@ def atualizar_funcoes():
 
     logging.info("Corrigindo as inconsistências de funções.")
     diff = _calcular_diferencas(df_banco, df_modulacao)
-    _atualizar_funcoes(diff)
+    _atualizar_dados(diff)
 
     logging.info("Atualização das funções finalizada.")
     return {

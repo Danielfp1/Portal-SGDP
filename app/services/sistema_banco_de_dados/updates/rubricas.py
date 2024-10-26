@@ -29,7 +29,7 @@ def _obter_rubricas_rhnet():
     return pd.read_excel(PATH_RUBRICAS, dtype="str")
 
 
-def _atualizar_rubricas(diff: pd.DataFrame):
+def _atualizar_dados(diff: pd.DataFrame):
     """
     Atualiza as rubricas no banco de dados.
 
@@ -41,7 +41,7 @@ def _atualizar_rubricas(diff: pd.DataFrame):
     novos_registros = []
 
     # Itera sobre as diferenças
-    for row in diff.itertuples(index=False):
+    for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
         if row.merge == "right_only":
@@ -54,6 +54,12 @@ def _atualizar_rubricas(diff: pd.DataFrame):
             
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se o cargo já existe no banco de dados, mas sumiu do RHNet
+        else:
+
+            # Verifica o registro
+            _verificar_registro(row, diff)
 
     # Adiciona os novos registros ao banco de dados
     db.session.add_all(novos_registros)
@@ -127,9 +133,28 @@ def _atualizar_registro(row: pd.Series) -> None:
     rubrica.status = row.status_rhnet
 
 
+def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem verificados.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "grupo_rubricas_id_rhnet"] = row.grupo_rubricas_id_banco
+    df.loc[row.Index, "nome_abreviado_rhnet"] = row.nome_abreviado_banco
+    df.loc[row.Index, "classe_rhnet"] = row.classe_banco
+    df.loc[row.Index, "tipo_rhnet"] = row.tipo_banco
+    df.loc[row.Index, "data_inclusao_rhnet"] = row.data_inclusao_banco
+    df.loc[row.Index, "status_rhnet"] = row.status_banco
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
+
 
 def atualizar_rubricas():
     """
@@ -145,7 +170,7 @@ def atualizar_rubricas():
 
     logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
-    _atualizar_rubricas(diff)
+    _atualizar_dados(diff)
 
     logging.info("Atualização das rubricas finalizada.")
     return {
