@@ -36,6 +36,7 @@ class UnidadeHistorico(db.Model):
     municipio_id:               Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
     mdl:                        Mapped[str]
     inep:                       Mapped[str]
+    nome_folha:                 Mapped[str]
     nome_analitico:             Mapped[str]
     caracteristica:             Mapped[str]
     tipo:                       Mapped[str]

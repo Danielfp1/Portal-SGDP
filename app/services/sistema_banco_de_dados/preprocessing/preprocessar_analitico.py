@@ -115,6 +115,7 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
 
     logging.info("Extraindo unidades.")
     unidades = df[['coordenacao_regional', 'municipio', 'mdl', 'inep', 'lotacao', 'caracteristica']].drop_duplicates()
+    unidades = unidades.rename(columns={'lotacao': 'nome_analitico'})
 
     logging.info("Extraindo coordenações regionais.")
     coordenacoes = unidades[['coordenacao_regional']].drop_duplicates()

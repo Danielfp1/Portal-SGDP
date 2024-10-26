@@ -42,7 +42,7 @@ from app.services.sistema_banco_de_dados.updates.municipios import atualizar_mun
 from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.sem_vinculos import atualizar_sem_vinculos                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
+from app.services.sistema_banco_de_dados.updates.unidades import atualizar_unidades                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint
