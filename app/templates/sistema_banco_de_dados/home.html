@@ -4,10 +4,6 @@
     <title>Home</title>
 {% endblock %}
 
-{% block scripts %}
-    {% include 'sistema_banco_de_dados/_scripts.html' %}
-{% endblock %}
-
 {% block content %}
     {# Abas #}
     <ul class="nav nav-tabs mt-3">
@@ -63,4 +59,7 @@
             </div>
         </div>
     </div>
+
+    {# Scripts #}
+    {% include 'sistema_banco_de_dados/_scripts.html' %}
 {% endblock %}

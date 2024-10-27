@@ -37,14 +37,8 @@
                     </div>
                 </div>
             </div>
-            
-            {# Script para exibir o modal #}
-            <script>
-                document.addEventListener("DOMContentLoaded", function () {
-                    var flashModal = new bootstrap.Modal(document.getElementById("modal"));
-                    flashModal.show();
-                });
-            </script>
+        
+            {% include 'base/_modais/_modal_flash/_scripts.html' %}
         {% endif %}
     {% endif %} 
 {% endwith %}

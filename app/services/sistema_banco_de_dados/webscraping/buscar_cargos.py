@@ -3,7 +3,6 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-import os
 import logging
 from datetime import datetime
 
@@ -17,9 +16,11 @@ from app.utils.expresso_utils import realizar_login
 
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
 
+
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _extrair_cargos() -> tuple:
     """
@@ -33,7 +34,7 @@ def _extrair_cargos() -> tuple:
     driver = iniciar_driver()
 
     # Realiza o login
-    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    realizar_login(driver)
 
     # Entra no RHNet
     click(driver, (By.XPATH ,'//*[text()="RHNet"]'))
@@ -154,9 +155,11 @@ def _extrair_cargos() -> tuple:
     # Retorna os cargos e grupos de cargos
     return cargos, grupos_de_cargos
 
+
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================
+
 
 def buscar_cargos() -> dict:
     """

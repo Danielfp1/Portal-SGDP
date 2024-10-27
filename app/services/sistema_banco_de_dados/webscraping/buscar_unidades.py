@@ -18,9 +18,11 @@ from app.utils.expresso_utils import realizar_login
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_UNIDADES
 from app.utils.multiprocessing_utils import criar_processos
 
+
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _extrair_unidades() -> list:
     """
@@ -34,7 +36,7 @@ def _extrair_unidades() -> list:
     driver = iniciar_driver()
 
     # Realiza login no Expresso
-    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    realizar_login(driver)
 
     # Acessa o RHNet
     click(driver, (By.XPATH, '//*[text()="RHNet"]'))
@@ -199,9 +201,11 @@ def _extrair_detalhes_unidades(unidades: list) -> list:
     # Retorna lista de unidades
     return unidades
 
+
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================    
+
 
 def buscar_unidades() -> dict:
     """

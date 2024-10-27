@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, render_template, request, redirect, session, url_for
+from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 # Imports locais
@@ -165,3 +165,82 @@ def alterar_senha():
     # Mensagem de sucesso ou erro e redirecionamento para a página inicial
     flash(result["message"], result["status"])
     return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/set_login", methods=["POST"])
+def set_login():
+    """
+    Rota para salvar o login dos sistemas na sessão do usuário.
+
+    Parâmetros esperados:
+    - sistema: str (Expresso, Goias360, Modulacao, SEI)
+    - usuario: str
+    - senha: str
+    """
+
+    # Verifica se o usuário está autenticado
+    if not current_user.is_authenticated:
+        return jsonify({"status": "error", "message": "Usuário não autenticado."})
+
+    # Pega o login e a senha enviados do body
+    json = request.get_json()
+    sistema = json["sistema"]
+    usuario = json["usuario"]
+    senha = json["senha"]
+
+    # Verifica se o sistema é válido
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+        return jsonify({"status": "error", "message": "Sistema inválido."})
+    
+    # Verifica se o login e a senha são válidos
+    if not usuario or not senha:
+        return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
+
+    # Salva o login e a senha na sessão
+    session[f"usuario_{sistema}"] = usuario
+    session[f"senha_{sistema}"] = senha
+
+    # Retorna uma resposta de sucesso
+    return jsonify({"status": "success", "message": "Login salvo com sucesso."})
+
+
+@login_page.route("/get_login/<sistema>")
+def get_login(sistema: str):
+    """
+    Rota para pegar o login do Expresso na sessão do usuário.
+
+    Parâmetros esperados:
+    - sistema: str (Expresso, Goiás 360, Modulacao, SEI)
+    """
+
+    # Verifica se o usuário está autenticado
+    if not current_user.is_authenticated:
+        return jsonify({"status": "error", "message": "Usuário não autenticado."})
+
+    # Verifica se o sistema é válido
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+        return jsonify({"status": "error", "message": "Sistema inválido."})
+    
+    # Pega o login e a senha da sessão
+    usuario = session.get(f"usuario_{sistema}", "")
+    senha = session.get(f"senha_{sistema}", "")
+
+    # Verifica se o login e a senha são válidos
+    if not usuario or not senha:
+        return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
+
+    # Retorna o login e a senha
+    return jsonify({"status": "success", "usuario": usuario, "senha": senha})
+
+
+@login_page.route("/limpar_sessao", methods=["GET"])
+@login_required
+def limparSessao():
+    """
+    Rota para limpar a sessão do usuário.
+    
+    - /limpar_sessao (GET) - Limpa a sessão do usuário.
+    """
+
+    # Limpa as variáveis da sessão
+    session.clear()

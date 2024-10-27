@@ -4,42 +4,43 @@
 <title>Login</title>
 {% endblock %}
 
-{% block scripts %}
-    {% include 'login/_scripts.html' %}
-{% endblock %}
-
 {% block content %}
-<form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm" style="max-width: 500px;">
+    <form action="/login" method="post" class="align-self-center my-auto border rounded-4 p-4 container-sm" style="max-width: 500px;">
 
-    {# Logo #}
-    <img src="{{ url_for('static', filename='login/LogoDiretoria_FundoBranco.png') }}" height=100 alt="Logo" class=" img-fluid"/>
-    
-    {# Título #}
-    <h1 class="text-center fw-light">LOGIN</h1>
+        {# Logo #}
+        <img src="{{ url_for('static', filename='login/LogoDiretoria_FundoBranco.png') }}" height=100 alt="Logo" class=" img-fluid"/>
+        
+        {# Título #}
+        <h1 class="text-center fw-light">LOGIN</h1>
 
-    {# Usuário e senha #}
-    <label for="cpf" class="form-label">CPF:</label>
-    <input type="text" id="cpf" name="cpf" placeholder="Informe o seu CPF" class="form-control rounded-1 mb-4 border-1 p-2" value="{{ cpf }}">
-    
-    <label for="senha" class="form-label">Senha:</label>
-    <input type="password" id="senha" name="senha" placeholder="Informe a sua senha" class="form-control rounded-1 mb-4 border-1 p-2">
+        {# Usuário e senha #}
+        <label for="cpf" class="form-label">CPF:</label>
+        <input type="text" id="cpf" name="cpf" placeholder="Informe o seu CPF" class="form-control rounded-1 mb-4 border-1 p-2" value="{{ cpf }}">
+        
+        <label for="senha" class="form-label">Senha:</label>
+        <input type="password" id="senha" name="senha" placeholder="Informe a sua senha" class="form-control rounded-1 mb-4 border-1 p-2">
 
-    {# Botão de login #}
-    <button type="submit" class="btn btn-primary mt-2 bg-custom-green-1 border-0 login-button-hover w-100">Entrar</button>
-    <style>.login-button-hover:hover {background-color: #0a8114 !important;}</style>
+        {# Botão de login #}
+        <button type="submit" class="btn btn-primary mt-2 bg-custom-green-1 border-0 login-button-hover w-100">Entrar</button>
+        <style>.login-button-hover:hover {background-color: #0a8114 !important;}</style>
 
-    {# Cadastro e recuperação de senha #}
-    <div class="d-flex justify-content-evenly mt-3">
-        <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#modalCadastro">
-            Cadastro
-        </button>
-        {# Temporariamente removendo essa função}
-        <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#">
-            Esqueceu sua senha?
-        </button>
-        #}
-    </div>
-</form>
+        {# Cadastro e recuperação de senha #}
+        <div class="d-flex justify-content-evenly mt-3">
+            <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#modalCadastro">
+                Cadastro
+            </button>
+            {# Temporariamente removendo essa função}
+            <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#">
+                Esqueceu sua senha?
+            </button>
+            #}
+        </div>
+    </form>
 
-{% include 'login/_modal_cadastro/_modal_cadastro.html' %}
+    {# Modal de cadastro #}
+    {% include 'login/_modal_cadastro/_modal_cadastro.html' %}
+
+    {# Scripts #}
+    {% include 'login/_scripts.html' %}
+
 {% endblock %}

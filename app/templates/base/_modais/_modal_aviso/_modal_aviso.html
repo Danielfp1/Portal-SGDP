@@ -1,0 +1,43 @@
+{# 
+====================================================================================================
+    MODAL DE AVISO
+    - Modal de aviso com título e mensagem
+    - Pode ser chamado manualmente por javascript com a função modalAviso(tipo, titulo, mensagem)
+    - Tipos: error, success, warning
+====================================================================================================
+#}
+
+<div class="modal fade" id="modalAviso" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+            {# Cor da faixa lateral do modal #}
+            <style>
+                .modal-content.error {border-left: 5px solid #dc3545;}
+                .modal-content.success {border-left: 5px solid #28a745;}
+                .modal-content.warning {border-left: 5px solid #ffc107;}
+            </style>
+
+            {# Título do modal #}
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modalLabel">
+                    
+                </h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            {# Mensagem do modal #}
+            <div class="modal-body">
+                
+            </div>
+
+            {# Botão de fechar #}
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'base/_modais/_modal_aviso/_scripts.html' %}

@@ -1,0 +1,115 @@
+<script>
+    /*
+    * Função para abrir o modal de login do sistema ao receber mensagem de credenciais inválidas pelo socket.
+    */
+    socket.on('login_error', (data) => {
+        debugger;
+        var modalElement = document.getElementById('modalLogin' + data.sistema);
+        var modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+        modal.show();
+    });
+
+
+    /* 
+    * Função para verificar se o usuário está logado no sistema (Goias360, Modulacao, Expresso e SEI) e exibir o modal de login caso não esteja.
+    */
+    async function getCredentials(sistema) {
+        try
+        {
+            // Faz a requisição pelas credenciais do sistema específico
+            const response = await fetch('/get_login/' + sistema, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao verificar credenciais');
+            }
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Abre o modal de login caso o usuário não esteja logado
+            if (data.status == 'error' && data.message == 'Usuário e senha não podem ser vazios.')
+            {
+                var modal = new bootstrap.Modal(document.getElementById('modalLogin' + sistema));
+                modal.show();
+                return;
+            }
+
+            // Exibe a mensagem de erro caso ocorra algum problema
+            else if (data.status == 'error')
+            {
+                throw new Error('Erro ao verificar credenciais');
+            }
+
+            // Retorna true se as credenciais estiverem setadas
+            return true;
+        }
+        catch (error)
+        {
+            console.log(error);
+        }
+    }
+
+    /* 
+    * Função para setar o login do usuário no sistema (Goias360, Modulacao, Expresso e SEI).
+    */
+    async function setCredentials(sistema) {
+        try
+        {
+            // Pega os valores dos campos de usuário e senha
+            var usuario = document.getElementById('modalLogin' + sistema + 'Usuario').value;
+            var senha = document.getElementById('modalLogin' + sistema + 'Senha').value;
+
+            // Verifica se o usuário e a senha foram preenchidos
+            if (usuario == '' || senha == '') 
+            {
+                throw new Error('Usuário e senha são obrigatórios');
+            }
+
+            // Envia os dados para o servidor
+            const response = await fetch('/set_login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    sistema: sistema,
+                    usuario: usuario,
+                    senha: senha
+                })
+            });
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao enviar dados');
+            }
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Esconde o modal se a resposta foi bem sucedida
+            if (data['status'] == 'success') 
+            {
+                var modalElement = document.getElementById('modalLogin' + sistema);
+                var modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+                modal.hide();
+                modalAviso('success', 'Sucesso', 'Credenciais salvas com sucesso');
+                return;
+            }
+
+            // Se não foi bem sucedida, exibe a mensagem de erro
+            throw new Error(data['message']);
+        }
+        catch (error)
+        {
+            modalAviso('error', 'Erro', error.message);
+        }
+    }
+</script>

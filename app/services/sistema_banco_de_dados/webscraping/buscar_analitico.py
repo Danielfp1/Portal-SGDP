@@ -5,10 +5,8 @@ import time
 from datetime import datetime
 
 # Imports de terceiros
-from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+
 
 # =================================================================================================================================================================
 # Imports
@@ -22,12 +20,13 @@ from selenium.webdriver.support import expected_conditions as EC
 from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
-
 from app.services.sistema_banco_de_dados.page_info.page_info import RELATIVE_PATH, PATH_ANALITICO
+
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _download_analitico(download_filename: str) -> None:
     """
@@ -44,7 +43,7 @@ def _download_analitico(download_filename: str) -> None:
     driver = iniciar_driver(download_path=RELATIVE_PATH)
 
     # Realiza o login
-    realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
+    realizar_login(driver)
 
     # Navega até a página de download do analítico
     click(driver, (By.CLASS_NAME, 'icone-educacao360'))
@@ -65,9 +64,11 @@ def _download_analitico(download_filename: str) -> None:
     # Finaliza o driver
     driver.quit()
 
+
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================
+
 
 def buscar_analitico() -> dict:
     """
@@ -80,13 +81,11 @@ def buscar_analitico() -> dict:
     # Define o caminho de download com nome padrão do arquivo
     download_filename = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
 
-    logging.info("Removendo relatórios antigos.")
-    remover(PATH_ANALITICO)
-
     logging.info("Baixando arquivo analítico.")
     _download_analitico(download_filename)
 
     logging.info("Renomeando arquivo.")
+    remover(PATH_ANALITICO)
     os.rename(download_filename, PATH_ANALITICO)
     
     logging.info("Download do analítico concluído.")

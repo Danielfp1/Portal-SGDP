@@ -1,0 +1,23 @@
+<script>
+    /*
+    * Função para abrir o modal de aviso.
+    *
+    * @param {string} tipo - Tipo do aviso
+    * @param {string} titulo - Título do aviso
+    * @param {string} mensagem - Mensagem do aviso
+    */
+    function modalAviso(tipo, titulo, mensagem) {
+        // Adiciona a classe de acordo com o tipo
+        document.getElementById("modalAviso").querySelector(".modal-content").classList.add(tipo);
+
+        // Adiciona o título
+        document.getElementById("modalAviso").querySelector(".modal-title").innerHTML = titulo;
+
+        // Adiciona a mensagem
+        document.getElementById("modalAviso").querySelector(".modal-body").innerHTML = mensagem;
+
+        // Abre o modal
+        var modalAviso = new bootstrap.Modal(document.getElementById("modalAviso"));
+        modalAviso.show();
+    }
+</script>

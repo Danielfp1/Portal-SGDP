@@ -7,48 +7,65 @@ import logging
 import traceback
 
 # Imports de terceiros
+from flask import session
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
-from app.utils.selenium_utils import click, send_keys
+from app.config.socketio import socketio
+from app.utils.selenium_utils import click, send_keys, clear
 
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
 
-def realizar_login(driver: webdriver, usuario: str, senha: str) -> bool:
+def realizar_login(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
     Realiza o login no sistema Expresso.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        usuario (str): Nome de usuário.
-        senha (str): Senha do usuário.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
 
-    try:
+    # Acessa a página de login
+    driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-        # Acessa a página de login
-        driver.get("https://aplicacoes.expresso.go.gov.br/")
+    # Envia o usuário
+    clear(driver, (By.ID, "usernameUserInput"))
+    send_keys(driver, (By.ID, "usernameUserInput"), session["usuario_Expresso"])
 
-        # Envia as credenciais
-        send_keys(driver, (By.ID, "usernameUserInput"), usuario)
-        send_keys(driver, (By.ID, "password"), senha)
+    # Envia a senha
+    clear(driver, (By.ID, "password"))
+    send_keys(driver, (By.ID, "password"), session["senha_Expresso"])
 
-        # Clica no botão de login
-        click(driver, (By.XPATH, '//*[text()="Continuar"]'))
+    # Clica no botão de login
+    click(driver, (By.XPATH, '//*[text()="Continuar"]'))
+
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 5).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e senha e tente novamente."]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) == 1:
 
         # Retorna True se o login foi realizado com sucesso
-        return
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
 
-    except Exception as e:
-
-        # Loga o erro
-        logging.error('Erro ao realizar login: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Retorna False se o login não foi realizado com sucesso
-        return False
+    # Se o login falhou, lança exceção
+    if exception:
+        raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+    # Retorna False se o login falhou
+    return False

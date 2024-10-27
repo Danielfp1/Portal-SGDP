@@ -9,7 +9,6 @@ import time
 from datetime import datetime
 
 # Imports de terceiros
-from selenium import webdriver
 from selenium.webdriver.common.by import By
 
 # Imports locais
@@ -23,9 +22,11 @@ from app.services.sistema_banco_de_dados.page_info.page_info import (
     PATH_FOLHA_SEM_VINCULOS
 )
 
+
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _download_arquivo_completo(mes_referencia: str, ano_referencia: str, relative_path: str) -> None:
     """
@@ -83,7 +84,7 @@ def _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia: str, ano_refe
     driver = iniciar_driver(download_path=RELATIVE_PATH)
 
     # Realiza o login pelo Expresso
-    realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
+    realizar_login(driver)
 
     # Entra no RHNet e navega até a página de pessoas sem vínculo
     driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
@@ -104,9 +105,11 @@ def _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia: str, ano_refe
     # Finaliza o driver
     driver.quit()
     
+    
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================
+
 
 def buscar_folha() -> dict:
     """
@@ -115,10 +118,6 @@ def buscar_folha() -> dict:
     Returns:
         dict: Mensagem de sucesso ou erro.
     """
-
-    logging.info("Removendo relatórios antigos.")
-    remover(PATH_FOLHA)
-    remover(PATH_FOLHA_SEM_VINCULOS)
 
     # Define os caminhos dos arquivos
     mes_referencia = datetime.now().strftime('%m')
@@ -137,7 +136,9 @@ def buscar_folha() -> dict:
     unzipar(download_filename, "tmp")
     unzipar(download_filename_sem_vinculo, "tmp")
 
-    # Renomeia o arquivo
+    logging.info("Renomeando arquivos.")
+    remover(PATH_FOLHA)
+    remover(PATH_FOLHA_SEM_VINCULOS)
     os.rename(unzip_filename, PATH_FOLHA)
     os.rename(unzip_filename_sem_vinculo, PATH_FOLHA_SEM_VINCULOS)
 

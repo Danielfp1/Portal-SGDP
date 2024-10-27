@@ -14,11 +14,11 @@ from flaskwebgui import FlaskUI
 
 # Imports locais
 from app.config.db import db
+from app.config.socketio import socketio
 from app.config.login import login_manager
 from app.routes.index import index_page
 from app.routes.login import login_page
 from app.routes.home import home_page
-from app.routes.acessos import acessos_page
 from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 from app.routes.error import error_404_page_not_found
 from app.routes.error import uncaught_exception
@@ -42,7 +42,7 @@ def configure_flask(app) -> None:
     app.config['VERSION_SISTEMA_BANCO_DE_DADOS'] = '0.1.0'  # Versão do sistema de banco de dados
     app.template_folder = r'app\templates'                  # Define o diretório de templates
     app.static_folder = r'app\templates'                    # Define o diretório de arquivos estáticos
-
+    
 
 def configure_blueprints(app) -> None:
     """
@@ -52,7 +52,6 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
-    app.register_blueprint(acessos_page)
     app.register_blueprint(sistema_banco_de_dados, url_prefix='/sistema_banco_de_dados')
     
 
@@ -204,6 +203,19 @@ def configure_logging():
     logger.addHandler(console_handler)
 
 
+def configure_socketio(app) -> None:
+    """
+    Função para inicializar o SocketIO.
+
+    Args:
+        app (Flask): Aplicação Flask.
+    """
+    
+    socketio.init_app(app)
+
+    return socketio
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -226,9 +238,10 @@ def run(app) -> None:
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()
+    socketio = configure_socketio(app)
 
     # Inicia a aplicação
     if eval(os.getenv('DEBUG')):
-        app.run(debug=True)
+        socketio.run(app, debug=True)
     else:
-        FlaskUI(app=app, server="flask").run()
+        FlaskUI(app=app, server="flask", socketio=socketio).run()

@@ -20,9 +20,11 @@ from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_e
 from app.utils.mdl_utils import realizar_login
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_FUNCOES
 
+
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
     """
@@ -134,9 +136,11 @@ def _navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, 
     # Retorna o número da próxima página
     return proxima_pagina
 
+
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================
+
 
 def buscar_funcoes() -> dict:
     """
@@ -150,7 +154,7 @@ def buscar_funcoes() -> dict:
     driver = iniciar_driver()
 
     # Realiza o login
-    realizar_login(driver, os.getenv("MDL_USERNAME"), os.getenv("MDL_PASSWORD"))
+    realizar_login(driver)
 
     # Acessa a página de funções
     _acessar_pagina_funcoes(driver)

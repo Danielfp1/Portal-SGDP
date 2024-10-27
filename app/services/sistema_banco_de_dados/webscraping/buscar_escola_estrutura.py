@@ -9,10 +9,7 @@ import logging
 import time
 
 # Imports de terceiros
-from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.utils.selenium_utils import iniciar_driver, click
@@ -21,9 +18,11 @@ from app.utils.goias_360_utils import realizar_login
 
 from app.services.sistema_banco_de_dados.page_info.page_info import RELATIVE_PATH, PATH_ESCOLA_ESTRUTURA
 
+
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
 
 def _download_escolas(download_filename: str) -> None:
     """
@@ -40,7 +39,7 @@ def _download_escolas(download_filename: str) -> None:
     driver = iniciar_driver(download_path=RELATIVE_PATH)
     
     # Realiza o login
-    realizar_login(driver, os.getenv("GOIAS_360_USERNAME"), os.getenv("GOIAS_360_PASSWORD"))
+    realizar_login(driver)
 
     # Navega até a página de download
     click(driver, (By.CLASS_NAME, 'icone-educacao360'))
@@ -55,9 +54,11 @@ def _download_escolas(download_filename: str) -> None:
     # Finaliza o driver
     driver.quit()
 
+
 # ==================================================================================================================================================================
 # Função principal
 # ==================================================================================================================================================================
+
 
 def buscar_escola_estrutura() -> dict:
     """
@@ -70,13 +71,11 @@ def buscar_escola_estrutura() -> dict:
     # Nome padrão do arquivo baixado
     download_filename = f"tmp/Escola Estrutura.xlsx"
 
-    logging.info("Removendo relatórios antigos.")
-    remover(PATH_ESCOLA_ESTRUTURA)
-
     logging.info("Baixando arquivo Escola Estrutura.xlsx.")
     _download_escolas(download_filename)
 
     logging.info("Renomeando arquivo baixado.")
+    remover(PATH_ESCOLA_ESTRUTURA)
     os.rename(download_filename, PATH_ESCOLA_ESTRUTURA)
     
     logging.info("Arquivo Escola Estrutura baixado com sucesso.")
