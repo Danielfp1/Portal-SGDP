@@ -1,22 +1,37 @@
 :root {
-    --custom-green: #3b9c20;
-    --custom-dark-green: #024b08;
-    --custom-expresso-green: #0b7675;
-    --custom-dark-blue: #003366;
+    --custom-green-1: #3b9c20;
+    --custom-green-2: #024b08;
+    --custom-green-3: #0b7675;
+    --custom-green-4: #0b4944;
+    --custom-green-5: #00897b;
+    --custom-blue-1: #003366;
+    --custom-blue-2: #155f9b;
 }
 
-.bg-custom-green {
-    background-color: var(--custom-green) !important;
+.bg-custom-green-1 {
+    background-color: var(--custom-green-1) !important;
 }
 
-.bg-custom-dark-green {
-    background-color: var(--custom-dark-green) !important;
+.bg-custom-green-2 {
+    background-color: var(--custom-green-2) !important;
 }
 
-.text-custom-expresso-green {
-    color: var(--custom-expresso-green) !important;
+.text-custom-green-3 {
+    color: var(--custom-green-3) !important;
 }
 
-.text-custom-dark-blue {
-    color: var(--custom-dark-blue) !important;
+.bg-custom-green-4 {
+    background-color: var(--custom-green-4) !important;
+}
+
+.bg-custom-green-5 {
+    background-color: var(--custom-green-5) !important;
+}
+
+.text-custom-blue-1 {
+    color: var(--custom-blue-1) !important;
+}
+
+.bg-custom-blue-2 {
+    background-color: var(--custom-blue-2) !important;
 }

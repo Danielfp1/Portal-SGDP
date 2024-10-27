@@ -1,0 +1,25 @@
+<div class="modal" tabindex="-1" id="modalLoginModulacao">
+  <div class="modal-dialog">
+    <div class="modal-content d-flex flex-column position-relative p-4" style="height: 509px; width: 379px;">
+
+        {# Logo Expresso #}
+        <h1 class="modal-title fs-5 text-secondary my-2">Modulação</h1>
+        <button type="button" class="btn-close position-absolute" data-bs-dismiss="modal" aria-label="Close" style="top: 15px; right: 15px;"></button>
+
+        {# Formulário de login #}
+        <div class="mb-3">
+            <label for="modalLoginModulacaoUsuario" class="form-label fs-6 mb-0">Nome de usuário</label>
+            <input type="text" class="form-control rounded-0" id="modalLoginModulacaoUsuario" aria-describedby="emailHelp">
+        </div>
+        <div class="mb-3">
+            <label for="modalLoginModulacaoSenha" class="form-label fs-6 mb-0">Senha</label>
+            <input type="password" class="form-control rounded-0" id="modalLoginModulacaoSenha" aria-describedby="emailHelp">
+        </div>
+
+        {# Botão de continuar #}
+        <button type="button" class="btn btn-outline-secondary rounded-0 w-25 mt-3">Acessar</button>
+    </div>
+  </div>
+</div>
+
+{% include 'base/_modal_modulacao/_scripts.html' %}

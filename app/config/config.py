@@ -13,6 +13,7 @@ from app.config.login import login_manager
 from app.routes.index import index_page
 from app.routes.login import login_page
 from app.routes.home import home_page
+from app.routes.acessos import acessos_page
 from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
 
 from app.routes.error import error_404_page_not_found
@@ -44,6 +45,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
+    app.register_blueprint(acessos_page)
     app.register_blueprint(sistema_banco_de_dados, url_prefix='/sistema_banco_de_dados')
     
 

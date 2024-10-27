@@ -1,0 +1,44 @@
+<script>
+
+    /* Função para abrir o modal de login da modulação */
+    function abrirModalLoginModulacao() {
+        var flashModal = new bootstrap.Modal(document.getElementById('modalLoginModulacao'));
+        flashModal.show();
+    }
+
+
+    /* Função para setar o login na sessão */
+    function setarLoginModulacao() {
+        var usuario = document.getElementById('modalLoginModulacaoUsuario').value;
+        var senha = document.getElementById('modalLoginModulacaoSenha').value;
+
+        // Envia os dados para o servidor
+        const response = fetch('/setar_login_modulacao', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                usuario: usuario,
+                senha: senha
+            })
+        })
+
+        // Verifica se a requisição foi bem sucedida
+        if (!response.ok) {
+            throw new Error('Erro ao buscar dados.');
+        }
+
+        // Converte a resposta para JSON
+        const data = response.json();
+
+        // Verifica se a resposta contém um erro
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+        // Fecha o modal
+        var flashModal = new bootstrap.Modal(document.getElementById('modalLoginModulacao'));
+        flashModal.hide();
+    }
+</script>

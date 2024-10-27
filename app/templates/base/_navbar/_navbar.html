@@ -1,5 +1,5 @@
 {# Bootstrap Navbar #}
-<nav class="navbar navbar-expand-lg bg-custom-green">
+<nav class="navbar navbar-expand-lg bg-custom-green-1">
     <div class="container-fluid">
   
       {# Logo e nome do sistema #}
@@ -35,7 +35,7 @@
           <div class="dropdown d-none d-lg-block">
             <button class="btn m-2 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <span class="fw-bold text-white me-2 text-nowrap">{{ current_user.servidor.nome }}</span>
-              <img src="{{ url_for('static', filename='base/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-dark-green rounded-circle p-1">
+              <img src="{{ url_for('static', filename='base/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-green-2 rounded-circle p-1">
             </button>
     
             {# Menu dropdown do usuário #}
