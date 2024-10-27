@@ -1,26 +1,33 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
 import os
 from io import StringIO
-from dotenv import load_dotenv
-
-from flask import Flask
-
 import logging
 import logging.handlers
 
+# Imports de terceiros
+from dotenv import load_dotenv
+from flaskwebgui import FlaskUI
+
+# Imports locais
 from app.config.db import db
 from app.config.login import login_manager
-
 from app.routes.index import index_page
 from app.routes.login import login_page
 from app.routes.home import home_page
 from app.routes.acessos import acessos_page
 from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
-
 from app.routes.error import error_404_page_not_found
 from app.routes.error import uncaught_exception
-
 from app.utils.encode_utils import encode
 from app.utils.encode_utils import decode
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
 
 def configure_flask(app) -> None:
     """
@@ -197,6 +204,11 @@ def configure_logging():
     logger.addHandler(console_handler)
 
 
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
+
 def run(app) -> None:
     """
     Função para rodar a aplicação.
@@ -216,4 +228,7 @@ def run(app) -> None:
     configure_logging()
 
     # Inicia a aplicação
-    app.run(debug=eval(os.getenv('DEBUG')))
+    if eval(os.getenv('DEBUG')):
+        app.run(debug=True)
+    else:
+        FlaskUI(app=app, server="flask").run()

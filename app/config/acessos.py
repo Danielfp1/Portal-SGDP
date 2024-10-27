@@ -1,11 +1,20 @@
-# app/decorators.py
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
 from functools import wraps
-from flask import flash, redirect, url_for, session
+
+# Imports de terceiros
+from flask import flash, redirect, url_for
 from flask_login import current_user
 
+# Imports locais
 from app.models.NivelAcesso import NivelAcesso
 
-from typing import List
+# =================================================================================================================================================================
+# Decorators
+# =================================================================================================================================================================
 
 def acesso_requerido(sistema: str, nivel_minimo: str):
     """
