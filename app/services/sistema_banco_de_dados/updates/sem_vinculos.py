@@ -95,7 +95,7 @@ def _atualizar_dados(diff):
         if row.merge == "right_only":
 
             # Cria um registro a ser adicionado ao banco de dados
-            vinculo = _adicionar_novo_registro(row)
+            vinculo = _adicionar_novo_registro(row, diff)
 
             # Adiciona o registro à lista de vínculos a serem adicionados
             if vinculo:
@@ -121,12 +121,13 @@ def _atualizar_dados(diff):
     db.session.commit()
 
 
-def _adicionar_novo_registro(row: pd.Series) -> Vinculo:
+def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     """
     Adiciona um novo registro ao banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+        df (pd.DataFrame): DataFrame com as diferenças.
 
     Returns:
         Vinculo: Objeto Vinculo criado.
@@ -137,6 +138,11 @@ def _adicionar_novo_registro(row: pd.Series) -> Vinculo:
 
     # Verifica se o vínculo já existe no banco de dados
     if vinculo:
+
+        # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+        df.drop(row.Index, inplace=True)
+
+        # Retorna None
         return None
 
     # Busca o servidor no banco de dados

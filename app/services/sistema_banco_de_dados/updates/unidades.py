@@ -41,7 +41,7 @@ def _obter_dados_banco():
         LEFT JOIN
             SGDP_MUNICIPIOS ON SGDP_MUNICIPIOS.id = SGDP_UNIDADES.municipio_id
         LEFT JOIN
-            SGDP_COORDENACOES_REGIONAIS ON SGDP_COORDENACOES_REGIONAIS.id = SGDP_MUNICIPIOS.coordenacao_regional_id;
+            SGDP_COORDENACOES_REGIONAIS ON SGDP_COORDENACOES_REGIONAIS.id = SGDP_UNIDADES.coordenacao_regional_id;
         """
     df = pd.read_sql(query, con=db.engine, dtype="str")
 
@@ -94,13 +94,13 @@ def _atualizar_dados(diff):
             # Cria um registro a ser adicionado ao banco de dados
             _adicionar_novo_registro(row)
 
-        # Verifica se o vínculo já existe no banco de dados, mas foi modificada
-        elif row.merge == "both" and row.source_folha != "analitico":
+        # Verifica se a unidade já existe no banco de dados, mas foi modificada
+        elif row.merge == "both":
 
             # Atualiza o registro
             _atualizar_registro(row)
 
-        # Verifica se o vínculo está ativo no banco de dados, mas não apareceu na folha
+        # Verifica se a unidade está ativa no banco de dados, mas não apareceu no analítico
         else:
 
             # Salva um log para verificar o registro posteriormente
@@ -166,6 +166,7 @@ def _atualizar_registro(row: pd.Series) -> None:
     # Atualiza os dados
     unidade.coordenacao_regional_id = CoordenacaoRegional.query.filter(CoordenacaoRegional.nome == row.coordenacao_regional_analitico).first().id
     unidade.municipio_id = Municipio.query.filter(Municipio.nome == row.municipio_analitico).first().id
+    unidade.inep = row.inep_analitico
     unidade.nome_folha = row.nome_folha_analitico
     unidade.nome_analitico = row.nome_analitico_analitico
     unidade.caracteristica = row.caracteristica_analitico
@@ -178,36 +179,33 @@ def _atualizar_registro(row: pd.Series) -> None:
         coordenacao_regional_id=unidade.coordenacao_regional_id,
         municipio_id=unidade.municipio_id,
         mdl=unidade.mdl,
-        inep=unidade.inep_analitico,
-        nome_analitico=unidade.nome_analitico_analitico,
-        caracteristica=unidade.caracteristica_analitico,
-        tipo=unidade.tipo_analitico,
-        unidade_superior=unidade.unidade_superior_analitico
+        inep=unidade.inep,
+        nome_folha=unidade.nome_folha,
+        nome_analitico=unidade.nome_analitico,
+        caracteristica=unidade.caracteristica,
+        tipo=unidade.tipo,
+        unidade_superior=unidade.unidade_superior
     )
     db.session.add(historico)
 
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
-    Salva um log para verificar um registro no banco de dados.
+    Não faz nada. Apenas copia os dados do banco para mostrar na tabela de diferenças em update_to_html.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem verificados.
-        df (pd.DataFrame): DataFrame com as diferenças.
+        df (pd.DataFrame): DataFrame com as diferenças encontradas.
     """
 
-    # Adiciona um log para verificar o registro
-    unidade = Unidade.query.filter(Unidade.mdl == row.mdl).first()
-
-    # Copia os dados do banco para mostrar na tabela de diferenças
-    df.loc[row.Index, "coordenacao_regional_banco"] = unidade.coordenacao_regional.nome
-    df.loc[row.Index, "municipio_banco"] = unidade.municipio.nome
-    df.loc[row.Index, "inep_banco"] = unidade.inep
-    df.loc[row.Index, "nome_folha_banco"] = unidade.nome_folha
-    df.loc[row.Index, "nome_analitico_banco"] = unidade.nome_analitico
-    df.loc[row.Index, "caracteristica_banco"] = unidade.caracteristica
-    df.loc[row.Index, "tipo_banco"] = unidade.tipo
-    df.loc[row.Index, "unidade_superior_banco"] = unidade.unidade_superior
+    df.loc[row.Index, "coordenacao_regional_analitico"] = row.coordenacao_regional_banco
+    df.loc[row.Index, "municipio_analitico"] = row.municipio_banco
+    df.loc[row.Index, "inep_analitico"] = row.inep_banco
+    df.loc[row.Index, "nome_folha_analitico"] = row.nome_folha_banco
+    df.loc[row.Index, "nome_analitico_analitico"] = row.nome_analitico_banco
+    df.loc[row.Index, "caracteristica_analitico"] = row.caracteristica_banco
+    df.loc[row.Index, "tipo_analitico"] = row.tipo_banco
+    df.loc[row.Index, "unidade_superior_analitico"] = row.unidade_superior_banco
 
 
 # =================================================================================================================================================================

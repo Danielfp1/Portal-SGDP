@@ -3,7 +3,6 @@
     * Função para abrir o modal de login do sistema ao receber mensagem de credenciais inválidas pelo socket.
     */
     socket.on('login_error', (data) => {
-        debugger;
         var modalElement = document.getElementById('modalLogin' + data.sistema);
         var modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
         modal.show();

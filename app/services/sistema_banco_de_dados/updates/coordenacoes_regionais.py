@@ -26,7 +26,7 @@ def _obter_dados_banco():
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    return pd.read_csv(PATH_COORDENACOES_REGIONAIS_ANALITICO, dtype="str")
+    return pd.read_excel(PATH_COORDENACOES_REGIONAIS_ANALITICO, dtype="str")
 
 
 def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):

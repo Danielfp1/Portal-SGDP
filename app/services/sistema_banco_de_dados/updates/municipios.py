@@ -27,7 +27,7 @@ def _obter_dados_banco():
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    df = pd.read_csv(PATH_MUNICIPIOS_ANALITICO, dtype="str")
+    df = pd.read_excel(PATH_MUNICIPIOS_ANALITICO, dtype="str")
 
     # Substitui o nome da coordenação regional pelo ID
     coordenacoes_regionais = CoordenacaoRegional.query.all()

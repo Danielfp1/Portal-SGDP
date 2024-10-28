@@ -55,8 +55,8 @@ def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
     
     # Carregando os DataFrames
-    df_folha = pd.read_csv(PATH_VINCULOS_FOLHA, dtype="str")
-    df_analitico = pd.read_csv(PATH_VINCULOS_ANALITICO, dtype="str")
+    df_folha = pd.read_excel(PATH_VINCULOS_FOLHA, dtype="str")
+    df_analitico = pd.read_excel(PATH_VINCULOS_ANALITICO, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['vinculo'].isin(set(df_analitico['vinculo']) - set(df_folha['vinculo']))]
@@ -97,7 +97,7 @@ def _atualizar_dados(diff):
         if row.merge == "right_only":
 
             # Cria um registro a ser adicionado ao banco de dados
-            vinculo = _adicionar_novo_registro(row)
+            vinculo = _adicionar_novo_registro(row, diff)
 
             # Adiciona o registro à lista de vínculos a serem adicionados
             if vinculo:
@@ -109,6 +109,11 @@ def _atualizar_dados(diff):
             # Atualiza o registro
             _atualizar_registro(row)
 
+        elif row.merge == "both" and row.source_folha == "analitico":
+                
+            # Remove o registro do DataFrame para não aparecer na tabela de diferenças. Os vínculos do analítico são utilizados apenas para inclusão, pois não possuem data fim.
+            diff.drop(row.Index, inplace=True)
+
         # Verifica se o vínculo está ativo no banco de dados, mas não apareceu na folha
         else:
 
@@ -116,19 +121,19 @@ def _atualizar_dados(diff):
             _verificar_registro(row, diff)  
             
     # Adiciona os novos vínculos ao banco de dados
-    if novos_vinculos:
-        db.session.add_all(novos_vinculos)
+    db.session.add_all(novos_vinculos)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
 
 
-def _adicionar_novo_registro(row: pd.Series) -> Vinculo:
+def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     """
     Adiciona um novo registro ao banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+        df (pd.DataFrame): DataFrame com as diferenças.
 
     Returns:
         Vinculo: Objeto Vinculo criado.
@@ -139,6 +144,11 @@ def _adicionar_novo_registro(row: pd.Series) -> Vinculo:
 
     # Verifica se o vínculo já existe no banco de dados
     if vinculo:
+
+        # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+        df.drop(row.Index, inplace=True)
+
+        # Retorna None
         return None
 
     # Busca o servidor no banco de dados

@@ -58,8 +58,8 @@ def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
     
     # Carregando os DataFrames
-    df_folha = pd.read_csv(PATH_SERVIDORES_FOLHA, dtype="str")
-    df_analitico = pd.read_csv(PATH_SERVIDORES_ANALITICO, dtype="str")
+    df_folha = pd.read_excel(PATH_SERVIDORES_FOLHA, dtype="str")
+    df_analitico = pd.read_excel(PATH_SERVIDORES_ANALITICO, dtype="str")
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['cpf'].isin(set(df_analitico['cpf']) - set(df_folha['cpf']))]
@@ -94,7 +94,7 @@ def _atualizar_dados(diff):
     novos_servidores = []
 
     # Ignora os registros que estão no banco, mas sumiram da folha
-    diff = diff[diff.merge != "left_only"]
+    diff = diff[diff["merge"] != "left_only"]
 
     # Itera sobre as diferenças
     for row in diff.itertuples():
