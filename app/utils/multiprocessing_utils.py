@@ -81,7 +81,7 @@ def criar_threads(func, list, num_threads):
     return list
 
 
-def criar_processos(func, lista, num_processos):
+def criar_processos(func: callable, lista: list, num_processos: int, args: dict = None):
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo usando processos.
 
@@ -89,6 +89,7 @@ def criar_processos(func, lista, num_processos):
         func (function): Função a ser executada em paralelo.
         lista (list): Lista a ser dividida em grupos.
         num_processos (int): Número de processos a serem criados.
+        args (dict): Argumentos adicionais a serem passados para a função.
 
     Returns:
         list: Lista processada.
@@ -100,7 +101,7 @@ def criar_processos(func, lista, num_processos):
     with Pool(num_processos) as pool:
 
         # Executa a função em paralelo em cada grupo
-        resultados = pool.map(func, grupos)
+        resultados = pool.starmap(func, [(grupo, args) for grupo in grupos])
 
     # Junta os grupos processados
     lista_processada = []

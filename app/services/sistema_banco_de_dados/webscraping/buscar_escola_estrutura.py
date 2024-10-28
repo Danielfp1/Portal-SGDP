@@ -36,23 +36,20 @@ def _download_escolas(download_filename: str) -> None:
     """
 
     # Inicializa o driver
-    driver = iniciar_driver(download_path=RELATIVE_PATH)
-    
-    # Realiza o login
-    realizar_login(driver)
+    with iniciar_driver(download_path=RELATIVE_PATH) as driver:
 
-    # Navega até a página de download
-    click(driver, (By.CLASS_NAME, 'icone-educacao360'))
-    click(driver, (By.CLASS_NAME, 'icon-escola'))
-    click(driver, (By.XPATH, '//*[@id="escola"]/div[1]/div[1]/div/div/div'))
-    click(driver, (By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]'), retries=120, delay=1)
+        # Realiza o login
+        realizar_login(driver)
 
-    # Aguarda o download do arquivo
-    while not os.path.exists(download_filename):
-        time.sleep(1)
+        # Navega até a página de download
+        click(driver, (By.CLASS_NAME, 'icone-educacao360'))
+        click(driver, (By.CLASS_NAME, 'icon-escola'))
+        click(driver, (By.XPATH, '//*[@id="escola"]/div[1]/div[1]/div/div/div'))
+        click(driver, (By.XPATH, '//*[@id="gridEstrutura"]/div[1]/div[1]/div[1]/button[2]'), retries=120, delay=1)
 
-    # Finaliza o driver
-    driver.quit()
+        # Aguarda o download do arquivo
+        while not os.path.exists(download_filename):
+            time.sleep(1)
 
 
 # ==================================================================================================================================================================

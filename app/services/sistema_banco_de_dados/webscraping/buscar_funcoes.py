@@ -151,26 +151,26 @@ def buscar_funcoes() -> dict:
     """
 
     # Inicia o driver
-    driver = iniciar_driver()
+    with iniciar_driver() as driver:
 
-    # Realiza o login
-    realizar_login(driver)
+        # Realiza o login
+        realizar_login(driver)
 
-    # Acessa a página de funções
-    _acessar_pagina_funcoes(driver)
+        # Acessa a página de funções
+        _acessar_pagina_funcoes(driver)
 
-    # Coleta as funções
-    funcoes = []
-    proxima_pagina = 2
-    while proxima_pagina != -1:
-        first_row = _extrair_funcoes(driver, funcoes)
-        proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
+        # Coleta as funções
+        funcoes = []
+        proxima_pagina = 2
+        while proxima_pagina != -1:
+            first_row = _extrair_funcoes(driver, funcoes)
+            proxima_pagina = _navegar_para_proxima_pagina(driver, proxima_pagina, first_row)
 
-    # Finaliza o driver
-    driver.quit()
+        # Finaliza o driver
+        driver.quit()
 
-    # Exporta as funções para um arquivo Excel
-    exportar_para_excel(funcoes, PATH_FUNCOES)
+        # Exporta as funções para um arquivo Excel
+        exportar_para_excel(funcoes, PATH_FUNCOES)
 
-    # Retorna uma resposta
-    return {"message": "Funções extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+        # Retorna uma resposta
+        return {"message": "Funções extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

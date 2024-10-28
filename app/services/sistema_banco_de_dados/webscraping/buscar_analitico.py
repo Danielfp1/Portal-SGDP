@@ -40,29 +40,26 @@ def _download_analitico(download_filename: str) -> None:
     """
 
     # Inicializa o driver
-    driver = iniciar_driver(download_path=RELATIVE_PATH)
+    with iniciar_driver(download_path=RELATIVE_PATH) as driver:
 
-    # Realiza o login
-    realizar_login(driver)
+        # Realiza o login
+        realizar_login(driver)
 
-    # Navega até a página de download do analítico
-    click(driver, (By.CLASS_NAME, 'icone-educacao360'))
-    click(driver, (By.CLASS_NAME, 'icon-estrategia'))
-    click_on_invisible_element(driver, (By.XPATH, '//*[text()="C.H. Matriz x C.H. Modulada - Analítico"]'))
-    click(driver, (By.XPATH, '//*[@id="cargaHorariaMatrizModuladaAnalitico"]/div/div[2]/div/div[1]/div[1]/div[1]/button[2]'), retries=120, delay=1)
+        # Navega até a página de download do analítico
+        click(driver, (By.CLASS_NAME, 'icone-educacao360'))
+        click(driver, (By.CLASS_NAME, 'icon-estrategia'))
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="C.H. Matriz x C.H. Modulada - Analítico"]'))
+        click(driver, (By.XPATH, '//*[@id="cargaHorariaMatrizModuladaAnalitico"]/div/div[2]/div/div[1]/div[1]/div[1]/button[2]'), retries=120, delay=1)
 
-    # Aguarda o download do arquivo
-    while not os.path.exists(download_filename):
+        # Aguarda o download do arquivo
+        while not os.path.exists(download_filename):
 
-        # Verifica por modal de erro
-        if driver.find_element(By.XPATH, '//*[text()="Ocorreu um erro!"]').is_displayed():
-            raise Exception("Erro ao baixar o arquivo analítico.")
+            # Verifica por modal de erro
+            if driver.find_element(By.XPATH, '//*[text()="Ocorreu um erro!"]').is_displayed():
+                raise Exception("Erro ao baixar o arquivo analítico.")
 
-        # Aguarda 1 segundo antes da próxima verificação
-        time.sleep(1)
-
-    # Finaliza o driver
-    driver.quit()
+            # Aguarda 1 segundo antes da próxima verificação
+            time.sleep(1)
 
 
 # ==================================================================================================================================================================

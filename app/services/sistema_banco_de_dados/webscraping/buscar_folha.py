@@ -81,29 +81,27 @@ def _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia: str, ano_refe
     """
 
     # Inicia o driver
-    driver = iniciar_driver(download_path=RELATIVE_PATH)
+    with iniciar_driver(download_path=RELATIVE_PATH) as driver:
 
-    # Realiza o login pelo Expresso
-    realizar_login(driver)
+        # Realiza o login pelo Expresso
+        realizar_login(driver)
 
-    # Entra no RHNet e navega até a página de pessoas sem vínculo
-    driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
-    driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
-    driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, '//*[text()="Pessoas Sem Vínculo"]'))
-    driver.get(f"https://srh.go.gov.br/srh/servlet/control?cmd=GerarArqCompPessoasSemVinculo&txtAno={ano_referencia}&txtMes={mes_referencia}&idenOrgao=6&conteudoArquivo=I")
+        # Entra no RHNet e navega até a página de pessoas sem vínculo
+        driver.find_element(By.XPATH, '//*[text()="RHNet"]').click()
+        driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
+        driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, '//*[text()="Pessoas Sem Vínculo"]'))
+        driver.get(f"https://srh.go.gov.br/srh/servlet/control?cmd=GerarArqCompPessoasSemVinculo&txtAno={ano_referencia}&txtMes={mes_referencia}&idenOrgao=6&conteudoArquivo=I")
 
-    # Aguarda o download do arquivo
-    while os.path.exists(relative_path) is False:
+        # Aguarda o download do arquivo
+        while os.path.exists(relative_path) is False:
 
-        # Verifica se ocorreu um erro pela presença de um alerta
-        if alert_is_present(driver):
-            raise Exception(f"Erro ao baixar arquivo: {driver.switch_to.alert.text}")
-        
-        # Aguarda 1 segundo. Evita sobrecarregar o sistema.
-        time.sleep(1)
+            # Verifica se ocorreu um erro pela presença de um alerta
+            if alert_is_present(driver):
+                raise Exception(f"Erro ao baixar arquivo: {driver.switch_to.alert.text}")
+            
+            # Aguarda 1 segundo. Evita sobrecarregar o sistema.
+            time.sleep(1)
 
-    # Finaliza o driver
-    driver.quit()
     
     
 # ==================================================================================================================================================================
