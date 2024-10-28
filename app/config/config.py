@@ -16,18 +16,18 @@ from flaskwebgui import FlaskUI
 from app.config.db import db
 from app.config.socketio import socketio
 from app.config.login import login_manager
-from app.routes.index import index_page
-from app.routes.login import login_page
-from app.routes.home import home_page
-from app.routes.sistema_banco_de_dados import sistema_banco_de_dados
-from app.routes.error import error_404_page_not_found
-from app.routes.error import uncaught_exception
-from app.utils.encode_utils import encode
-from app.utils.encode_utils import decode
+from app.routes.portal.index import index_page
+from app.routes.portal.login import login_page
+from app.routes.portal.home import home_page
+from app.routes.sistema_banco_de_dados.sistema_banco_de_dados import sistema_banco_de_dados
+from app.routes.portal.error import error_404_page_not_found, uncaught_exception
+from app.utils.encode_utils import encode, decode
+
 
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
+
 
 def configure_flask(app) -> None:
     """
