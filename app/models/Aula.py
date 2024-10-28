@@ -17,7 +17,9 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Modulacao import Modulacao
+    from app.models.Vinculo import Vinculo
+    from app.models.Funcao import Funcao
+    from app.models.Unidade import Unidade
 
 # =================================================================================================================================================================
 # Model de Aula
@@ -29,7 +31,9 @@ class Aula(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    modulacao_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MODULACOES.id'))
+    vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
+    funcao_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id'))
+    unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
     codigo_composicao:              Mapped[int]
     composicao:                     Mapped[str]
     serie:                          Mapped[str]
@@ -54,4 +58,6 @@ class Aula(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    modulacao:                      Mapped["Modulacao"] = db.relationship("Modulacao", back_populates='aulas')
+    vinculo:                        Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='aulas')
+    funcao:                         Mapped["Funcao"] = db.relationship("Funcao", back_populates='aulas')
+    unidade:                        Mapped["Unidade"] = db.relationship("Unidade", back_populates='aulas')

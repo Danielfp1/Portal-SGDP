@@ -153,7 +153,6 @@ def initialize_models():
     from app.models.AtendimentoCoordenacaoRegional import AtendimentoCoordenacaoRegional
     from app.models.Atualizacao import Atualizacao
     from app.models.Aula import Aula
-    from app.models.AulaFechamento import AulaFechamento
     from app.models.Cargo import Cargo
     from app.models.CargoGrupo import CargoGrupo
     from app.models.Contato import Contato
@@ -161,7 +160,6 @@ def initialize_models():
     from app.models.Endereco import Endereco
     from app.models.Funcao import Funcao
     from app.models.Modulacao import Modulacao
-    from app.models.ModulacaoFechamento import ModulacaoFechamento
     from app.models.Municipio import Municipio
     from app.models.NivelAcesso import NivelAcesso
     from app.models.Referencia import Referencia

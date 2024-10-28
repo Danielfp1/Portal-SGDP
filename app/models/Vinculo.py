@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from app.models.Servidor import Servidor
     from app.models.Cargo import Cargo
     from app.models.Modulacao import Modulacao
-    from app.models.ModulacaoFechamento import ModulacaoFechamento
+    from app.models.Aula import Aula
     from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
     from app.models.LogVinculo import LogVinculo
 
@@ -51,6 +51,6 @@ class Vinculo(db.Model):
     servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
     cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
     modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
-    modulacoes_fechamento:        Mapped[List["ModulacaoFechamento"]] = db.relationship("ModulacaoFechamento", back_populates='vinculo')
+    aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
     rubricas_vinculos_fechamento: Mapped[List["RubricaVinculoFechamento"]] = db.relationship("RubricaVinculoFechamento", back_populates='vinculo')
     update_logs:                  Mapped[List["LogVinculo"]] = db.relationship("LogVinculo", back_populates='vinculo')

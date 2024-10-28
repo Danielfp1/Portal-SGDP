@@ -48,4 +48,3 @@ class Modulacao(db.Model):
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes')
     funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes')
     unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes')
-    aulas:              Mapped[List["Aula"]] = db.relationship("Aula", back_populates='modulacao')

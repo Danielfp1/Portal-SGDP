@@ -18,7 +18,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.Modulacao import Modulacao
-    from app.models.ModulacaoFechamento import ModulacaoFechamento
+    from app.models.Aula import Aula
 
 # =================================================================================================================================================================
 # Model de Funcao
@@ -42,4 +42,4 @@ class Funcao(db.Model):
 # =================================================================================================================================================================
 
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
-    modulacoes_fechamento:      Mapped[List["ModulacaoFechamento"]] = db.relationship("ModulacaoFechamento", back_populates='funcao')
+    aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')

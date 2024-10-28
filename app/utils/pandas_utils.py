@@ -180,7 +180,8 @@ def update_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, coluna
             else:
                 html += f"<td>{row[col + suffixes[0]]} -> {row[col + suffixes[1]]}</td>"
         html += "</tr>"
-
+        
+    # Adiciona uma linha para indicar que não há diferenças se o DataFrame estiver vazio
     if df.empty:
         html += f"<tr><td colspan='{len(colunas)}'>Nenhuma alteração encontrada.</td></tr>"
 
@@ -193,12 +194,13 @@ def update_to_html(df: pd.DataFrame, identificador: str, suffixes: tuple, coluna
     return html
 
 
-def diff_to_html(df: pd.DataFrame, source: tuple) -> None:
+def diff_to_html(df: pd.DataFrame, colunas: list, source: tuple) -> None:
     """
     Exporta um DataFrame para um arquivo HTML.
 
     Args:
         df (pd.DataFrame): DataFrame a ser exportado.
+        colunas (list): Colunas a serem comparadas.
         source (tuple): Tupla contendo o nome das fontes dos DataFrames.
 
     Returns:
@@ -210,7 +212,7 @@ def diff_to_html(df: pd.DataFrame, source: tuple) -> None:
         ...     'description': ['A', 'B', 'C'],
         ...     'source': ['banco', 'mdl', 'mdl']
         ... })
-        >>> html = diff_to_html(df, "source")
+        >>> html = diff_to_html(df, ["id", "description"], ("banco", "analitico"))
         >>> print(html)
         >>> <table class="table table-bordered">
         >>>     <thead>
@@ -233,7 +235,7 @@ def diff_to_html(df: pd.DataFrame, source: tuple) -> None:
     """
 
     # Adiciona os cabeçalhos das colunas
-    for col in df.columns:
+    for col in colunas:
         html += f"<th scope='col' class='table-secondary'>{col}</th>"
 
     # Fecha a linha do cabeçalho    
@@ -244,12 +246,13 @@ def diff_to_html(df: pd.DataFrame, source: tuple) -> None:
         html += "<tr class='"
         html += "table-danger" if row["source"] == source[0] else "table-success"
         html += " text-nowrap'>"
-        for col in df.columns:
+        for col in colunas:
             html += f"<td>{row[col]}</td>"
         html += "</tr>"
 
+    # Adiciona uma linha para indicar que não há diferenças se o DataFrame estiver vazio
     if df.empty:
-        html += f"<tr><td colspan='{len(df.columns)}'>Nenhuma alteração encontrada.</td></tr>"
+        html += f"<tr><td colspan='{len(colunas)}'>Nenhuma alteração encontrada.</td></tr>"
 
     # Fecha a tabela
     html += """

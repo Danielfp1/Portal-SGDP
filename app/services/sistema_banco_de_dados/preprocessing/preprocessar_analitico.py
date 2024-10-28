@@ -59,7 +59,7 @@ def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
         "NOME SERVIDOR": "nome",
         "VÍNCULO": "vinculo",
         "SITUAÇÃO DO VÍNCULO": "situacao_vinculo",
-        "CÓDIGO DA FUNÇÃO": "id_funcao",
+        "CÓDIGO DA FUNÇÃO": "funcao_id",
         "FUNÇÃO": "funcao",
         "TIPO DE FUNÇÃO": "tipo_funcao",
         "CÓDIGO CARGO": "cargo_id",
@@ -97,7 +97,7 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     df['data_termino_funcao'] = df['data_termino_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
 
     logging.info("Extraindo aulas.")
-    aulas = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'serie', 'turma', 'integral', 'turno', 'inep', 'codigo_disciplina', 'disciplina', 'carga_horaria', 'tipo_carga_horaria', 'substituicao', 'data_inicio_funcao', 'data_termino_funcao', 'situacao_modulacao', 'tipo_relatorio_agrupado', 'relatorio']]
+    aulas = df[['vinculo', 'funcao_id', 'mdl', 'serie', 'turma', 'integral', 'turno', 'inep', 'codigo_disciplina', 'disciplina', 'carga_horaria', 'tipo_carga_horaria', 'substituicao', 'data_inicio_funcao', 'data_termino_funcao', 'situacao_modulacao', 'tipo_relatorio_agrupado', 'relatorio']]
     aulas = aulas.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
     aulas = aulas[aulas['tipo_relatorio_agrupado'].str.contains('Regentes')] # Filtra apenas as regências
     aulas = aulas.drop(columns=['tipo_relatorio_agrupado', 'relatorio']) # Remove colunas desnecessárias
@@ -137,7 +137,7 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     servidores = df[['cpf', 'nome']].drop_duplicates()
 
     logging.info("Extraindo modulações.")
-    modulacoes = df[['vinculo', 'cpf', 'id_funcao', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
+    modulacoes = df[['vinculo', 'funcao_id', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
     modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
 
     # Converte a carga horária de aula para hora-relógio para as modulações
