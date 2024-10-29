@@ -12,18 +12,22 @@ from sqlalchemy.orm import Mapped, mapped_column
 # Imports locais
 from app.config.db import db
 
+
 # =================================================================================================================================================================
 # Type para o mapping de colunas
 # =================================================================================================================================================================
+
 
 if TYPE_CHECKING:
     from app.models.Vinculo import Vinculo
     from app.models.Funcao import Funcao
     from app.models.Unidade import Unidade
 
+
 # =================================================================================================================================================================
 # Model de Aula
 # =================================================================================================================================================================
+
 
 class Aula(db.Model):
     # Define o nome da tabela no banco de dados
@@ -41,16 +45,26 @@ class Aula(db.Model):
     turma:                          Mapped[str]
     turno:                          Mapped[str]
     integral:                       Mapped[str]
+    semestral:                      Mapped[str]
     codigo_disciplina:              Mapped[int]
     disciplina:                     Mapped[str]
     base_matriz:                    Mapped[str]
-    codigo_area_de_conhecimento:    Mapped[int]
-    area_de_conhecimento:           Mapped[str]
+    codigo_area_do_conhecimento:    Mapped[int]
+    area_do_conhecimento:           Mapped[str]
     tipo_carga_horaria:             Mapped[str]
-    carga_horaria:                  Mapped[int]
+    carga_horaria_matriz:           Mapped[int]
+    carga_horaria_aulas:            Mapped[int]
+    carga_horaria_horas:            Mapped[float]
     substituicao:                   Mapped[str]
-    data_inicial:                   Mapped[date]
-    data_final:                     Mapped[date]
+    fase:                           Mapped[str]
+    relatorio:                      Mapped[str]
+    tipo_relatorio:                 Mapped[str]
+    tipo_relatorio_agrupado:        Mapped[str]
+    tipo_mediacao_pedagogica:       Mapped[str]
+    ensino_modalidade:              Mapped[str]
+    ensino_nivel:                   Mapped[str]
+    data_inicio:                    Mapped[date]
+    data_fim:                       Mapped[date]
     atualizado_em:                  Mapped[datetime]
     criado_em:                      Mapped[datetime]
 

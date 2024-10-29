@@ -46,14 +46,21 @@ def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
         "LOTAÇÃO": "lotacao",
         "CARACTERÍSTICA": "caracteristica",
         "CÓDIGO COMPOSIÇÃO": "codigo_composicao",
+        "COMPOSIÇÃO": "composicao",
         "SÉRIE": "serie",
         "TURMA": "turma",
+        "CÓDIGO TURMA": "codigo_turma",
         "INTEGRAL": "integral",
+        "SEMESTRAL": "semestral",
         "TURNO": "turno",
         "CÓDIGO DISCIPLINA": "codigo_disciplina",
         "DISCIPLINA": "disciplina",
-        "SUBSTITUIÇÃO": "substituicao",
+        "BASE MATRIZ": "base_matriz",
+        "CÓDIGO ÁREA DE CONHECIMENTO": "codigo_area_do_conhecimento",
+        "ÁREA DE CONHECIMENTO": "area_do_conhecimento",
+        "CH Matriz": "carga_horaria_matriz",
         "TIPO CH": "tipo_carga_horaria",
+        "CH Semanal": "carga_horaria_semanal",
         "CH SERVIDOR": "carga_horaria",
         "CPF SERVIDOR": "cpf",
         "NOME SERVIDOR": "nome",
@@ -67,10 +74,15 @@ def _renomear_colunas(df: pd.DataFrame) -> pd.DataFrame:
         "DATA INÍCIO CARGO": "data_inicio_cargo",
         "DATA INÍCIO": "data_inicio_funcao",
         "DATA TERMINO": "data_termino_funcao",
+        "SUBSTITUIÇÃO": "substituicao",
+        "FASE": "fase",
         "RELATÓRIO": "relatorio",
         "TIPO RELATÓRIO": "tipo_relatorio",
         "TIPO RELATÓRIO AGRUPADO": "tipo_relatorio_agrupado",
-        "SITUAÇÃO MODULAÇÃO": "situacao_modulacao",
+        "TIPO DE MEDIAÇÃO PEDAGÓGICA": "tipo_mediacao_pedagogica",
+        "ENSINO MODALIDADE": "ensino_modalidade",
+        "ENSINO NIVEL": "ensino_nivel",
+        "SITUAÇÃO MODULAÇÃO": "situacao_modulacao"
     })
 
 
@@ -96,12 +108,6 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     df['data_inicio_funcao'] = df['data_inicio_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df['data_termino_funcao'] = df['data_termino_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
 
-    logging.info("Extraindo aulas.")
-    aulas = df[['vinculo', 'funcao_id', 'mdl', 'serie', 'turma', 'integral', 'turno', 'inep', 'codigo_disciplina', 'disciplina', 'carga_horaria', 'tipo_carga_horaria', 'substituicao', 'data_inicio_funcao', 'data_termino_funcao', 'situacao_modulacao', 'tipo_relatorio_agrupado', 'relatorio']]
-    aulas = aulas.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
-    aulas = aulas[aulas['tipo_relatorio_agrupado'].str.contains('Regentes')] # Filtra apenas as regências
-    aulas = aulas.drop(columns=['tipo_relatorio_agrupado', 'relatorio']) # Remove colunas desnecessárias
-
     # Remove as modulações sem CPF
     df = df[~df['cpf'].isna()]
 
@@ -112,6 +118,23 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     df['coordenacao_regional'] = df['coordenacao_regional'].str.upper()
     df['coordenacao_regional'] = df['coordenacao_regional'].replace({'CENTRO DE ATEND. ED. FLORECER': 'CENTRO DE ATEND. ED. FLORESCER'})
     df['municipio'] = df['municipio'].str.upper().str.strip()
+
+    # Converte a carga horária de aula para hora-relógio para as modulações e hora-aula para as aulas
+    df['carga_horaria'] = df['carga_horaria'].replace({None: 0})
+    df['carga_horaria'] = df['carga_horaria'].astype('float')
+    df.loc[df['tipo_carga_horaria'] == 'Aula', 'carga_horaria'] = df[df['tipo_carga_horaria'] == 'Aula']['carga_horaria'] / 0.8
+    df['carga_horaria_aulas'] = df['carga_horaria'] / 1.25
+    df = df.drop(columns=['tipo_carga_horaria'])
+
+    logging.info("Extraindo aulas.")
+    aulas = df[~df['disciplina'].isna()]
+    aulas = aulas[[
+        'vinculo', 'funcao_id', 'mdl', 'codigo_composicao', 'composicao', 'serie', 'codigo_turma', 'turma', 'turno', 'integral', 'semestral', 
+        'codigo_disciplina', 'disciplina', 'base_matriz', 'codigo_area_do_conhecimento', 'area_do_conhecimento', 
+        'carga_horaria_matriz', 'carga_horaria', 'carga_horaria_aulas', 'substituicao', 'fase', 'relatorio', 'tipo_relatorio', 'tipo_relatorio_agrupado', 'tipo_mediacao_pedagogica', 
+        'ensino_modalidade', 'ensino_nivel', 'data_inicio_funcao', 'data_termino_funcao'
+    ]]
+    aulas = aulas.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim', 'carga_horaria': 'carga_horaria_horas'})
 
     logging.info("Extraindo unidades.")
     unidades = df[['coordenacao_regional', 'municipio', 'mdl', 'inep', 'lotacao', 'caracteristica']].drop_duplicates()
@@ -137,14 +160,9 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     servidores = df[['cpf', 'nome']].drop_duplicates()
 
     logging.info("Extraindo modulações.")
-    modulacoes = df[['vinculo', 'funcao_id', 'mdl', 'tipo_carga_horaria', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
-    modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_termino'})
-
-    # Converte a carga horária de aula para hora-relógio para as modulações
-    modulacoes['carga_horaria'] = modulacoes['carga_horaria'].replace({None: 0})
-    modulacoes['carga_horaria'] = modulacoes['carga_horaria'].astype('float')
-    modulacoes.loc[modulacoes['tipo_carga_horaria'] == 'Aula', 'carga_horaria'] = modulacoes[modulacoes['tipo_carga_horaria'] == 'Aula']['carga_horaria'] / 0.8
-    modulacoes = modulacoes.drop(columns=['tipo_carga_horaria'])
+    modulacoes = df[['vinculo', 'funcao_id', 'mdl', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
+    modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim'})
+    modulacoes = modulacoes.groupby(['vinculo', 'funcao_id', 'mdl']).agg({'carga_horaria': 'sum', 'data_inicio': 'min', 'data_fim': 'max'}).reset_index()
 
     # Retorna os DataFrames
     return modulacoes, unidades, coordenacoes, municipios, servidores, aulas, vinculos, sem_vinculos
@@ -177,8 +195,8 @@ def preprocessar_analitico() -> dict:
     municipios.to_excel(PATH_MUNICIPIOS_ANALITICO, index=False)
     vinculos.to_excel(PATH_VINCULOS_ANALITICO, index=False)
     servidores.to_excel(PATH_SERVIDORES_ANALITICO, index=False)
-    aulas.to_excel(PATH_AULAS_ANALITICO, index=False)
     sem_vinculos.to_excel(PATH_SEM_VINCULOS_ANALITICO, index=False)
+    aulas.to_excel(PATH_AULAS_ANALITICO, index=False)
     
     logging.info("Pré-processamento do analítico concluído.")
     return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
