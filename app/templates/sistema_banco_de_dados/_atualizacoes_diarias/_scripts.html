@@ -5,9 +5,6 @@
     * Quando o botão é clicado, ele faz uma requisição para o servidor para verificar o que há de novo em relação ao banco de dados.
     */
     document.getElementById('btn-atualizar-{{ row.id }}').addEventListener('click', async function() {
-
-        debugger;
-
         // Atualiza o botão
         this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
         this.disabled = true;

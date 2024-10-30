@@ -1,14 +1,15 @@
 CREATE TABLE `SGDP_REFERENCIAS` (
   `id`                          int NOT NULL AUTO_INCREMENT,
-  `mes`                         int NOT NULL COMMENT 'Mês de referência do pagamento.',
+  `mes`                         varchar(20) NOT NULL COMMENT 'Mês de referência do pagamento.',
   `ano`                         int NOT NULL COMMENT 'Ano da folha de pagamento.',
-  `comparativos_de_diferencas`  int DEFAULT NULL COMMENT 'Dia limite para a comparação de diferenças.',
-  `comparativos`                int DEFAULT NULL COMMENT 'Dia limite para a comparação.',
-  `bloqueios`                   int DEFAULT NULL COMMENT 'Dia limite para bloqueio.',
-  `entrega_tesouro`             int DEFAULT NULL COMMENT 'Dia limite da entrega.',
+  `comparativos_de_diferencas`  varchar(20) DEFAULT NULL COMMENT 'Dia limite para a comparação de diferenças.',
+  `comparativos`                varchar(20) DEFAULT NULL COMMENT 'Dia limite para a comparação.',
+  `bloqueios`                   varchar(20) DEFAULT NULL COMMENT 'Dia limite para bloqueio.',
+  `entrega_tesouro`             varchar(20) DEFAULT NULL COMMENT 'Dia limite da entrega.',
   `atualizado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mes_ano` (`mes`,`ano`)
 );
 
 
@@ -332,15 +333,15 @@ CREATE TABLE `SGDP_RUBRICAS` (
 );
 
 
-CREATE TABLE `SGDP_RUBRICAS_VINCULOS_FECHAMENTO` (
+CREATE TABLE `SGDP_RUBRICAS_VINCULOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
-  `referencia_id`    int NOT NULL COMMENT 'Referência da folha de pagamento a que se refere o registro. Exemplo: 82024, 122025.',
+  `referencia_id` int NOT NULL COMMENT 'Referência da folha de pagamento a que se refere o registro. Exemplo: 82024, 122025.',
   `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
   `rubrica_id`    int NOT NULL COMMENT 'Id referente à rubrica provida da tabela SGDP_RUBRICAS.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_rubricas_vinculos_fechamento_referencia_id` FOREIGN KEY (`referencia_id`) REFERENCES `SGDP_REFERENCIAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_rubricas_vinculos_referencia_id` FOREIGN KEY (`referencia_id`) REFERENCES `SGDP_REFERENCIAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_rubricas_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_rubricas_vinculos_rubrica_id` FOREIGN KEY (`rubrica_id`) REFERENCES `SGDP_RUBRICAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );

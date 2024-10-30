@@ -29,12 +29,12 @@ class Referencia(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    mes:                        Mapped[int]
+    mes:                        Mapped[str]
     ano:                        Mapped[int]
-    comparativos_de_diferencas: Mapped[int]
-    comparativos:               Mapped[int]
-    bloqueios:                  Mapped[int]
-    entrega_tesouro:            Mapped[int]
+    comparativos_de_diferencas: Mapped[str]
+    comparativos:               Mapped[str]
+    bloqueios:                  Mapped[str]
+    entrega_tesouro:            Mapped[str]
     atualizado_em:              Mapped[datetime]
     criado_em:                  Mapped[datetime]
 

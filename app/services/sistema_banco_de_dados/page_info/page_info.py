@@ -21,6 +21,7 @@ PATH_CARGOS = RELATIVE_PATH + r"\rhnet_cargos.xlsx"
 PATH_CARGOS_GRUPOS = RELATIVE_PATH + r"\rhnet_cargos_grupos.xlsx"
 PATH_FUNCOES = RELATIVE_PATH + r"\mdl_funcoes.xlsx"
 PATH_ESCOLA_ESTRUTURA = RELATIVE_PATH + r"\goias_360_escolas.xlsx"
+PATH_REFERENCIAS = RELATIVE_PATH + r"\rhnet_referencias.xlsx"
 PATH_ANALITICO = RELATIVE_PATH + r"\analitico.xlsx"
 PATH_FOLHA = RELATIVE_PATH + r"\folha.txt"
 PATH_FOLHA_SEM_VINCULOS = RELATIVE_PATH + r"\folha_sem_vinculo.txt"
@@ -45,7 +46,9 @@ WEBSCRAPING_INFO = [
     {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()", "path": PATH_FUNCOES, "sistema": "Modulacao",},
     {"nome": "Arquivo geral", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA, "sistema": "Expresso",},
     {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA, "sistema": "Goias360",},
+    {"nome": "Referências", "descricao": "Busca as referências de fechamento da folha de pagamento do RHNet.", "id": "buscar_referencias", "action": "buscar_referencias()", "path": PATH_REFERENCIAS, "sistema": "Expresso",},
 ]
+
 
 
 PREPROCESSING_INFO = [
@@ -72,6 +75,6 @@ ATUALIZACOES_DIARIAS = [
 
 
 ATUALIZACOES_FECHAMENTO = [
-    {"nome": "Modulações Fechamento", "descricao": "Atualiza a tabela SGDP_MODULACOES_FECHAMENTO.", "tabela": "SGDP_MODULACOES_FECHAMENTO", "id": "atualizar_modulacoes_fechamento", "action": "atualizar_modulacoes_fechamento()"},
-    {"nome": "Rubricas Fechamento", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS_FECHAMENTO.", "tabela": "SGDP_RUBRICAS_VINCULOS_FECHAMENTO", "id": "atualizar_rubricas_fechamento", "action": "atualizar_rubricas_fechamento()"},
+    {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
+    {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
 ]

@@ -369,7 +369,10 @@ def diff_updates_to_html(df: pd.DataFrame, identificadores: list = ["id"], colun
             elif row[indicator] == "left_only":
                 html += f"<td>{row[col + suffixes[0]]}</td>"
             elif row[indicator] == "both":
-                html += f"<td>{row[col + suffixes[0]]} -> {row[col + suffixes[1]]}</td>"
+                if row[col + suffixes[0]] == row[col + suffixes[1]]:
+                    html += f"<td>{row[col + suffixes[0]]}</td>"
+                else:
+                    html += f"<td>{row[col + suffixes[0]]} -> {row[col + suffixes[1]]}</td>"
         html += "</tr>"
         
     # Adiciona uma linha para indicar que não há diferenças se o DataFrame estiver vazio
