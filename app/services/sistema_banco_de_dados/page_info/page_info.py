@@ -71,7 +71,8 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Servidores", "descricao": "Atualiza as tabelas SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()", "sistema": "Banco"},
     {"nome": "Vínculos (servidores)", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()", "sistema": "Banco"},
     {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
-    {"nome": "Modulações", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
+    {"nome": "Modulações (servidores)", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
+    {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes_sem_vinculos", "action": "atualizar_modulacoes_sem_vinculos()", "sistema": "Banco"},
     {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"},
 ]
 
