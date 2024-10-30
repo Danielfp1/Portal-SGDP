@@ -120,7 +120,11 @@ def _atualizar_dados(diff):
         elif row["merge"] == "both":
 
             # Atualiza o registro
-            _atualizar_registro(index, row, diff)
+            modulacao = _atualizar_registro(index, row, diff)
+
+            # Adiciona o registro à lista de vínculos a serem adicionados
+            if modulacao:
+                novas_registros.append(modulacao)
 
         # Verifica se o vínculo está ativo no banco de dados, mas não apareceu na folha
         else:
@@ -200,6 +204,9 @@ def _atualizar_registro(index: int, row: pd.Series, df: pd.DataFrame) -> None:
 
     # Adiciona um novo registro
     modulacao = _adicionar_novo_registro(new_row)
+
+    # Retorna o novo registro
+    return modulacao
 
 
 def _finalizar_registro(index: int, row: pd.Series, df: pd.DataFrame) -> None:

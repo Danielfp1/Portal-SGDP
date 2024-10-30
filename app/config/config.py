@@ -165,7 +165,7 @@ def initialize_models():
     from app.models.Referencia import Referencia
     from app.models.Rubrica import Rubrica
     from app.models.RubricaGrupo import RubricaGrupo
-    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
+    from app.models.RubricaVinculo import RubricaVinculo
     from app.models.Servidor import Servidor
     from app.models.Sistema import Sistema
     from app.models.Unidade import Unidade

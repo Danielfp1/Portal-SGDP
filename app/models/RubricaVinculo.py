@@ -22,18 +22,19 @@ if TYPE_CHECKING:
     from app.models.Rubrica import Rubrica
 
 # =================================================================================================================================================================
-# Model de RubricaVinculoFechamento
+# Model de RubricaVinculo
 # =================================================================================================================================================================
 
-class RubricaVinculoFechamento(db.Model):
+class RubricaVinculo(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_RUBRICAS_VINCULOS_FECHAMENTO'
+    __tablename__ = 'SGDP_RUBRICAS_VINCULOS'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
     referencia_id:      Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
     vinculo_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
     rubrica_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_RUBRICAS.id'))
+    valor:              Mapped[float]
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
@@ -41,6 +42,6 @@ class RubricaVinculoFechamento(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    referencia:         Mapped["Referencia"] = db.relationship("Referencia", back_populates='rubricas_vinculos_fechamento')
-    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='rubricas_vinculos_fechamento')
-    rubrica:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='rubricas_vinculos_fechamento')
+    referencia:         Mapped["Referencia"] = db.relationship("Referencia", back_populates='rubricas_vinculos')
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='rubricas_vinculos')
+    rubrica:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='rubricas_vinculos')

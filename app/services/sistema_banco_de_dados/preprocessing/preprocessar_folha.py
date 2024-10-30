@@ -11,12 +11,15 @@ from datetime import datetime
 
 # Imports locais
 from app.services.sistema_banco_de_dados.page_info.page_info import (
-    PATH_FOLHA, 
+    PATH_FOLHA,
+    PATH_RUBRICAS, 
     PATH_SERVIDORES_FOLHA, 
     PATH_VINCULOS_FOLHA, 
     PATH_CARGOS, 
     PATH_FOLHA_SEM_VINCULOS, 
-    PATH_CONTRATOS_SEM_VINCULOS_FOLHA
+    PATH_CONTRATOS_SEM_VINCULOS_FOLHA,
+    PATH_RUBRICAS_SERVIDORES,
+    PATH_RUBRICAS_SEM_VINCULOS
 )
 
 # ==================================================================================================================================================================
@@ -38,6 +41,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
     logging.info("Renomeando colunas.")
 
     df_servidores = df_servidores.rename(columns={
+        "REFERENCIA": "referencia",
         "IDEN VÍNCULO": "vinculo",
         "CPF": "cpf",
         "NOME SERVIDOR": "nome",
@@ -74,6 +78,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
     })
 
     df_sem_vinculo = df_sem_vinculo.rename(columns={
+        "REFERENCIA": "referencia",
         "CPF": "cpf",
         "NOME PESSOA SEM VÍNCULO": "nome",
         "DATA NASCIMENTO": "data_nascimento",
@@ -102,7 +107,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
     return df_servidores, df_sem_vinculo
 
 
-def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame, df_cargos: pd.DataFrame) -> tuple:
+def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame, df_cargos: pd.DataFrame, df_rubricas) -> tuple:
     """
     Extrai relatórios do DataFrame.
 
@@ -131,6 +136,13 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     df_sem_vinculo['data_inicio'] = df_sem_vinculo['data_inicio'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df_sem_vinculo['data_fim'] = df_sem_vinculo['data_fim'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     
+    # Quebra a referência de 82024, 122024 em mês e ano
+    df_servidores['ano'] = df_servidores['referencia'].apply(lambda x: x[-4:])
+    df_servidores['mes'] = df_servidores['referencia'].apply(lambda x: x[:-4])
+
+    df_sem_vinculo['ano'] = df_sem_vinculo['referencia'].apply(lambda x: x[-4:])
+    df_sem_vinculo['mes'] = df_sem_vinculo['referencia'].apply(lambda x: x[:-4])
+
     # Formata os telefones
     df_servidores['telefone'] = df_servidores['ddd'] + df_servidores['telefone']
     df_servidores['telefone_2'] = df_servidores['ddd'] + df_servidores['telefone_2']
@@ -186,8 +198,43 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     # Remove as colunas de cargos efetivos, comissionados e contratos temporários
     vinculos = vinculos.drop(columns=["cargo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario"])
 
+    logging.info("Extraindo rubricas.")
+
+    # Determinando os nomes das colunas na folha de pagamento
+    df_rubricas["nomes_colunas_servidores"] = df_rubricas["tipo"] + df_rubricas["id"] + df_rubricas["nome_abreviado"]
+    df_rubricas["nomes_colunas_sem_vinculos"] = df_rubricas["tipo"] + df_rubricas["id"] + " " + df_rubricas["id"] + df_rubricas["nome_abreviado"]
+
+    colunas_servidores = ["mes", "ano", "vinculo"] + df_rubricas["nomes_colunas_servidores"].tolist()
+    colunas_sem_vinculo = ["mes", "ano", "cpf"] + df_rubricas["nomes_colunas_sem_vinculos"].tolist()
+
+    # Filtrando as colunas presentes na folha
+    colunas_servidores = [coluna for coluna in colunas_servidores if coluna in df_servidores.columns]
+    rubricas_servidores = df_servidores[colunas_servidores]
+
+    colunas_sem_vinculo = [coluna for coluna in colunas_sem_vinculo if coluna in df_sem_vinculo.columns]
+    rubricas_sem_vinculo = df_sem_vinculo[colunas_sem_vinculo]
+
+    # Transformando colunas em linhas
+    rubricas_servidores = rubricas_servidores.melt(id_vars=["mes", "ano", "vinculo"], var_name="rubrica", value_name="valor")
+    rubricas_sem_vinculo = rubricas_sem_vinculo.melt(id_vars=["mes", "ano", "cpf"], var_name="rubrica", value_name="valor")
+
+    # Filtrando rubricas zeradas
+    rubricas_servidores = rubricas_servidores[rubricas_servidores["valor"] != "0"]
+    rubricas_sem_vinculo = rubricas_sem_vinculo[(rubricas_sem_vinculo["valor"] != "0") & (rubricas_sem_vinculo["valor"] != "0,00")]
+
+    # Adicionando o código da rubrica
+    rubricas_servidores = rubricas_servidores.merge(df_rubricas[["nomes_colunas_servidores", "id"]], left_on="rubrica", right_on="nomes_colunas_servidores", how="left")
+    rubricas_sem_vinculo = rubricas_sem_vinculo.merge(df_rubricas[["nomes_colunas_sem_vinculos", "id"]], left_on="rubrica", right_on="nomes_colunas_sem_vinculos", how="left")
+    
+    # Remove as colunas desnecessárias
+    rubricas_servidores = rubricas_servidores.drop(columns=["nomes_colunas_servidores", "rubrica"]).rename(columns={"id": "rubrica_id"})
+    rubricas_sem_vinculo = rubricas_sem_vinculo.drop(columns=["nomes_colunas_sem_vinculos", "rubrica"]).rename(columns={"id": "rubrica_id"})
+
+    # Quebra a referência de pagamento em mês e ano
+    rubricas_servidores
+    
     # Retorna os DataFrames de servidores e vínculos
-    return servidores, vinculos, pessoas_sem_vinculo
+    return servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo
 
 # ==================================================================================================================================================================
 # Função principal
@@ -205,17 +252,20 @@ def preprocessar_folha() -> dict:
     df_servidores = pd.read_csv(PATH_FOLHA, skiprows=1, sep=';', encoding='latin1', dtype='str')
     df_sem_vinculo = pd.read_csv(PATH_FOLHA_SEM_VINCULOS, skiprows=1, sep=';', encoding='latin1', dtype='str')
     df_cargos = pd.read_excel(PATH_CARGOS, dtype='str')
+    df_rubricas = pd.read_excel(PATH_RUBRICAS, dtype='str')
 
     logging.info("Renomeando colunas.")
     df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
 
     logging.info("Extraindo relatórios.")
-    servidores, vinculos, pessoas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos)
+    servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas)
 
     logging.info("Salvando dados.")
     servidores.to_excel(PATH_SERVIDORES_FOLHA, index=False)
     vinculos.to_excel(PATH_VINCULOS_FOLHA, index=False)
     pessoas_sem_vinculo.to_excel(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, index=False)
+    rubricas_servidores.to_excel(PATH_RUBRICAS_SERVIDORES, index=False)
+    rubricas_sem_vinculo.to_excel(PATH_RUBRICAS_SEM_VINCULOS, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

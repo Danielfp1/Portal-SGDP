@@ -47,7 +47,7 @@ from app.services.sistema_banco_de_dados.updates.unidades import atualizar_unida
 from app.services.sistema_banco_de_dados.updates.modulacoes import atualizar_modulacoes                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.aulas import atualizar_aulas                                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.referencias import atualizar_referencias                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
+from app.services.sistema_banco_de_dados.updates.rubricas_vinculos import atualizar_rubricas_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint

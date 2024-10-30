@@ -28,6 +28,8 @@ PATH_FOLHA_SEM_VINCULOS = RELATIVE_PATH + r"\folha_sem_vinculo.txt"
 PATH_SERVIDORES_FOLHA = RELATIVE_PATH + r"\folha_servidores.xlsx"
 PATH_CONTRATOS_SEM_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_sem_vinculos.xlsx"
 PATH_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_vinculos.xlsx"
+PATH_RUBRICAS_SERVIDORES = RELATIVE_PATH + r"\folha_rubricas_servidores.xlsx"
+PATH_RUBRICAS_SEM_VINCULOS = RELATIVE_PATH + r"\folha_rubricas_sem_vinculos.xlsx"
 PATH_SERVIDORES_ANALITICO = RELATIVE_PATH + r"\analitico_servidores.xlsx"
 PATH_VINCULOS_ANALITICO = RELATIVE_PATH + r"\analitico_vinculos.xlsx"
 PATH_SEM_VINCULOS_ANALITICO = RELATIVE_PATH + r"\analitico_sem_vinculos.xlsx"
@@ -67,8 +69,8 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Municípios", "descricao": "Atualiza a tabela SGDP_MUNICIPIOS.", "tabela": "SGDP_MUNICIPIOS", "id": "atualizar_municipios", "action": "atualizar_municipios()", "sistema": "Banco"},
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades()", "sistema": "Banco"},
     {"nome": "Servidores", "descricao": "Atualiza as tabelas SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()", "sistema": "Banco"},
-    {"nome": "Vínculos", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()", "sistema": "Banco"},
-    {"nome": "Sem vínculos", "descricao": "Atualiza a tabela SGDP_VINCULOS com os servidores sem vínculo.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
+    {"nome": "Vínculos (servidores)", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()", "sistema": "Banco"},
+    {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
     {"nome": "Modulações", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
     {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"},
 ]
@@ -76,5 +78,6 @@ ATUALIZACOES_DIARIAS = [
 
 ATUALIZACOES_FECHAMENTO = [
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
-    {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
+    {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
+    {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_sem_vinculos", "action": "atualizar_rubricas_sem_vinculos()", "sistema": "Banco"},
 ]

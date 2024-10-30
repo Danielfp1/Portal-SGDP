@@ -18,7 +18,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.RubricaGrupo import RubricaGrupo
-    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
+    from app.models.RubricaVinculo import RubricaVinculo
 
 # =================================================================================================================================================================
 # Model de Rubrica
@@ -44,4 +44,4 @@ class Rubrica(db.Model):
 # =================================================================================================================================================================
 
     grupo_rubrica:                Mapped["RubricaGrupo"] = db.relationship("RubricaGrupo", back_populates='rubricas')
-    rubricas_vinculos_fechamento: Mapped[List["RubricaVinculoFechamento"]] = db.relationship("RubricaVinculoFechamento", back_populates='rubrica')
+    rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='rubrica')

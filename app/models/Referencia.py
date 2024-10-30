@@ -17,7 +17,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.RubricaVinculoFechamento import RubricaVinculoFechamento
+    from app.models.RubricaVinculo import RubricaVinculo
 
 # =================================================================================================================================================================
 # Model de Referencia
@@ -42,4 +42,4 @@ class Referencia(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    rubricas_vinculos_fechamento: Mapped[List["RubricaVinculoFechamento"]] = db.relationship("RubricaVinculoFechamento", back_populates='referencia')
+    rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='referencia')
