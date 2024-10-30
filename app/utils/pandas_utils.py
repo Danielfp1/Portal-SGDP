@@ -65,7 +65,7 @@ def return_updates(df1: pd.DataFrame, df2: pd.DataFrame, on: str, colunas: list,
     merged = pd.merge(df1, df2, on=on, how='outer', indicator=True, suffixes=suffixes)
     
     # Preenche valores nulos com vazio para evitar problemas na comparação
-    merged = merged.replace({pd.NA: '', None: '', 'None': ''})
+    merged = merged.replace({pd.NA: '', None: '', 'None': '', 'nan': ''})
 
     # Filtra as linhas que possuem diferenças baseadas nas colunas especificadas
     diff = pd.concat([merged[(merged[col + suffixes[0]] != merged[col + suffixes[1]])] for col in colunas])
@@ -113,8 +113,8 @@ def return_diff(df1: pd.DataFrame, df2: pd.DataFrame, colunas: list, source: tup
     df2['source'] = source[1]
 
     # Substitui dados nulos por vazio para evitar problemas na comparação
-    df1 = df1.replace({pd.NA: '', None: '', 'None': ''})
-    df2 = df2.replace({pd.NA: '', None: '', 'None': ''})
+    df1 = df1.replace({pd.NA: '', None: '', 'None': '', 'nan': ''})
+    df2 = df2.replace({pd.NA: '', None: '', 'None': '', 'nan': ''})
 
     # Realiza a junção dos DataFrames
     diff = pd.concat([df1, df2]).drop_duplicates(subset=colunas, keep=False)

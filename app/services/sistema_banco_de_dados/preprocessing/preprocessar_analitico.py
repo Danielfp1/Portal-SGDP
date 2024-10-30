@@ -131,7 +131,7 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     aulas = aulas[[
         'vinculo', 'funcao_id', 'mdl', 'codigo_composicao', 'composicao', 'serie', 'codigo_turma', 'turma', 'turno', 'integral', 'semestral', 
         'codigo_disciplina', 'disciplina', 'base_matriz', 'codigo_area_do_conhecimento', 'area_do_conhecimento', 
-        'carga_horaria_matriz', 'carga_horaria', 'carga_horaria_aulas', 'substituicao', 'fase', 'relatorio', 'tipo_relatorio', 'tipo_relatorio_agrupado', 'tipo_mediacao_pedagogica', 
+        'carga_horaria_matriz', 'carga_horaria', 'carga_horaria_aulas', 'substituicao', 'fase', 
         'ensino_modalidade', 'ensino_nivel', 'data_inicio_funcao', 'data_termino_funcao'
     ]]
     aulas = aulas.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim', 'carga_horaria': 'carga_horaria_horas'})

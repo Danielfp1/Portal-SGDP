@@ -5,6 +5,7 @@
 # Imports padrões
 from datetime import datetime, timedelta
 import logging
+import re
 
 # Imports de terceiros
 import pandas as pd
@@ -45,16 +46,11 @@ def _obter_dados_banco():
             SGDP_AULAS.base_matriz,
             SGDP_AULAS.codigo_area_do_conhecimento,
             SGDP_AULAS.area_do_conhecimento,
-            SGDP_AULAS.tipo_carga_horaria,
             SGDP_AULAS.carga_horaria_matriz,
             SGDP_AULAS.carga_horaria_aulas,
             SGDP_AULAS.carga_horaria_horas,
             SGDP_AULAS.substituicao,
             SGDP_AULAS.fase,
-            SGDP_AULAS.relatorio,
-            SGDP_AULAS.tipo_relatorio,
-            SGDP_AULAS.tipo_relatorio_agrupado,
-            SGDP_AULAS.tipo_mediacao_pedagogica,
             SGDP_AULAS.ensino_modalidade,
             SGDP_AULAS.ensino_nivel,
             SGDP_AULAS.data_inicio,
@@ -66,11 +62,14 @@ def _obter_dados_banco():
         LEFT JOIN
             SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_AULAS.unidade_id
         WHERE
-            SGDP_AULAS.data_fim IS NULL OR SGDP_AULAS.data_fim > NOW();
+            SGDP_AULAS.data_fim IS NULL OR SGDP_AULAS.data_fim >= CURRENT_DATE;
         """
     
     df = pd.read_sql(query, con=db.engine, dtype="str")
 
+    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
+    df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
+    
     return df
 
 
@@ -78,17 +77,20 @@ def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
     
     # Carregando os DataFrames
-    df_analitico = pd.read_csv(PATH_AULAS_ANALITICO, dtype="str")
+    df = pd.read_excel(PATH_AULAS_ANALITICO, dtype="str")
+
+    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
+    df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retornando o DataFrame
-    return df_analitico
+    return df
 
 
 def _calcular_diferencas(df_banco, df_analitico):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ["vinculo", "funcao_id", "mdl", "codigo_composicao", "composicao", "serie", "codigo_turma", "turma", "turno", "integral", "semestral", "codigo_disciplina", "disciplina", "base_matriz", "codigo_area_do_conhecimento", "area_do_conhecimento", "tipo_carga_horaria", "carga_horaria_matriz", "carga_horaria_aulas", "carga_horaria_horas", "substituicao", "fase", "relatorio", "tipo_relatorio", "tipo_relatorio_agrupado", "tipo_mediacao_pedagogica", "ensino_modalidade", "ensino_nivel", "data_inicio", "data_fim"], ("banco", "analitico"))
+    diff = return_diff(df_banco, df_analitico, ["vinculo", "funcao_id", "mdl", "codigo_composicao", "composicao", "serie", "codigo_turma", "turma", "turno", "integral", "semestral", "codigo_disciplina", "disciplina", "base_matriz", "codigo_area_do_conhecimento", "area_do_conhecimento", "carga_horaria_matriz", "carga_horaria_aulas", "carga_horaria_horas", "substituicao", "fase", "ensino_modalidade", "ensino_nivel", "data_inicio", "data_fim"], ("banco", "analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
@@ -129,13 +131,12 @@ def _atualizar_dados(diff):
     db.session.commit()
 
 
-def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Aula:
+def _adicionar_novo_registro(row: pd.Series) -> Aula:
     """
     Adiciona um novo registro ao banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
-        df (pd.DataFrame): DataFrame com as diferenças.
 
     Returns:
         Aula: Novo registro adicionado ao banco de dados.
@@ -148,6 +149,7 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Aula:
     # Cria o registro
     aula = Aula(
         vinculo_id=vinculo.id,
+        funcao_id=row.funcao_id,
         unidade_id=unidade.id,
         codigo_composicao=row.codigo_composicao,
         composicao=row.composicao,
@@ -162,15 +164,11 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Aula:
         base_matriz=row.base_matriz,
         codigo_area_do_conhecimento=row.codigo_area_do_conhecimento,
         area_do_conhecimento=row.area_do_conhecimento,
-        tipo_carga_horaria=row.tipo_carga_horaria,
         carga_horaria_matriz=row.carga_horaria_matriz,
-        carga_horaria_semanal=row.carga_horaria_semanal,
+        carga_horaria_horas=row.carga_horaria_horas,
+        carga_horaria_aulas=row.carga_horaria_aulas,
         substituicao=row.substituicao,
         fase=row.fase,
-        relatorio=row.relatorio,
-        tipo_relatorio=row.tipo_relatorio,
-        tipo_relatorio_agrupado=row.tipo_relatorio_agrupado,
-        tipo_mediacao_pedagogica=row.tipo_mediacao_pedagogica,
         ensino_modalidade=row.ensino_modalidade,
         ensino_nivel=row.ensino_nivel,
         data_inicio=row.data_inicio,
@@ -216,16 +214,16 @@ def atualizar_aulas():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Carregando dados.")
+    logging.info("Carregando dados de aulas.")
     df_banco = _obter_dados_banco()
     df_analitico = _obter_dados_datasource()
 
-    logging.info("Corrigindo as inconsistências.")
+    logging.info("Corrigindo as inconsistências de aulas.")
     diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
 
-    logging.info("Atualização de vínculos finalizada.")
+    logging.info("Atualização de aulas finalizada.")
     return {
-        "html": diff_to_html(diff, ["vinculo", "funcao_id", "mdl", "codigo_composicao", "composicao", "serie", "codigo_turma", "turma", "turno", "integral", "semestral", "codigo_disciplina", "disciplina", "base_matriz", "codigo_area_do_conhecimento", "area_do_conhecimento", "tipo_carga_horaria", "carga_horaria_matriz", "carga_horaria_aulas", "carga_horaria_horas", "substituicao", "fase", "relatorio", "tipo_relatorio", "tipo_relatorio_agrupado", "tipo_mediacao_pedagogica", "ensino_modalidade", "ensino_nivel", "data_inicio", "data_fim"], ("banco", "analitico")),
+        "html": diff_to_html(diff, ["vinculo", "funcao_id", "mdl", "codigo_composicao", "composicao", "serie", "codigo_turma", "turma", "turno", "integral", "semestral", "codigo_disciplina", "disciplina", "base_matriz", "codigo_area_do_conhecimento", "area_do_conhecimento", "carga_horaria_matriz", "carga_horaria_aulas", "carga_horaria_horas", "substituicao", "fase", "ensino_modalidade", "ensino_nivel", "data_inicio", "data_fim"], ("banco", "analitico")),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }
