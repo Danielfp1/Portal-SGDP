@@ -14,7 +14,7 @@ from app.config.db import db
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_MUNICIPIOS_ANALITICO
 from app.models.Municipio import Municipio
 from app.models.CoordenacaoRegional import CoordenacaoRegional
-from app.utils.pandas_utils import return_diff, diff_to_html
+from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -22,20 +22,23 @@ from app.utils.pandas_utils import return_diff, diff_to_html
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
-    return pd.read_sql("SELECT nome, coordenacao_regional_id FROM SGDP_MUNICIPIOS", db.engine, dtype="str")
+
+    query = """
+        SELECT
+            SGDP_MUNICIPIOS.nome,
+            SGDP_COORDENACOES_REGIONAIS.nome as coordenacao_regional
+        FROM
+            SGDP_MUNICIPIOS
+        LEFT JOIN
+            SGDP_COORDENACOES_REGIONAIS ON SGDP_MUNICIPIOS.coordenacao_regional_id = SGDP_COORDENACOES_REGIONAIS.id;        
+        """
+
+    return pd.read_sql(query, con=db.engine, dtype="str")
 
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos da fonte de dados."""
-    df = pd.read_excel(PATH_MUNICIPIOS_ANALITICO, dtype="str")
-
-    # Substitui o nome da coordenação regional pelo ID
-    coordenacoes_regionais = CoordenacaoRegional.query.all()
-    df['coordenacao_regional_id'] = df['coordenacao_regional'].apply(lambda x: [coordenacao.id for coordenacao in coordenacoes_regionais if coordenacao.nome == x][0])
-    df['coordenacao_regional_id'] = df['coordenacao_regional_id'].astype(str)
-    df = df.drop(columns=['coordenacao_regional'])
-
-    return df
+    return pd.read_excel(PATH_MUNICIPIOS_ANALITICO, dtype="str")
 
 
 def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
@@ -48,7 +51,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ["nome", "coordenacao_regional_id"], ("_banco", "_analitico"))
+    diff = return_updates(df_banco, df_analitico, "nome", ["coordenacao_regional"], ("_banco", "_analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -107,8 +110,11 @@ def _adicionar_novo_registro(row: pd.Series) -> Municipio:
         Municipio: Novo registro adicionado ao banco de dados.
     """
 
+    # Busca a chave estrangeira da coordenacao regional
+    coordenacao_regional = CoordenacaoRegional.query.filter(CoordenacaoRegional.nome == row.coordenacao_regional_analitico).first()
+
     # Cria e retorna o novo registro
-    return Municipio(nome=row.nome, coordenacao_regional_id=row.coordenacao_regional_id)
+    return Municipio(nome=row.nome, coordenacao_regional_id=coordenacao_regional.id)
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -122,8 +128,11 @@ def _atualizar_registro(row: pd.Series) -> None:
     # Procura o registro no banco de dados
     municipio = Municipio.query.filter_by(nome=row.nome_banco).first()
 
-    # Atualiza o registro
-    municipio.coordenacao_regional_id = row.coordenacao_regional_id_analitico
+    # Busca a chave estrangeira da coordenacao regional
+    coordenacao_regional = CoordenacaoRegional.query.filter(CoordenacaoRegional.nome == row.coordenacao_regional_analitico).first()
+
+    # Atualiza os dados do registro
+    municipio.coordenacao_regional_id = coordenacao_regional.id
 
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
@@ -137,7 +146,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
 
     # Copia os dados do banco para mostrar na tabela de diferenças
     df.loc[row.Index, "nome_analitico"] = row.nome_banco
-    df.loc[row.Index, "coordenacao_regional_id_analitico"] = row.coordenacao_regional_id_banco
+    df.loc[row.Index, "coordenacao_regional_analitico"] = row.coordenacao_regional_banco
 
 
 # =================================================================================================================================================================
@@ -163,6 +172,6 @@ def atualizar_municipios():
 
     logging.info("Atualização dos municípios finalizada.")
     return {
-        "html": diff_to_html(diff, ("_banco", "_analitico")),
+        "html": update_to_html(diff, "nome", ("_banco", "_analitico"), ["nome", "coordenacao_regional"], "merge"),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }

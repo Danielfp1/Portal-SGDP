@@ -39,7 +39,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_diff(df_banco, df_analitico, ["nome"], ("_banco", "_analitico"))
+    diff = return_diff(df_banco, df_analitico, ["nome"], ("banco", "analitico"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -63,16 +63,10 @@ def _atualizar_dados(diff: pd.DataFrame):
     for row in diff.itertuples():
 
         # Verifica se o cargo ainda não existe no banco de dados
-        if row.merge == "right_only":
+        if row.source == "analitico":
             
             # Adiciona um novo registro à lista
             novos_registros.append(_adicionar_novo_registro(row))
-
-        # Verifica se o cargo já existe no banco de dados, mas foi modificado
-        elif row.merge == "both":
-
-            # Não vai acontecer porque não temos campos para atualizar
-            pass
 
         else:
                 
@@ -139,6 +133,6 @@ def atualizar_coordenacoes_regionais():
 
     logging.info("Atualização das coordenações regionais finalizada.")
     return {
-        "html": diff_to_html(diff, ("_banco", "_analitico")),
+        "html": diff_to_html(diff, ["nome"], ("banco", "analitico")),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }
