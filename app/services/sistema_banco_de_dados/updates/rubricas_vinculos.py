@@ -17,11 +17,13 @@ from app.models.Vinculo import Vinculo
 from app.services.sistema_banco_de_dados.page_info.page_info import PATH_RUBRICAS_SERVIDORES
 from app.models.Rubrica import Rubrica
 from app.models.RubricaVinculo import RubricaVinculo
-from app.utils.pandas_utils import return_updates, update_to_html, return_diff, diff_to_return_updates, diff_updates_to_html
+from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
+
 
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
+
 
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
@@ -42,11 +44,12 @@ def _obter_rubricas_banco():
     LEFT JOIN
         SGDP_VINCULOS ON SGDP_RUBRICAS_VINCULOS.vinculo_id = SGDP_VINCULOS.id
     WHERE
-        SGDP_REFERENCIAS.ano = EXTRACT(YEAR FROM CURRENT_DATE) AND SGDP_REFERENCIAS.mes = EXTRACT(MONTH FROM CURRENT_DATE);
+        (SGDP_REFERENCIAS.ano = EXTRACT(YEAR FROM CURRENT_DATE) AND SGDP_REFERENCIAS.mes = EXTRACT(MONTH FROM CURRENT_DATE)) AND (SGDP_VINCULOS.vinculo IS NOT NULL);
     """
     df = pd.read_sql(query, db.engine, dtype="str")
 
-    # Formata o valor
+    # Formata dados
+    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
     df["valor"] = df["valor"].str.strip('0')
 
     # Retorna o DataFrame
@@ -59,7 +62,8 @@ def _obter_dados_datasource():
     # Lê o arquivo de rubricas
     df = pd.read_excel(PATH_RUBRICAS_SERVIDORES, dtype="str")
 
-    # Formata a coluna valor
+    # Formata dados
+    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
     df["valor"] = df["valor"].str.replace(r'\.', '', regex=True)
     df["valor"] = df["valor"].str.replace(r',', '.', regex=True)
     df["valor"] = df["valor"].str.strip('0')
@@ -138,8 +142,8 @@ def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
     """
 
     # Busca as chaves estrangeiras
-    referencia = Referencia.query.filter_by(mes=row.mes, ano=row.ano).first()
-    vinculo = Vinculo.query.filter_by(vinculo=row.vinculo).first()
+    referencia = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first()
+    vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
 
     # Cria e retorna o novo registro
     return RubricaVinculo(
@@ -162,8 +166,8 @@ def _atualizar_registro(row: pd.Series) -> None:
     rubrica_vinculo = RubricaVinculo.query.get(row.id_banco)
 
     # Atualiza o registro
-    rubrica_vinculo.referencia_id = Referencia.query.filter_by(mes=row.mes, ano=row.ano).first().id
-    rubrica_vinculo.vinculo_id = Vinculo.query.filter_by(vinculo=row.vinculo).first().id
+    rubrica_vinculo.referencia_id = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first().id
+    rubrica_vinculo.vinculo_id = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first().id
     rubrica_vinculo.rubrica_id = row.rubrica_id
     rubrica_vinculo.valor = row.valor_folha
 
