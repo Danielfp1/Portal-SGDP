@@ -37,8 +37,7 @@ def _obter_dados_banco():
         LEFT JOIN
             SGDP_SERVIDORES ON SGDP_SERVIDORES.id = SGDP_VINCULOS.servidor_id
         WHERE
-            SGDP_VINCULOS.vinculo IS NULL AND
-            (SGDP_VINCULOS.data_fim IS NULL OR SGDP_VINCULOS.data_fim > NOW());
+            (SGDP_VINCULOS.vinculo IS NULL) AND (SGDP_VINCULOS.data_fim IS NULL OR SGDP_VINCULOS.data_fim > NOW());
         """
     df = pd.read_sql(query, con=db.engine, dtype="str")
     

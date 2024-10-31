@@ -83,6 +83,9 @@ def _calcular_diferencas(df_banco, df_folha):
     # Renomeia a coluna _merge para merge
     diff = diff.rename(columns={"_merge": "merge"})
 
+    # Remove os dados que estão apenas no banco e sumiram do analítico/folha
+    diff = diff[diff["merge"] != "left_only"]
+
     # Retorna as diferenças
     return diff
 
@@ -111,12 +114,6 @@ def _atualizar_dados(diff):
 
             # Atualiza o registro
             _atualizar_registro(row)
-
-        # Verifica se a função já existe no banco de dados, mas sumiu da folha
-        else:
-
-            # Casos removidos
-            pass
 
     # Adiciona os novos servidores ao banco de dados
     db.session.add_all(novos_servidores)
@@ -197,15 +194,17 @@ def _atualizar_registro(row: pd.Series) -> None:
         # Atualiza os contatos correspondentes
         for tipo_contato, contato in tipos_contatos.items():
 
-            # Verificação por None
-            if contato:
-
-                # Atualiza o contato se existir, senão cria um novo
-                if contatos.get(tipo_contato):
+            # Atualiza o contato se existir
+            if contatos.get(tipo_contato):
+                if contato:
                     contatos[tipo_contato].contato = contato
                 else:
-                    novo_contato = Contato(contato=contato, tipo_contato=tipo_contato)
-                    servidor.contatos.append(novo_contato)
+                    db.session.delete(contatos[tipo_contato])
+
+            # Cria um novo contato caso não exista
+            else:
+                novo_contato = Contato(contato=contato, tipo_contato=tipo_contato)
+                servidor.contatos.append(novo_contato)
 
     # Cria os contatos caso não existam
     else:

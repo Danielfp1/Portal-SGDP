@@ -64,8 +64,6 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Funções", "descricao": "Atualiza a tabela SGDP_FUNCOES.", "tabela": "SGDP_FUNCOES", "id": "atualizar_funcoes", "action": "atualizar_funcoes()", "sistema": "Banco"},
     {"nome": "Grupos de cargos", "descricao": "Atualiza a tabela SGDP_CARGOS_GRUPOS.", "tabela": "SGDP_CARGOS_GRUPOS", "id": "atualizar_cargos_grupos", "action": "atualizar_cargos_grupos()", "sistema": "Banco"},
     {"nome": "Cargos", "descricao": "Atualiza a tabela SGDP_CARGOS.", "tabela": "SGDP_CARGOS", "id": "atualizar_cargos", "action": "atualizar_cargos()", "sistema": "Banco"},
-    {"nome": "Grupos de rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS_GRUPOS.", "tabela": "SGDP_RUBRICAS_GRUPOS", "id": "atualizar_rubricas_grupos", "action": "atualizar_rubricas_grupos()", "sistema": "Banco"},
-    {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS.", "tabela": "SGDP_RUBRICAS", "id": "atualizar_rubricas", "action": "atualizar_rubricas()", "sistema": "Banco"},
     {"nome": "Coordenações regionais", "descricao": "Atualiza a tabela SGDP_COORDENACOES_REGIONAIS.", "tabela": "SGDP_COORDENACOES_REGIONAIS", "id": "atualizar_coordenacoes_regionais", "action": "atualizar_coordenacoes_regionais()", "sistema": "Banco"},
     {"nome": "Municípios", "descricao": "Atualiza a tabela SGDP_MUNICIPIOS.", "tabela": "SGDP_MUNICIPIOS", "id": "atualizar_municipios", "action": "atualizar_municipios()", "sistema": "Banco"},
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades()", "sistema": "Banco"},
@@ -76,6 +74,8 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes_sem_vinculo", "action": "atualizar_modulacoes_sem_vinculo()", "sistema": "Banco"},
     {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"},
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
+    {"nome": "Grupos de rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS_GRUPOS.", "tabela": "SGDP_RUBRICAS_GRUPOS", "id": "atualizar_rubricas_grupos", "action": "atualizar_rubricas_grupos()", "sistema": "Banco"},
+    {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS.", "tabela": "SGDP_RUBRICAS", "id": "atualizar_rubricas", "action": "atualizar_rubricas()", "sistema": "Banco"},
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_sem_vinculo", "action": "atualizar_rubricas_sem_vinculo()", "sistema": "Banco"},
 ]

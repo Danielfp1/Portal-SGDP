@@ -56,6 +56,9 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_analitico: pd.DataFrame):
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
 
+    # Renomeia a coluna _merge para merge
+    diff = diff.rename(columns={"_merge": "merge"})
+
     # Retorna as diferenças
     return diff
 
