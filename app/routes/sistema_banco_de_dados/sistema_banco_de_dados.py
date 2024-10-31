@@ -19,8 +19,7 @@ from app.models.Atualizacao import Atualizacao
 from app.services.sistema_banco_de_dados.page_info.page_info import (
     WEBSCRAPING_INFO,
     PREPROCESSING_INFO,
-    ATUALIZACOES_DIARIAS,
-    ATUALIZACOES_FECHAMENTO
+    ATUALIZACOES_DIARIAS
 )
 
 from app.services.sistema_banco_de_dados.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -80,7 +79,7 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Procura a data da última atualização de cada tabela
-    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_FECHAMENTO:
+    for info in ATUALIZACOES_DIARIAS:
         atualizacao = Atualizacao.query.filter_by(tabela=info["tabela"]).first()
         if atualizacao:
             info["ultima_atualizacao"] = atualizacao.ultima_atualizacao.strftime("%d/%m/%Y %H:%M:%S")
@@ -88,7 +87,7 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Renderiza a página
-    return render_template("sistema_banco_de_dados/home.html", webscraping=WEBSCRAPING_INFO, preprocessing=PREPROCESSING_INFO, atualizacoes_diarias=ATUALIZACOES_DIARIAS, atualizacoes_fechamento=ATUALIZACOES_FECHAMENTO)
+    return render_template("sistema_banco_de_dados/home.html", webscraping=WEBSCRAPING_INFO, preprocessing=PREPROCESSING_INFO, atualizacoes_diarias=ATUALIZACOES_DIARIAS)
 
 
 @sistema_banco_de_dados.route("/service", methods=["POST"])

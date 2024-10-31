@@ -74,10 +74,6 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Modulações (servidores)", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
     {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes_sem_vinculos", "action": "atualizar_modulacoes_sem_vinculos()", "sistema": "Banco"},
     {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"},
-]
-
-
-ATUALIZACOES_FECHAMENTO = [
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_sem_vinculos", "action": "atualizar_rubricas_sem_vinculos()", "sistema": "Banco"},

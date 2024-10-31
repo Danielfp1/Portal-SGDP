@@ -24,12 +24,6 @@
                 Atualizações diárias
             </button>
         </li>
-
-        <li class="nav-item">
-            <button class="nav-link text-black" type="button" data-bs-toggle="collapse" data-bs-target="#abaAtualizacoesFechamento" aria-expanded="true" aria-controls="abaAtualizacoesFechamento">
-                Atualizações de fechamento
-            </button>
-        </li>
     </ul>
 
     {# Accordion #}
@@ -50,12 +44,6 @@
         <div id="abaAtualizacoesDiarias" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
             <div class="accordion-body">
                 {% include 'sistema_banco_de_dados/_atualizacoes_diarias/_atualizacoes_diarias.html' %}
-            </div>
-        </div>
-
-        <div id="abaAtualizacoesFechamento" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
-            <div class="accordion-body">
-                {% include 'sistema_banco_de_dados/_atualizacoes_fechamento/_atualizacoes_fechamento.html' %}
             </div>
         </div>
     </div>
