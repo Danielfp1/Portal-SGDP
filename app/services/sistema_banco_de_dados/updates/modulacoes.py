@@ -42,7 +42,7 @@ def _obter_dados_banco():
         LEFT JOIN
             SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_MODULACOES.unidade_id
         WHERE
-            SGDP_MODULACOES.data_fim IS NULL OR SGDP_MODULACOES.data_fim >= CURRENT_DATE;
+            (SGDP_MODULACOES.data_fim IS NULL OR SGDP_MODULACOES.data_fim >= CURRENT_DATE) AND (SGDP_VINCULOS.vinculo IS NOT NULL);
         """
     
 

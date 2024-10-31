@@ -37,6 +37,7 @@ PATH_COORDENACOES_REGIONAIS_ANALITICO = RELATIVE_PATH + r"\analitico_coordenacoe
 PATH_MUNICIPIOS_ANALITICO = RELATIVE_PATH + r"\analitico_municipios.xlsx"
 PATH_UNIDADES_ANALITICO = RELATIVE_PATH + r"\analitico_unidades.xlsx"
 PATH_MODULACOES_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes.xlsx"
+PATH_MODULACOES_SEM_VINCULO_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes_sem_vinculo.xlsx"
 PATH_AULAS_ANALITICO = RELATIVE_PATH + r"\analitico_aulas.xlsx"
 
 
@@ -46,7 +47,7 @@ WEBSCRAPING_INFO = [
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()", "path": PATH_RUBRICAS, "sistema": "Expresso",},
     {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()", "path": PATH_CARGOS, "sistema": "Expresso",},
     {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()", "path": PATH_FUNCOES, "sistema": "Modulacao",},
-    {"nome": "Arquivo geral", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA, "sistema": "Expresso",},
+    {"nome": "Arquivo completo", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA, "sistema": "Expresso",},
     {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA, "sistema": "Goias360",},
     {"nome": "Referências", "descricao": "Busca as referências de fechamento da folha de pagamento do RHNet.", "id": "buscar_referencias", "action": "buscar_referencias()", "path": PATH_REFERENCIAS, "sistema": "Expresso",},
 ]
@@ -70,9 +71,9 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades()", "sistema": "Banco"},
     {"nome": "Servidores", "descricao": "Atualiza as tabelas SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()", "sistema": "Banco"},
     {"nome": "Vínculos (servidores)", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()", "sistema": "Banco"},
-    {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
+    {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários e comandantes de CPMG.", "tabela": "SGDP_VINCULOS", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
     {"nome": "Modulações (servidores)", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
-    {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes_sem_vinculos", "action": "atualizar_modulacoes_sem_vinculos()", "sistema": "Banco"},
+    {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes_sem_vinculo", "action": "atualizar_modulacoes_sem_vinculo()", "sistema": "Banco"},
     {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"},
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},

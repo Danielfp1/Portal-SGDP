@@ -12,6 +12,7 @@ import pandas as pd
 # Imports locais
 from app.services.sistema_banco_de_dados.page_info.page_info import (
     PATH_ANALITICO,
+    PATH_MODULACOES_SEM_VINCULO_ANALITICO,
     PATH_SERVIDORES_ANALITICO, 
     PATH_MODULACOES_ANALITICO, 
     PATH_AULAS_ANALITICO, 
@@ -160,12 +161,22 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     servidores = df[['cpf', 'nome']].drop_duplicates()
 
     logging.info("Extraindo modulações.")
-    modulacoes = df[['vinculo', 'funcao_id', 'mdl', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()                                                          # É necessário buscar os CPFs além dos vínculos porque há servidores sem vínculo.
-    modulacoes = modulacoes.rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim'})
+
+    # Separa modulações com e sem vínculo
+    modulacoes = df[['vinculo', 'cpf', 'situacao_vinculo', 'funcao_id', 'mdl', 'carga_horaria', 'data_inicio_funcao', 'data_termino_funcao']].copy()
+    modulacoes_sem_vinculo = modulacoes[modulacoes['situacao_vinculo'] == 'SEM VÍNCULO SEGPLAN']
+    modulacoes = modulacoes[modulacoes['situacao_vinculo'] != 'SEM VÍNCULO SEGPLAN']
+    
+    # Remove colunas desnecessárias e renomeia colunas
+    modulacoes_sem_vinculo = modulacoes_sem_vinculo.drop(columns=['vinculo', 'situacao_vinculo']).rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim'})
+    modulacoes = modulacoes.drop(columns=['cpf', 'situacao_vinculo']).rename(columns={'data_inicio_funcao': 'data_inicio', 'data_termino_funcao': 'data_fim'})
+    
+    # Agrupa as modulações de acordo com a função, mdl e carga horária
+    modulacoes_sem_vinculo = modulacoes_sem_vinculo.groupby(['cpf', 'funcao_id', 'mdl']).agg({'carga_horaria': 'sum', 'data_inicio': 'min', 'data_fim': 'max'}).reset_index()
     modulacoes = modulacoes.groupby(['vinculo', 'funcao_id', 'mdl']).agg({'carga_horaria': 'sum', 'data_inicio': 'min', 'data_fim': 'max'}).reset_index()
 
     # Retorna os DataFrames
-    return modulacoes, unidades, coordenacoes, municipios, servidores, aulas, vinculos, sem_vinculos
+    return modulacoes, modulacoes_sem_vinculo, unidades, coordenacoes, municipios, servidores, aulas, vinculos, sem_vinculos
 
 # ==================================================================================================================================================================
 # Função principal
@@ -186,10 +197,11 @@ def preprocessar_analitico() -> dict:
     df = _renomear_colunas(df)
 
     logging.info("Extraindo relatórios do analítico.")
-    modulacoes, unidades, coordenacoes, municipios, servidores, aulas, vinculos, sem_vinculos = _extraindo_relatorios(df)
+    modulacoes, modulacoes_sem_vinculo, unidades, coordenacoes, municipios, servidores, aulas, vinculos, sem_vinculos = _extraindo_relatorios(df)
 
     logging.info("Salvando relatórios extraídos do analítico.")
     modulacoes.to_excel(PATH_MODULACOES_ANALITICO, index=False)
+    modulacoes_sem_vinculo.to_excel(PATH_MODULACOES_SEM_VINCULO_ANALITICO, index=False)
     unidades.to_excel(PATH_UNIDADES_ANALITICO, index=False)
     coordenacoes.to_excel(PATH_COORDENACOES_REGIONAIS_ANALITICO, index=False)
     municipios.to_excel(PATH_MUNICIPIOS_ANALITICO, index=False)

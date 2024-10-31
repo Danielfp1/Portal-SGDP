@@ -41,13 +41,14 @@ from app.services.sistema_banco_de_dados.updates.coordenacoes_regionais import a
 from app.services.sistema_banco_de_dados.updates.municipios import atualizar_municipios                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.servidores import atualizar_servidores                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.vinculos import atualizar_vinculos                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_banco_de_dados.updates.servidores_sem_vinculo import atualizar_sem_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.vinculos_sem_vinculos import atualizar_sem_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.unidades import atualizar_unidades                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.modulacoes import atualizar_modulacoes                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.aulas import atualizar_aulas                                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.referencias import atualizar_referencias                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.rubricas_vinculos import atualizar_rubricas_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_banco_de_dados.updates.rubricas_sem_vinculos import atualizar_rubricas_sem_vinculo    # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_banco_de_dados.updates.modulacoes_sem_vinculo import atualizar_modulacoes_sem_vinculo # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 
 ################################################################################################################################################################################################
