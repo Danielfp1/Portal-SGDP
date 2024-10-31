@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 # =================================================================================================================================================================
 class LogVinculo(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SISTEMA_BANCO_DE_DADOS_LOG_VINCULOS'
+    __tablename__ = 'SGDP_sistema_de_atualizacao_do_banco_LOG_VINCULOS'
 
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)

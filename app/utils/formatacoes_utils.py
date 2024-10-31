@@ -87,7 +87,7 @@ def formatar_nome_sistema(nome: str):
     Remove os caracteres especiais, troca espaços por underline e coloca as letras minúsculas e adiciona sistema.
 
     Exemplo:
-        "Banco de Dados" -> "sistema_banco_de_dados"
+        "Banco de Dados" -> "sistema_de_atualizacao_do_banco"
         "Férias" -> "sistema_ferias"
 
     Args:
@@ -96,9 +96,6 @@ def formatar_nome_sistema(nome: str):
     Returns:
         str: Nome formatado.
     """
-
-    # Adiciona "sistema" na frente do nome
-    nome = f'sistema_{nome}'
 
    # Separa acentos dos caracteres
     nome = normalize('NFKD', nome)

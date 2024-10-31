@@ -19,7 +19,7 @@ from app.config.login import login_manager
 from app.routes.portal.index import index_page
 from app.routes.portal.login import login_page
 from app.routes.portal.home import home_page
-from app.routes.sistema_banco_de_dados.sistema_banco_de_dados import sistema_banco_de_dados
+from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.portal.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -37,11 +37,11 @@ def configure_flask(app) -> None:
         app (Flask): Aplicação Flask.
     """
 
-    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')      # Chave secreta para sessões
-    app.config['VERSION'] = '0.3.0'                         # Versão da aplicação
-    app.config['VERSION_SISTEMA_BANCO_DE_DADOS'] = '0.1.0'  # Versão do sistema de banco de dados
-    app.template_folder = r'app\templates'                  # Define o diretório de templates
-    app.static_folder = r'app\templates'                    # Define o diretório de arquivos estáticos
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
+    app.config['VERSION'] = '1.0.0'                                     # Versão da aplicação
+    app.config['VERSION_SISTEMA_DE_ATUALIZACAO_DO_BANCO'] = '0.1.0'     # Versão do sistema de banco de dados
+    app.template_folder = r'app\templates'                              # Define o diretório de templates
+    app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
     
 
 def configure_blueprints(app) -> None:
@@ -52,7 +52,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
-    app.register_blueprint(sistema_banco_de_dados, url_prefix='/sistema_banco_de_dados')
+    app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     
 
 def configure_dotenv() -> dict:

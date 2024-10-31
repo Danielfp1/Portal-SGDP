@@ -1,0 +1,38 @@
+<div class="table-responsive">
+    <table class="table rounded-3">
+
+        {# Cabeçalho da tabela #}
+        <thead class="container">
+            <tr class="row-cols-auto">
+                <th scope="col" class="fw-semibold align-middle col-auto">Busca</th>
+                <th scope="col" class="fw-semibold align-middle col-auto">Descrição</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Última busca</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-auto">Ações</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {# Se não houver dados, exibe uma mensagem #}
+            {% if webscraping|length == 0 %}
+
+                <tr class="row-cols-auto">
+                    <td class="text-center align-middle col-auto" colspan="{{ data.colunas|length }}">Nenhum dado encontrado.</td>
+                </tr>
+
+            {# Loop para exibir os dados #}
+            {% else %}
+                {% for row in webscraping %}
+                    <tr class="row-cols-auto">
+                        <td class="align-middle col-auto text-nowrap">{{ row.nome }}</td>
+                        <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
+                        <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}">{{ row.ultima_atualizacao }}</td>
+                        <td class="text-center align-middle col-auto text-nowrap">
+                            <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-{{ row.id }}">Buscar</button>
+                        </td>
+                        {% include 'sistema_de_atualizacao_do_banco/_webscraping/_scripts.html' %}
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+</div>

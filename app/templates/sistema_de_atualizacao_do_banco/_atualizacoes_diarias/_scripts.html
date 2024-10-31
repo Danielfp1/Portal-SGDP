@@ -1,0 +1,70 @@
+<script>
+    /*
+    * Adiciona o evento de click no botão atualizar.
+    *
+    * Quando o botão é clicado, ele faz uma requisição para o servidor para verificar o que há de novo em relação ao banco de dados.
+    */
+    document.getElementById('btn-atualizar-{{ row.id }}').addEventListener('click', async function() {
+        // Atualiza o botão
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        this.disabled = true;
+
+        try 
+        {
+            // Faz uma requisição
+            const response = await fetch("{{ url_for('sistema_de_atualizacao_do_banco.get_service') }}",
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ action: '{{ row.action }}' })
+            });
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao buscar dados.');
+            }
+
+            // Converte a resposta para JSON
+            const data = await response.json();
+
+            // Verifica se a resposta contém um erro
+            if (data.error) 
+            {
+                throw new Error(data.error);
+            }
+
+            // Atualiza o conteúdo da tabela
+            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
+
+            // Substitui o botão atualizar pelo botão verificar
+            this.classList.add('d-none');
+            let btnVerificacao = document.getElementById('btn-verificar-{{ row.id }}')
+            btnVerificacao.classList.remove('d-none');
+
+            // Verifica se há alguma verificação pendente
+            if (data.verificacoes) 
+            {
+                // Adiciona indicador de verificação pendente
+                btnVerificacao.classList.add('btn-warning');
+            }
+            
+            // Atualiza a tabela do modal com os dados retornados
+            let modalBody = document.getElementById('modal-body-{{ row.id }}');
+            modalBody.innerHTML = data.html;
+        }
+        catch (error) 
+        {
+            // Exibe o erro no console
+            console.error(error);
+
+            // Atualiza o botão
+            this.innerHTML = 'Erro';
+            this.classList.remove('btn-primary');
+            this.classList.add('btn-danger');
+            this.disabled = false;
+        }
+    });
+</script>

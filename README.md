@@ -21,7 +21,7 @@ Sistemas para automação de tarefas de rotina.
 │   ├── error
 │   ├── home
 │   ├── login
-│   ├── sistema_banco_de_dados
+│   ├── sistema_de_atualizacao_do_banco
 │   ├── sistema_gerenciamento_de_projetos
 main.py
 ```
