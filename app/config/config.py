@@ -209,7 +209,7 @@ def configure_socketio(app) -> None:
         app (Flask): Aplicação Flask.
     """
     
-    socketio.init_app(app)
+    socketio.init_app(app, async_mode="threading")
 
     return socketio
 
@@ -242,4 +242,4 @@ def run(app) -> None:
     if eval(os.getenv('DEBUG')):
         socketio.run(app, debug=True)
     else:
-        FlaskUI(app=app, server="flask", socketio=socketio).run()
+        FlaskUI(app=app, server="flask_socketio", socketio=socketio).run()

@@ -60,3 +60,15 @@ pip install -r requirements.txt
 ```bash
 python main.py
 ```
+
+## Instalação pelo auto-py-to-exe
+
+### Gerando executável
+
+1. Instale o `auto-py-to-exe` com `pip install auto-py-to-exe` e execute com `auto-py-to-exe` no terminal.
+2. Selecione as opções `One Directory`, `Window Based`.
+3. Selecione o ícone em `app/template/base/favicon.ico`.
+4. Selecione os arquivos `tmp` (folder) e `.key` (file).
+5. Em Advanced habilite `--clean` e `--optimize=1`.
+
+### Gerando instalador
