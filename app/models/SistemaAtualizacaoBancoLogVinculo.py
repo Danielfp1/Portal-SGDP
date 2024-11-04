@@ -20,11 +20,11 @@ if TYPE_CHECKING:
     from app.models.Vinculo import Vinculo
 
 # =================================================================================================================================================================
-# Model de LogVinculo
+# Model de SistemaAtualizacaoBancoLogVinculo
 # =================================================================================================================================================================
-class LogVinculo(db.Model):
+class SistemaAtualizacaoBancoLogVinculo(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_sistema_de_atualizacao_do_banco_LOG_VINCULOS'
+    __tablename__ = 'SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS'
 
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
@@ -37,4 +37,4 @@ class LogVinculo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    vinculo:                Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='update_logs')
+    vinculo:                Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='logs_vinculo')

@@ -170,7 +170,7 @@ def initialize_models():
     from app.models.Sistema import Sistema
     from app.models.Unidade import Unidade
     from app.models.UnidadeHistorico import UnidadeHistorico
-    from app.models.LogVinculo import LogVinculo
+    from app.models.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.Usuario import Usuario
     from app.models.Vinculo import Vinculo
 

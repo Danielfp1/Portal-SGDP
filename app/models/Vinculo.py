@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from app.models.Modulacao import Modulacao
     from app.models.Aula import Aula
     from app.models.RubricaVinculo import RubricaVinculo
-    from app.models.LogVinculo import LogVinculo
+    from app.models.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
 
 
 # =================================================================================================================================================================
@@ -53,4 +53,4 @@ class Vinculo(db.Model):
     modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
     aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
     rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
-    update_logs:                  Mapped[List["LogVinculo"]] = db.relationship("LogVinculo", back_populates='vinculo')
+    logs_vinculo:                  Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')

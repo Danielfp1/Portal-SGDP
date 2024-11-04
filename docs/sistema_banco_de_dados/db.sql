@@ -426,12 +426,12 @@ CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS_COORDENACOES_REGIONAIS`(
 );
 
 
-CREATE TABLE `SGDP_sistema_de_atualizacao_do_banco_LOG_VINCULOS` (
+CREATE TABLE `SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
   `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
   `mensagem`      varchar(255) NOT NULL COMMENT 'Mensagem de log.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_sistema_de_atualizacao_do_banco_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_sistema_atualizacao_banco_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );

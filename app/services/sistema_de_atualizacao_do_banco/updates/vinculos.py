@@ -15,7 +15,7 @@ from app.config.db import db
 from app.models.Servidor import Servidor
 from app.models.Vinculo import Vinculo
 from app.models.Cargo import Cargo
-from app.models.LogVinculo import LogVinculo
+from app.models.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_SEM_VINCULOS_FOLHA
 from app.utils.pandas_utils import return_updates, update_to_html
 
@@ -144,8 +144,16 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     # Verifica se o vínculo já existe no banco de dados
     if vinculo:
 
-        # Remove o registro do DataFrame para não aparecer na tabela de diferenças
-        df.drop(row.Index, inplace=True)
+        # Verifica se já possui data de exclusão
+        if vinculo.data_fim:
+                
+            # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+            df.drop(row.Index, inplace=True)
+
+        else:
+
+            # Adiciona um log para verificar o registro
+            _verificar_registro(row, df)
 
         # Retorna None
         return None
@@ -187,9 +195,21 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
         df (pd.DataFrame): DataFrame com as diferenças.
     """
 
+    # Verifica se o registro já possui um log relacionado
+    log_vinculo = SistemaAtualizacaoBancoLogVinculo.query.join(Vinculo).filter(Vinculo.vinculo == row.vinculo and SistemaAtualizacaoBancoLogVinculo.mensagem == "Verificar por data de exclusão.").first()
+
+    # Se o log já existir, remove o registro do DataFrame para não aparecer na tabela de diferenças
+    if log_vinculo:
+
+        # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+        df.drop(row.Index, inplace=True)
+
+        # Retorna da função
+        return
+
     # Adiciona um log para verificar o registro
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
-    vinculo.update_logs.append(LogVinculo(mensagem="Verificar por data de exclusão."))
+    vinculo.logs_vinculo.append(SistemaAtualizacaoBancoLogVinculo(mensagem="Verificar por data de exclusão."))
 
     # Copia os dados do banco para mostrar na tabela de diferenças
     df.loc[row.Index, "cpf_folha"] = row.cpf_banco
