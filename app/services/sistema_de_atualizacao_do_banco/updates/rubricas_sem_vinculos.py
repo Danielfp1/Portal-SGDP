@@ -113,6 +113,15 @@ def _atualizar_dados(diff: pd.DataFrame):
 def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
 
+    # Verifica se há registros para comparar
+    if df_folha.empty:
+        return pd.DataFrame()
+    
+    # Verifica se a referência da folha está atualizada
+    referencia = datetime.now()
+    if df_folha["mes"][0] != str(referencia.month) or df_folha["ano"][0] != str(referencia.yearstr):
+        return pd.DataFrame()
+
     # Remove registros iguais
     diff = return_diff(df_banco, df_folha, ["mes", "ano", "cpf", "rubrica_id", "valor"], ["banco", "folha"])
 

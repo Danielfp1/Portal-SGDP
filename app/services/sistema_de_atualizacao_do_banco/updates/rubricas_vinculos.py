@@ -15,7 +15,6 @@ from app.config.db import db
 from app.models.Referencia import Referencia
 from app.models.Vinculo import Vinculo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_RUBRICAS_SERVIDORES
-from app.models.Rubrica import Rubrica
 from app.models.RubricaVinculo import RubricaVinculo
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 
@@ -113,6 +112,15 @@ def _atualizar_dados(diff: pd.DataFrame):
 
 def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
+
+    # Verifica se há registros para comparar
+    if df_folha.empty:
+        return pd.DataFrame()
+    
+    # Verifica se a referência da folha está atualizada
+    referencia = datetime.now()
+    if df_folha["mes"][0] != str(referencia.month) or df_folha["ano"][0] != str(referencia.yearstr):
+        return pd.DataFrame()
 
     # Remove registros iguais
     diff = return_diff(df_banco, df_folha, ["mes", "ano", "vinculo", "rubrica_id", "valor"], ["banco", "folha"])
