@@ -10,7 +10,7 @@ from flask import flash, redirect, url_for
 from flask_login import current_user
 
 # Imports locais
-from app.models.NivelAcesso import NivelAcesso
+from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
 
 # =================================================================================================================================================================
 # Decorators

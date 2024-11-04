@@ -3,8 +3,8 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from typing import TYPE_CHECKING, List
-from datetime import datetime, date
+from datetime import time, datetime
+from typing import TYPE_CHECKING
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,38 +17,27 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Usuario import Usuario
-    from app.models.Endereco import Endereco
-    from app.models.Contato import Contato
-    from app.models.Vinculo import Vinculo
-    from app.models.Atendimento import Atendimento
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+
 
 # =================================================================================================================================================================
-# Model de Servidor
+# Model de AtendimentoCoordenacaoRegional
 # =================================================================================================================================================================
 
-class Servidor(db.Model):
+class AtendimentoCoordenacaoRegional(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SERVIDORES'
+    __tablename__ = 'SGDP_SISTEMA_ATENDIMENTOS_COORDENACOES_REGIONAIS'
 
     # Define as colunas da tabela
-    id:                 Mapped[int] = mapped_column(primary_key=True)
-    cpf:                Mapped[str] = mapped_column(unique=True)
-    nome:               Mapped[str]
-    data_nascimento:    Mapped[date]
-    sexo:               Mapped[str]
-    rg:                 Mapped[str]
-    escolaridade:       Mapped[str]
-    nome_mae:           Mapped[str]
-    atualizado_em:      Mapped[datetime]
-    criado_em:          Mapped[datetime]
+    id:                         Mapped[int] = mapped_column(primary_key=True)
+    coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
+    horario:                    Mapped[time]
+    vagas:                      Mapped[int]
+    atualizado_em:              Mapped[datetime]    
+    criado_em:                  Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='servidor')
-    enderecos:         Mapped[List["Endereco"]] = db.relationship("Endereco", back_populates='servidor')
-    contatos:          Mapped[List["Contato"]] = db.relationship("Contato", back_populates='servidor')
-    vinculos:          Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='servidor')
-    atendimentos:      Mapped[List["Atendimento"]] = db.relationship("Atendimento", back_populates='servidor')
+    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='horarios_atendimento')

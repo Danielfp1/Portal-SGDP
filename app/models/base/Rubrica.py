@@ -17,40 +17,31 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Servidor import Servidor
-    from app.models.Cargo import Cargo
-    from app.models.Modulacao import Modulacao
-    from app.models.Aula import Aula
-    from app.models.RubricaVinculo import RubricaVinculo
-    from app.models.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
-
+    from app.models.base.RubricaGrupo import RubricaGrupo
+    from app.models.base.RubricaVinculo import RubricaVinculo
 
 # =================================================================================================================================================================
-# Model de Vinculo
+# Model de Rubrica
 # =================================================================================================================================================================
 
-class Vinculo(db.Model):
+class Rubrica(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_VINCULOS'
+    __tablename__ = 'SGDP_RUBRICAS'
 
     # Define as colunas da tabela
-    id:                           Mapped[int] = mapped_column(primary_key=True)
-    vinculo:                      Mapped[str]
-    servidor_id:                  Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
-    cargo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
-    situacao_vinculo:             Mapped[str]
-    data_inicio:                  Mapped[date]
-    data_fim:                     Mapped[date]
-    atualizado_em:                Mapped[datetime]
-    criado_em:                    Mapped[datetime]
+    id:                 Mapped[int] = mapped_column(primary_key=True)
+    grupo_rubricas_id:  Mapped[int] = mapped_column(db.ForeignKey('SGDP_RUBRICAS_GRUPOS.id'))
+    nome_abreviado:     Mapped[str]
+    classe:             Mapped[str]
+    tipo:               Mapped[str]
+    data_inclusao:      Mapped[date]
+    status:             Mapped[str]
+    atualizado_em:      Mapped[datetime]
+    criado_em:          Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
-    cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
-    modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
-    aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
-    rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
-    logs_vinculo:                  Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')
+    grupo_rubrica:                Mapped["RubricaGrupo"] = db.relationship("RubricaGrupo", back_populates='rubricas')
+    rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='rubrica')

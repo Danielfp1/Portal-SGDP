@@ -11,9 +11,9 @@ import pandas as pd
 
 # Imports locais
 from app.config.db import db
-from app.models.Servidor import Servidor
-from app.models.Endereco import Endereco
-from app.models.Contato import Contato
+from app.models.base.Servidor import Servidor
+from app.models.base.Endereco import Endereco
+from app.models.base.Contato import Contato
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_SERVIDORES_FOLHA, PATH_SERVIDORES_ANALITICO
 from app.utils.pandas_utils import return_updates, update_to_html
 

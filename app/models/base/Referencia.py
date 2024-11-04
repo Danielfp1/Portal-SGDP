@@ -17,7 +17,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.RubricaVinculo import RubricaVinculo
+    from app.models.base.RubricaVinculo import RubricaVinculo
 
 # =================================================================================================================================================================
 # Model de Referencia

@@ -4,7 +4,7 @@
 
 # Imports padrões
 from datetime import datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,19 +17,20 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Rubrica import Rubrica
+    from app.models.sistema_de_acessos.Sistema import Sistema
 
 # =================================================================================================================================================================
-# Model de RubricaGrupo
+# Model de NivelAcesso
 # =================================================================================================================================================================
 
-class RubricaGrupo(db.Model):
+class Sistema(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_RUBRICAS_GRUPOS'
+    __tablename__ = 'SGDP_SISTEMAS'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    descricao:          Mapped[str]
+    nome:               Mapped[str]
+    versao:             Mapped[str]
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
@@ -37,4 +38,4 @@ class RubricaGrupo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    rubricas:          Mapped[List["Rubrica"]] = db.relationship("Rubrica", back_populates='grupo_rubrica')
+    acessos = db.relationship('Acesso', back_populates='sistema')

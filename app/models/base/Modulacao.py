@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
@@ -17,40 +17,34 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.CoordenacaoRegional import CoordenacaoRegional
-    from app.models.Municipio import Municipio
-    from app.models.UnidadeHistorico import UnidadeHistorico
-    from app.models.Modulacao import Modulacao
-    from app.models.Aula import Aula
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
+    from app.models.base.Aula import Aula
 
 # =================================================================================================================================================================
-# Model de Unidade
+# Model de Modulacao
 # =================================================================================================================================================================
 
-class Unidade(db.Model):
+class Modulacao(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_UNIDADES'
+    __tablename__ = 'SGDP_MODULACOES'
 
     # Define as colunas da tabela
-    id:                         Mapped[int] = mapped_column(primary_key=True)
-    coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
-    municipio_id:               Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
-    mdl:                        Mapped[str]
-    inep:                       Mapped[str]
-    nome_folha:                 Mapped[str]
-    nome_analitico:             Mapped[str]
-    caracteristica:             Mapped[str]
-    tipo:                       Mapped[str]
-    unidade_superior:           Mapped[str]
-    atualizado_em:              Mapped[datetime]
-    criado_em:                  Mapped[datetime]
+    id:                 Mapped[int] = mapped_column(primary_key=True)
+    vinculo_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
+    funcao_id:          Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id'))
+    unidade_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
+    carga_horaria:      Mapped[float]
+    data_inicio:        Mapped[date]
+    data_fim:           Mapped[date]
+    atualizado_em:      Mapped[datetime]
+    criado_em:          Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='unidades')
-    municipio:                  Mapped["Municipio"] = db.relationship("Municipio", back_populates='unidades')
-    historico:                  Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='unidade')
-    modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='unidade')
-    aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='unidade')
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes')
+    funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes')
+    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes')

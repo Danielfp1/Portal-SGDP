@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 # Imports de terceiros
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
@@ -17,30 +17,34 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Usuario import Usuario
-    from app.models.Sistema import Sistema
-    from app.models.NivelAcesso import NivelAcesso
+    from app.models.base.Servidor import Servidor
 
 # =================================================================================================================================================================
-# Model de Acesso
+# Model de Endereco
 # =================================================================================================================================================================
 
-class Acesso(db.Model):
+class Endereco(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_ACESSOS'
+    __tablename__ = 'SGDP_ENDERECOS'
 
     # Define as colunas da tabela
-    id:                 Mapped[int] = mapped_column(primary_key=True)
-    usuario_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
-    sistema_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMAS.id'))
-    nivel_acesso_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_NIVEIS_ACESSOS.id'))
-    atualizado_em:      Mapped[datetime]
-    criado_em:          Mapped[datetime]
+    id:                         Mapped[int] = mapped_column(primary_key=True)
+    servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
+    tipo_logradouro:            Mapped[str]
+    nome_logradouro:            Mapped[str]
+    informacao_complementar:    Mapped[str]
+    numero_imovel:              Mapped[str]
+    quadra:                     Mapped[str]
+    lote:                       Mapped[str]
+    bairro:                     Mapped[str]
+    municipio:                  Mapped[str]
+    uf:                         Mapped[str]
+    cep:                        Mapped[str]
+    atualizado_em:              Mapped[datetime]
+    criado_em:                  Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    usuario:            Mapped["Usuario"] = db.relationship('Usuario', back_populates='acessos')
-    sistema:            Mapped["Sistema"] = db.relationship('Sistema', back_populates='acessos')
-    nivel_acesso:       Mapped["NivelAcesso"] = db.relationship('NivelAcesso', back_populates='acessos')
+    servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='enderecos')

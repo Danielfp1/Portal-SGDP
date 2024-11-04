@@ -3,8 +3,8 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import time, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List
+from datetime import datetime
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,27 +17,29 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.CoordenacaoRegional import CoordenacaoRegional
-
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+    from app.models.base.Unidade import Unidade
+    from app.models.base.UnidadeHistorico import UnidadeHistorico
 
 # =================================================================================================================================================================
-# Model de AtendimentoCoordenacaoRegional
+# Model de Municipio
 # =================================================================================================================================================================
 
-class AtendimentoCoordenacaoRegional(db.Model):
+class Municipio(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SISTEMA_ATENDIMENTOS_COORDENACOES_REGIONAIS'
+    __tablename__ = 'SGDP_MUNICIPIOS'
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
+    nome:                       Mapped[str]
     coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
-    horario:                    Mapped[time]
-    vagas:                      Mapped[int]
-    atualizado_em:              Mapped[datetime]    
+    atualizado_em:              Mapped[datetime]
     criado_em:                  Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='horarios_atendimento')
+    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='municipios')
+    unidades:                   Mapped[List["Unidade"]] = db.relationship("Unidade", back_populates='municipio')
+    unidades_historico:         Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='municipio')

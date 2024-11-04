@@ -12,8 +12,8 @@ import pandas as pd
 # Imports locais
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MUNICIPIOS_ANALITICO
-from app.models.Municipio import Municipio
-from app.models.CoordenacaoRegional import CoordenacaoRegional
+from app.models.base.Municipio import Municipio
+from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================

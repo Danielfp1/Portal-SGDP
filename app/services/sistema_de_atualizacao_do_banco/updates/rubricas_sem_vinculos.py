@@ -12,12 +12,12 @@ import pandas as pd
 
 # Imports locais
 from app.config.db import db
-from app.models.Referencia import Referencia
-from app.models.Vinculo import Vinculo
+from app.models.base.Referencia import Referencia
+from app.models.base.Vinculo import Vinculo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_RUBRICAS_SEM_VINCULOS
-from app.models.Rubrica import Rubrica
-from app.models.RubricaVinculo import RubricaVinculo
-from app.models.Servidor import Servidor
+from app.models.base.Rubrica import Rubrica
+from app.models.base.RubricaVinculo import RubricaVinculo
+from app.models.base.Servidor import Servidor
 from app.utils.pandas_utils import return_updates, update_to_html, return_diff, diff_to_return_updates, diff_updates_to_html
 
 # =================================================================================================================================================================

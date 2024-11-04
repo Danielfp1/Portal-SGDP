@@ -3,8 +3,8 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from typing import TYPE_CHECKING
-from datetime import datetime
+from typing import TYPE_CHECKING, List
+from datetime import datetime, date
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,24 +17,29 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Referencia import Referencia
-    from app.models.Vinculo import Vinculo
-    from app.models.Rubrica import Rubrica
+    from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.base.Endereco import Endereco
+    from app.models.base.Contato import Contato
+    from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_atendimentos.Atendimento import Atendimento
 
 # =================================================================================================================================================================
-# Model de RubricaVinculo
+# Model de Servidor
 # =================================================================================================================================================================
 
-class RubricaVinculo(db.Model):
+class Servidor(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_RUBRICAS_VINCULOS'
+    __tablename__ = 'SGDP_SERVIDORES'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    referencia_id:      Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
-    vinculo_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
-    rubrica_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_RUBRICAS.id'))
-    valor:              Mapped[float]
+    cpf:                Mapped[str] = mapped_column(unique=True)
+    nome:               Mapped[str]
+    data_nascimento:    Mapped[date]
+    sexo:               Mapped[str]
+    rg:                 Mapped[str]
+    escolaridade:       Mapped[str]
+    nome_mae:           Mapped[str]
     atualizado_em:      Mapped[datetime]
     criado_em:          Mapped[datetime]
 
@@ -42,6 +47,8 @@ class RubricaVinculo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    referencia:         Mapped["Referencia"] = db.relationship("Referencia", back_populates='rubricas_vinculos')
-    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='rubricas_vinculos')
-    rubrica:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='rubricas_vinculos')
+    usuario:           Mapped["Usuario"] = db.relationship("Usuario", back_populates='servidor')
+    enderecos:         Mapped[List["Endereco"]] = db.relationship("Endereco", back_populates='servidor')
+    contatos:          Mapped[List["Contato"]] = db.relationship("Contato", back_populates='servidor')
+    vinculos:          Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='servidor')
+    atendimentos:      Mapped[List["Atendimento"]] = db.relationship("Atendimento", back_populates='servidor')

@@ -17,29 +17,21 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.Servidor import Servidor
+    from app.models.base.Servidor import Servidor
 
 # =================================================================================================================================================================
-# Model de Endereco
+# Model de Contato
 # =================================================================================================================================================================
 
-class Endereco(db.Model):
+class Contato(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_ENDERECOS'
+    __tablename__ = 'SGDP_CONTATOS'
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
     servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
-    tipo_logradouro:            Mapped[str]
-    nome_logradouro:            Mapped[str]
-    informacao_complementar:    Mapped[str]
-    numero_imovel:              Mapped[str]
-    quadra:                     Mapped[str]
-    lote:                       Mapped[str]
-    bairro:                     Mapped[str]
-    municipio:                  Mapped[str]
-    uf:                         Mapped[str]
-    cep:                        Mapped[str]
+    tipo_contato:               Mapped[str]
+    contato:                    Mapped[str]
     atualizado_em:              Mapped[datetime]
     criado_em:                  Mapped[datetime]
 
@@ -47,4 +39,4 @@ class Endereco(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='enderecos')
+    servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='contatos')

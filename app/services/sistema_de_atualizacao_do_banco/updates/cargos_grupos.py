@@ -12,7 +12,7 @@ import pandas as pd
 # Imports locais
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_GRUPOS
-from app.models.CargoGrupo import CargoGrupo
+from app.models.base.CargoGrupo import CargoGrupo
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================

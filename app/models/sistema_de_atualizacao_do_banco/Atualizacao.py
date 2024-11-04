@@ -3,8 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import date, datetime
-from typing import TYPE_CHECKING, List
+from datetime import datetime
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -13,33 +12,20 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.config.db import db
 
 # =================================================================================================================================================================
-# Type para o mapping de colunas
+# Model de Atualizacao
 # =================================================================================================================================================================
 
-if TYPE_CHECKING:
-    from app.models.Modulacao import Modulacao
-    from app.models.Aula import Aula
-
-# =================================================================================================================================================================
-# Model de Funcao
-# =================================================================================================================================================================
-
-class Funcao(db.Model):
+class Atualizacao(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_FUNCOES'
+    __tablename__ = 'SGDP_SISTEMA_ATUALIZACAO_BANCO_ATUALIZACOES'
 
     # Define as colunas da tabela
-    id:                         Mapped[int] = mapped_column(primary_key=True)
-    descricao:                  Mapped[str]
-    classificacao:              Mapped[str]
-    data_inicio_da_vigencia:    Mapped[date]
-    data_fim_da_vigencia:       Mapped[date]
-    atualizado_em:              Mapped[datetime]
-    criado_em:                  Mapped[datetime]
+    id:                     Mapped[int] = mapped_column(primary_key=True)
+    tabela:                 Mapped[str]
+    ultima_atualizacao:     Mapped[datetime]
+    atualizado_em:          Mapped[datetime]
+    criado_em:              Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
-
-    modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
-    aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')

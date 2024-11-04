@@ -12,7 +12,7 @@ import pandas as pd
 # Imports locais
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_FUNCOES
-from app.models.Funcao import Funcao
+from app.models.base.Funcao import Funcao
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================

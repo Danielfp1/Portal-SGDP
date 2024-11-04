@@ -12,7 +12,7 @@ import pandas as pd
 # Imports locais
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_RUBRICAS_GRUPOS
-from app.models.RubricaGrupo import RubricaGrupo
+from app.models.base.RubricaGrupo import RubricaGrupo
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================

@@ -19,9 +19,9 @@ from app.config.db import db
 
 
 if TYPE_CHECKING:
-    from app.models.Vinculo import Vinculo
-    from app.models.Funcao import Funcao
-    from app.models.Unidade import Unidade
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
 
 
 # =================================================================================================================================================================

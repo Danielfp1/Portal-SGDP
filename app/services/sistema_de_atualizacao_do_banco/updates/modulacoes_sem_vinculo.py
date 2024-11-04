@@ -12,10 +12,10 @@ import numpy as np
 
 # Imports locais
 from app.config.db import db
-from app.models.Vinculo import Vinculo
-from app.models.Modulacao import Modulacao
-from app.models.Unidade import Unidade
-from app.models.Servidor import Servidor
+from app.models.base.Vinculo import Vinculo
+from app.models.base.Modulacao import Modulacao
+from app.models.base.Unidade import Unidade
+from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MODULACOES_SEM_VINCULO_ANALITICO
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 

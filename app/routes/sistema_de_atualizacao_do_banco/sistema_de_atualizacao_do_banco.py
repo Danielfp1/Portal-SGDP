@@ -14,7 +14,7 @@ from flask_login import login_required
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.models.Atualizacao import Atualizacao
+from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     WEBSCRAPING_INFO,

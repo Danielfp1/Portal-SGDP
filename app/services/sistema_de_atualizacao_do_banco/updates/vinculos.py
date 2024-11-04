@@ -12,10 +12,10 @@ import numpy as np
 
 # Imports locais
 from app.config.db import db
-from app.models.Servidor import Servidor
-from app.models.Vinculo import Vinculo
-from app.models.Cargo import Cargo
-from app.models.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
+from app.models.base.Servidor import Servidor
+from app.models.base.Vinculo import Vinculo
+from app.models.base.Cargo import Cargo
+from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_VINCULOS_ANALITICO, PATH_VINCULOS_FOLHA, PATH_CONTRATOS_SEM_VINCULOS_FOLHA
 from app.utils.pandas_utils import return_updates, update_to_html
 

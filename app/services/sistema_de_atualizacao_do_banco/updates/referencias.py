@@ -12,11 +12,11 @@ import numpy as np
 
 # Imports locais
 from app.config.db import db
-from app.models.CoordenacaoRegional import CoordenacaoRegional
-from app.models.Municipio import Municipio
-from app.models.Referencia import Referencia
-from app.models.Unidade import Unidade
-from app.models.UnidadeHistorico import UnidadeHistorico
+from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+from app.models.base.Municipio import Municipio
+from app.models.base.Referencia import Referencia
+from app.models.base.Unidade import Unidade
+from app.models.base.UnidadeHistorico import UnidadeHistorico
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 
