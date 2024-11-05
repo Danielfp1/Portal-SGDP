@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.base.Servidor import Servidor
     from app.models.base.Cargo import Cargo
     from app.models.base.Modulacao import Modulacao
+    from app.models.base.ModulacaoHistorico import ModulacaoHistorico
     from app.models.base.Aula import Aula
     from app.models.base.RubricaVinculo import RubricaVinculo
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
@@ -50,7 +51,8 @@ class Vinculo(db.Model):
 
     servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
     cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
-    modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
+    modulacoes_ativas:            Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
+    modulacoes_historico:         Mapped[List["ModulacaoHistorico"]] = db.relationship("ModulacaoHistorico", back_populates='vinculo')
     aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
-    rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
-    logs_vinculo:                  Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')
+    rubricas_vinculos:            Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
+    logs_vinculo:                 Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')

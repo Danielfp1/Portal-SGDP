@@ -44,6 +44,6 @@ class Modulacao(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes')
-    funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes')
-    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes')
+    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='modulacoes_ativas')
+    funcao:             Mapped["Funcao"] = db.relationship("Funcao", back_populates='modulacoes_ativas')
+    unidade:            Mapped["Unidade"] = db.relationship("Unidade", back_populates='modulacoes_ativas')

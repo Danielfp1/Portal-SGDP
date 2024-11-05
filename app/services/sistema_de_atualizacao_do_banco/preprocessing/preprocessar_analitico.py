@@ -5,6 +5,7 @@
 # Imports padrões
 import logging
 from datetime import datetime
+import re
 
 # Imports de terceiros
 import pandas as pd
@@ -101,13 +102,16 @@ def _extraindo_relatorios(df: pd.DataFrame) -> tuple:
     # Substitui valores nulos por None
     df = df.replace({pd.NA: None, '': None, "-": None})
 
-    # Filtra apenas modulações aprovadas pela centralizada
-    df = df[df["situacao_modulacao"] == "Modulado Centralizada"]
+    # Remove zeros à esquerda das funções
+    df['funcao_id'] = df['funcao_id'].map(lambda x: re.sub(r'(^0+)', '', x) if x else None)
 
     # Converte datas para o formato correto
     df['data_inicio_cargo'] = df['data_inicio_cargo'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df['data_inicio_funcao'] = df['data_inicio_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
     df['data_termino_funcao'] = df['data_termino_funcao'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
+
+    # Filtra apenas modulações aprovadas pela centralizada
+    df = df[df["situacao_modulacao"] == "Modulado Centralizada"]
 
     # Remove as modulações sem CPF
     df = df[~df['cpf'].isna()]
