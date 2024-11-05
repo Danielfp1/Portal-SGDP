@@ -11,6 +11,7 @@ import logging.handlers
 # Imports de terceiros
 from dotenv import load_dotenv
 from flaskwebgui import FlaskUI
+from engineio.async_drivers import gevent # Hidden import para o FlaskUI funcionar com o SocketIO
 
 # Imports locais
 from app.config.db import db
@@ -210,7 +211,7 @@ def configure_socketio(app) -> None:
         app (Flask): Aplicação Flask.
     """
     
-    socketio.init_app(app, async_mode="threading")
+    socketio.init_app(app, async_mode="gevent")
 
     return socketio
 
