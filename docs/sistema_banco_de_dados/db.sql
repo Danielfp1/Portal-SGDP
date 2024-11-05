@@ -399,7 +399,7 @@ CREATE TABLE `SGDP_FERIAS_PROCESSOS_CENTRALIZADA` (
 );
 
 
-CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS` (
+CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS_ATENDIMENTOS` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `servidor_id`             int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
   `data_atendimento`        TIMESTAMP NOT NULL COMMENT 'Data e hora agendada para o atendimento.',

@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 class Atendimento(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SISTEMA_ATENDIMENTOS'
+    __tablename__ = 'SGDP_SISTEMA_ATENDIMENTOS_ATENDIMENTOS'
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
