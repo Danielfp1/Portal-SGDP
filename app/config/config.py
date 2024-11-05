@@ -244,4 +244,9 @@ def run(app) -> None:
     if eval(os.getenv('DEBUG')):
         socketio.run(app, debug=True)
     else:
-        FlaskUI(app=app, server="flask_socketio", socketio=socketio).run()
+        FlaskUI(app=app, 
+                browser_path="C:/Program Files/Google/Chrome/Application/chrome.exe",
+                # incognito mode
+                extra_flags=["--incognito"],
+                socketio=socketio, 
+                server="flask_socketio").run()
