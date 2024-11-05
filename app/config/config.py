@@ -160,6 +160,7 @@ def initialize_models():
     from app.models.base.Endereco import Endereco
     from app.models.base.Funcao import Funcao
     from app.models.base.Modulacao import Modulacao
+    from app.models.base.ModulacaoHistorico import ModulacaoHistorico
     from app.models.base.Municipio import Municipio
     from app.models.base.Referencia import Referencia
     from app.models.base.Rubrica import Rubrica

@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
     from app.models.base.Funcao import Funcao
     from app.models.base.Unidade import Unidade
-    from app.models.base.Aula import Aula
 
 # =================================================================================================================================================================
 # Model de Modulacao
@@ -28,7 +27,7 @@ if TYPE_CHECKING:
 
 class Modulacao(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_MODULACOES'
+    __tablename__ = 'SGDP_MODULACOES_ATIVAS'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
