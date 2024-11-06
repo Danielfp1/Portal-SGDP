@@ -239,7 +239,7 @@ def start_app(app):
 
     # Inicia o PyWebView
     webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=True)
-    webview.start()
+    webview.start(debug=eval(os.getenv('DEBUG')))
 
 
 # =================================================================================================================================================================
@@ -264,10 +264,7 @@ def run(app) -> None:
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()
-    socketio = configure_socketio(app)
+    configure_socketio(app)
 
     # Inicia a aplicação
-    if eval(os.getenv('DEBUG')):
-        socketio.run(app)
-    else:
-        start_app(app)
+    start_app(app)
