@@ -13,16 +13,24 @@ Sistemas para automação de tarefas de rotina.
 │   ├── config
 │   ├── models
 │   ├── routes
+│   ├──├── portal
+│   ├──├── sistema_x
+│   ├──├── sistema_y
 │   ├── services
+│   ├──├── login
+│   ├──├── sistema_x
+│   ├──├── sistema_y
 │   ├── templates
+│   ├──├── base
+│   ├──├── error
+│   ├──├── home
+│   ├──├── login
+│   ├──├── sistema_x
+│   ├──├── sistema_y
 │   ├── utils
 ├── docs
-│   ├── base
-│   ├── error
-│   ├── home
-│   ├── login
-│   ├── sistema_de_atualizacao_do_banco
-│   ├── sistema_gerenciamento_de_projetos
+│   ├── sistema_x
+│   ├── sistema_y
 main.py
 ```
 
@@ -73,3 +81,13 @@ python main.py
 5. Em Advanced habilite `--clean` e `--optimize=1`.
 
 ### Gerando instalador
+
+1. Instale o programa `Inno Setup`.
+2. Gere um novo script pelo assistente.
+3. Desabilite a permissão do usuário de mudar o diretório de instalação para evitar problemas de permissão.
+4. Adicione o executável gerado pelo `auto-py-to-exe` e a pasta `_internal`.
+5. Configure a instalação apenas para o usuário atual para evitar problemas de permissão.
+6. Mude a lingua para português.
+7. Altere o local de saída do instalador.
+8. No script, altere a localização dos arquivos de `DestDir: "{app}"` para `DestDir: "_internal\{app}"`.
+9. Compile o script.
