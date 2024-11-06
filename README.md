@@ -41,7 +41,8 @@ main.py
 ## Instalação
 
 1. Clone o repositório
-2. Define as variáveis de ambiente no arquivo `.env`.
+2. Crie um ambiente virtual com o Python na versão 3.12.4.
+3. Define as variáveis de ambiente no arquivo `.env`.
 
 ```bash
 SECRET_KEY=
@@ -49,7 +50,7 @@ DEBUG=
 DATABASE_URI=
 ```
 
-3. Instale as dependências
+4. Instale as dependências
 
 ```bash
 pip install -r requirements.txt
