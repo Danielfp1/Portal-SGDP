@@ -7,11 +7,13 @@ import os
 from io import StringIO
 import logging
 import logging.handlers
+import threading
+import socket
 
 # Imports de terceiros
 from dotenv import load_dotenv
-from flaskwebgui import FlaskUI
 from engineio.async_drivers import gevent # Hidden import para o FlaskUI funcionar com o SocketIO
+import webview
 
 # Imports locais
 from app.config.db import db
@@ -216,6 +218,30 @@ def configure_socketio(app) -> None:
     return socketio
 
 
+def start_app(app):
+    """
+    Função para configurar o PyWebView.
+
+    Args:
+        app (Flask): Aplicação Flask.
+    """
+    
+    # Busca uma porta livre
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.bind(('127.0.0.1', 0))
+    addr, port = s.getsockname()
+    s.close()
+
+    # Inicia o servidor Flask em uma thread separada
+    server_thread = threading.Thread(target=lambda: socketio.run(app, host=addr, port=port))
+    server_thread.daemon = True
+    server_thread.start()
+
+    # Inicia o PyWebView
+    webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=True)
+    webview.start()
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -244,9 +270,4 @@ def run(app) -> None:
     if eval(os.getenv('DEBUG')):
         socketio.run(app, debug=True)
     else:
-        FlaskUI(app=app, 
-                browser_path="C:/Program Files/Google/Chrome/Application/chrome.exe",
-                # incognito mode
-                extra_flags=["--incognito"],
-                socketio=socketio, 
-                server="flask_socketio").run()
+        start_app(app)
