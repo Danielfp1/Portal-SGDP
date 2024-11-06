@@ -3,6 +3,9 @@
     document.getElementById('btn-{{ row.id }}').addEventListener('click', async function() {
         try 
         {
+            // Trava a página para evitar cliques múltiplos
+            travarPagina();
+
             // Para a execução se as credenciais não estiverem setadas
             if (!await getCredentials('{{ row.sistema }}'))
             {
@@ -57,6 +60,11 @@
             this.classList.remove('btn-primary');
             this.classList.add('btn-danger');
             this.disabled = false;
+        }
+        finally
+        {
+            // Destrava a página
+            destravarPagina();
         }
     });
 </script>

@@ -13,3 +13,21 @@ Variáveis globais
 Scripts
 ============================================================================================================================
 #}
+
+<script>
+    /*
+    * Função para impossibilitar o usuário de interagir com a página.
+    */
+    function travarPagina() {
+        document.body.classList.add('pe-none');
+        document.body.classList.add('opacity-50');
+    }
+
+    /*
+    * Função para desbloquear a página.
+    */
+    function destravarPagina() {
+        document.body.classList.remove('pe-none');
+        document.body.classList.remove('opacity-50');
+    }
+</script>
