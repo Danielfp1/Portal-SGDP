@@ -23,12 +23,12 @@ from app.utils.selenium_utils import send_keys, click, clear
 # =================================================================================================================================================================
 
 
-def realizar_login(driver: webdriver.Chrome, exception: bool = True, socket: bool = True) -> bool:
+def realizar_login(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
     Realiza o login no sistema MDL (Modulação) usando as credenciais fornecidas.
 
     Args:
-        driver (webdriver.Chrome): Instância do WebDriver.
+        driver (webdriver): Instância do WebDriver.
         socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:

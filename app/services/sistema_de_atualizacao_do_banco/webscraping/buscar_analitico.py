@@ -17,7 +17,7 @@ from selenium.webdriver.common.by import By
 # Imports de terceiros
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element, wait_for_staleness_or_timeout
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import RELATIVE_PATH, PATH_ANALITICO
@@ -40,7 +40,7 @@ def _download_analitico(download_filename: str) -> None:
     """
 
     # Inicializa o driver
-    with iniciar_driver(download_path=RELATIVE_PATH) as driver:
+    with iniciar_firefox(download_path=RELATIVE_PATH) as driver:
 
         # Realiza o login
         realizar_login(driver)

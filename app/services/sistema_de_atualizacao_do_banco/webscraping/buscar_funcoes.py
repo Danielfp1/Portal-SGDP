@@ -16,7 +16,7 @@ from selenium.common.exceptions import NoSuchElementException
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_driver, click, click_on_invisible_element
+from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element
 from app.utils.mdl_utils import realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_FUNCOES
 
@@ -26,24 +26,24 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PAT
 # ==================================================================================================================================================================
 
 
-def _acessar_pagina_funcoes(driver: webdriver.Chrome) -> None:
+def _acessar_pagina_funcoes(driver: webdriver) -> None:
     """
     Navega até a página de funções no sistema MDL.
 
     Args:
-        driver (webdriver.Chrome): Instância do WebDriver.
+        driver (webdriver): Instância do WebDriver.
     """
 
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Manter Funções"]'))
     click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
 
 
-def _extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
+def _extrair_funcoes(driver: webdriver, funcoes: list) -> tuple:
     """
     Extrai as funções da tabela na página atual.
 
     Args:
-        driver (webdriver.Chrome): Instância do WebDriver.
+        driver (webdriver): Instância do WebDriver.
         funcoes (list): Lista de funções extraídas.
 
     Returns:
@@ -91,12 +91,12 @@ def _extrair_funcoes(driver: webdriver.Chrome, funcoes: list) -> tuple:
     return first_row
 
 
-def _navegar_para_proxima_pagina(driver: webdriver.Chrome, proxima_pagina: int, first_row: str) -> int:
+def _navegar_para_proxima_pagina(driver: webdriver, proxima_pagina: int, first_row: str) -> int:
     """
     Navega para a próxima página da tabela e verifica se a página foi atualizada corretamente.
 
     Args:
-        driver (webdriver.Chrome): Instância do WebDriver.
+        driver (webdriver): Instância do WebDriver.
         proxima_pagina (int): Número da página a ser acessada.
         first_row (str): Conteúdo da primeira linha da página anterior.
 
@@ -151,7 +151,7 @@ def buscar_funcoes() -> dict:
     """
 
     # Inicia o driver
-    with iniciar_driver() as driver:
+    with iniciar_firefox() as driver:
 
         # Realiza o login
         realizar_login(driver)

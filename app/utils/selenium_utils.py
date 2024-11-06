@@ -27,7 +27,7 @@ from selenium.common import exceptions
 # Funções auxiliares
 # =================================================================================================================================================================
 
-def iniciar_driver(download_path: str = None, headless: bool = False, implicit_wait: float = 3) -> webdriver.Chrome:
+def iniciar_chrome(download_path: str = None, headless: bool = False, implicit_wait: float = 3) -> webdriver.Chrome:
     """
     Inicia o WebDriver.
 
@@ -59,6 +59,46 @@ def iniciar_driver(download_path: str = None, headless: bool = False, implicit_w
 
     # Inicia o WebDriver
     driver = webdriver.Chrome(options=options)
+
+    # Configura o tempo de espera implícito
+    driver.implicitly_wait(implicit_wait)
+
+    # Retorna o WebDriver configurado
+    return driver
+
+
+def iniciar_firefox(download_path: str = None, headless: bool = False, implicit_wait: float = 3) -> webdriver.Firefox:
+    """
+    Inicia o WebDriver.
+
+    Args:
+        download_path (str): Caminho onde os arquivos serão baixados.
+        headless (bool): Indica se o navegador será iniciado em modo headless.
+        implicit_wait (float): Tempo de espera implícito para localizar elementos.
+
+    Returns:
+        WebDriver: Instância do WebDriver configurado.
+    """
+
+    # Configura as opções do WebDriver
+    options = webdriver.FirefoxOptions()
+
+    # Configura o WebDriver para iniciar em modo headless
+    if headless:
+        options.add_argument("--headless")
+    
+    # Configura as opções de download do WebDriver
+    if download_path:
+        options.set_preference("browser.download.folderList", 2)
+        options.set_preference("browser.download.dir", download_path)
+        options.set_preference("browser.download.manager.showWhenStarting", False)
+        options.set_preference("browser.helperApps.neverAsk.saveToDisk", "application/pdf")
+
+    # Inicia o WebDriver
+    driver = webdriver.Firefox(options=options)
+
+    # Maximiza a janela
+    driver.maximize_window()
 
     # Configura o tempo de espera implícito
     driver.implicitly_wait(implicit_wait)

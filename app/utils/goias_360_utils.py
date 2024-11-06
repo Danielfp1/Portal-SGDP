@@ -22,7 +22,7 @@ from app.utils.selenium_utils import send_keys, click, clear
 # Funções auxiliares
 # =================================================================================================================================================================
 
-def realizar_login(driver: webdriver.Chrome, exception: bool = True, socket: bool = True) -> bool:
+def realizar_login(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
     """
     Realiza o login no sistema Goiás 360.
 

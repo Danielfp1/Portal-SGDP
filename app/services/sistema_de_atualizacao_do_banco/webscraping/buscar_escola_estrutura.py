@@ -12,7 +12,7 @@ import time
 from selenium.webdriver.common.by import By
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_driver, click
+from app.utils.selenium_utils import iniciar_firefox, click
 from app.utils.file_utils import remover
 from app.utils.goias_360_utils import realizar_login
 
@@ -36,7 +36,7 @@ def _download_escolas(download_filename: str) -> None:
     """
 
     # Inicializa o driver
-    with iniciar_driver(download_path=RELATIVE_PATH) as driver:
+    with iniciar_firefox(download_path=RELATIVE_PATH) as driver:
 
         # Realiza o login
         realizar_login(driver)
