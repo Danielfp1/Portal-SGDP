@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import time, datetime
 from typing import TYPE_CHECKING
 
 # Imports de terceiros
@@ -17,30 +17,27 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.base.Servidor import Servidor
     from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 
+
 # =================================================================================================================================================================
-# Model de Atendimento
+# Model de AgendamentoCoordenacaoRegional
 # =================================================================================================================================================================
 
-class Atendimento(db.Model):
+class AgendamentoCoordenacaoRegional(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SISTEMA_ATENDIMENTOS_ATENDIMENTOS'
+    __tablename__ = 'SGDP_SISTEMA_AGENDAMENTOS_COORDENACOES_REGIONAIS'
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
     coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
-    data_atendimento:           Mapped[datetime]
-    descricao:                  Mapped[str]
-    status:                     Mapped[str]
-    atualizado_em:              Mapped[datetime]
+    horario:                    Mapped[time]
+    vagas:                      Mapped[int]
+    atualizado_em:              Mapped[datetime]    
     criado_em:                  Mapped[datetime]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:                   Mapped["Servidor"] = db.relationship("Servidor", back_populates='atendimentos')
-    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='atendimentos')
+    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='horarios_agendamento')

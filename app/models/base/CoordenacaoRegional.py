@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Municipio import Municipio
-    from app.models.sistema_de_atendimentos.Atendimento import Atendimento
-    from app.models.sistema_de_atendimentos.AtendimentoCoordenacaoRegional import AtendimentoCoordenacaoRegional
+    from app.models.sistema_de_agendamentos.Agendamento import Agendamento
+    from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
 
 # =================================================================================================================================================================
 # Model de CoordenacaoRegional
@@ -40,8 +40,8 @@ class CoordenacaoRegional(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    horarios_atendimento:       Mapped["AtendimentoCoordenacaoRegional"] = db.relationship("AtendimentoCoordenacaoRegional", back_populates='coordenacao_regional')
+    horarios_agendamento:       Mapped["AgendamentoCoordenacaoRegional"] = db.relationship("AgendamentoCoordenacaoRegional", back_populates='coordenacao_regional')
     unidades:                   Mapped[List["Unidade"]] = db.relationship("Unidade", back_populates='coordenacao_regional')
     unidades_historico:         Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='coordenacao_regional')
-    atendimentos:               Mapped[List["Atendimento"]] = db.relationship("Atendimento", back_populates='coordenacao_regional')
+    agendamentos:               Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='coordenacao_regional')
     municipios:                 Mapped[List["Municipio"]] = db.relationship("Municipio", back_populates='coordenacao_regional')

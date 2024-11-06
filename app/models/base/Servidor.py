@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from app.models.base.Endereco import Endereco
     from app.models.base.Contato import Contato
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_atendimentos.Atendimento import Atendimento
+    from app.models.sistema_de_agendamentos.Agendamento import Agendamento
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -51,4 +51,4 @@ class Servidor(db.Model):
     enderecos:         Mapped[List["Endereco"]] = db.relationship("Endereco", back_populates='servidor')
     contatos:          Mapped[List["Contato"]] = db.relationship("Contato", back_populates='servidor')
     vinculos:          Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='servidor')
-    atendimentos:      Mapped[List["Atendimento"]] = db.relationship("Atendimento", back_populates='servidor')
+    agendamentos:      Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='servidor')
