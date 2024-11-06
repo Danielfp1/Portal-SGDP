@@ -23,6 +23,7 @@ from app.routes.portal.index import index_page
 from app.routes.portal.login import login_page
 from app.routes.portal.home import home_page
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
+from app.routes.sistema_psGRAD.sistema_do_processo_seletivo__grad import sistema_do_processo_seletivo__grad
 from app.routes.portal.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -56,6 +57,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
+    app.register_blueprint(sistema_do_processo_seletivo__grad, url_prefix='/sistema_do_processo_seletivo__grad')
     
 
 def configure_dotenv() -> dict:
