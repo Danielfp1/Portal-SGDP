@@ -268,6 +268,6 @@ def run(app) -> None:
 
     # Inicia a aplicação
     if eval(os.getenv('DEBUG')):
-        socketio.run(app, debug=True)
+        socketio.run(app)
     else:
         start_app(app)
