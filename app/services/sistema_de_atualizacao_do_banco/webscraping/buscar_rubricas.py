@@ -13,7 +13,7 @@ from selenium.common import exceptions
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
+from app.utils.selenium_utils import iniciar_chrome, click, click_on_invisible_element, wait_for_staleness_or_timeout, switch_to_frame, get_table_data, select_option
 from app.utils.expresso_utils import realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_RUBRICAS, PATH_RUBRICAS_GRUPOS
 
@@ -32,7 +32,7 @@ def _extrair_rubricas() -> tuple:
     """
 
     # Inicia o driver
-    with iniciar_firefox() as driver:
+    with iniciar_chrome() as driver:
 
         # Realiza o login
         realizar_login(driver)

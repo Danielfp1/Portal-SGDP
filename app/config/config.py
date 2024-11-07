@@ -230,17 +230,17 @@ def start_app(app):
         app (Flask): Aplicação Flask.
     """
     
+    # Abre a aplicação pelo navegador ao invés do PyWebView se a variável WEB estiver presente
+    if os.getenv("WEB"):
+        logging.info(f"Iniciando aplicação em: http://127.0.0.1:5000.")
+        socketio.run(app, debug=eval(os.getenv('DEBUG')))
+        return
+
     # Busca uma porta livre
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.bind(('127.0.0.1', 0))
     addr, port = s.getsockname()
     s.close()
-
-    # Abre a aplicação pelo navegador ao invés do PyWebView se a variável WEB estiver presente
-    if os.getenv("WEB"):
-        logging.info(f'Iniciando aplicação em http://{addr}:{port}')
-        socketio.run(app, debug=eval(os.getenv('DEBUG')), host=addr, port=port)
-        return
 
     # Inicia o servidor Flask em uma thread separada
     server_thread = threading.Thread(target=lambda: socketio.run(app, host=addr, port=port))
