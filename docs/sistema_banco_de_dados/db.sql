@@ -452,3 +452,19 @@ CREATE TABLE `SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS` (
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_atualizacao_banco_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
+
+
+CREATE TABLE `SGDP_SISTEMA_CONCURSO_PROCESSOS` (
+  `id`            int NOT NULL AUTO_INCREMENT,
+  `referencia`    varchar(15) NOT NULL COMMENT 'Referência do processo.', 
+  `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
+  `processo`      varchar(20) NOT NULL COMMENT 'Número do processo do servidor.',
+  `cpf`           varchar(14) NOT NULL COMMENT 'CPF do servidor.',
+  `nome`          varchar(80) NOT NULL COMMENT 'Nome do servidor.',
+  `status_grade`  varchar(80) NOT NULL COMMENT 'Status no sistema GRAD (Gerência de Registro de Admissão - TCE).',
+  `status_ged`    varchar(80) NOT NULL COMMENT 'Status do GED (Gerenciador Eletrônico de Documentos).',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_autoged_dados_ps2022_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+)
