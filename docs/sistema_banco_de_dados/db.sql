@@ -445,7 +445,7 @@ CREATE TABLE `SGDP_SISTEMA_AGENDAMENTO_COORDENACOES_REGIONAIS`(
 
 CREATE TABLE `SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
-  `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
+  `vinculo_id`    int COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
   `mensagem`      varchar(255) NOT NULL COMMENT 'Mensagem de log.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
