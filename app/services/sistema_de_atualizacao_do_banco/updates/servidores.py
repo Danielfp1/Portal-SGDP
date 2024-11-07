@@ -23,6 +23,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
+
+    # Query para obter os dados dos servidores
     query = """
         SELECT
             SGDP_SERVIDORES.cpf,
@@ -51,7 +53,13 @@ def _obter_dados_banco():
         LEFT JOIN
             SGDP_ENDERECOS ON SGDP_SERVIDORES.id = SGDP_ENDERECOS.servidor_id;
         """
-    return pd.read_sql(query, con=db.engine, dtype="str")
+    df = pd.read_sql(query, con=db.engine, dtype="str")
+
+    # Adiciona a fonte
+    df["source"] = "banco"
+
+    # Retorna o DataFrame
+    return df
 
 
 def _obter_dados_datasource():
@@ -60,6 +68,10 @@ def _obter_dados_datasource():
     # Carregando os DataFrames
     df_folha = pd.read_excel(PATH_SERVIDORES_FOLHA, dtype="str")
     df_analitico = pd.read_excel(PATH_SERVIDORES_ANALITICO, dtype="str")
+
+    # Adiciona a fonte dos dados
+    df_folha["source"] = "folha"
+    df_analitico["source"] = "analitico"
 
     # Verificando os servidores modulados que não estão na folha
     apenas_no_analitico = df_analitico[df_analitico['cpf'].isin(set(df_analitico['cpf']) - set(df_folha['cpf']))]
@@ -114,6 +126,12 @@ def _atualizar_dados(diff):
 
             # Atualiza o registro
             _atualizar_registro(row)
+
+        # Verifica se já existe no banco, mas os dados vieram do analítico
+        elif row.merge == "both" and row.data_nascimento_folha is None:
+
+            # Remove da tabela de diferenças para não mostrar nos resultados
+            diff.drop(row.Index, inplace=True)
 
     # Adiciona os novos servidores ao banco de dados
     db.session.add_all(novos_servidores)
