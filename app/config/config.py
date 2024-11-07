@@ -230,6 +230,12 @@ def start_app(app):
         app (Flask): Aplicação Flask.
     """
     
+    # Abre a aplicação pelo navegador ao invés do PyWebView se a variável WEB estiver presente
+    if eval(os.getenv("WEBVIEW")):
+        logging.info(f"Iniciando aplicação em: http://127.0.0.1:5000.")
+        socketio.run(app, debug=eval(os.getenv('DEBUG')))
+        return
+
     # Busca uma porta livre
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.bind(('127.0.0.1', 0))

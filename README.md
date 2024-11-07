@@ -53,8 +53,9 @@ main.py
 3. Define as variáveis de ambiente no arquivo `.env`.
 
 ```bash
-SECRET_KEY=
+WEBVIEW=
 DEBUG=
+SECRET_KEY=
 DATABASE_URI=
 ```
 

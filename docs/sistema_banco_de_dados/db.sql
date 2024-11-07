@@ -416,30 +416,30 @@ CREATE TABLE `SGDP_FERIAS_PROCESSOS_CENTRALIZADA` (
 );
 
 
-CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS_ATENDIMENTOS` (
+CREATE TABLE `SGDP_SISTEMA_AGENDAMENTOS_AGENDAMENTOS` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `servidor_id`             int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
-  `data_atendimento`        TIMESTAMP NOT NULL COMMENT 'Data e hora agendada para o atendimento.',
+  `data_agendamento`        TIMESTAMP NOT NULL COMMENT 'Data e hora agendada para o agendamento.',
   `coordenacao_regional_id` int NOT NULL COMMENT 'Id referente à coordenação regional provida da tabela SGDP_COORDENACOES_REGIONAIS onde será feito o atendimento.',
-  `descricao`               varchar(255) NOT NULL COMMENT 'Descrição do atendimento.',
-  `status`                  varchar(255) NOT NULL COMMENT 'Flag para indicar se o atendimento foi realizado.',
+  `descricao`               varchar(255) NOT NULL COMMENT 'Descrição do agendamento.',
+  `status`                  varchar(255) NOT NULL COMMENT 'Flag para indicar se o agendamento foi realizado.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_sistema_atendimentos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_sistema_atendimentos_coordenacao_regional_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_sistema_agendamentos_servidor_id` FOREIGN KEY (`servidor_id`) REFERENCES `SGDP_SERVIDORES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_sistema_agendamentos_coordenacao_regional_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 
-CREATE TABLE `SGDP_SISTEMA_ATENDIMENTOS_COORDENACOES_REGIONAIS`(
+CREATE TABLE `SGDP_SISTEMA_AGENDAMENTO_COORDENACOES_REGIONAIS`(
   `id`                      int NOT NULL AUTO_INCREMENT,
   `coordenacao_regional_id` int NOT NULL COMMENT 'Id referente à coordenação regional provida da tabela SGDP_COORDENACOES_REGIONAIS.',
-  `horario`                 TIME NOT NULL COMMENT 'Horário de atendimento da coordenação regional.',
-  `vagas`                   int NOT NULL COMMENT 'Quantidade de vagas disponíveis para atendimento.',
+  `horario`                 TIME NOT NULL COMMENT 'Horário de agendamento da coordenação regional.',
+  `vagas`                   int NOT NULL COMMENT 'Quantidade de vagas disponíveis para agendamento.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_atendimentos_coordenacoes_regionais_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_agendamentos_coordenacoes_regionais_id` FOREIGN KEY (`coordenacao_regional_id`) REFERENCES `SGDP_COORDENACOES_REGIONAIS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 
