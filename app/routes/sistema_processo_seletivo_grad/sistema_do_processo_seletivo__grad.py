@@ -11,6 +11,7 @@ from flask_login import login_required
 # Imports locais
 from app.config.acessos import acesso_requerido
 from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
+from app.services.sistema_processo_seletivo_grad.filtragrem import get_servidores
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -30,15 +31,19 @@ def home(filtro):
     if filtro == 1:
         strfiltro = 'Todos'
     elif filtro == 2:
-        strfiltro = 'Buscar documentos'
+        strfiltro = 'Fichas enviadas'
     elif filtro == 3:
-        strfiltro = 'Criar dossiê'
+        strfiltro = 'Vínculos inseridos'
     elif filtro == 4:
-        strfiltro = 'Concluido'
+        strfiltro = 'Documetos anexados'
     elif filtro == 5:
-        strfiltro = 'Falha ao buscar documentos'
+        strfiltro = 'Documentos buscados'
     elif filtro == 6:
-        strfiltro = 'Falha ao criar dossiê'
+        strfiltro = 'Falha ao buscar documento'
+    elif filtro == 7:
+        strfiltro = 'Falha ao anexar documento'
+    elif filtro == 8:
+        strfiltro = 'Falha ao inserir vínculos'
 
     page = request.args.get('page', 1, type=int)  # Número da página
     pesquisa = request.args.get('pesquisa', None)
