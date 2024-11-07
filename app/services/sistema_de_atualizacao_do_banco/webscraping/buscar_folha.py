@@ -12,7 +12,7 @@ from datetime import datetime
 from selenium.webdriver.common.by import By
 
 # Imports locais
-from app.utils.selenium_utils import alert_is_present, iniciar_firefox
+from app.utils.selenium_utils import alert_is_present, iniciar_chrome
 from app.utils.file_utils import remover, unzipar
 from app.utils.expresso_utils import realizar_login
 
@@ -43,7 +43,7 @@ def _download_arquivo_completo(mes_referencia: str, ano_referencia: str, relativ
     """
 
     # Inicia o driver e realiza o login
-    driver = iniciar_firefox(download_path=RELATIVE_PATH)
+    driver = iniciar_chrome(download_path=RELATIVE_PATH)
     realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
 
     # Entra no RHNet e navega até a página do arquivo completo
@@ -81,7 +81,7 @@ def _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia: str, ano_refe
     """
 
     # Inicia o driver
-    with iniciar_firefox(download_path=RELATIVE_PATH) as driver:
+    with iniciar_chrome(download_path=RELATIVE_PATH) as driver:
 
         # Realiza o login pelo Expresso
         realizar_login(driver)
