@@ -31,8 +31,6 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
         .join(Servidor, Servidor.id == Agendamento.servidor_id)\
         .filter(Agendamento.coordenacao_regional_id == coordenacao_regional_id)
 
-    query_obj = Agendamento.query.filter(Agendamento.coordenacao_regional_id == coordenacao_regional_id)
-
     # Filtra pelo status
     if status:
         if status == "Pendentes":
@@ -52,8 +50,11 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
             )
         )
 
+    # Ordena os resultados
+    query_obj = query_obj.order_by(Agendamento.data_agendamento.asc())
+
     # Pagina os resultados
-    query_result = query_obj.order_by(Agendamento.data_agendamento.desc()).paginate(page=page, per_page=10)
+    query_result = query_obj.paginate(page=page, per_page=10)
 
     # Formata os dados do agendamento
     agendamentos = [
