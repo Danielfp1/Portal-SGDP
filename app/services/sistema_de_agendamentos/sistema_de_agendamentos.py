@@ -38,7 +38,7 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
         if status == "Pendentes":
             query_obj = query_obj.filter(Agendamento.status.ilike("Pendente"))
         elif status == "Concluídos":
-            query_obj = query_obj.filter(Agendamento.status.ilike("Concluído") | Agendamento.status.ilike("Cancelado"))
+            query_obj = query_obj.filter(Agendamento.status.ilike("%Concluído%") | Agendamento.status.ilike("%Cancelado%"))
 
     # Filtra pela query
     if query:
