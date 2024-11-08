@@ -57,6 +57,7 @@ WEBVIEW=
 DEBUG=
 SECRET_KEY=
 DATABASE_URI=
+GEVENT_SUPPORT=True
 ```
 
 4. Instale as dependências
