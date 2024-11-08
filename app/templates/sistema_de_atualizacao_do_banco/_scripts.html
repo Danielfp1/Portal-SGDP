@@ -6,7 +6,10 @@
         // Remove a classe 'active' de todas as abas
         document.querySelectorAll('.nav-link').forEach(tab => tab.classList.remove('active'));
 
-        // Adiciona a classe active na aba atual
-        tab.classList.add('active');
+        // Adiciona a classe active na aba atual, se estiver expandida
+        if (this.getAttribute('aria-expanded') === 'true')
+        {
+            tab.classList.add('active');
+        }
     }));
 </script>

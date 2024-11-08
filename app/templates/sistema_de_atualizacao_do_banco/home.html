@@ -29,19 +29,19 @@
     {# Accordion #}
     <div class="accordion" id="accordionExample">
 
-        <div id="abaWebscraping" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
+        <div id="abaWebscraping" class="accordion-collapse collapse show" data-bs-parent="#accordionExample" style="transition: none !important;">
             <div class="accordion-body">
                 {% include 'sistema_de_atualizacao_do_banco/_webscraping/_webscraping.html' %}
             </div>
         </div>
 
-        <div id="abaPreprocessamento" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+        <div id="abaPreprocessamento" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
             <div class="accordion-body">
                 {% include 'sistema_de_atualizacao_do_banco/_preprocessing/_preprocessing.html' %}
             </div>
         </div>
 
-        <div id="abaAtualizacoesDiarias" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+        <div id="abaAtualizacoesDiarias" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
             <div class="accordion-body">
                 {% include 'sistema_de_atualizacao_do_banco/_atualizacoes_diarias/_atualizacoes_diarias.html' %}
             </div>
