@@ -42,16 +42,15 @@ PATH_AULAS_ANALITICO = RELATIVE_PATH + r"\analitico_aulas.xlsx"
 
 
 WEBSCRAPING_INFO = [
-    {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()", "path": PATH_UNIDADES, "sistema": "Expresso",},
-    {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()", "path": PATH_ANALITICO, "sistema": "Goias360",},
-    {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()", "path": PATH_RUBRICAS, "sistema": "Expresso",},
-    {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()", "path": PATH_CARGOS, "sistema": "Expresso",},
-    {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()", "path": PATH_FUNCOES, "sistema": "Modulacao",},
-    {"nome": "Arquivo completo", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA, "sistema": "Expresso",},
-    {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA, "sistema": "Goias360",},
     {"nome": "Referências", "descricao": "Busca as referências de fechamento da folha de pagamento do RHNet.", "id": "buscar_referencias", "action": "buscar_referencias()", "path": PATH_REFERENCIAS, "sistema": "Expresso",},
+    {"nome": "Escola estrutura", "descricao": "Baixa Escola Estrutura.xlsx no Goiás 360.", "id": "buscar_escola_estrutura", "action": "buscar_escola_estrutura()", "path": PATH_ESCOLA_ESTRUTURA, "sistema": "Goias360",},
+    {"nome": "Arquivo completo", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha()", "path": PATH_FOLHA, "sistema": "Expresso",},
+    {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes()", "path": PATH_FUNCOES, "sistema": "Modulacao",},
+    {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos()", "path": PATH_CARGOS, "sistema": "Expresso",},
+    {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()", "path": PATH_RUBRICAS, "sistema": "Expresso",},
+    {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()", "path": PATH_ANALITICO, "sistema": "Goias360",},
+    {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()", "path": PATH_UNIDADES, "sistema": "Expresso",},
 ]
-
 
 
 PREPROCESSING_INFO = [
