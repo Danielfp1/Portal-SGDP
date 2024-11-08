@@ -7,12 +7,12 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
-        <select class="btn border p-2" name="statusFiltro">
+        <select class="btn border p-2" name="status">
             <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
             <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
             <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
         </select>
-        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="queryFiltro" value="{{ query }}">
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -45,7 +45,7 @@
                                 <td class="text-center align-middle text-nowrap" py-0>{{ agendamento.hora }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ agendamento.cpf }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ agendamento.nome }}</td>
-                                <td class="align-middle py-0">{{ agendamento.descricao }}</td>
+                                <td class="align-middle py-0" style="min-width: 300px;">{{ agendamento.descricao }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ agendamento.status }}</td>
                                 <td class="text-center align-middle py-0">
                                     {% if agendamento.status != "Pendente" %}
@@ -64,6 +64,21 @@
             </tbody>
         </table>
     </div>
+
+    {# Paginação #}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_agendamentos.home', page=page-1, status=status, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_agendamentos.home', page=page+1, status=status, query=query) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+
+    {# Número de páginas #}
+    <p class="text-center">Página {{ page }} de {{ pages }}</p>
 
     {# Modal para cancelar agendamento #}
     {% include 'sistema_de_agendamentos/_modal_cancelar_agendamento/_modal_cancelar_agendamento.html' %}

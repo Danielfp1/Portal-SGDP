@@ -9,32 +9,51 @@ from flask_login import current_user
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Servidor import Servidor
 from app.models.sistema_de_acessos.Usuario import Usuario
 from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_agendamentos.Agendamento import Agendamento
 from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
+from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
 
-def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: str = None):
+def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: str = None, page: int = 1):
     """
     Função para retornar todos os agendamentos de uma determinada coordenação regional.
     """
 
-    # Busca os agendamentos da coordenação regional
-    agendamentos = Agendamento.query.filter(AgendamentoCoordenacaoRegional.coordenacao_regional_id == coordenacao_regional_id).all()
+    # Inicia a query
+    query_obj = Agendamento.query\
+        .join(CoordenacaoRegional, CoordenacaoRegional.id == Agendamento.coordenacao_regional_id)\
+        .join(Servidor, Servidor.id == Agendamento.servidor_id)\
+        .filter(Agendamento.coordenacao_regional_id == coordenacao_regional_id)
 
-    # Filtra os agendamentos
-    if status != "Todos":
-        if "Pendentes" in status:
-            agendamentos = [agendamento for agendamento in agendamentos if agendamento.status == "Pendente"]
-        elif "Concluídos" in status:
-            agendamentos = [agendamento for agendamento in agendamentos if "Concluído" in agendamento.status or "Cancelado" in agendamento.status]
+    query_obj = Agendamento.query.filter(Agendamento.coordenacao_regional_id == coordenacao_regional_id)
+
+    # Filtra pelo status
+    if status:
+        if status == "Pendentes":
+            query_obj = query_obj.filter(Agendamento.status.ilike("Pendente"))
+        elif status == "Concluídos":
+            query_obj = query_obj.filter(Agendamento.status.ilike("Concluído") | Agendamento.status.ilike("Cancelado"))
+
+    # Filtra pela query
     if query:
-        query = query.strip().lower()
-        agendamentos = [agendamento for agendamento in agendamentos if query in agendamento.servidor.nome.lower() or query in agendamento.servidor.cpf or query in agendamento.descricao.lower() or query in agendamento.data_agendamento.strftime("%d/%m/%Y %H:%M") or query in agendamento.status.lower()]
+        query_obj = query_obj.filter(
+            db.or_(
+                Servidor.nome.ilike(f"%{query}%"),
+                Servidor.cpf.ilike(f"%{query}%"),
+                Agendamento.descricao.ilike(f"%{query}%"),
+                Agendamento.data_agendamento.ilike(f"%{query}%"),
+                Agendamento.status.ilike(f"%{query}%")
+            )
+        )
+
+    # Pagina os resultados
+    query_result = query_obj.order_by(Agendamento.data_agendamento.desc()).paginate(page=page, per_page=10)
 
     # Formata os dados do agendamento
     agendamentos = [
@@ -47,11 +66,16 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
             "descricao": agendamento.descricao,
             "status": agendamento.status
         }
-        for agendamento in agendamentos
+        for agendamento in query_result.items
     ]
 
     # Retorna os atendimentos
-    return agendamentos
+    return {
+        "agendamentos": agendamentos,
+        "page": query_result.page,
+        "pages": query_result.pages,
+        "total": query_result.total
+    }
 
 
 def cancelar_agendamento_service(id: int):

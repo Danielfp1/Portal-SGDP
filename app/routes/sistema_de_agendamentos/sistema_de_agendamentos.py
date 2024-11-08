@@ -36,8 +36,9 @@ def home():
     """
 
     # Pega os parâmetros
-    status = request.args.get('statusFiltro', default="Pendentes", type=str)
-    query = request.args.get('queryFiltro', default='', type=str)
+    status = request.args.get('status', default="Pendentes", type=str)
+    query = request.args.get('query', default='', type=str)
+    page = request.args.get('page', default=1, type=int)
 
     # Verifica se os parâmetros são válidos
     if status not in ["Pendentes", "Concluídos", "Todos"]:
@@ -48,10 +49,10 @@ def home():
     coordenacao_regional = current_user.servidor.vinculos[0].modulacoes_ativas[0].unidade.coordenacao_regional
 
     # Busca os agendamentos da coordenação regional
-    agendamentos = get_agendamentos(coordenacao_regional.id, status, query)
+    query_result = get_agendamentos(coordenacao_regional.id, status, query, page)
 
     # Renderiza a página
-    return render_template("sistema_de_agendamentos/home.html", agendamentos=agendamentos, coordenacao_regional=coordenacao_regional.nome, status=status, query=query)
+    return render_template("sistema_de_agendamentos/home.html", agendamentos=query_result["agendamentos"], coordenacao_regional=coordenacao_regional.nome, status=status, query=query, page=query_result["page"], pages=query_result["pages"], total=query_result["total"])
 
 
 @sistema_de_agendamentos_blueprint.route("/cancelar_agendamento/<int:id>", methods=["POST"])
