@@ -47,14 +47,20 @@
                                 <td class="align-middle text-nowrap py-0">{{ agendamento.nome }}</td>
                                 <td class="align-middle py-0" style="min-width: 300px;">{{ agendamento.descricao }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ agendamento.status }}</td>
-                                <td class="text-center align-middle py-0">
+                                <td class="text-center align-middle py-0 text-nowrap">
                                     {% if agendamento.status != "Pendente" %}
                                         <button href="#" class="text-decoration-none btn btn-secondary m-1 py-1" disabled>
                                             <img src="{{ url_for('static', filename='sistema_de_agendamentos/Lixo.svg') }}" alt="Deletar" style="width: 24px; height: 24px;">
                                         </button>
+                                        <button href="#" class="text-decoration-none btn btn-secondary m-1 py-1" disabled>
+                                            <img src="{{ url_for('static', filename='sistema_de_agendamentos/check.svg') }}" alt="Concluir" style="width: 24px; height: 24px;">
+                                        </button>
                                     {% else %}
                                         <button href="#" class="text-decoration-none btn btn-danger m-1 py-1" data-bs-toggle="modal" data-bs-target="#modalCancelarAgendamento" onclick="setItemId('{{ agendamento.id }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_agendamentos/Lixo.svg') }}" alt="Deletar" style="width: 24px; height: 24px;">
+                                        </button>
+                                        <button href="#" class="text-decoration-none btn btn-primary m-1 py-1" data-bs-toggle="modal" data-bs-target="#modalConcluirAgendamento" onclick="setItemId('{{ agendamento.id }}')">
+                                            <img src="{{ url_for('static', filename='sistema_de_agendamentos/check.svg') }}" alt="Concluir" style="width: 24px; height: 24px;">
                                         </button>
                                     {% endif %}
                                 </td>
@@ -83,6 +89,10 @@
     {# Modal para cancelar agendamento #}
     {% include 'sistema_de_agendamentos/_modal_cancelar_agendamento/_modal_cancelar_agendamento.html' %}
     {% include 'sistema_de_agendamentos/_modal_cancelar_agendamento/_scripts.html' %}
+
+    {# Modal para concluir agendamento #}
+    {% include 'sistema_de_agendamentos/_modal_concluir_agendamento/_modal_concluir_agendamento.html' %}
+    {% include 'sistema_de_agendamentos/_modal_concluir_agendamento/_scripts.html' %}
 
     {# Scripts #}
     {% include 'sistema_de_agendamentos/_scripts.html' %}

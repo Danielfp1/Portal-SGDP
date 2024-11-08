@@ -1,0 +1,25 @@
+<script>
+    /* Função para cancelar o agendamento.
+    *
+    * Envia uma requisição DELETE para a rota /agendamentos/{id} para cancelar o agendamento.
+    *
+    * @returns {void}
+    */
+    function concluirAgendamento() {
+        // Verifica se o ID do agendamento foi setado
+        if (itemId === null) {
+            console.error('Nenhum agendamento selecionado.');
+            return;
+        }
+
+        // Cria um formulário para enviar a requisição
+        let form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/sistema_de_agendamentos/concluir_agendamento/${itemId}`;
+        document.body.append(form);
+
+
+        // Submete o formulário
+        form.submit();
+    }
+</script>

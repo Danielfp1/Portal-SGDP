@@ -80,7 +80,7 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
 
 def cancelar_agendamento_service(id: int):
     """
-    Cancela um agendamento, verificando se pertence ao servidor logado.
+    Cancela um agendamento.
 
     Args:
         id (int): ID do agendamento.
@@ -113,3 +113,40 @@ def cancelar_agendamento_service(id: int):
 
         # Retorna a mensagem de erro
         return {"status": "error", "message": "Erro ao cancelar agendamento."}
+    
+
+def concluir_agendamento_service(id: int):
+    """
+    Conclui um agendamento.
+
+    Args:
+        id (int): ID do agendamento.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem.
+    """
+
+    try:
+        # Recupera o agendamento a ser concluído
+        agendamento = Agendamento.query.get(id)
+
+        # Verifica se o agendamento existe
+        if not agendamento:
+            return {"status": "error", "message": "Agendamento não encontrado."}
+
+        # Altera o status do agendamento para concluído
+        agendamento.status = "Concluído"
+
+        # Salva as alterações no banco de dados
+        db.session.commit()
+
+        # Retorna a mensagem de sucesso
+        return {"status": "success", "message": "Agendamento concluído."}
+    
+    except Exception as e:
+
+        # Desfaz as alterações no banco de dados
+        db.session.rollback()
+
+        # Retorna a mensagem de erro
+        return {"status": "error", "message": "Erro ao concluir agendamento."}
