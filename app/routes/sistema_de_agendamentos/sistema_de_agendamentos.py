@@ -46,7 +46,7 @@ def home():
         return redirect(url_for('sistema_de_agendamentos.home'))
 
     # Busca a coordenação regional do usuário
-    coordenacao_regional = current_user.servidor.vinculos[0].modulacoes_ativas[0].unidade.coordenacao_regional
+    coordenacao_regional = current_user.servidor.vinculos[0].modulacoes[0].unidade.coordenacao_regional
 
     # Busca os agendamentos da coordenação regional
     query_result = get_agendamentos(coordenacao_regional.id, status, query, page)

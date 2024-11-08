@@ -15,7 +15,6 @@ import numpy as np
 from app.config.db import db
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Modulacao import Modulacao
-from app.models.base.ModulacaoHistorico import ModulacaoHistorico
 from app.models.base.Unidade import Unidade
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MODULACOES_SEM_VINCULO_ANALITICO
@@ -31,25 +30,25 @@ def _obter_dados_banco():
     # Query para obter as modulações ativas
     query = """
         SELECT
-            SGDP_MODULACOES_ATIVAS.id,
+            SGDP_MODULACOES.id,
             SGDP_SERVIDORES.cpf,
-            SGDP_MODULACOES_ATIVAS.vinculo_id,
-            SGDP_MODULACOES_ATIVAS.funcao_id,
+            SGDP_MODULACOES.vinculo_id,
+            SGDP_MODULACOES.funcao_id,
             SGDP_UNIDADES.mdl,
-            SGDP_MODULACOES_ATIVAS.unidade_id,
-            SGDP_MODULACOES_ATIVAS.carga_horaria,
-            SGDP_MODULACOES_ATIVAS.data_inicio,
-            SGDP_MODULACOES_ATIVAS.data_fim
+            SGDP_MODULACOES.unidade_id,
+            SGDP_MODULACOES.carga_horaria,
+            SGDP_MODULACOES.data_inicio,
+            SGDP_MODULACOES.data_fim
         FROM
-            SGDP_MODULACOES_ATIVAS
+            SGDP_MODULACOES
         LEFT JOIN
-            SGDP_VINCULOS ON SGDP_VINCULOS.id = SGDP_MODULACOES_ATIVAS.vinculo_id
+            SGDP_VINCULOS ON SGDP_VINCULOS.id = SGDP_MODULACOES.vinculo_id
         LEFT JOIN
-            SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_MODULACOES_ATIVAS.unidade_id
+            SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_MODULACOES.unidade_id
         LEFT JOIN
             SGDP_SERVIDORES ON SGDP_SERVIDORES.id = SGDP_VINCULOS.servidor_id
         WHERE
-            SGDP_VINCULOS.vinculo IS NULL;
+            SGDP_VINCULOS.vinculo IS NULL AND (SGDP_MODULACOES.data_fim IS NULL OR SGDP_MODULACOES.data_fim >= CURRENT_DATE)
         """
     df = pd.read_sql(query, con=db.engine, dtype="str")
 
@@ -134,6 +133,23 @@ def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
     # Busca a unidade no banco de dados
     unidade = Unidade.query.filter(Unidade.mdl == row["mdl"]).first()
 
+    # Verifica se essa modulação já existe, mas não foi pega porque já deveria estar inativa
+    modulacao =  Modulacao.query.filter(Modulacao.vinculo_id == vinculo.id, Modulacao.unidade_id == unidade.id, Modulacao.funcao_id == row["funcao_id"], Modulacao.data_inicio == row["data_inicio_analitico"]).first()
+    if modulacao:
+
+        # Atualiza o registro
+        modulacao.carga_horaria = row["carga_horaria_analitico"]
+        modulacao.data_fim = row["data_fim_analitico"]
+
+        # Atualiza o registro no dataframe para ser mostrado corretamente na tabela de diferenças
+        row["carga_horaria_banco"] = modulacao.carga_horaria
+        row["data_inicio_banco"] = modulacao.data_inicio
+        row["data_fim_banco"] = modulacao.data_fim
+        row["merge"] = "both"
+
+        # Retorna para não criar um novo registro
+        return
+
     # Cria o registro
     modulacao = Modulacao(
         vinculo_id=vinculo.id,
@@ -159,7 +175,6 @@ def _atualizar_registro(row: pd.Series) -> None:
 
     # Atualiza o registro
     modulacao.carga_horaria = row["carga_horaria_analitico"]
-    modulacao.data_inicio = row["data_inicio_analitico"]
     modulacao.data_fim = row["data_fim_analitico"]
 
 
@@ -174,19 +189,8 @@ def _finalizar_registro(row: pd.Series) -> None:
     # Busca o registro da modulação no banco de dados
     modulacao = Modulacao.query.get(row["id_banco"])
 
-    # Cria um novo registro no histórico da modulação com data de início igual à data que a modulação apareceu no analítico e data fim igual à data de ontem
-    historico = ModulacaoHistorico(
-        vinculo_id=row['vinculo_id_banco'],
-        unidade_id=row['unidade_id_banco'],
-        funcao_id=row['funcao_id'],
-        carga_horaria=row["carga_horaria_banco"],
-        data_inicio=row["data_inicio_banco"],
-        data_fim=(datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
-    )
-    db.session.add(historico)
-
-    # Remove o registro das modulações ativas
-    db.session.delete(modulacao)
+    # Atualiza a data fim da modulação para ontem
+    modulacao.data_fim = (datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
 
 
 # =================================================================================================================================================================

@@ -209,7 +209,7 @@ CREATE TABLE `SGDP_VINCULOS_CARGOS` (
 );
 
 
-CREATE TABLE SGDP_MODULACOES_ATIVAS (
+CREATE TABLE SGDP_MODULACOES (
   `id`              int NOT NULL AUTO_INCREMENT,
   `vinculo_id`      int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
   `funcao_id`       int DEFAULT NULL COMMENT 'Id referente à função provida da tabela SGDP_FUNCOES.',
@@ -220,26 +220,9 @@ CREATE TABLE SGDP_MODULACOES_ATIVAS (
   `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_modulacoes_ativas_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_modulacoes_ativas_funcao_id` FOREIGN KEY (`funcao_id`) REFERENCES `SGDP_FUNCOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_modulacoes_ativas_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-
-
-CREATE TABLE SGDP_MODULACOES_HISTORICO (
-  `id`              int NOT NULL AUTO_INCREMENT,
-  `vinculo_id`      int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
-  `funcao_id`       int DEFAULT NULL COMMENT 'Id referente à função provida da tabela SGDP_FUNCOES.',
-  `unidade_id`      int NOT NULL COMMENT 'Id referente à unidade provida da tabela SGDP_UNIDADES.',
-  `carga_horaria`   float NOT NULL COMMENT 'Resumo da carga horária em horas. Carga horária dos professores detalhada em SGDP_AULAS.',
-  `data_inicio`     DATE COMMENT 'Data em que o registro apareceu nas modulações ativas.',
-  `data_fim`        DATE DEFAULT NULL COMMENT 'Data em que o registro desapareceu das modulações ativas.',
-  `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_modulacoes_historico_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_modulacoes_historico_funcao_id` FOREIGN KEY (`funcao_id`) REFERENCES `SGDP_FUNCOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_modulacoes_historico_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_modulacoes_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_modulacoes_funcao_id` FOREIGN KEY (`funcao_id`) REFERENCES `SGDP_FUNCOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_modulacoes_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 

@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from app.models.base.Municipio import Municipio
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Modulacao import Modulacao
-    from app.models.base.ModulacaoHistorico import ModulacaoHistorico
     from app.models.base.Aula import Aula
 
 # =================================================================================================================================================================
@@ -53,6 +52,5 @@ class Unidade(db.Model):
     coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='unidades')
     municipio:                  Mapped["Municipio"] = db.relationship("Municipio", back_populates='unidades')
     historico:                  Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='unidade')
-    modulacoes_ativas:          Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='unidade')
-    modulacoes_historico:       Mapped[List["ModulacaoHistorico"]] = db.relationship("ModulacaoHistorico", back_populates='unidade')
+    modulacoes:          Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='unidade')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='unidade')
