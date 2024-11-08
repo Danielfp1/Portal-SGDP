@@ -5,13 +5,12 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint
-from flask import render_template
+from flask import Blueprint, flash, redirect, url_for, render_template
 from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.services.sistema_de_agendamentos.sistema_de_agendamentos import get_agendamentos
+from app.services.sistema_de_agendamentos.sistema_de_agendamentos import get_agendamentos, cancelar_agendamento_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -45,3 +44,27 @@ def home():
     # Renderiza a página
     return render_template("sistema_de_agendamentos/home.html", agendamentos=agendamentos, coordenacao_regional=coordenacao_regional.nome)
 
+
+@sistema_de_agendamentos_blueprint.route("/cancelar_agendamento/<int:id>", methods=["POST"])
+@login_required
+def cancelar_agendamento(id: int):
+    """
+    Rota para cancelar um agendamento.
+
+    - /agendamentos/<int:id> (DELETE) - Cancela um agendamento.
+
+    Args:
+        id (int): ID do agendamento.
+
+    Returns:
+        redirect: Redireciona para a página de agendamentos.
+    """
+    
+    # Cancela o agendamento
+    result = cancelar_agendamento_service(id)
+
+    # Exibe a mensagem de sucesso ou erro
+    flash(result["message"], result["status"])
+
+    # Redireciona para a página de agendamentos
+    return redirect(url_for('sistema_de_agendamentos.home'))
