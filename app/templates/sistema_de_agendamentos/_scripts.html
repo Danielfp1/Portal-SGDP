@@ -1,0 +1,12 @@
+<script>
+    /*
+    * Função para mudar o texto do botão de acordo com o valor do selecionado de dropdown.
+    */
+    document.getElementById('dropdownFiltro').getElementsByTagName('li').forEach(function (item) {
+        item.addEventListener('click', function (item) {
+            let dropdown = document.getElementById('dropdownMenuButton');
+            let texto = item.innerHTML;
+            dropdown.innerHTML = texto;
+        });
+    });
+</script>

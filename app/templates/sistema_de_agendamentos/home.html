@@ -6,15 +6,15 @@
     <h1 class="text-center fw-bold my-3">{{ coordenacao_regional }}</h1>
 
     {# Barra de pesquisa #}
-    <div class="input-group my-3">
-        <button class="btn btn-outline-secondary dropdown-toggle p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">Pendentes</button>
-        <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="#">Pendentes</a></li>
-            <li><a class="dropdown-item" href="#">Concluídas</a></li>
-        </ul>
-        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
+        <select class="btn border p-2" name="statusFiltro">
+            <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
+            <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
+            <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
+        </select>
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="queryFiltro" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
-    </div>
+    </form>
 
     {# Tabela de agendamentos #}
     <div class="table-responsive my-3">
@@ -35,7 +35,7 @@
                 {# Verifica se existem agendamentos #}
                 {% if agendamentos|length == 0 %}
                     <tr>
-                        <td colspan="5" class="text-center">Nenhum agendamento encontrado.</td>
+                        <td colspan="7" class="text-center">Nenhum agendamento encontrado.</td>
                     </tr>
                 {% else %}
                     {# Loop para exibir todos os agendamentos #}
@@ -68,4 +68,7 @@
     {# Modal para cancelar agendamento #}
     {% include 'sistema_de_agendamentos/_modal_cancelar_agendamento/_modal_cancelar_agendamento.html' %}
     {% include 'sistema_de_agendamentos/_modal_cancelar_agendamento/_scripts.html' %}
+
+    {# Scripts #}
+    {% include 'sistema_de_agendamentos/_scripts.html' %}
 {% endblock %}

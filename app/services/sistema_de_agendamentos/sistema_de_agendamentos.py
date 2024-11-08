@@ -18,13 +18,23 @@ from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import Ag
 # Funções auxiliares
 # ==================================================================================================================================================================
 
-def get_agendamentos(coordenacao_regional_id: int):
+def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: str = None):
     """
     Função para retornar todos os agendamentos de uma determinada coordenação regional.
     """
 
     # Busca os agendamentos da coordenação regional
     agendamentos = Agendamento.query.filter(AgendamentoCoordenacaoRegional.coordenacao_regional_id == coordenacao_regional_id).all()
+
+    # Filtra os agendamentos
+    if status != "Todos":
+        if "Pendentes" in status:
+            agendamentos = [agendamento for agendamento in agendamentos if agendamento.status == "Pendente"]
+        elif "Concluídos" in status:
+            agendamentos = [agendamento for agendamento in agendamentos if "Concluído" in agendamento.status or "Cancelado" in agendamento.status]
+    if query:
+        query = query.strip().lower()
+        agendamentos = [agendamento for agendamento in agendamentos if query in agendamento.servidor.nome.lower() or query in agendamento.servidor.cpf or query in agendamento.descricao.lower() or query in agendamento.data_agendamento.strftime("%d/%m/%Y %H:%M") or query in agendamento.status.lower()]
 
     # Formata os dados do agendamento
     agendamentos = [
