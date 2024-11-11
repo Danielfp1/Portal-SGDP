@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask_login import current_user
+from sqlalchemy import func
 
 # Imports locais
 from app.config.db import db
@@ -45,7 +45,7 @@ def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: st
                 Servidor.nome.ilike(f"%{query}%"),
                 Servidor.cpf.ilike(f"%{query}%"),
                 Agendamento.descricao.ilike(f"%{query}%"),
-                Agendamento.data_agendamento.ilike(f"%{query}%"),
+                func.DATE_FORMAT(Agendamento.data_agendamento, '%d/%m/%Y %H:%M').ilike(f"%{query}%"),
                 Agendamento.status.ilike(f"%{query}%")
             )
         )
