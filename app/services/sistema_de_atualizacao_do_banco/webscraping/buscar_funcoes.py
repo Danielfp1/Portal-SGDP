@@ -151,7 +151,7 @@ def buscar_funcoes() -> dict:
     """
 
     # Inicia o driver
-    with iniciar_chrome() as driver:
+    with iniciar_chrome(implicit_wait=1) as driver:
 
         # Realiza o login
         realizar_login(driver)
