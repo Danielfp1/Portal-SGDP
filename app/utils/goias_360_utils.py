@@ -57,7 +57,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         WebDriverWait(driver, 5).until(EC.any_of(
             EC.presence_of_element_located((By.CLASS_NAME, 'icone-educacao360')), 
             EC.presence_of_element_located((By.XPATH, '//*[text()="Usuário não autorizado!"]')),
-            EC.presence_of_element_located((By.XPATH, '//*[text()="The user name or password is incorrect."]'))))
+            EC.presence_of_element_located((By.XPATH, '//*[contains(text(),"The user name or password is incorrect.")]'))))
     
     # Tempo de espera da verificação excedido
     except exceptions.TimeoutException:
@@ -69,7 +69,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         WebDriverWait(driver, 5).until(EC.any_of(
             EC.presence_of_element_located((By.CLASS_NAME, 'icone-educacao360')), 
             EC.presence_of_element_located((By.XPATH, '//*[text()="Usuário não autorizado!"]')),
-            EC.presence_of_element_located((By.XPATH, '//*[text()="The user name or password is incorrect."]'))))
+            EC.presence_of_element_located((By.XPATH, '//*[contains(text(),"The user name or password is incorrect.")]'))))
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.CLASS_NAME, 'icone-educacao360')) == 1:
