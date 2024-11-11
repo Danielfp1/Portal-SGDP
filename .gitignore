@@ -1,6 +1,7 @@
 # Específicos do projeto.
 tmp/
 .key
+.save
 _internal/
 output/
 

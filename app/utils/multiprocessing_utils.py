@@ -4,7 +4,7 @@
 
 # Imports padrões
 import threading
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor
 
 # Imports de terceiros
 
@@ -45,7 +45,7 @@ def _split_list_into_chunks(list, num_chunks):
     return chunks
 
 
-def criar_threads(func, list, num_threads):
+def criar_threads(func, list, num_threads, args=None):
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo.
 
@@ -64,7 +64,7 @@ def criar_threads(func, list, num_threads):
     # Cria as threads
     threads = []
     for grupo in grupos:
-        t = threading.Thread(target=func, args=(grupo,))
+        t = threading.Thread(target=func, args=(grupo, args))
         threads.append(t)
         t.start()
 
@@ -98,10 +98,10 @@ def criar_processos(func: callable, lista: list, num_processos: int, args: dict 
     grupos = _split_list_into_chunks(lista, num_processos)
 
     # Cria um pool de processos
-    with Pool(num_processos) as pool:
+    with ProcessPoolExecutor(max_workers=num_processos) as executor:
 
         # Executa a função em paralelo em cada grupo
-        resultados = pool.starmap(func, [(grupo, args) for grupo in grupos])
+        resultados = list(executor.map(func, [(grupo, args) for grupo in grupos]))
 
     # Junta os grupos processados
     lista_processada = []

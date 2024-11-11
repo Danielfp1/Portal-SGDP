@@ -3,11 +3,10 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-import logging
-import traceback
+
 
 # Imports de terceiros
-from flask import session, current_app
+from flask import session
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
