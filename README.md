@@ -91,5 +91,6 @@ python main.py
 5. Configure a instalação apenas para o usuário atual para evitar problemas de permissão.
 6. Mude a lingua para português.
 7. Altere o local de saída do instalador.
-8. No script, altere a localização dos arquivos de `DestDir: "{app}"` para `DestDir: "_internal\{app}"`.
+8. Altere a flag `unchecked` em ``Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkablealone` do ícone Desktop para `checkablealone`.
+8. No script, altere a localização dos arquivos de `DestDir: "{app}"` para `DestDir: "{app}\_internal"`.
 9. Compile o script.
