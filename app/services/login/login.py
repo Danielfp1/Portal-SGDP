@@ -3,6 +3,8 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import logging
+import traceback
 
 # Imports de terceiros
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -36,7 +38,8 @@ def autenticacao(cpf: str, senha: str) -> dict:
     try:
         usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
     except Exception as e:
-        return {"status": "error", "message": f"Erro ao buscar usuário: " + str(e), "usuario": None}
+        logging.error("Erro ao buscar servidor: " + str(e) + "\n" + str(traceback.format_exc()))
+        return {"status": "error", "message": "Erro ao buscar usuário.", "usuario": None}
 
     # Verifica se o usuário existe
     if not usuario:
@@ -69,7 +72,8 @@ def valida_login(cpf: str) -> dict:
         servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
         usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
     except Exception as e:
-        return {"status": "error", "message": f"Erro ao buscar servidor: " + str(e), "servidor": None}
+        logging.error("Erro ao buscar servidor: " + str(e) + "\n" + str(traceback.format_exc()))
+        return {"status": "error", "message": "Erro ao buscar servidor.", "servidor": None}
 
     # Verifica se o servidor existe
     if not servidor:

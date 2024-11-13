@@ -20,6 +20,8 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Servidor import Servidor
     from app.models.sistema_de_acessos.Acesso import Acesso
+    from app.models.sistema_processo_seletivo_simplificado.Lista import Lista
+    from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -42,3 +44,5 @@ class Usuario(db.Model, UserMixin):
 
     servidor:           Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
     acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
+    listas:             Mapped[List["Lista"]] = db.relationship('Lista', back_populates='usuario')
+    solicitacoes:       Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')

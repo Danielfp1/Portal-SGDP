@@ -1,0 +1,51 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from typing import TYPE_CHECKING, List
+
+# Imports de terceiros
+from sqlalchemy.orm import Mapped, mapped_column
+
+# Imports locais
+from app.config.db import db
+
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
+
+if TYPE_CHECKING:
+    from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
+    from app.models.base.Municipio import Municipio
+    from app.models.sistema_processo_seletivo_simplificado.Chamado import Chamado
+
+# =================================================================================================================================================================
+# Model de CargoGrupo
+# =================================================================================================================================================================
+
+class Inscricao(db.Model):
+    # Define o nome da tabela no banco de dados
+    __tablename__ = 'SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES'
+
+    # Define as colunas da tabela
+    id:                             Mapped[int] = mapped_column(primary_key=True)
+    processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
+    cpf:                            Mapped[str]
+    nome:                           Mapped[str]
+    data_nascimento:                Mapped[str]
+    municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
+    regiao:                         Mapped[str]
+    disciplina:                     Mapped[str]
+    pontuacao_formacao:             Mapped[float]
+    pontuacao_curso_complementar:   Mapped[float]
+    pontuacao_experiencia:          Mapped[float]
+    pcd:                            Mapped[str]
+
+# =================================================================================================================================================================
+# Relacionamentos com as outras tabelas
+# =================================================================================================================================================================
+
+    processo:                       Mapped["Processo"] = db.relationship("Processo", back_populates='inscricoes')
+    municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='inscricoes')
+    chamados:                       Mapped[List["Chamado"]] = db.relationship("Chamado", back_populates='inscricao')

@@ -50,7 +50,7 @@ class Vinculo(db.Model):
 
     servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
     cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
-    modulacoes:            Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
+    modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
     aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
     rubricas_vinculos:            Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
     logs_vinculo:                 Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')

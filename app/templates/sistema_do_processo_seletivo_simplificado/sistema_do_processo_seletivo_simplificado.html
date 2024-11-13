@@ -1,0 +1,18 @@
+{% extends 'base/base.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">PROCESSO SELETIVO SIMPLIFICADO</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" method="GET">
+        <select class="btn border p-2 form-control text-start" name="status">
+            {% for processo in processos %}
+                <option>{{ processo }}</option> 
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+    
+{% endblock %}

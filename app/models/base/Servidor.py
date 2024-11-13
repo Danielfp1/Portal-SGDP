@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from app.models.base.Contato import Contato
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
+    from app.models.sistema_processo_seletivo_simplificado.Motivo import Motivo
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -52,3 +53,4 @@ class Servidor(db.Model):
     contatos:          Mapped[List["Contato"]] = db.relationship("Contato", back_populates='servidor')
     vinculos:          Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='servidor')
     agendamentos:      Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='servidor')
+    motivos:           Mapped[List["Motivo"]] = db.relationship("Motivo", back_populates='servidor')

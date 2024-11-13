@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from app.models.base.CoordenacaoRegional import CoordenacaoRegional
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
+    from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
+    from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
 
 # =================================================================================================================================================================
 # Model de Municipio
@@ -43,3 +45,5 @@ class Municipio(db.Model):
     coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional", back_populates='municipios')
     unidades:                   Mapped[List["Unidade"]] = db.relationship("Unidade", back_populates='municipio')
     unidades_historico:         Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='municipio')
+    inscricoes:                 Mapped[List["Inscricao"]] = db.relationship("Inscricao", back_populates='municipio')
+    solicitacoes:               Mapped[List["Solicitacao"]] = db.relationship("Solicitacao", back_populates='municipio')
