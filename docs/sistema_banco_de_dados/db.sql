@@ -450,4 +450,94 @@ CREATE TABLE `SGDP_SISTEMA_CONCURSO_PROCESSOS` (
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_autoged_dados_ps2022_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-)
+);
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de processo seletivo simplificado
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS` (
+  `id`            int NOT NULL AUTO_INCREMENT,
+  `descricao`     varchar(255) NOT NULL COMMENT 'Descrição do processo seletivo.',
+  `status`        varchar(50) NOT NULL COMMENT 'Status do processo seletivo.',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`)
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (
+  `id`                            int NOT NULL COMMENT 'Número de inscrição do candidato.',
+  `processo_id`                   int NOT NULL COMMENT 'Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.',
+  `cpf`                           varchar(14) NOT NULL COMMENT 'CPF do candidato.',
+  `nome`                          varchar(80) NOT NULL COMMENT 'Nome do candidato.',
+  `data_nascimento`               DATE COMMENT 'Data de nascimento do candidato é utilizada como critério de desempate.',
+  `municipio_id`                  int NOT NULL COMMENT 'Id referente ao município provido da tabela SGDP_MUNICIPIOS.',
+  `regiao`                        varchar(50) NOT NULL COMMENT 'Região do município do candidato.',
+  `disciplina`                    varchar(100) NOT NULL COMMENT 'Disciplina a que se refere o candidato.',
+  `pontuacao_formacao`            float NOT NULL COMMENT 'Pontuação da formação do candidato.',
+  `pontuacao_curso_complementar`  float NOT NULL COMMENT 'Pontuação do curso complementar do candidato.',
+  `pontuacao_experiencia`         float NOT NULL COMMENT 'Pontuação da experiência do candidato.',
+  `pcd`                           varchar(50) NOT NULL COMMENT 'Flag para indicar se o candidato é portador de deficiência.',
+  `atualizado_em`                 TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_inscricoes_municipio_id` FOREIGN KEY (`municipio_id`) REFERENCES `SGDP_MUNICIPIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_inscricoes_processo_id` FOREIGN KEY (`processo_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_LISTAS` (
+  `id`              int NOT NULL AUTO_INCREMENT COMMENT 'Número da lista.',
+  `processo_id`     int NOT NULL COMMENT 'Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.',
+  `usuario_id`      int NOT NULL COMMENT 'Id referente ao usuário que criou a lista provido da tabela SGDP_USUARIOS.',
+  `data_fechamento` DATE COMMENT 'Data de fechamento da lista.',
+  `data_publicacao` DATE COMMENT 'Data de publicação da lista.',  
+  `status`          varchar(50) NOT NULL COMMENT 'Status da lista. Exemplo: Aberta, Fechada, Publicada.',
+  `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`)
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
+  `id`               int NOT NULL AUTO_INCREMENT,
+  `lista_id`         int NOT NULL COMMENT 'Id referente à lista provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_LISTAS.',
+  `quantidade`       int NOT NULL COMMENT 'Quantidade de candidatos selecionados.',
+  `regiao`           varchar(50) NOT NULL COMMENT 'Região do município do candidato.',
+  `disciplina`       varchar(100) NOT NULL COMMENT 'Disciplina a que se refere o candidato.',
+  `data_solicitacao` DATE NOT NULL COMMENT 'Data da solicitação.',
+  `municipio_id`     int NOT NULL COMMENT 'Id referente ao município provido da tabela SGDP_MUNICIPIOS.',
+  `usuario_id`       int NOT NULL COMMENT 'Id referente ao usuário provido da tabela SGDP_USUARIOS.',
+  `atualizado_em`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`        TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_solicitacoes_lista_id` FOREIGN KEY (`lista_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_LISTAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_MOTIVOS` (
+  `id`              int NOT NULL AUTO_INCREMENT,
+  `servidor_id`     int COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES do servidor que necessita substituição.',
+  `solicitacao_id`  int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
+  `unidade_id`      int NOT NULL COMMENT 'Id referente à unidade provida da tabela SGDP_UNIDADES.',
+  `descricao`       varchar(255) NOT NULL COMMENT 'Descrição do motivo.',
+  `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_motivos_solicitacao_id` FOREIGN KEY (`solicitacao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_motivos_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CHAMADOS` (
+  `id`                   int NOT NULL AUTO_INCREMENT,
+  `inscricao_id`         int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
+  `observacao`           varchar(255) COMMENT 'Observação do chamado.',
+  `data_fim_impedimento` DATE COMMENT 'Data de fim do impedimento.',
+  `atualizado_em`        TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`            TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_chamados_inscricao_id` FOREIGN KEY (`inscricao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
