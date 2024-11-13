@@ -35,8 +35,8 @@ def autenticacao(cpf: str, senha: str) -> dict:
     # Buscar servidor pelo CPF
     try:
         usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
-    except:
-        return {"status": "error", "message": "Erro ao buscar usuário.", "usuario": None}
+    except Exception as e:
+        return {"status": "error", "message": f"Erro ao buscar usuário: " + str(e), "usuario": None}
 
     # Verifica se o usuário existe
     if not usuario:
@@ -68,8 +68,8 @@ def valida_login(cpf: str) -> dict:
     try:
         servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
         usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
-    except:
-        return {"status": "error", "message": "Erro ao buscar servidor.", "servidor": None}
+    except Exception as e:
+        return {"status": "error", "message": f"Erro ao buscar servidor: " + str(e), "servidor": None}
 
     # Verifica se o servidor existe
     if not servidor:
