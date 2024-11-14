@@ -17,7 +17,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 def error_404_page_not_found(e):
-    logging.error('Page not found: ' + str(e))
+    logging.error('Page not found: ' + str(e) + '\n' + traceback.format_exc())
     return render_template('error/404.html'), 404
 
 

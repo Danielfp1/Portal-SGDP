@@ -35,11 +35,7 @@ def autenticacao(cpf: str, senha: str) -> dict:
     cpf = formatar_cpf(cpf)
 
     # Buscar servidor pelo CPF
-    try:
-        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
-    except Exception as e:
-        logging.error("Erro ao buscar servidor: " + str(e) + "\n" + str(traceback.format_exc()))
-        return {"status": "error", "message": "Erro ao buscar usuário.", "usuario": None}
+    usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
 
     # Verifica se o usuário existe
     if not usuario:
@@ -68,12 +64,8 @@ def valida_login(cpf: str) -> dict:
     cpf = formatar_cpf(cpf)
 
     # Procura um servidor com o CPF
-    try:
-        servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
-        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
-    except Exception as e:
-        logging.error("Erro ao buscar servidor: " + str(e) + "\n" + str(traceback.format_exc()))
-        return {"status": "error", "message": "Erro ao buscar servidor.", "servidor": None}
+    servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+    usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
 
     # Verifica se o servidor existe
     if not servidor:
@@ -109,7 +101,7 @@ def cadastrar_usuario(servidor: Servidor, senha: str) -> Usuario:
         db.session.commit()
     except:
         db.session.rollback()
-        return None
+        raise
 
     return usuario
 
