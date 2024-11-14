@@ -10,7 +10,7 @@ from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos, get_inscricoes_by_processo_id, get_processo_by_id
+from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos, get_inscricoes_by_processo_id_and_query, get_processo_by_id
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -57,6 +57,8 @@ def consultas():
 
     # Busca os argumentos da URL
     processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
 
     # Verifica se um processo foi selecionado
     if not processo_id:
@@ -67,7 +69,7 @@ def consultas():
     processo = get_processo_by_id(processo_id)
 
     # Busca as inscrições do processo seletivo
-    inscricoes = get_inscricoes_by_processo_id(processo_id)
+    query_result = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=inscricoes, pages=1, page=1, voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home"))
+    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=query_result["inscricoes"], pages=query_result["pages"], page=query_result["page"], voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home"))

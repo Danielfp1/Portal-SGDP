@@ -469,8 +469,8 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS` (
 
 CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (
   `id`                            int NOT NULL COMMENT 'Número de inscrição do candidato.',
-  `posicao`                       int NOT NULL COMMENT 'Posição do candidato na lista.',
   `processo_id`                   int NOT NULL COMMENT 'Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.',
+  `posicao`                       int NOT NULL COMMENT 'Posição do candidato na lista.',
   `cpf`                           varchar(14) NOT NULL COMMENT 'CPF do candidato.',
   `nome`                          varchar(80) NOT NULL COMMENT 'Nome do candidato.',
   `data_nascimento`               DATE COMMENT 'Data de nascimento do candidato é utilizada como critério de desempate.',

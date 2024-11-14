@@ -8,7 +8,7 @@
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{{ query }}">
+        <input type="text" class="form-control rounded-start" placeholder="Procurar" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -38,15 +38,14 @@
                     {# Loop para exibir todos os inscricoess #}
                     {% for inscricao in inscricoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.processo }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.id }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.inscricao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inscricao.data_nascimento }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.municipio }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ inscricao.regiao }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ inscricao.municipio }}</td>
+                                <td class="align-middle py-0" style="min-width: 300px;">{{ inscricao.disciplina }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ inscricao.tipo_formacao }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ inscricao.pcd }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ inscricao.pontuacao_formacao }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ inscricao.pontuacao_curso_complementar }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ inscricao.pontuacao_experiencia }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ inscricao.pontuacao_total }}</td>
                                 <td class="text-center align-middle py-0 text-nowrap">
                                     {% if inscricao.status != "Pendente" %}
                                         <button href="#" class="text-decoration-none btn btn-secondary m-1 py-1" disabled>
@@ -72,6 +71,9 @@
     </div>
 
     {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
@@ -82,8 +84,6 @@
             </li>
         </ul>
     </nav>
-
-    {# Número de páginas #}
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
 {% endblock %}
