@@ -10,7 +10,7 @@ from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos
+from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos, get_inscricoes_by_processo_id, get_processo_by_id
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -39,4 +39,35 @@ def home():
     processos = get_processos()
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/sistema_do_processo_seletivo_simplificado.html", processos=processos)
+    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", processos=processos)
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/inscricoes")
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Desenvolvedor")
+def consultas():
+    """
+    Rota para a página de consulta do processo seletivo.
+
+    - / (GET) - Rota para a página de consulta do processo seletivo.
+
+    Returns:
+        render_template: Template HTML da página de consulta do processo seletivo.
+    """
+
+    # Busca os argumentos da URL
+    processo_id = request.args.get('processo_id', default=None, type=str)
+
+    # Verifica se um processo foi selecionado
+    if not processo_id:
+        flash("Selecione um processo seletivo.", "warning")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home"))
+
+    # Busca o processo a que o id se refere
+    processo = get_processo_by_id(processo_id)
+
+    # Busca as inscrições do processo seletivo
+    inscricoes = get_inscricoes_by_processo_id(processo_id)
+
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=inscricoes, pages=1, page=1)

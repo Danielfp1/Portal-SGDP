@@ -23,6 +23,11 @@ def get_processos():
     return Processo.query.all()
 
 
+def get_processo_by_id(processo_id):
+    """Retorna um processo seletivo simplificado pelo seu ID."""
+    return Processo.query.filter(Processo.id == processo_id).first()
+
+
 def get_inscricoes_by_processo_id(processo_id):
     """Retorna todas as inscrições de um processo seletivo simplificado."""
     return Inscricao.query.filter(Inscricao.processo_id == processo_id).all()
