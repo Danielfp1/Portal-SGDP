@@ -6,13 +6,9 @@
     <h1 class="text-center fw-bold my-3">{{ processo.descricao }}</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" method="GET">
-        <select class="btn border p-2 form-control text-start" name="status">
-            <option value=""></option>
-            {% for processo in processos %}
-                <option value="{{ processo.id }}">{{ processo.descricao + " - " + processo.status}}</option> 
-            {% endfor %}
-        </select>
+    <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
+        <input type="hidden" name="processo_id" value="{{ processo.id }}">
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -21,26 +17,22 @@
         <table class="table table-striped table-bordered">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">Processo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">Inscrição</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">Nascimento</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">Região</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" rowspan="3">PCD</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1" colspan="3">Pontuação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Posição</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Inscrição</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Nascimento</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Município</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Tipo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">PCD</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Pontuação</th>
                 </tr>
-                <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Formação</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Cursos</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Experiência</th>
-                </tr>
-            </thead>    
+            </thead>
 
             <tbody>
                 {# Verifica se existem agendamentos #}
                 {% if inscricoes|length == 0 %}
                     <tr>
-                        <td colspan="9" class="text-center">Nenhuma inscrição encontrada.</td>
+                        <td colspan="8" class="text-center">Nenhuma inscrição encontrada.</td>
                     </tr>
                 {% else %}
                     {# Loop para exibir todos os inscricoess #}

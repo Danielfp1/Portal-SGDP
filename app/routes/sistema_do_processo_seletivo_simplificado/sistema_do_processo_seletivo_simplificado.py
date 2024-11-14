@@ -42,7 +42,7 @@ def home():
     return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", processos=processos)
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/inscricoes")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultas")
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Desenvolvedor")
 def consultas():
@@ -70,4 +70,4 @@ def consultas():
     inscricoes = get_inscricoes_by_processo_id(processo_id)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=inscricoes, pages=1, page=1)
+    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=inscricoes, pages=1, page=1, voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home"))

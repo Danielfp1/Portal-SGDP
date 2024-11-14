@@ -31,16 +31,20 @@ class Inscricao(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
+    posicao:                        Mapped[int]
     cpf:                            Mapped[str]
     nome:                           Mapped[str]
     data_nascimento:                Mapped[str]
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
-    regiao:                         Mapped[str]
     disciplina:                     Mapped[str]
+    tipo_formacao:                  Mapped[str]
     pontuacao_formacao:             Mapped[float]
     pontuacao_curso_complementar:   Mapped[float]
     pontuacao_experiencia:          Mapped[float]
+    pontuacao_total:                Mapped[float]
     pcd:                            Mapped[str]
+    cnh:                            Mapped[str]
+    situacao:                       Mapped[str]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
