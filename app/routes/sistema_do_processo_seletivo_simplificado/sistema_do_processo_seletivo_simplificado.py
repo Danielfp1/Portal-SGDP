@@ -72,4 +72,9 @@ def consultas():
     query_result = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", processo=processo, inscricoes=query_result["inscricoes"], pages=query_result["pages"], page=query_result["page"], voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home"))
+    return render_template("sistema_do_processo_seletivo_simplificado/consultas/consultas.html", 
+                           processo=processo, 
+                           inscricoes=query_result["inscricoes"], 
+                           pages=query_result["pages"], 
+                           page=query_result["page"], 
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home"))

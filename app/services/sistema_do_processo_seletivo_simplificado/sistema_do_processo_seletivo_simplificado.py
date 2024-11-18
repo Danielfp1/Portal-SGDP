@@ -41,14 +41,19 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
     if query:
         query_obj = query_obj.filter(
             db.or_(
-                Inscricao.posicao.ilike(f"%{query}%"),
                 Inscricao.id.ilike(f"%{query}%"),
+                Inscricao.posicao.ilike(f"%{query}%"),
                 Inscricao.data_nascimento.ilike(f"%{query}%"),
                 Municipio.nome.ilike(f"%{query}%"),
                 Inscricao.disciplina.ilike(f"%{query}%"),
                 Inscricao.tipo_formacao.ilike(f"%{query}%"),
-                Inscricao.pcd.ilike(f"%{query}%"),
+                Inscricao.pontuacao_formacao.ilike(f"%{query}%"),
+                Inscricao.pontuacao_curso_complementar.ilike(f"%{query}%"),
+                Inscricao.pontuacao_experiencia.ilike(f"%{query}%"),
                 Inscricao.pontuacao_total.ilike(f"%{query}%"),
+                Inscricao.concorrencia.ilike(f"%{query}%"),
+                Inscricao.cnh.ilike(f"%{query}%"),
+                Inscricao.situacao.ilike(f"%{query}%")
             )
         )
 
@@ -58,14 +63,20 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
     # Formata os dados do agendamento
     inscricoes = [
         {
+            "id": inscricao.id,
             "posicao": inscricao.posicao,
-            "inscricao": inscricao.id,
+            "nome": inscricao.nome,
             "data_nascimento": inscricao.data_nascimento.strftime("%d/%m/%Y"),
             "municipio": inscricao.municipio.nome,
             "disciplina": inscricao.disciplina,
             "tipo_formacao": inscricao.tipo_formacao,
-            "pcd": inscricao.pcd,
-            "pontuacao_total": inscricao.pontuacao_total
+            "pontuacao_formacao": inscricao.pontuacao_formacao,
+            "pontuacao_curso_complementar": inscricao.pontuacao_curso_complementar,
+            "pontuacao_experiencia": inscricao.pontuacao_experiencia,
+            "pontuacao_total": inscricao.pontuacao_total,
+            "concorrencia": inscricao.concorrencia,
+            "cnh": inscricao.cnh,
+            "situacao": inscricao.situacao
         }
         for inscricao in query_result.items
     ]
