@@ -18,6 +18,7 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PAT
 from app.models.base.Rubrica import Rubrica
 from app.models.base.RubricaVinculo import RubricaVinculo
 from app.models.base.Servidor import Servidor
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html, return_diff, diff_to_return_updates, diff_updates_to_html
 
 # =================================================================================================================================================================
@@ -217,6 +218,7 @@ def atualizar_rubricas_sem_vinculo():
     logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_folha)
     _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_RUBRICAS_VINCULOS (sem vínculos)")
 
     logging.info("Atualização das rubricas finalizada.")
     return {

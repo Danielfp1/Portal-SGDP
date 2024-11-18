@@ -15,6 +15,7 @@ from app.models.base.Servidor import Servidor
 from app.models.base.Endereco import Endereco
 from app.models.base.Contato import Contato
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_SERVIDORES_FOLHA, PATH_SERVIDORES_ANALITICO
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
@@ -262,6 +263,7 @@ def atualizar_servidores():
     logging.info("Corrigindo as inconsistências de servidores.")
     diff = _calcular_diferencas(df_banco, df_folha)
     _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_SERVIDORES")
 
     logging.info("Atualização finalizada.")
     return {

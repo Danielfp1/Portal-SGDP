@@ -13,6 +13,7 @@ import pandas as pd
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_RUBRICAS_GRUPOS
 from app.models.base.RubricaGrupo import RubricaGrupo
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
@@ -152,6 +153,7 @@ def atualizar_rubricas_grupos():
     logging.info("Corrigindo as inconsistências de grupos de rubricas.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
     _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_RUBRICAS_GRUPOS")
 
     logging.info("Atualização dos grupos de rubricas finalizada.")
     return {

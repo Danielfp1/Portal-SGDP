@@ -83,7 +83,7 @@ def home():
 
     # Procura a data da última atualização de cada tabela
     for info in ATUALIZACOES_DIARIAS:
-        atualizacao = Atualizacao.query.filter_by(tabela=info["tabela"]).first()
+        atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
         if atualizacao:
             info["ultima_atualizacao"] = atualizacao.ultima_atualizacao.strftime("%d/%m/%Y %H:%M:%S")
         else:

@@ -17,6 +17,7 @@ from app.models.base.Vinculo import Vinculo
 from app.models.base.Modulacao import Modulacao
 from app.models.base.Unidade import Unidade
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MODULACOES_ANALITICO
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 
 # =================================================================================================================================================================
@@ -213,7 +214,8 @@ def atualizar_modulacoes():
     logging.info("Corrigindo as inconsistências.")
     diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
-
+    set_ultima_atualizacao("SGDP_MODULACOES")
+    
     logging.info("Atualização de vínculos finalizada.")
     return {
         "html": diff_updates_to_html(diff, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_banco", "_analitico"), "merge"),

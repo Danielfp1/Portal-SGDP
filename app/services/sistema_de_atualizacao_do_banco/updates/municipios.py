@@ -14,6 +14,7 @@ from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MUNICIPIOS_ANALITICO
 from app.models.base.Municipio import Municipio
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
@@ -172,7 +173,8 @@ def atualizar_municipios():
     logging.info("Corrigindo as inconsistências de municípios.")
     diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
-
+    set_ultima_atualizacao("SGDP_MUNICIPIOS")
+    
     logging.info("Atualização dos municípios finalizada.")
     return {
         "html": update_to_html(diff, "nome", ("_banco", "_analitico"), ["nome", "coordenacao_regional"], "merge"),

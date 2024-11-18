@@ -18,6 +18,7 @@ from app.models.base.Modulacao import Modulacao
 from app.models.base.Unidade import Unidade
 from app.models.base.Aula import Aula
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_AULAS_ANALITICO
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_html
 
 # =================================================================================================================================================================
@@ -221,6 +222,7 @@ def atualizar_aulas():
     logging.info("Corrigindo as inconsistências de aulas.")
     diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_AULAS")
 
     logging.info("Atualização de aulas finalizada.")
     return {

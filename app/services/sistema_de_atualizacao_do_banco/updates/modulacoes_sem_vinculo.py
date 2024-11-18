@@ -18,6 +18,7 @@ from app.models.base.Modulacao import Modulacao
 from app.models.base.Unidade import Unidade
 from app.models.base.Servidor import Servidor
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_MODULACOES_SEM_VINCULO_ANALITICO
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 
 # =================================================================================================================================================================
@@ -213,7 +214,8 @@ def atualizar_modulacoes_sem_vinculo():
     logging.info("Corrigindo as inconsistências.")
     diff = _calcular_diferencas(df_banco, df_analitico)
     _atualizar_dados(diff)
-
+    set_ultima_atualizacao("SGDP_MODULACOES (sem vínculos)")
+    
     logging.info("Atualização de vínculos finalizada.")
     return {
         "html": diff_updates_to_html(diff, ["cpf", "funcao_id", "mdl"], ["cpf", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_banco", "_analitico"), "merge"),

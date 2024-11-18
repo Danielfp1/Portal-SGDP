@@ -13,6 +13,7 @@ import pandas as pd
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS
 from app.models.base.Cargo import Cargo
+from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
@@ -171,7 +172,8 @@ def atualizar_cargos():
     logging.info("Corrigindo as inconsistências dos cargos.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
     _atualizar_dados(diff)
-
+    set_ultima_atualizacao("SGDP_CARGOS")
+    
     logging.info("Atualização dos cargos finalizada.")
     return {
         "html": update_to_html(diff, "id", ("_banco", "_rhnet"), ["id", "descricao", "cargos_grupos_id", "estrutura_salarial", "jornada_de_trabalho", "simbolo", "data_de_extincao"], "merge"),

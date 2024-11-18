@@ -19,6 +19,7 @@ from app.models.base.Unidade import Unidade
 from app.models.base.UnidadeHistorico import UnidadeHistorico
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_REFERENCIAS
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
+from app.utils.db_utils import set_ultima_atualizacao
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -143,6 +144,7 @@ def atualizar_referencias():
     logging.info("Corrigindo as inconsistências de referências.")
     diff = _calcular_diferencas(df_banco, df_rhnet)
     _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_REFERENCIAS")
 
     logging.info("Atualização de referências finalizada.")
     return {
