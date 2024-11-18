@@ -32,7 +32,6 @@ class Inscricao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
     posicao:                        Mapped[int]
-    cpf:                            Mapped[str]
     nome:                           Mapped[str]
     data_nascimento:                Mapped[str]
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
@@ -42,7 +41,7 @@ class Inscricao(db.Model):
     pontuacao_curso_complementar:   Mapped[float]
     pontuacao_experiencia:          Mapped[float]
     pontuacao_total:                Mapped[float]
-    pcd:                            Mapped[str]
+    concorrencia:                   Mapped[str]
     cnh:                            Mapped[str]
     situacao:                       Mapped[str]
 
