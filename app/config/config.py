@@ -13,6 +13,7 @@ import socket
 # Imports de terceiros
 from dotenv import load_dotenv
 from engineio.async_drivers import gevent # Hidden import para o FlaskUI funcionar com o SocketIO
+from flask import Flask
 import webview
 
 # Imports locais
@@ -253,6 +254,32 @@ def configure_socketio(app) -> None:
     socketio.init_app(app, async_mode="gevent")
 
     return socketio
+
+
+def create_context():
+    """
+    Função para criar o contexto da aplicação Flask para uso em scripts de uso único.
+
+    Returns:
+        Flask: Aplicação Flask.
+    """
+
+    # Inicializa a aplicação
+    app = Flask(__name__)
+
+    # Configura a aplicação
+    configure_dotenv()
+    initialize_models()
+    configure_flask(app)
+    configure_db(app)
+    configure_login(app)
+    configure_blueprints(app)
+    configure_error_handlers(app)
+    configure_logging()
+    configure_socketio(app)
+
+    # Retorna a aplicação
+    return app
 
 
 def start_app(app):

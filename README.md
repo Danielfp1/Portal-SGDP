@@ -16,6 +16,9 @@ Sistemas para automação de tarefas de rotina.
 │   ├──├── portal
 │   ├──├── sistema_x
 │   ├──├── sistema_y
+│   ├── scripts
+│   ├──├── sistema_x
+│   ├──├── sistema_y
 │   ├── services
 │   ├──├── login
 │   ├──├── sistema_x
@@ -44,6 +47,7 @@ main.py
   - `services`: lógica de negócio.
   - `utils`: funções utilitárias gerais que não são específicas o suficiente para serem um serviço.
   - `templates`: templates HTML. Os componentes de cada página possuem o nome iniciando com `_`.
+  - `scripts`: scripts relacionados a um sistema que não são parte da aplicação principal.
 - `docs`: documentação de cada sistema.
 
 ## Instalação
