@@ -17,7 +17,6 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
-    from app.models.sistema_processo_seletivo_simplificado.Lista import Lista
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -37,4 +36,3 @@ class Processo(db.Model):
 # =================================================================================================================================================================
 
     inscricoes:                     Mapped[List["Inscricao"]] = db.relationship("Inscricao", back_populates='processo')
-    listas:                         Mapped[List["Lista"]] = db.relationship("Lista", back_populates='processo')

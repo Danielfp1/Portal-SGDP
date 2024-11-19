@@ -1,0 +1,19 @@
+{% extends 'base/base.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">PROCESSO SELETIVO SIMPLIFICADO</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.home') }}" method="GET">
+        <select class="btn border p-2 form-control text-start" name="processo_id">
+            <option value=""></option>
+            {% for processo in processos %}
+                <option value="{{ processo.id }}">{{ processo.descricao + " - " + processo.status}}</option> 
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+    
+{% endblock %}

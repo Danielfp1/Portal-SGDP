@@ -10,9 +10,8 @@ from datetime import datetime
 # Imports locais
 from app.config.db import db
 from app.models.base.Municipio import Municipio
-from app.models.sistema_processo_seletivo_simplificado.Chamado import Chamado
+from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
 from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
-from app.models.sistema_processo_seletivo_simplificado.Lista import Lista
 from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
 

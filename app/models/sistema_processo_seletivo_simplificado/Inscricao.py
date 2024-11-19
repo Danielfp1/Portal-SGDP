@@ -19,7 +19,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
     from app.models.base.Municipio import Municipio
-    from app.models.sistema_processo_seletivo_simplificado.Chamado import Chamado
+    from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -59,4 +59,4 @@ class Inscricao(db.Model):
 
     processo:                       Mapped["Processo"] = db.relationship("Processo", back_populates='inscricoes')
     municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='inscricoes')
-    chamados:                       Mapped[List["Chamado"]] = db.relationship("Chamado", back_populates='inscricao')
+    convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='inscricao')

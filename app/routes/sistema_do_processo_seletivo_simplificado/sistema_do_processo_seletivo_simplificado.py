@@ -24,27 +24,47 @@ sistema_do_processo_seletivo_simplificado_blueprint = Blueprint('sistema_do_proc
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Desenvolvedor")
-def home():
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+def selecionar_processo():
     """
-    Rota para a página principal do processo seletivo.
+    Rota para a página de seleção do processo seletivo.
 
-    - / (GET) - Rota para a página principal do processo seletivo.
+    - / (GET) - Rota para a página de seleção do processo seletivo.
 
     Returns:
-        render_template: Template HTML da página principal do processo seletivo.
+        render_template: Template HTML da página de seleção do processo seletivo.
     """
 
     # Busca os processos seletivos simplificados cadastrados no banco de dados
     processos = get_processos()
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", processos=processos)
+    return render_template("sistema_do_processo_seletivo_simplificado/selecionar_processo/selecionar_processo.html", processos=processos)
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+def home():
+    """
+    Rota para a página inicial do sistema do processo seletivo simplificado.
+
+    - / (GET) - Rota para a página inicial do sistema do processo seletivo simplificado.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema do processo seletivo simplificado.
+    """
+
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema do Processo Seletivo Simplificado"][0].id
+
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultas")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Analista")
 def consultas():
     """
     Rota para a página de consulta do processo seletivo.

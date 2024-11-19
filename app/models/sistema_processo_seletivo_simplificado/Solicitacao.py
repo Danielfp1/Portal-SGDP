@@ -17,10 +17,10 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_processo_seletivo_simplificado.Lista import Lista
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.base.Municipio import Municipio
     from app.models.sistema_processo_seletivo_simplificado.Motivo import Motivo
+    from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -45,6 +45,6 @@ class Solicitacao(db.Model):
 # =================================================================================================================================================================
 
     usuario:                        Mapped["Usuario"] = db.relationship("Usuario", back_populates='solicitacoes')
-    lista:                          Mapped["Lista"] = db.relationship("Lista", back_populates='solicitacoes')
     municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='solicitacoes')
     motivos:                        Mapped[List["Motivo"]] = db.relationship("Motivo", back_populates='solicitacao')
+    convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='solicitacao')

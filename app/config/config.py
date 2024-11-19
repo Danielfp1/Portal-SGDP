@@ -211,8 +211,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
     from app.models.sistema_processo_seletivo_simplificado.Motivo import Motivo
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
-    from app.models.sistema_processo_seletivo_simplificado.Lista import Lista
-    from app.models.sistema_processo_seletivo_simplificado.Chamado import Chamado
+    from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
     from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 

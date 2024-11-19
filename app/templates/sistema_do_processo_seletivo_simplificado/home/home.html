@@ -1,19 +1,27 @@
 {% extends 'base/base.html' %}
+{% from "home/_card/_card.html" import option %}
 
 {% block content %}
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 100%;}</style>
 
-    {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">PROCESSO SELETIVO SIMPLIFICADO</h1>
+    {# Lista de sistemas do usuário #}
+    <div class="p-5 d-flex flex-wrap gap-5">
 
-    {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.consultas') }}" method="GET">
-        <select class="btn border p-2 form-control text-start" name="processo_id">
-            <option value=""></option>
-            {% for processo in processos %}
-                <option value="{{ processo.id }}">{{ processo.descricao + " - " + processo.status}}</option> 
-            {% endfor %}
-        </select>
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
-    </form>
-    
+        {# Acesso de usuário comum #}
+        {% if nivel_acesso >= 1 %}
+            {{ option("Criar solicitação", "URL") }}
+        {% endif %}
+
+        {# Acesso maior do que nível 1. Pelo menos Analista #}
+        {% if nivel_acesso >= 5 %}
+            {{ option("Analisar solicitações", "URL") }}
+        {% endif %}
+
+        {# Acesso de pelo menos nível 9 - Administrador #}
+        {% if nivel_acesso >= 9 %}
+            {{ option("Aprovar solicitações", "URL") }}
+            {{ option("Consultas inscrições", "URL") }}
+        {% endif %}
+    </div>
 {% endblock %}
