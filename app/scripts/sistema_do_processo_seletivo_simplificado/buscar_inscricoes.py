@@ -32,17 +32,19 @@ if __name__ == "__main__":
     arquivo = r"C:\Users\02379883130\Downloads\relatorio_inscricoes_edital_27-07-2021-095050.xlsx"
     planilha = "Planilha_1"
     processo = "XXX/2024"
-    col_posicao = "A"
-    col_inscricao = "B"
-    col_nome = "C"
-    col_nascimento = "D"
-    col_modalidade = "E"
-    col_formacao = "F"
-    col_cursos = "G"
-    col_experiencia = "H"
-    col_cnh = "I"
-    col_total = "J"
-    col_situacao = "K"
+    col_id = 4
+    col_cpf = 5
+    col_nome = 6
+    col_nome_mae = 7
+    col_sexo = 8
+    col_data_nascimento = 12
+    col_rg = 14
+    col_email = 17
+    col_telefone_residencial = 18
+    col_telefone_celular = 19
+    col_disciplina = 21
+    col_municipio = 22
+    col_concorrencia = 2
     primeira_linha = 10
 
 # =================================================================================================================================================================
@@ -62,7 +64,7 @@ if __name__ == "__main__":
     for row in worksheet.iter_rows(min_row=primeira_linha):
 
         # Extrai o nome do município
-        municipio = row[22].value
+        municipio = row[col_municipio].value
         if "[Micro-Região]" in municipio:
             municipio = municipio.replace("[Micro-Região]", "")
         elif "Regional" in municipio:
@@ -72,25 +74,19 @@ if __name__ == "__main__":
 
         # Extrai os dados da inscrição
         inscricoes.append({
-            "posicao": row[0].value,
-            "concorrencia": row[2].value,
-            "id": row[4].value,
-            "cpf": row[5].value,
-            "nome": row[6].value,
-            "nome_mae": row[7].value,
-            "sexo": row[8].value,
-            "data_nascimento": datetime.strptime(row[12].value, '%d/%m/%Y').strftime('%Y-%m-%d'),
-            "rg": row[14].value,
-            "email": row[17].value,
-            "telefone_residencial": row[18].value,
-            "telefone_celular": row[19].value,
-            "disciplina": row[21].value.split(" - ")[1],
+            "id": row[col_id].value,
+            "cpf": row[col_cpf].value,
+            "nome": row[col_nome].value,
+            "nome_mae": row[col_nome_mae].value,
+            "sexo": row[col_sexo].value,
+            "data_nascimento": datetime.strptime(row[col_data_nascimento].value, '%d/%m/%Y').strftime('%Y-%m-%d'),
+            "rg": row[col_rg].value,
+            "email": row[col_email].value,
+            "telefone_residencial": row[col_telefone_residencial].value,
+            "telefone_celular": row[col_telefone_celular].value,
+            "disciplina": row[col_disciplina].value.split(" - ")[1],
             "municipio": municipio,
-            "tipo_formacao": "",
-            "pontuacao_formacao": row[26].value,
-            "pontuacao_curso_complementar": row[27].value,
-            "pontuacao_experiencia": row[25].value,
-            "pontuacao_total": row[29].value
+            "concorrencia": row[col_concorrencia].value,
         })
 
     # Fecha o arquivo

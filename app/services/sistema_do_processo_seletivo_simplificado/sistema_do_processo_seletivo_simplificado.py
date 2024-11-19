@@ -43,17 +43,8 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             db.or_(
                 Inscricao.id.ilike(f"%{query}%"),
                 Inscricao.posicao.ilike(f"%{query}%"),
-                Inscricao.data_nascimento.ilike(f"%{query}%"),
                 Municipio.nome.ilike(f"%{query}%"),
                 Inscricao.disciplina.ilike(f"%{query}%"),
-                Inscricao.tipo_formacao.ilike(f"%{query}%"),
-                Inscricao.pontuacao_formacao.ilike(f"%{query}%"),
-                Inscricao.pontuacao_curso_complementar.ilike(f"%{query}%"),
-                Inscricao.pontuacao_experiencia.ilike(f"%{query}%"),
-                Inscricao.pontuacao_total.ilike(f"%{query}%"),
-                Inscricao.concorrencia.ilike(f"%{query}%"),
-                Inscricao.cnh.ilike(f"%{query}%"),
-                Inscricao.situacao.ilike(f"%{query}%")
             )
         )
 
@@ -65,8 +56,15 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
         {
             "id": inscricao.id,
             "posicao": inscricao.posicao,
+            "cpf": inscricao.cpf,
             "nome": inscricao.nome,
-            "data_nascimento": inscricao.data_nascimento.strftime("%d/%m/%Y"),
+            "nome_mae": inscricao.nome_mae,
+            "sexo": inscricao.sexo,
+            "rg": inscricao.rg,
+            "email": inscricao.email,
+            "telefone_residencial": inscricao.telefone_residencial,
+            "telefone_celular": inscricao.telefone_celular,
+            "data_nascimento": inscricao.data_nascimento,
             "municipio": inscricao.municipio.nome,
             "disciplina": inscricao.disciplina,
             "tipo_formacao": inscricao.tipo_formacao,
@@ -75,8 +73,6 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             "pontuacao_experiencia": inscricao.pontuacao_experiencia,
             "pontuacao_total": inscricao.pontuacao_total,
             "concorrencia": inscricao.concorrencia,
-            "cnh": inscricao.cnh,
-            "situacao": inscricao.situacao
         }
         for inscricao in query_result.items
     ]

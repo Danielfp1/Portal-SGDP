@@ -8,7 +8,7 @@
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control rounded-start" placeholder="Procurar" aria-label="Procurar" name="query" value="{{ query }}">
+        <input type="text" class="form-control rounded-start" placeholder="Procurar por inscrição, disciplina ou município" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -19,7 +19,6 @@
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nascimento</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Formação</th>
