@@ -4,6 +4,7 @@
 
 # Imports padrões
 from typing import TYPE_CHECKING, List
+from datetime import date
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
@@ -39,7 +40,7 @@ class Inscricao(db.Model):
     email:                          Mapped[str]
     telefone_residencial:           Mapped[str]
     telefone_celular:               Mapped[str]
-    data_nascimento:                Mapped[str]
+    data_nascimento:                Mapped[date]
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
     disciplina:                     Mapped[str]
     tipo_formacao:                  Mapped[str]

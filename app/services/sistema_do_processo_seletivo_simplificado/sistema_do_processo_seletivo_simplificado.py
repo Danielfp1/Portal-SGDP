@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime
 
 # Imports de terceiros
 
@@ -35,7 +36,7 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
     # Inicia a query
     query_obj = Inscricao.query\
         .join(Municipio, Municipio.id == Inscricao.municipio_id)\
-        .filter(Inscricao.processo_id == processo_id)
+        .filter(Inscricao.processo_id == processo_id, Inscricao.situacao == "Habilitado(a)")
     
     # Filtra pela query
     if query:
@@ -48,14 +49,16 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             )
         )
 
+    # Ordena os resultados por município e disciplina
+    query_obj = query_obj.order_by(Municipio.nome, Inscricao.disciplina, Inscricao.posicao_ampla_concorrencia)
+
     # Pagina os resultados
-    query_result = query_obj.paginate(page=page, per_page=10)
+    query_result = query_obj.paginate(page=page, per_page=15)
 
     # Formata os dados do agendamento
     inscricoes = [
         {
             "id": inscricao.id,
-            "posicao": inscricao.posicao,
             "cpf": inscricao.cpf,
             "nome": inscricao.nome,
             "nome_mae": inscricao.nome_mae,
@@ -64,7 +67,7 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             "email": inscricao.email,
             "telefone_residencial": inscricao.telefone_residencial,
             "telefone_celular": inscricao.telefone_celular,
-            "data_nascimento": inscricao.data_nascimento,
+            "data_nascimento": inscricao.data_nascimento.strftime("%d/%m/%Y"),
             "municipio": inscricao.municipio.nome,
             "disciplina": inscricao.disciplina,
             "tipo_formacao": inscricao.tipo_formacao,
@@ -73,6 +76,9 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             "pontuacao_experiencia": inscricao.pontuacao_experiencia,
             "pontuacao_total": inscricao.pontuacao_total,
             "concorrencia": inscricao.concorrencia,
+            "posicao_ampla_concorrencia": inscricao.posicao_ampla_concorrencia,
+            "posicao_sistema_cotas": inscricao.posicao_sistema_cotas if inscricao.posicao_sistema_cotas else "",
+            "situacao": inscricao.situacao
         }
         for inscricao in query_result.items
     ]
