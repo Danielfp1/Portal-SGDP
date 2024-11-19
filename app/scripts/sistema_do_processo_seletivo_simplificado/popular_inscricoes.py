@@ -29,6 +29,8 @@ from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscrica
 # =================================================================================================================================================================
 
 if __name__ == "__main__":
+    arquivo = r"C:\Users\02379883130\Downloads\relatorio_inscricoes_edital_27-07-2021-095050.xlsx"
+    planilha = "Planilha_1"
     processo = "XXX/2024"
     col_posicao = "A"
     col_inscricao = "B"
@@ -41,7 +43,7 @@ if __name__ == "__main__":
     col_cnh = "I"
     col_total = "J"
     col_situacao = "K"
-    primeira_linha = 5
+    primeira_linha = 10
 
 # =================================================================================================================================================================
 # Script
@@ -50,62 +52,46 @@ if __name__ == "__main__":
 if __name__ == "__main__":
 
     # Inicia a lista de inscrições
-    inscricoes = {}
+    inscricoes = []
 
     # Abre o arquivo
-    workbook = openpyxl.load_workbook(r"C:\Users\02379883130\Downloads\resultado-definitivo-do-certame_edital-0082021sead-secretaria-da-educacao_70.xlsx", read_only=True)
-    worksheet = workbook["resultado"]
+    workbook = openpyxl.load_workbook(arquivo, read_only=True)
+    worksheet = workbook[planilha]
 
     # Obtem o valor das células
-    for row in worksheet.iter_rows(min_row=primeira_linha, max_col=11):
+    for row in worksheet.iter_rows(min_row=primeira_linha):
 
-        # Pula as linhas vazias
-        if not row[0].value or row[0].value == "Posição":
-            continue
-
-        # Encontra as categorias a partir dos headers. Exemplo: PROFESSOR - Administração - ABADIA DE GOIAS/GO | AMPLA CONCORRÊNCIA										
-        if row[0].value and row[0].value.startswith("PROFESSOR"):
-            disciplina = row[0].value.split("-")[1].strip()
-            concorrencia = row[0].value.split("|")[1].strip()
-            if "MICRO-REGIAO" in row[0].value:
-                municipio = row[0].value.split("-")[3].split("|")[0].replace("/GO", "").replace("REGIAO]", "")
-            elif "REGIONAL" in row[0].value:
-                municipio = row[0].value.split("-")[2].split("|")[0].replace("/GO", "").replace("[REGIONAL]", "")
-            else:
-                municipio = row[0].value.split("-")[2].split("|")[0].replace("/GO", "")
-            municipio = municipio.replace("'", " ").strip()
-            continue
-
-        # Obtem o número da inscrição como ID
-        id = row[1].value
-
-        # Verifica se a inscrição já existe
-        if id in inscricoes:
-
-            # Altera a concoorrência para "PCD" se a inscrição for para PCD
-            if "PCD" in concorrencia:
-                inscricoes[id]["concorrencia"] = concorrencia
-
-            # Continua para a próxima inscrição
-            continue
+        # Extrai o nome do município
+        municipio = row[22].value
+        if "[Micro-Região]" in municipio:
+            municipio = municipio.replace("[Micro-Região]", "")
+        elif "Regional" in municipio:
+            municipio = municipio.replace("[Regional]", "")
+        municipio = municipio.split("/GO")[0]
+        municipio = municipio.replace("'", " ").strip()
 
         # Extrai os dados da inscrição
-        inscricoes[id] = {
-            "disciplina": disciplina,
-            "municipio": municipio,
-            "concorrencia": concorrencia,
+        inscricoes.append({
             "posicao": row[0].value,
-            "id": id,
-            "nome": row[2].value,
-            "data_nascimento": datetime.strptime(row[3].value, '%d/%m/%Y').strftime('%Y-%m-%d'),
-            "tipo_formacao": row[4].value,
-            "pontuacao_formacao": row[5].value,
-            "pontuacao_curso_complementar": row[6].value,
-            "pontuacao_experiencia": row[7].value,
-            "cnh": row[8].value,
-            "pontuacao_total": row[9].value,
-            "situacao": row[10].value
-        }
+            "concorrencia": row[2].value,
+            "id": row[4].value,
+            "cpf": row[5].value,
+            "nome": row[6].value,
+            "nome_mae": row[7].value,
+            "sexo": row[8].value,
+            "data_nascimento": datetime.strptime(row[12].value, '%d/%m/%Y').strftime('%Y-%m-%d'),
+            "rg": row[14].value,
+            "email": row[17].value,
+            "telefone_residencial": row[18].value,
+            "telefone_celular": row[19].value,
+            "disciplina": row[21].value.split(" - ")[1],
+            "municipio": municipio,
+            "tipo_formacao": "",
+            "pontuacao_formacao": row[26].value,
+            "pontuacao_curso_complementar": row[27].value,
+            "pontuacao_experiencia": row[25].value,
+            "pontuacao_total": row[29].value
+        })
 
     # Fecha o arquivo
     workbook.close()
@@ -117,14 +103,14 @@ if __name__ == "__main__":
         # Busca o id do processo seletivo especificado
         processo_id = Processo.query.filter(Processo.descricao == processo).first().id
 
-        # Verifica se o nome dos municípios estão corretos antes de inserir no banco de dados
-        for id, inscricao in inscricoes.items():
+        # Verifica se o nome dos municípios estão corretos antes de tentar inserir no banco de dados
+        for inscricao in inscricoes:
             municipio_id = Municipio.query.filter(Municipio.nome == inscricao["municipio"]).first().id
             inscricao["municipio_id"] = municipio_id
             inscricao.pop("municipio")
 
         # Insere as inscrições no banco de dados
-        for id, inscricao in inscricoes.items():
+        for inscricao in inscricoes:
             inscricao["processo_id"] = processo_id
             db.session.add(Inscricao(**inscricao))
 
