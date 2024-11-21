@@ -128,7 +128,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
                 Municipio.nome.ilike(f"%{query}%"),
                 Solicitacao.disciplina.ilike(f"%{query}%"),
                 Solicitacao.status.ilike(f"%{query}%"),
-                Solicitacao.quantidade.ilike(f"%{query}%"),
+                Solicitacao.motivo.ilike(f"%{query}%"),
                 func.DATE_FORMAT(Solicitacao.data_solicitacao, '%d/%m/%Y').ilike(f"%{query}%"),
             )
         )
@@ -160,3 +160,15 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         "pages": query_result.pages,
         "total": query_result.total
     }
+
+
+def get_municipios_by_coordenacao_regional_id(coordenacao_regional_id: int):
+    """Retorna todos os municípios de uma coordenação regional."""
+    query_obj = Municipio.query.filter(Municipio.coordenacao_regional_id == coordenacao_regional_id).all()
+    return [municipio.nome for municipio in query_obj]
+
+
+def get_disciplinas_by_processo_id(processo_id: str):
+    """Retorna todas as disciplinas de um processo seletivo simplificado."""
+    query_obj = Inscricao.query.filter(Inscricao.processo_id == processo_id).with_entities(Inscricao.disciplina).distinct().all()
+    return [inscricao.disciplina for inscricao in query_obj]

@@ -1,0 +1,45 @@
+<div class="modal fade" id="modalNovaSolicitacao" tabindex="-1" aria-labelledby="modalNovaSolicitacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="" method="POST">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovaSolicitacao">Nova solicitação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                
+                {# Município da solicitação #}
+                <label for="descricao" class="form-label">Selecione o município.</label>
+                <select class="form-select mb-4" id="municipio" name="municipio" required>
+                    <option value="" selected>Selecione o município.</option>
+                    {% for municipio in municipios %}
+                        <option value="{{ municipio }}">{{ municipio }}</option>
+                    {% endfor %}
+                </select>
+
+                {# Disciplina da solicitação #}
+                <label for="disciplina" class="form-label">Selecione a disciplina.</label>
+                <select class="form-select mb-4" id="disciplina" name="disciplina" required>
+                    <option value="" selected>Selecione a disciplina.</option>
+                    {% for disciplina in disciplinas %}
+                        <option value="{{ disciplina }}">{{ disciplina }}</option>
+                    {% endfor %}
+                </select>
+
+                {# Motivo da solicitação #}
+                <label for="motivo" class="form-label">Informe o motivo da solicitação.</label>
+                <textarea class="form-control mb-4" id="motivo" name="motivo" rows="3" required></textarea>
+                
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+            </div>
+        </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_scripts.html' %}

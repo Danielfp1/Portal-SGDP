@@ -104,15 +104,15 @@
             <span>Voltar</span>
         </a>
 
-        {# Novo agendamento #}
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoAgendamento">
+        {# Nova solicitação #}
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovaSolicitacao">
             <span>Nova solicitação</span>
             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
         </button>
     </div>
 
     {# Modais #}
-    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_novo_agendamento/_modal_novo_agendamento.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
     {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_cancelar_agendamento/_modal_cancelar_agendamento.html' %}
 
 {% endblock %}
