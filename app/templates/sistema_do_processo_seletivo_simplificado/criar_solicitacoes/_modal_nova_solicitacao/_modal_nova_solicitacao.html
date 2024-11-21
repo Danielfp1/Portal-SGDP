@@ -28,8 +28,17 @@
 
                 {# Motivo da solicitação #}
                 <label for="motivo" class="form-label">Informe o motivo da solicitação.</label>
-                <textarea class="form-control mb-4" id="motivo" name="motivo" rows="3" required></textarea>
-                
+                <textarea class="form-control" id="motivo" name="motivo" rows="3" required></textarea>
+
+                {# Contador de caracteres para o motivo #}
+                <div class="d-flex justify-content-end mb-4">
+                    <span class="text-muted
+                        {% if motivo|length > 500 %}
+                            text-danger
+                        {% endif %}">
+                        <span id="motivoLength">0</span>/255
+                    </span>
+                </div>
             </div>
 
             <div class="modal-footer">
