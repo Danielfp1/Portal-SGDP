@@ -6,6 +6,7 @@
 from datetime import datetime
 
 # Imports de terceiros
+from sqlalchemy import func
 
 # Imports locais
 from app.config.db import db
@@ -14,6 +15,12 @@ from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convoca
 from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
 from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
+from app.models.base.Unidade import Unidade
+from app.models.base.Vinculo import Vinculo
+from app.models.base.Modulacao import Modulacao
+from app.models.base.Servidor import Servidor
+from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+from app.models.sistema_de_acessos.Usuario import Usuario
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -85,6 +92,63 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
     # Retorna os atendimentos
     return {
         "inscricoes": inscricoes,
+        "page": query_result.page,
+        "pages": query_result.pages,
+        "total": query_result.total
+    }
+
+
+
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, query: str, page: int, coordenacao_regional_id: int):
+    """Retorna todas as solicitações de um processo seletivo simplificado."""
+
+    # Inicia a query
+    query_obj = Solicitacao.query\
+        .join(Municipio, Municipio.id == Solicitacao.municipio_id)\
+        .join(Usuario, Usuario.id == Solicitacao.usuario_id)\
+        .join(Servidor, Servidor.id == Usuario.servidor_id)\
+        .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
+        .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
+        .join(Unidade, Unidade.id == Modulacao.unidade_id)\
+        .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
+        .filter(Solicitacao.processo_id == processo_id, CoordenacaoRegional.id == coordenacao_regional_id)
+    
+    # Filtra pela query
+    if query:
+        query_obj = query_obj.filter(
+            db.or_(
+                Solicitacao.id.ilike(f"%{query}%"),
+                Municipio.nome.ilike(f"%{query}%"),
+                Solicitacao.disciplina.ilike(f"%{query}%"),
+                Solicitacao.status.ilike(f"%{query}%"),
+                Solicitacao.quantidade.ilike(f"%{query}%"),
+                func.DATE_FORMAT(Solicitacao.data_solicitacao, '%d/%m/%Y').ilike(f"%{query}%"),
+            )
+        )
+
+
+    # Ordena os resultados por município e disciplina
+    query_obj = query_obj.order_by(Solicitacao.id)
+
+    # Pagina os resultados
+    query_result = query_obj.paginate(page=page, per_page=15)
+
+    # Formata os dados do agendamento
+    solicitacoes = [
+        {
+            "id": solicitacao.id,
+            "municipio": solicitacao.municipio.nome,
+            "disciplina": solicitacao.disciplina,
+            "quantidade": solicitacao.quantidade,
+            "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
+            "status": solicitacao.status,
+        }
+        for solicitacao in query_result.items
+    ]
+
+    # Retorna os atendimentos
+    return {
+        "solicitacoes": solicitacoes,
         "page": query_result.page,
         "pages": query_result.pages,
         "total": query_result.total

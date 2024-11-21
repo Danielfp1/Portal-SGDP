@@ -10,7 +10,7 @@ from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos, get_inscricoes_by_processo_id_and_query, get_processo_by_id
+from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import get_processos, get_inscricoes_by_processo_id_and_query, get_solicitacoes_by_processo_id_and_query, get_processo_by_id
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -76,6 +76,7 @@ def criar_solicitacoes_page():
     """
 
     # Busca os argumentos da URL
+    status = request.args.get('status', default="Pendentes", type=str)
     processo_id = request.args.get('processo_id', default=None, type=str)
     query = request.args.get('query', default=None, type=str)
     page = request.args.get('page', default=1, type=int)
@@ -88,13 +89,16 @@ def criar_solicitacoes_page():
     # Busca o processo a que o id se refere
     processo = get_processo_by_id(processo_id)
 
+    # Busca a coordenação regional do usuário
+    coordenacao_regional = current_user.servidor.vinculos[0].modulacoes[0].unidade.coordenacao_regional
+
     # Busca as inscrições do processo seletivo
-    query_result = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
+    query_result = get_solicitacoes_by_processo_id_and_query(processo_id, query, page, coordenacao_regional.id)
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/criar_solicitacoes/criar_solicitacoes.html", 
                            processo=processo, 
-                           inscricoes=query_result["inscricoes"], 
+                           solicitacoes=query_result["solicitacoes"], 
                            pages=query_result["pages"],
                            page=query_result["page"])
 
