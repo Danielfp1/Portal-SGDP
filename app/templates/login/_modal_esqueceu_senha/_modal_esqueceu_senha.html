@@ -1,0 +1,27 @@
+<div class="modal fade" id="modalEsqueceu" tabindex="-1" aria-labelledby="modalEsqueceu" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('login_page.cadastro') }}" method="POST">
+                
+                {# Header #}
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalEsqueceu">Esqueceu sua senha?</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                
+                Ainda não implementado.
+
+                {# CPF #}
+                {#<label for="cpf-cadastro" class="form-label">Informe o seu CPF.</label>#}
+                {#<input type="text" id="cpf-cadastro" name="cpf-cadastro" placeholder="Informe o seu CPF" class="form-control rounded-1 border-1 p-2 mb-4" value="{{ cpf_cadastro }}" required>#}
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                {#<button type="submit" class="btn btn-primary bg-custom-green-1 border-0 login-button-hover">Confirmar</button>#}
+            </div>
+        </form>
+        </div>
+    </div>
+</div>

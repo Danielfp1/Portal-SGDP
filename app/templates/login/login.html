@@ -29,14 +29,15 @@
             <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#modalCadastro">
                 Cadastro
             </button>
-            <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#">
+            <button type="button" class="btn btn-link text-decoration-none text-custom-green-3" data-bs-toggle="modal" data-bs-target="#modalEsqueceu">
                 Esqueceu sua senha?
             </button>
         </div>
     </form>
 
-    {# Modal de cadastro #}
+    {# Modais #}
     {% include 'login/_modal_cadastro/_modal_cadastro.html' %}
+    {% include 'login/_modal_esqueceu_senha/_modal_esqueceu_senha.html' %}
 
     {# Scripts #}
     {% include 'login/_scripts.html' %}
