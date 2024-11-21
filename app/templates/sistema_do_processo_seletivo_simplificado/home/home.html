@@ -1,33 +1,49 @@
 {% extends 'base/base.html' %}
 {% from "home/_card/_card.html" import option %}
 
+{# Opções do usuário com base no nível de acesso #}
+{% set options = [
+    {
+        "label": "Criar solicitações",
+        "nivel_acesso": 1,
+        "url": "",
+    },
+    {
+        "label": "Analisar solicitações",
+        "nivel_acesso": 5,
+        "url": "",
+    },
+    {
+        "label": "Consultar inscrições",
+        "nivel_acesso": 9,
+        "url": url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args),
+    },
+    {
+        "label": "Lançar convocações",
+        "nivel_acesso": 9,
+        "url": "",
+    }
+] %}
+
+{# Conteúdo da página #}
 {% block content %}
+
     {# Especificamente para essa página, o container deve possuir largura máxima #}
     <style>.container {max-width: 100%;}</style>
 
     {# Lista de sistemas do usuário #}
     <div class="p-5 d-flex flex-wrap gap-5">
 
-        {# Acesso de usuário comum #}
-        {% if nivel_acesso >= 1 %}
-            {{ option("Criar solicitações", "URL") }}
-        {% endif %}
-
-        {# Acesso maior do que nível 1. Pelo menos Analista #}
-        {% if nivel_acesso >= 5 %}
-            {{ option("Analisar solicitações", "URL") }}
-        {% endif %}
-
-        {# Acesso de pelo menos nível 9 - Administrador #}
-        {% if nivel_acesso >= 9 %}
-            {{ option("Consultar inscrições", "URL") }}
-            {{ option("Lançar convocações", "URL") }}
-        {% endif %}
+        {% for o in options %}
+            {% if nivel_acesso >= o.nivel_acesso %}
+                {{ option(o.label, o.url) }}
+            {% endif %}
+        {% endfor %}
 
     </div>
 
     {# Botão de voltar #}
-    <a href="{{ url_for('sistema_do_processo_seletivo_simplificado.selecionar_processo') }}"
+    <a href="{{ url_for('sistema_do_processo_seletivo_simplificado.selecionar_processo_page') }}"
     class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
         <img src="{{ url_for('static', filename='base/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
         <span>Voltar</span>

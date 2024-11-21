@@ -62,10 +62,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.consultas', processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.consultas', processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
