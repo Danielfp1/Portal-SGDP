@@ -6,14 +6,14 @@
     <h1 class="text-center fw-bold my-3">CRIAR SOLICITAÇÕES</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page') }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="GET">
         <select class="btn border p-2" name="status">
             <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
             <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
             <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
         </select>
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control" placeholder="Procurar por município ou disciplina" aria-label="Procurar" name="query" value="{{ query }}">
+        <input type="text" class="form-control" placeholder="Procurar por município ou disciplina" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -25,7 +25,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Quantidade</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Motivo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -45,7 +45,7 @@
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.municipio }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.disciplina }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.quantidade }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.motivo }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">

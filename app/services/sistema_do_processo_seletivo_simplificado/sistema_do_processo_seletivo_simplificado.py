@@ -4,6 +4,8 @@
 
 # Imports padrões
 from datetime import datetime
+import logging
+import traceback
 
 # Imports de terceiros
 from sqlalchemy import func
@@ -146,7 +148,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
             "id": solicitacao.id,
             "municipio": solicitacao.municipio.nome,
             "disciplina": solicitacao.disciplina,
-            "quantidade": solicitacao.quantidade,
+            "motivo": solicitacao.motivo,
             "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
             "status": solicitacao.status,
         }
@@ -164,11 +166,42 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
 
 def get_municipios_by_coordenacao_regional_id(coordenacao_regional_id: int):
     """Retorna todos os municípios de uma coordenação regional."""
-    query_obj = Municipio.query.filter(Municipio.coordenacao_regional_id == coordenacao_regional_id).all()
-    return [municipio.nome for municipio in query_obj]
+    return Municipio.query.filter(Municipio.coordenacao_regional_id == coordenacao_regional_id).all()
 
 
 def get_disciplinas_by_processo_id(processo_id: str):
     """Retorna todas as disciplinas de um processo seletivo simplificado."""
     query_obj = Inscricao.query.filter(Inscricao.processo_id == processo_id).with_entities(Inscricao.disciplina).distinct().all()
     return [inscricao.disciplina for inscricao in query_obj]
+
+
+def criar_solicitacao(processo_id: str, municipio_id: str, disciplina: str, motivo: str, usuario: int):
+    """Cria uma solicitação de um processo seletivo simplificado."""
+
+    try:
+        # Cria a solicitação
+        solicitacao = Solicitacao(
+            processo_id=processo_id,
+            municipio_id=municipio_id,
+            disciplina=disciplina,
+            motivo=motivo,
+            data_solicitacao=datetime.now(),
+            status="Pendente",
+            usuario_id=usuario
+        )
+        db.session.add(solicitacao)
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Solicitação criada com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao criar uma nova solicitação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao criar solicitação.", "status": "error"}

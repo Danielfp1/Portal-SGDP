@@ -15,7 +15,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_inscricoes_by_processo_id_and_query, 
     get_solicitacoes_by_processo_id_and_query, 
     get_processo_by_id, get_municipios_by_coordenacao_regional_id,
-    get_disciplinas_by_processo_id
+    get_disciplinas_by_processo_id,
+    criar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -68,7 +69,7 @@ def home_page():
     return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET", "POST"])
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
 def criar_solicitacoes_page():
@@ -81,6 +82,26 @@ def criar_solicitacoes_page():
         render_template: Template HTML da página de consulta do processo seletivo.
     """
 
+    # Requisição para criar uma nova solicitação
+    if request.method == "POST":
+
+        # Busca os argumentos da requisição
+        processo_id = request.args.get('processo_id', default=None, type=str)
+        municipio_id = request.form.get("municipio")
+        disciplina = request.form.get("disciplina")
+        motivo = request.form.get("motivo")
+
+        # Verifica se os argumentos são válidos
+        if not processo_id or not municipio_id or not disciplina or not motivo:
+            flash("Preencha todos os campos.", "danger")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+
+        # Cria a solicitação
+        result = criar_solicitacao(processo_id, municipio_id, disciplina, motivo, current_user.id)
+
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(result["message"], result["status"])
+
     # Busca os argumentos da URL
     status = request.args.get('status', default="Pendentes", type=str)
     processo_id = request.args.get('processo_id', default=None, type=str)
@@ -90,12 +111,12 @@ def criar_solicitacoes_page():
     # Verifica se um processo foi selecionado
     if not processo_id:
         flash("Selecione um processo seletivo.", "warning")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
     if status not in ["Pendentes", "Concluídos", "Todos"]:
         flash("Parâmetros inválidos.", "danger")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
