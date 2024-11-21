@@ -99,7 +99,7 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
 
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, query: str, page: int, coordenacao_regional_id: int):
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, coordenacao_regional_id: int):
     """Retorna todas as solicitações de um processo seletivo simplificado."""
 
     # Inicia a query
@@ -113,6 +113,13 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, query: str, page
         .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
         .filter(Solicitacao.processo_id == processo_id, CoordenacaoRegional.id == coordenacao_regional_id)
     
+    # Filtra pelo status
+    if status:
+        if status == "Pendentes":
+            query_obj = query_obj.filter(Solicitacao.status.ilike("Pendente"))
+        elif status == "Concluídos":
+            query_obj = query_obj.filter(Solicitacao.status.ilike("%Concluído%") | Solicitacao.status.ilike("%Cancelado%"))
+
     # Filtra pela query
     if query:
         query_obj = query_obj.filter(

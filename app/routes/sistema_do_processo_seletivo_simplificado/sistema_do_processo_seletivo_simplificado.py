@@ -85,20 +85,27 @@ def criar_solicitacoes_page():
     if not processo_id:
         flash("Selecione um processo seletivo.", "warning")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
-
+    
     # Busca o processo a que o id se refere
     processo = get_processo_by_id(processo_id)
+
+    # Verifica se os parâmetros são válidos
+    if status not in ["Pendentes", "Concluídos", "Todos"]:
+        flash("Parâmetros inválidos.", "danger")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
     # Busca a coordenação regional do usuário
     coordenacao_regional = current_user.servidor.vinculos[0].modulacoes[0].unidade.coordenacao_regional
 
     # Busca as inscrições do processo seletivo
-    query_result = get_solicitacoes_by_processo_id_and_query(processo_id, query, page, coordenacao_regional.id)
+    query_result = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, coordenacao_regional.id)
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/criar_solicitacoes/criar_solicitacoes.html", 
                            processo=processo, 
-                           solicitacoes=query_result["solicitacoes"], 
+                           solicitacoes=query_result["solicitacoes"],
+                           status=status,
+                           query=query,
                            pages=query_result["pages"],
                            page=query_result["page"])
 
