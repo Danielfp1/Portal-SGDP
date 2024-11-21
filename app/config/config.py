@@ -226,7 +226,7 @@ def configure_logging():
         os.makedirs('tmp')
 
     # Configura o RotatingFileHandler para limitar o tamanho do log
-    file_handler = logging.handlers.RotatingFileHandler('tmp/.log', maxBytes=500000, backupCount=1, encoding='utf-8')
+    file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
     file_handler.setLevel(logging.INFO)
     file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
     
