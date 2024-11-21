@@ -75,11 +75,28 @@ def criar_solicitacoes_page():
         render_template: Template HTML da página de consulta do processo seletivo.
     """
 
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema do Processo Seletivo Simplificado"][0].id
+    # Busca os argumentos da URL
+    processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
+
+    # Verifica se um processo foi selecionado
+    if not processo_id:
+        flash("Selecione um processo seletivo.", "warning")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+
+    # Busca o processo a que o id se refere
+    processo = get_processo_by_id(processo_id)
+
+    # Busca as inscrições do processo seletivo
+    query_result = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
+    return render_template("sistema_do_processo_seletivo_simplificado/criar_solicitacoes/criar_solicitacoes.html", 
+                           processo=processo, 
+                           inscricoes=query_result["inscricoes"], 
+                           pages=query_result["pages"],
+                           page=query_result["page"])
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")

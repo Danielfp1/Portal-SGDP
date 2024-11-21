@@ -1,6 +1,6 @@
 {% if url_for('home_page.home') not in request.url and url_for('login_page.login') not in request.url %}
     <a href="{% if voltar_href %}{{ voltar_href }}{% else %}{{ url_for('home_page.home') }}{% endif %}"
-    class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
+    class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;" id="btn-voltar">
         <img src="{{ url_for('static', filename='base/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
         <span>Voltar</span>
     </a>
