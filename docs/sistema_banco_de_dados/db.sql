@@ -503,7 +503,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
   `processo_id`      int NOT NULL COMMENT 'Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.',
   `municipio_id`     int NOT NULL COMMENT 'Id referente ao município provido da tabela SGDP_MUNICIPIOS.',
   `disciplina`       varchar(100) NOT NULL COMMENT 'Disciplina a que se refere o candidato.',
-  `quantidade`       int NOT NULL COMMENT 'Quantidade de candidatos selecionados.',
+  `motivo`           varchar(255) NOT NULL COMMENT 'Motivo da solicitação.',
   `data_solicitacao` DATE NOT NULL COMMENT 'Data da solicitação.',
   `usuario_id`       int NOT NULL COMMENT 'Id referente ao usuário provido da tabela SGDP_USUARIOS.',
   `status`           varchar(50) NOT NULL COMMENT 'Status da solicitação. Exemplo: Pendente, Aprovado, Reprovado.',
@@ -513,21 +513,6 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_solicitacoes_municipio_id` FOREIGN KEY (`municipio_id`) REFERENCES `SGDP_MUNICIPIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_solicitacoes_processo_id` FOREIGN KEY (`processo_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_solicitacoes_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `SGDP_USUARIOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-
-
-CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_MOTIVOS` (
-  `id`              int NOT NULL AUTO_INCREMENT,
-  `servidor_id`     int COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES do servidor que necessita substituição.',
-  `solicitacao_id`  int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
-  `unidade_id`      int NOT NULL COMMENT 'Id referente à unidade provida da tabela SGDP_UNIDADES.',
-  `descricao`       varchar(255) NOT NULL COMMENT 'Descrição do motivo.',
-  `observacao`      text COMMENT 'Observação do analista sobre o motivo.',
-  `atualizado_em`   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_motivos_solicitacao_id` FOREIGN KEY (`solicitacao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_motivos_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 

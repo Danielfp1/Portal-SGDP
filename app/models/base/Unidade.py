@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Aula import Aula
-    from app.models.sistema_processo_seletivo_simplificado.Motivo import Motivo
 
 # =================================================================================================================================================================
 # Model de Unidade
@@ -55,4 +54,3 @@ class Unidade(db.Model):
     historico:                  Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='unidade')
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='unidade')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='unidade')
-    motivos:                    Mapped[List["Motivo"]] = db.relationship("Motivo", back_populates='unidade')
