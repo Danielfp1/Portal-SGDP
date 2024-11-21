@@ -35,7 +35,11 @@ def autenticacao(cpf: str, senha: str) -> dict:
     cpf = formatar_cpf(cpf)
 
     # Buscar servidor pelo CPF
-    usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
+    try:
+        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
+    except Exception as e:
+        logging.error("Erro na conexão com o banco de dados em autenticacao(): " + str(e) + "\n" + traceback.format_exc())
+        return {"status": "error", "message": "Erro na conexão com o banco de dados.", "usuario": None}
 
     # Verifica se o usuário existe
     if not usuario:
@@ -64,8 +68,12 @@ def valida_login(cpf: str) -> dict:
     cpf = formatar_cpf(cpf)
 
     # Procura um servidor com o CPF
-    servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
-    usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
+    try:
+        servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+        usuario = Usuario.query.join(Servidor, Usuario.servidor_id == Servidor.id).filter(Servidor.cpf == cpf).first()
+    except Exception as e:
+        logging.error("Erro na conexão com o banco de dados em valida_login(): " + str(e) + "\n" + traceback.format_exc())
+        return {"status": "error", "message": "Erro na conexão com o banco de dados.", "servidor": None}
 
     # Verifica se o servidor existe
     if not servidor:
@@ -99,9 +107,10 @@ def cadastrar_usuario(servidor: Servidor, senha: str) -> Usuario:
     try:
         db.session.add(usuario)
         db.session.commit()
-    except:
+    except Exception as e:
         db.session.rollback()
-        raise
+        logging.error("Erro na conexão com o banco de dados em cadastrar_usuario(): " + str(e) + "\n" + traceback.format_exc())
+        return {"status": "error", "message": "Erro na conexão com o banco de dados.", "usuario": None}
 
     return usuario
 
@@ -124,8 +133,9 @@ def alterar_senha_service(usuario: Usuario, senha: str) -> bool:
     # Salva a senha no banco
     try:
         db.session.commit()
-    except:
+    except Exception as e:
         db.session.rollback()
+        logging.error("Erro na conexão com o banco de dados em alterar_senha_service(): " + str(e) + "\n" + traceback.format_exc())
         return {"status": "error", "message": "Erro ao alterar senha."}
 
     return {"status": "success", "message": "Senha alterada com sucesso."}
