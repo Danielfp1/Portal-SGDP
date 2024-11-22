@@ -147,6 +147,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         {
             "id": solicitacao.id,
             "municipio": solicitacao.municipio.nome,
+            "municipio_id": solicitacao.municipio.id,
             "disciplina": solicitacao.disciplina,
             "motivo": solicitacao.motivo,
             "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),

@@ -11,6 +11,9 @@
                     {# Id do processo seletivo #}
                     <input type="hidden" name="processo_id" value="{{ request.args.get('processo_id') }}">
 
+                    {# Input especificando create ou update #}
+                    <input type="hidden" name="action" value="create">
+
                     {# Município da solicitação #}
                     <label for="descricao" class="form-label">Selecione o município.</label>
                     <select class="form-select mb-4" id="municipio" name="municipio" required>
