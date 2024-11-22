@@ -1,0 +1,39 @@
+<script>
+    /* Variável para armazenar o ID do agendamento selecionado */
+    let itemId = null;
+
+    /* Função para setar o ID do agendamento selecionado */
+    function setItemId(id) {
+        itemId = id;
+    }
+
+    /* Função para cancelar o agendamento.
+    *
+    * Envia uma requisição DELETE para a rota /solicitacoes/{id} para cancelar o solicitacao.
+    *
+    * @returns {void}
+    */
+    function cancelarSolicitacao() {
+        // Verifica se o ID do solicitacao foi setado
+        if (itemId === null) {
+            console.error('Nenhum solicitação selecionada.');
+            return;
+        }
+        
+        // Cria um formulário para enviar a requisição
+        let form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{{ url_for('sistema_do_processo_seletivo_simplificado.cancelar_solicitacao_request', **request.args) }}";
+        
+        // Adiciona id no body
+        let input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'id';
+        input.value = itemId;
+        form.append(input);
+
+        // Submete o formulário
+        document.body.append(form);
+        form.submit();
+    }
+</script>

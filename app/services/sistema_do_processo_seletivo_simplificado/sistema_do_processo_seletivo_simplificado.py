@@ -214,3 +214,29 @@ def criar_solicitacao(processo_id: str, municipio_id: str, disciplina: str, moti
 
         # Retorna o resultado
         return {"message": "Erro ao criar solicitação.", "status": "error"}
+    
+
+def cancelar_solicitacao(solicitacao_id: str):
+    """Cancela uma solicitação de um processo seletivo simplificado."""
+    
+    try:
+        # Busca a solicitação
+        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+
+        # Cancela a solicitação
+        solicitacao.status = "Cancelado pelo usuário."
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Solicitação cancelada com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao cancelar uma solicitação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao cancelar solicitação.", "status": "error"}

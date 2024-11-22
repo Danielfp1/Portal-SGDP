@@ -16,7 +16,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_solicitacoes_by_processo_id_and_query, 
     get_processo_by_id, get_municipios_by_lotacao_usuario,
     get_disciplinas_by_processo_id,
-    criar_solicitacao
+    criar_solicitacao,
+    cancelar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -134,6 +135,35 @@ def criar_solicitacoes_page():
                            page=solicitacoes_paginated["page"],
                            municipios=municipios,
                            disciplinas=disciplinas)
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/cancelar_solicitacao_request/int:id", methods=["POST"])
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+def cancelar_solicitacao_request():
+    """
+    Rota para cancelar uma solicitação.
+
+    - /solicitacoes/<int:id> (DELETE) - Cancela uma solicitação.
+
+    Args:
+        id (int): ID do agendamento.
+
+    Returns:
+        redirect: Redireciona para a página de solicitacoes.
+    """
+
+    # Busca o ID da solicitação
+    id = request.form.get("id")
+    
+    # Cancela a solicitação
+    result = cancelar_solicitacao(id)
+
+    # Exibe a mensagem de sucesso ou erro
+    flash(result["message"], result["status"])
+
+    # Redireciona para a página de agendamentos
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")
