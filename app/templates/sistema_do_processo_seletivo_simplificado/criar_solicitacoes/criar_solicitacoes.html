@@ -57,7 +57,7 @@
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItemId('{{ solicitacao.id }}')">
+                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItem('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                     <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovaSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}')">

@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalNovaSolicitacao" tabindex="-1" aria-labelledby="modalNovaSolicitacao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="POST">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="POST" id="modalNovaSolicitacaoForm">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalNovaSolicitacao">Nova solicitação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -13,6 +13,9 @@
 
                     {# Input especificando create ou update #}
                     <input type="hidden" name="action" value="create">
+
+                    {# Input para o ID da solicitação #}
+                    <input type="hidden" name="id" value="">
 
                     {# Município da solicitação #}
                     <label for="descricao" class="form-label">Selecione o município.</label>

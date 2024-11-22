@@ -17,7 +17,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_processo_by_id, get_municipios_by_lotacao_usuario,
     get_disciplinas_by_processo_id,
     criar_solicitacao,
-    cancelar_solicitacao
+    cancelar_solicitacao,
+    atualizar_solicitacao
 )
 
 ################################################################################################################################################################################################
@@ -87,19 +88,42 @@ def criar_solicitacoes_page():
     if request.method == "POST":
 
         # Busca os argumentos da requisição
+        action = request.form.get("action")
+        id = request.form.get("id")
         processo_id = request.args.get('processo_id', default=None, type=str)
         municipio_id = request.form.get("municipio")
         disciplina = request.form.get("disciplina")
         motivo = request.form.get("motivo")
 
-        # Verifica se os argumentos são válidos
-        if not processo_id or not municipio_id or not disciplina or not motivo:
-            flash("Preencha todos os campos.", "danger")
+        # Valida a ação
+        if not action or action not in ["create", "update", "delete"]:
+            flash("Ação inválida.", "danger")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
-        # Cria a solicitação
-        result = criar_solicitacao(processo_id, municipio_id, disciplina, motivo, current_user.id)
+        # Valida os parâmetros de acordo com a ação
+        match action:
+            case "create":
+                if not processo_id or not municipio_id or not disciplina or not motivo:
+                    flash("Preencha todos os campos.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+            case "update":
+                if not id or not municipio_id or not disciplina or not motivo:
+                    flash("Preencha todos os campos.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+            case "delete":
+                if not id:
+                    flash("ID inválido.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
+        # Cria a solicitação de acordo com a ação
+        match action:
+            case "create":
+                result = criar_solicitacao(processo_id, municipio_id, disciplina, motivo, current_user.id)
+            case "update":
+                result = atualizar_solicitacao(id, municipio_id, disciplina, motivo, current_user)
+            case "delete":
+                result = cancelar_solicitacao(id)
+        
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(result["message"], result["status"])
 

@@ -241,3 +241,39 @@ def cancelar_solicitacao(solicitacao_id: str):
 
         # Retorna o resultado
         return {"message": "Erro ao cancelar solicitação.", "status": "error"}
+    
+
+def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, motivo: str, usuario: int):
+    """Atualiza uma solicitação de um processo seletivo simplificado."""
+    
+    try:
+        # Busca a solicitação
+        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+
+        # Verifica se a solicitação está pendente
+        if solicitacao.status != "Pendente":
+            return {"message": "Solicitação não pode ser atualizada pois não está pendente.", "status": "error"}
+        
+        # Verifica se a solicitação pertence ao usuário
+        if solicitacao.usuario_id != usuario.id:
+            return {"message": "Solicitação não pode ser atualizada pois não pertence ao usuário.", "status": "error"}
+
+        # Atualiza a solicitação
+        solicitacao.municipio_id = municipio_id
+        solicitacao.disciplina = disciplina
+        solicitacao.motivo = motivo
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Solicitação atualizada com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao atualizar uma solicitação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao atualizar solicitação.", "status": "error"}

@@ -14,10 +14,8 @@
         // Atualiza a ação para update
         document.querySelector('input[name="action"]').value = 'update';
 
-        // Atualiza o ID do solicitacao selecionado
-        itemId = id;
-
         // Atualiza os campos do modal com os dados da solicitação selecionada
+        document.querySelector('input[name="id"]').value = id;
         document.querySelector('select[name="disciplina"]').value = disciplina;
         document.querySelector('select[name="municipio"]').value = municipio;
         document.querySelector('textarea[name="motivo"]').value = motivo;
@@ -30,10 +28,8 @@
         // Atualiza a ação para create
         document.querySelector('input[name="action"]').value = 'create';
 
-        // Limpa o ID do solicitacao selecionado
-        itemId = null;
-
         // Limpa os campos do modal
+        document.querySelector('input[name="id"]').value = '';
         document.querySelector('select[name="disciplina"]').value = '';
         document.querySelector('select[name="municipio"]').value = '';
         document.querySelector('textarea[name="motivo"]').value = '';
