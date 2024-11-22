@@ -14,7 +14,7 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_processos, 
     get_inscricoes_by_processo_id_and_query, 
     get_solicitacoes_by_processo_id_and_query, 
-    get_processo_by_id, get_municipios_by_coordenacao_regional_id,
+    get_processo_by_id, get_municipios_by_lotacao_usuario,
     get_disciplinas_by_processo_id,
     criar_solicitacao
 )
@@ -120,9 +120,8 @@ def criar_solicitacoes_page():
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
-    coordenacao_regional = current_user.servidor.vinculos[0].modulacoes[0].unidade.coordenacao_regional
-    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, coordenacao_regional.id)
-    municipios = get_municipios_by_coordenacao_regional_id(coordenacao_regional.id)
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
+    municipios = get_municipios_by_lotacao_usuario(current_user)
     disciplinas = get_disciplinas_by_processo_id(processo_id)
 
     # Renderiza a página

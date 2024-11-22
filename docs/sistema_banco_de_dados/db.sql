@@ -530,3 +530,24 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES` (
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_convocacoes_inscricao_id` FOREIGN KEY (`inscricao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_convocacoes_solicitacao_id` FOREIGN KEY (`soliciacao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Views
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+CREATE VIEW `SGDP_VIEW_VINCULOS_ATIVOS` AS
+SELECT
+  `SGDP_VINCULOS`.`id` AS `id`,
+  `SGDP_VINCULOS`.`vinculo` AS `vinculo`,
+  `SGDP_VINCULOS`.`servidor_id` AS `servidor_id`,
+  `SGDP_VINCULOS`.`cargo_id` AS `cargo_id`,
+  `SGDP_VINCULOS`.`situacao_vinculo` AS `situacao_vinculo`,
+  `SGDP_VINCULOS`.`data_inicio` AS `data_inicio`,
+  `SGDP_VINCULOS`.`data_fim` AS `data_fim`,
+  `SGDP_VINCULOS`.`atualizado_em` AS `atualizado_em`,
+  `SGDP_VINCULOS`.`criado_em` AS `criado_em`
+FROM
+  `SGDP_VINCULOS`
+WHERE
+  `SGDP_VINCULOS`.`data_fim` IS NULL OR `SGDP_VINCULOS`.`data_fim` > CURRENT_DATE();

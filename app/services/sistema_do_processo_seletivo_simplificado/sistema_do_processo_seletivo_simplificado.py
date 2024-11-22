@@ -8,7 +8,7 @@ import logging
 import traceback
 
 # Imports de terceiros
-from sqlalchemy import func
+from sqlalchemy import func, text
 
 # Imports locais
 from app.config.db import db
@@ -101,8 +101,8 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
 
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, coordenacao_regional_id: int):
-    """Retorna todas as solicitações de um processo seletivo simplificado."""
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario):
+    """Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado."""
 
     # Inicia a query
     query_obj = Solicitacao.query\
@@ -113,7 +113,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
         .join(Unidade, Unidade.id == Modulacao.unidade_id)\
         .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
-        .filter(Solicitacao.processo_id == processo_id, CoordenacaoRegional.id == coordenacao_regional_id)
+        .filter(Solicitacao.processo_id == processo_id, Solicitacao.usuario_id == current_user.id)
     
     # Filtra pelo status
     if status:
@@ -164,9 +164,18 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     }
 
 
-def get_municipios_by_coordenacao_regional_id(coordenacao_regional_id: int):
-    """Retorna todos os municípios de uma coordenação regional."""
-    return Municipio.query.filter(Municipio.coordenacao_regional_id == coordenacao_regional_id).all()
+def get_municipios_by_lotacao_usuario(current_user: Usuario):
+    """Retorna todos os municípios da coordenação que o usuário logado está lotado."""
+
+    # Busca o vínculo ativo do usuário
+    sql = text("SELECT id FROM SGDP_VIEW_VINCULOS_ATIVOS WHERE servidor_id = :servidor_id")
+    vinculo_id = db.session.execute(sql, {"servidor_id": current_user.servidor.id}).first()[0]
+
+    # Busca a unidade de lotação do usuário
+    unidade_lotacao = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first().mdl
+
+    # Busca os municipios das unidades inferiores a unidade de lotação do usuário
+    return Municipio.query.join(Unidade, Unidade.municipio_id == Municipio.id).filter(Unidade.unidade_superior == unidade_lotacao).all()
 
 
 def get_disciplinas_by_processo_id(processo_id: str):
