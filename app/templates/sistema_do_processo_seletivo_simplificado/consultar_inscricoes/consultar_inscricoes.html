@@ -3,7 +3,7 @@
 {% block content %}
 
     {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">CONSULTAS INSCRIÇÕES</h1>
+    <h1 class="text-center fw-bold my-3">CONSULTAR INSCRIÇÕES</h1>
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
@@ -26,6 +26,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Formação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Concorrência</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Pontuação Total</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
             </thead>
 
@@ -48,6 +49,11 @@
                                 <td class="align-middle py-0 text-uppercase text-nowrap">{{ inscricao.tipo_formacao }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.concorrencia }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center px-3">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
                             </tr>
                     {% endfor %}
                 {% endif %}
@@ -71,4 +77,7 @@
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
+
+    {# Modais #}
+    {% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_editar_inscricoes/_modal_editar_inscricoes.html' %}
 {% endblock %}

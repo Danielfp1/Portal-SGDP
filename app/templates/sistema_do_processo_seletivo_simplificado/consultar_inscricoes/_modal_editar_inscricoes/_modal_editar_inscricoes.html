@@ -1,0 +1,36 @@
+<div class="modal fade" id="modalEditarInscricao" tabindex="-1" aria-labelledby="modalEditarInscricao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="POST" id="modalEditarInscricaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalEditarInscricao">Editar inscrição</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Id do processo seletivo #}
+                    <input type="hidden" name="processo_id" value="{{ request.args.get('processo_id') }}">
+
+                    {# Input para o ID da inscrição #}
+                    <input type="hidden" name="id" value="">
+
+                    {# Município #}
+                    <label for="descricao" class="form-label">Selecione o município.</label>
+                    <select class="form-select mb-4" id="municipio" name="municipio" required>
+                        <option value="" selected>Selecione o município.</option>
+                        {% for municipio in municipios %}
+                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                        {% endfor %}
+                    </select>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_editar_inscricoes/_scripts.html' %}
