@@ -6,12 +6,12 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                Tem certeza que deseja cancelar este agendamento?
+                Tem certeza que deseja cancelar esta solicitação?
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 <button type="button" class="btn btn-danger" onclick="cancelarSolicitacao()">Excluir</button>
-                {# Script para cancelar agendamento #}
+                {# Script para cancelar a solicitação #}
                 {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_cancelar_solicitacao/_scripts.html' %}
             </div>
         </div>
