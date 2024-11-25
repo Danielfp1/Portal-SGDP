@@ -6,7 +6,7 @@
     <h1 class="text-center fw-bold my-3">CONSULTAR INSCRIÇÕES</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_agendamentos.home') }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page') }}" method="GET">
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
         <input type="text" class="form-control rounded-start" placeholder="Procurar por inscrição, disciplina ou município" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
@@ -26,6 +26,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Formação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Concorrência</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Pontuação Total</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
             </thead>
@@ -49,6 +50,7 @@
                                 <td class="align-middle py-0 text-uppercase text-nowrap">{{ inscricao.tipo_formacao }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.concorrencia }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.status }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center px-3">
                                     <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">

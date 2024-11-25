@@ -51,9 +51,8 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
         query_obj = query_obj.filter(
             db.or_(
                 Inscricao.id.ilike(f"%{query}%"),
-                Inscricao.posicao.ilike(f"%{query}%"),
-                Municipio.nome.ilike(f"%{query}%"),
                 Inscricao.disciplina.ilike(f"%{query}%"),
+                Municipio.nome.ilike(f"%{query}%")
             )
         )
 
@@ -87,6 +86,7 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             "concorrencia": inscricao.concorrencia,
             "posicao_ampla_concorrencia": inscricao.posicao_ampla_concorrencia,
             "posicao_sistema_cotas": inscricao.posicao_sistema_cotas if inscricao.posicao_sistema_cotas else "",
+            "status": [convocacao.status for convocacao in inscricao.convocacoes][-1] if inscricao.convocacoes else "Aguardando convocação",
             "situacao": inscricao.situacao
         }
         for inscricao in query_result.items
@@ -99,7 +99,6 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
         "pages": query_result.pages,
         "total": query_result.total
     }
-
 
 
 def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario):
