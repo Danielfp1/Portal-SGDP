@@ -43,11 +43,11 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.municipio }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.disciplina }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.motivo }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.motivo }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                 {% if solicitacao.status != "Pendente" %}
                                     <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
