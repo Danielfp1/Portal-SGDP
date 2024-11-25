@@ -1,3 +1,7 @@
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas base
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 CREATE TABLE `SGDP_REFERENCIAS` (
   `id`                          int NOT NULL AUTO_INCREMENT,
   `mes`                         varchar(20) NOT NULL COMMENT 'Mês de referência do pagamento.',
@@ -10,17 +14,6 @@ CREATE TABLE `SGDP_REFERENCIAS` (
   `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   UNIQUE KEY `mes_ano` (`mes`,`ano`)
-);
-
-
-CREATE TABLE `SGDP_ATUALIZACOES` (
-  `id`                  int NOT NULL AUTO_INCREMENT,
-  `tabela`              varchar(50)  NOT NULL COMMENT 'Nome da tabela que foi atualizada.',
-  `ultima_atualizacao`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização da tabela.',
-  `atualizado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `tabela` (`tabela`)
 );
 
 
@@ -261,6 +254,49 @@ CREATE TABLE `SGDP_AULAS` (
   CONSTRAINT `fk_sgdp_aulas_unidade_id` FOREIGN KEY (`unidade_id`) REFERENCES `SGDP_UNIDADES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
+CREATE TABLE `SGDP_RUBRICAS_GRUPOS` (
+  `id`            int NOT NULL AUTO_INCREMENT COMMENT 'Código do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
+  `descricao`     varchar(255) NOT NULL COMMENT 'Nome do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`)
+);
+
+
+CREATE TABLE `SGDP_RUBRICAS` (
+  `id`                int NOT NULL AUTO_INCREMENT COMMENT 'Código da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `grupo_rubricas_id` int NOT NULL COMMENT 'Id referente ao grupo de rubricas provido da tabela SGDP_RUBRICAS_GRUPOS.',
+  `nome_abreviado`    varchar(100) NOT NULL COMMENT 'Nome abreviado da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `classe`            varchar(50) NOT NULL COMMENT 'Classe da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `tipo`              varchar(50) NOT NULL COMMENT 'Tipo da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `data_inclusao`     DATE NOT NULL COMMENT 'Data de início da vigência da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `status`            varchar(50) NOT NULL COMMENT 'Status da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
+  `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_rubricas_grupo_rubricas_id` FOREIGN KEY (`grupo_rubricas_id`) REFERENCES `SGDP_RUBRICAS_GRUPOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+CREATE TABLE `SGDP_RUBRICAS_VINCULOS` (
+  `id`            int NOT NULL AUTO_INCREMENT,
+  `referencia_id` int NOT NULL COMMENT 'Referência da folha de pagamento a que se refere o registro. Exemplo: 82024, 122025.',
+  `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
+  `rubrica_id`    int NOT NULL COMMENT 'Id referente à rubrica provida da tabela SGDP_RUBRICAS.',
+  `valor`         float NOT NULL COMMENT 'Valor da rubrica.',
+  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_sgdp_rubricas_vinculos_referencia_id` FOREIGN KEY (`referencia_id`) REFERENCES `SGDP_REFERENCIAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_rubricas_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_sgdp_rubricas_vinculos_rubrica_id` FOREIGN KEY (`rubrica_id`) REFERENCES `SGDP_RUBRICAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de acessos
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 
 CREATE TABLE `SGDP_SISTEMAS` (
   `id`            int NOT NULL AUTO_INCREMENT,
@@ -309,43 +345,9 @@ CREATE TABLE `SGDP_ACESSOS` (
 );
 
 
-CREATE TABLE `SGDP_RUBRICAS_GRUPOS` (
-  `id`            int NOT NULL AUTO_INCREMENT COMMENT 'Código do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
-  `descricao`     varchar(255) NOT NULL COMMENT 'Nome do grupo de rubricas. Consultar no RHNET > Cadastro > Rubrica.',
-  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`)
-);
-
-
-CREATE TABLE `SGDP_RUBRICAS` (
-  `id`                int NOT NULL AUTO_INCREMENT COMMENT 'Código da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `grupo_rubricas_id` int NOT NULL COMMENT 'Id referente ao grupo de rubricas provido da tabela SGDP_RUBRICAS_GRUPOS.',
-  `nome_abreviado`    varchar(100) NOT NULL COMMENT 'Nome abreviado da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `classe`            varchar(50) NOT NULL COMMENT 'Classe da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `tipo`              varchar(50) NOT NULL COMMENT 'Tipo da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `data_inclusao`     DATE NOT NULL COMMENT 'Data de início da vigência da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `status`            varchar(50) NOT NULL COMMENT 'Status da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.',
-  `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_rubricas_grupo_rubricas_id` FOREIGN KEY (`grupo_rubricas_id`) REFERENCES `SGDP_RUBRICAS_GRUPOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-
-
-CREATE TABLE `SGDP_RUBRICAS_VINCULOS` (
-  `id`            int NOT NULL AUTO_INCREMENT,
-  `referencia_id` int NOT NULL COMMENT 'Referência da folha de pagamento a que se refere o registro. Exemplo: 82024, 122025.',
-  `vinculo_id`    int NOT NULL COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
-  `rubrica_id`    int NOT NULL COMMENT 'Id referente à rubrica provida da tabela SGDP_RUBRICAS.',
-  `valor`         float NOT NULL COMMENT 'Valor da rubrica.',
-  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
-  PRIMARY KEY (`id`),
-  CONSTRAINT `fk_sgdp_rubricas_vinculos_referencia_id` FOREIGN KEY (`referencia_id`) REFERENCES `SGDP_REFERENCIAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_rubricas_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_rubricas_vinculos_rubrica_id` FOREIGN KEY (`rubrica_id`) REFERENCES `SGDP_RUBRICAS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de férias
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
 CREATE TABLE `SGDP_FERIAS_PEDIDOS` (
@@ -399,6 +401,11 @@ CREATE TABLE `SGDP_FERIAS_PROCESSOS_CENTRALIZADA` (
 );
 
 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de agendamento
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
 CREATE TABLE `SGDP_SISTEMA_AGENDAMENTOS_AGENDAMENTOS` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `servidor_id`             int NOT NULL COMMENT 'Id referente ao servidor provido da tabela SGDP_SERVIDORES.',
@@ -426,6 +433,22 @@ CREATE TABLE `SGDP_SISTEMA_AGENDAMENTO_COORDENACOES_REGIONAIS`(
 );
 
 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de atualização do banco de dados
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+CREATE TABLE `SGDP_ATUALIZACOES` (
+  `id`                  int NOT NULL AUTO_INCREMENT,
+  `tabela`              varchar(50)  NOT NULL COMMENT 'Nome da tabela que foi atualizada.',
+  `ultima_atualizacao`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização da tabela.',
+  `atualizado_em`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`                   TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tabela` (`tabela`)
+);
+
+
 CREATE TABLE `SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS` (
   `id`            int NOT NULL AUTO_INCREMENT,
   `vinculo_id`    int COMMENT 'Id referente ao vínculo provido da tabela SGDP_VINCULOS.',
@@ -435,6 +458,11 @@ CREATE TABLE `SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS` (
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_atualizacao_banco_vinculos_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-- Tabelas para o sistema de processo seletivo grad e ged
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
 CREATE TABLE `SGDP_SISTEMA_CONCURSO_PROCESSOS` (
@@ -451,6 +479,7 @@ CREATE TABLE `SGDP_SISTEMA_CONCURSO_PROCESSOS` (
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_autoged_dados_ps2022_vinculo_id` FOREIGN KEY (`vinculo_id`) REFERENCES `SGDP_VINCULOS` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
+
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 -- Tabelas para o sistema de processo seletivo simplificado
@@ -534,8 +563,9 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES` (
 
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
--- Views
+-- Views utilitárias
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 
 CREATE VIEW `SGDP_VIEW_VINCULOS_ATIVOS` AS
 SELECT
