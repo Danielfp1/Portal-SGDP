@@ -17,3 +17,4 @@ Sistema para auxiliar na organização e controle da seleção de candidatos par
 9. (Sistema de inclusão) O sistema deve alertar quando o candidato for incluído para outro município e cargo.
 10. O sistema deve remover definitivamente a inscrição da fila nos casos de desistência (formal ou informal) e indisponibilidade para assumir a vaga (ex: indisponibilidade de carga horária ou turno) e temporariamente nos casos de licença médica, licença maternidade e paternidade.
 11. (Sistema de rescisão) O sistema deve emitir um relatório para as regionais 1 mês antes das marcas de 3 e 5 anos de contrato para possibilidade de prorrogação ou renovação do contrato.
+12. (Sistema de rescisão) O sistema deve sinalizar se o candidato deve retornar ou não para a fila após o término do contrato.
