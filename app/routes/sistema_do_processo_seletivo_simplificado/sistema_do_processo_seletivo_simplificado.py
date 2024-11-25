@@ -218,24 +218,90 @@ def consultar_inscricoes_page():
                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_solicitacoes", methods=["GET", "POST"])
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Analista")
 def analisar_solicitacoes_page():
     """
-    Rota para a página de consulta do processo seletivo.
+    Rota para a página de análise de solicitações do processo seletivo.
 
-    - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (GET) - Rota para a página de análise de solicitações do processo seletivo.
 
     Returns:
-        render_template: Template HTML da página de consulta do processo seletivo.
+        render_template: Template HTML da página de análise de solicitações do processo seletivo.
     """
 
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema do Processo Seletivo Simplificado"][0].id
+    # Requisição para criar uma nova solicitação
+    if request.method == "POST":
+
+        # Busca os argumentos da requisição
+        action = request.form.get("action")
+        id = request.form.get("id")
+        processo_id = request.args.get('processo_id', default=None, type=str)
+        municipio_id = request.form.get("municipio")
+        disciplina = request.form.get("disciplina")
+        motivo = request.form.get("motivo")
+
+        # Valida a ação
+        if not action or action not in ["create", "update", "delete"]:
+            flash("Ação inválida.", "danger")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+
+        # Valida os parâmetros de acordo com a ação
+        match action:
+            case "create":
+                if not processo_id or not municipio_id or not disciplina or not motivo:
+                    flash("Preencha todos os campos.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+            case "update":
+                if not id or not municipio_id or not disciplina or not motivo:
+                    flash("Preencha todos os campos.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+            case "delete":
+                if not id:
+                    flash("ID inválido.", "danger")
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+
+        # Cria a solicitação de acordo com a ação
+        match action:
+            case "create":
+                result = criar_solicitacao(processo_id, municipio_id, disciplina, motivo, current_user.id)
+            case "update":
+                result = atualizar_solicitacao(id, municipio_id, disciplina, motivo, current_user)
+            case "delete":
+                result = cancelar_solicitacao(id)
+        
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(result["message"], result["status"])
+
+    # Busca os argumentos da URL
+    status = request.args.get('status', default="Pendentes", type=str)
+    processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
+
+    # Verifica se um processo foi selecionado
+    if not processo_id:
+        flash("Selecione um processo seletivo.", "warning")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+
+    # Verifica se os parâmetros são válidos
+    if status not in ["Pendentes", "Concluídos", "Todos"]:
+        flash("Parâmetros inválidos.", "danger")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+
+    # Busca os dados da página
+    processo = get_processo_by_id(processo_id)
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
+    return render_template("sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/analisar_solicitacoes.html", 
+                           processo=processo,
+                           solicitacoes=solicitacoes_paginated["solicitacoes"],
+                           status=status,
+                           query=query,
+                           pages=solicitacoes_paginated["pages"],
+                           page=solicitacoes_paginated["page"])
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")

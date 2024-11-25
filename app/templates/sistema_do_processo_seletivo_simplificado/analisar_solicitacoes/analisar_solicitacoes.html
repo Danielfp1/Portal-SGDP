@@ -1,0 +1,95 @@
+{% extends 'base/base.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">ANALISAR SOLICITAÇÕES</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="GET">
+        <select class="btn border p-2" name="status">
+            <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
+            <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
+            <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
+        </select>
+        <input type="hidden" name="processo_id" value="{{ processo.id }}">
+        <input type="text" class="form-control" placeholder="Procurar por município ou disciplina" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inscrições do processo #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Motivo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {# Verifica se existem solicitações #}
+                {% if solicitacoes|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                    </tr>
+                {% else %}
+                    {# Loop para exibir todos os solicitacoes #}
+                    {% for solicitacao in solicitacoes %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.motivo }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                {% if solicitacao.status != "Pendente" %}
+                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/check.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    </button>
+                                {% else %}
+                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItem('{{ solicitacao.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovaSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/check.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    </button>
+                                {% endif %}
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# Modais #}
+    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_cancelar_solicitacao/_modal_cancelar_solicitacao.html' %}
+
+{% endblock %}

@@ -1,0 +1,37 @@
+<script>
+    /*
+    * Atualiza a quantidade de caracteres do campo motivo.
+    */
+    document.getElementById('motivo').addEventListener('input', function() {
+        document.getElementById('motivoLength').innerText = this.value.length;
+    });
+
+
+    /*
+    * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.
+    */
+    function setUpdateItem(id, municipio, disciplina, motivo) {
+        // Atualiza a ação para update
+        document.querySelector('input[name="action"]').value = 'update';
+
+        // Atualiza os campos do modal com os dados da solicitação selecionada
+        document.querySelector('input[name="id"]').value = id;
+        document.querySelector('select[name="disciplina"]').value = disciplina;
+        document.querySelector('select[name="municipio"]').value = municipio;
+        document.querySelector('textarea[name="motivo"]').value = motivo;
+    }
+
+    /*
+    * Função para abrir o modal de nova para criar uma nova solicitação.
+    */
+    function setCreateItem() {
+        // Atualiza a ação para create
+        document.querySelector('input[name="action"]').value = 'create';
+
+        // Limpa os campos do modal
+        document.querySelector('input[name="id"]').value = '';
+        document.querySelector('select[name="disciplina"]').value = '';
+        document.querySelector('select[name="municipio"]').value = '';
+        document.querySelector('textarea[name="motivo"]').value = '';
+    }
+</script>
