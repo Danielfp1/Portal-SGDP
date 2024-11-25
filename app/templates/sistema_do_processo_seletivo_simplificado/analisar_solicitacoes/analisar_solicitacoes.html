@@ -9,11 +9,12 @@
     <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args) }}" method="GET">
         <select class="btn border p-2" name="status">
             <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
-            <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
+            <option {% if status == 'Deferidos' %}selected{% endif %}>Deferidos</option>
+            <option {% if status == 'Indeferidos' %}selected{% endif %}>Indeferidos</option>
             <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
         </select>
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control" placeholder="Procurar por município ou disciplina" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <input type="text" class="form-control" placeholder="Procurar por id, município ou disciplina" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 

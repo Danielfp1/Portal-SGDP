@@ -99,22 +99,22 @@ def criar_solicitacoes_page():
 
         # Valida a ação
         if not action or action not in ["create", "update", "delete"]:
-            flash("Ação inválida.", "danger")
+            flash("Ação inválida.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
         # Valida os parâmetros de acordo com a ação
         match action:
             case "create":
                 if not processo_id or not municipio_id or not disciplina or not motivo:
-                    flash("Preencha todos os campos.", "danger")
+                    flash("Preencha todos os campos.", "error")
                     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
             case "update":
                 if not id or not municipio_id or not disciplina or not motivo:
-                    flash("Preencha todos os campos.", "danger")
+                    flash("Preencha todos os campos.", "error")
                     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
             case "delete":
                 if not id:
-                    flash("ID inválido.", "danger")
+                    flash("ID inválido.", "error")
                     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação
@@ -141,8 +141,8 @@ def criar_solicitacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
-    if status not in ["Pendentes", "Concluídos", "Todos"]:
-        flash("Parâmetros inválidos.", "danger")
+    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+        flash("Parâmetros inválidos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página
@@ -185,7 +185,7 @@ def consultar_inscricoes_page():
 
         # Valida os parâmetros
         if not id or not municipio_id:
-            flash("Preencha todos os campos.", "danger")
+            flash("Preencha todos os campos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
         # Atualiza o registro
@@ -242,7 +242,7 @@ def analisar_solicitacoes_page():
 
         # Valida os parâmetros de acordo com a ação
         if not id or not status or not observacao:
-            flash("Preencha todos os campos.", "danger")
+            flash("Preencha todos os campos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação
@@ -263,8 +263,8 @@ def analisar_solicitacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
-    if status not in ["Pendentes", "Concluídos", "Todos"]:
-        flash("Parâmetros inválidos.", "danger")
+    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+        flash("Parâmetros inválidos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página

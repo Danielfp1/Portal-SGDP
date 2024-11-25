@@ -117,10 +117,15 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     
     # Filtra pelo status
     if status:
-        if status == "Pendentes":
-            query_obj = query_obj.filter(Solicitacao.status.ilike("Pendente"))
-        elif status == "Concluídos":
-            query_obj = query_obj.filter(Solicitacao.status.ilike("%Concluído%") | Solicitacao.status.ilike("%Cancelado%"))
+        match status:
+            case "Pendentes":
+                query_obj = query_obj.filter(Solicitacao.status == "Pendente")
+            case "Deferidos":
+                query_obj = query_obj.filter(Solicitacao.status == "Deferido")
+            case "Indeferidos":
+                query_obj = query_obj.filter(Solicitacao.status == "Indeferido")
+            case "Cancelados":
+                query_obj = query_obj.filter(Solicitacao.status == "Cancelado pelo usuário.")
 
     # Filtra pela query
     if query:
@@ -129,9 +134,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
                 Solicitacao.id.ilike(f"%{query}%"),
                 Municipio.nome.ilike(f"%{query}%"),
                 Solicitacao.disciplina.ilike(f"%{query}%"),
-                Solicitacao.status.ilike(f"%{query}%"),
-                Solicitacao.motivo.ilike(f"%{query}%"),
-                func.DATE_FORMAT(Solicitacao.data_solicitacao, '%d/%m/%Y').ilike(f"%{query}%"),
+                Solicitacao.motivo.ilike(f"%{query}%")
             )
         )
 
