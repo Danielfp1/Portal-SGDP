@@ -1,0 +1,24 @@
+<script>
+    /*
+    * Atualiza a quantidade de caracteres do campo observacao.
+    */
+    document.getElementById('observacao').addEventListener('input', function() {
+        document.getElementById('observacaoLength').innerText = this.value.length;
+    });
+
+
+    /*
+    * Função para abrir o modal para concluir uma solicitação
+    */
+    function setUpdateItem(id, municipio, disciplina, motivo) {
+        // Atualiza os campos do modal com os dados da solicitação selecionada
+        document.querySelector('input[name="id"]').value = id;
+        document.querySelector('input[name="disciplina"]').value = disciplina;
+        document.querySelector('input[name="municipio"]').value = municipio;
+        document.querySelector('textarea[name="motivo"]').value = motivo;
+
+        // Limpa os campos do modal
+        document.querySelector('select[name="status-solicitacao"]').value = '';
+        document.querySelector('textarea[name="observacao"]').value = '';
+    }
+</script>

@@ -6,7 +6,7 @@
     <h1 class="text-center fw-bold my-3">ANALISAR SOLICITAÇÕES</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args) }}" method="GET">
         <select class="btn border p-2" name="status">
             <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
             <option {% if status == 'Concluídos' %}selected{% endif %}>Concluídos</option>
@@ -51,17 +51,11 @@
                                 <td class="text-center align-middle text-nowrap py-0">
                                 {% if solicitacao.status != "Pendente" %}
                                     <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
-                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/check.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItem('{{ solicitacao.id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovaSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/check.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% endif %}
                                 </td>
@@ -89,7 +83,6 @@
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
     {# Modais #}
-    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
-    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_cancelar_solicitacao/_modal_cancelar_solicitacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/_modal_concluir_solicitacao/_modal_concluir_solicitacao.html' %}
 
 {% endblock %}

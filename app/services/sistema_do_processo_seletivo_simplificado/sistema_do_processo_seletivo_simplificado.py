@@ -312,3 +312,30 @@ def atualizar_inscricao(inscricao_id: str, municipio_id: int):
 
         # Retorna o resultado
         return {"message": "Erro ao atualizar solicitação.", "status": "error"}
+    
+
+def atualizar_status_solicitacao(solicitacao_id: str, status: str, observacao: str):
+    """Atualiza o status de uma solicitação de um processo seletivo simplificado."""
+        
+    try:
+        # Busca a solicitação
+        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+
+        # Atualiza o status da solicitação
+        solicitacao.status = status
+        solicitacao.observacao = observacao
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Status da solicitação atualizado com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao atualizar o status de uma solicitação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao atualizar status da solicitação.", "status": "error"}
