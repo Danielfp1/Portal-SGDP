@@ -76,6 +76,7 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
             "telefone_residencial": inscricao.telefone_residencial,
             "telefone_celular": inscricao.telefone_celular,
             "data_nascimento": inscricao.data_nascimento.strftime("%d/%m/%Y"),
+            "municipio_id": inscricao.municipio_id,
             "municipio": inscricao.municipio.nome,
             "disciplina": inscricao.disciplina,
             "tipo_formacao": inscricao.tipo_formacao,
@@ -173,10 +174,14 @@ def get_municipios_by_lotacao_usuario(current_user: Usuario):
     vinculo_id = db.session.execute(sql, {"servidor_id": current_user.servidor.id}).first()[0]
 
     # Busca a unidade de lotação do usuário
-    unidade_lotacao = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first().mdl
+    unidade = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first()
+
+    # Verifica se o usuário é da CENTRALIZADA
+    if unidade.coordenacao_regional_id == 1:
+        return Municipio.query.all()
 
     # Busca os municipios das unidades inferiores a unidade de lotação do usuário
-    return Municipio.query.join(Unidade, Unidade.municipio_id == Municipio.id).filter(Unidade.unidade_superior == unidade_lotacao).all()
+    return Municipio.query.join(Unidade, Unidade.municipio_id == Municipio.id).filter(Unidade.unidade_superior == unidade.mdl).all()
 
 
 def get_disciplinas_by_processo_id(processo_id: str):
@@ -266,6 +271,37 @@ def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: st
 
         # Retorna o resultado
         return {"message": "Solicitação atualizada com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao atualizar uma solicitação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao atualizar solicitação.", "status": "error"}
+    
+
+def atualizar_inscricao(inscricao_id: str, municipio_id: int):
+    """Atualiza uma solicitação de um processo seletivo simplificado."""
+    
+    try:
+        # Busca a solicitação
+        inscricao = Inscricao.query.filter(Inscricao.id == inscricao_id).first()
+
+        # Verifica se a inscrição possui convocações
+        for convocacao in inscricao.convocacoes:
+            if convocacao.status in ["Aguardando publicação", "Convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]:
+                return {"message": "Inscrição não pode ser atualizada: " + convocacao.status, "status": "error"}
+
+        # Atualiza a inscrição
+        inscricao.municipio_id = municipio_id
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Inscrição atualizada com sucesso.", "status": "success"}
     
     except Exception as e:
 

@@ -18,7 +18,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_disciplinas_by_processo_id,
     criar_solicitacao,
     cancelar_solicitacao,
-    atualizar_solicitacao
+    atualizar_solicitacao,
+    atualizar_inscricao
 )
 
 ################################################################################################################################################################################################
@@ -161,7 +162,7 @@ def criar_solicitacoes_page():
                            disciplinas=disciplinas)
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
 def consultar_inscricoes_page():
@@ -174,6 +175,24 @@ def consultar_inscricoes_page():
         render_template: Template HTML da página de consulta do processo seletivo.
     """
 
+    # Requisição para editar uma inscrição
+    if request.method == "POST":
+
+        # Busca os argumentos da requisição
+        id = request.form.get("id")
+        municipio_id = request.form.get("municipio")
+
+        # Valida os parâmetros
+        if not id or not municipio_id:
+            flash("Preencha todos os campos.", "danger")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+        # Atualiza o registro
+        result = atualizar_inscricao(id, municipio_id)
+        
+        # Exibe modal com resultado e prossegue para a página de consulta de inscrições
+        flash(result["message"], result["status"])
+
     # Busca os argumentos da URL
     processo_id = request.args.get('processo_id', default=None, type=str)
     query = request.args.get('query', default=None, type=str)
@@ -184,18 +203,18 @@ def consultar_inscricoes_page():
         flash("Selecione um processo seletivo.", "warning")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
-    # Busca o processo a que o id se refere
+    # Busca os dados da página
     processo = get_processo_by_id(processo_id)
-
-    # Busca as inscrições do processo seletivo
-    query_result = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
+    municipios = get_municipios_by_lotacao_usuario(current_user)
+    inscricoes_paginated = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
-                           processo=processo, 
-                           inscricoes=query_result["inscricoes"], 
-                           pages=query_result["pages"], 
-                           page=query_result["page"], 
+                           processo=processo,
+                           municipios=municipios, 
+                           inscricoes=inscricoes_paginated["inscricoes"], 
+                           pages=inscricoes_paginated["pages"], 
+                           page=inscricoes_paginated["page"], 
                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
 

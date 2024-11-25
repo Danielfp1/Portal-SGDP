@@ -50,7 +50,7 @@
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.concorrencia }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center px-3">
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
