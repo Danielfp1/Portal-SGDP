@@ -519,7 +519,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
 CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `inscricao_id`            int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
-  `soliciacao_id`           int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
+  `solicitacao_id`           int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
   `data_convocacao`         DATE NOT NULL COMMENT 'Data da convocaçao.',
   `status`                  varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Aguardando publicação, Convocado, Desistencia Formal, Desistencia Informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
   `vinculo`                 varchar(20) COMMENT 'Vínculo do candidato.',
