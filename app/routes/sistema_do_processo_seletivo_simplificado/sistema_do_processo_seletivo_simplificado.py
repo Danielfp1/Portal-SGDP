@@ -215,7 +215,7 @@ def consultar_inscricoes_page():
                            inscricoes=inscricoes_paginated["inscricoes"], 
                            pages=inscricoes_paginated["pages"], 
                            page=inscricoes_paginated["page"], 
-                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")
