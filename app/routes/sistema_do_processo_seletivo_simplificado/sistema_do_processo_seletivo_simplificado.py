@@ -241,8 +241,12 @@ def analisar_solicitacoes_page():
         observacao = request.form.get("observacao")
 
         # Valida os parâmetros de acordo com a ação
-        if not id or not status or not observacao:
+        if not id or not status:
             flash("Preencha todos os campos.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+        
+        if status == "Indeferido" and not observacao:
+            flash("Preencha o motivo do indeferimento.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação

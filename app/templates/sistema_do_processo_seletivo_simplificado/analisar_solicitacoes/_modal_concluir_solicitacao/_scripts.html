@@ -1,4 +1,22 @@
 <script>
+
+    /*
+    * Mostra os campos de observação e contador de caracteres quando o status da solicitação é indeferido e faz com que eles sejam requeridos.
+    */
+    document.getElementById('status-solicitacao').addEventListener('change', function() {
+        if (this.value === 'Indeferido') {
+            document.getElementById('observacao').classList.remove('d-none');
+            document.querySelector('label[for="observacao"]').classList.remove('d-none');
+            document.querySelector('#observacaoCounter').classList.remove('d-none');
+            document.getElementById('observacao').required = true;
+        } else {
+            document.getElementById('observacao').classList.add('d-none');
+            document.querySelector('label[for="observacao"]').classList.add('d-none');
+            document.querySelector('#observacaoCounter').classList.add('d-none');
+            document.getElementById('observacao').required = false;
+        }
+    });
+
     /*
     * Atualiza a quantidade de caracteres do campo observacao.
     */

@@ -35,11 +35,11 @@
                     </select>
 
                     {# Observação #}
-                    <label for="observacao" class="form-label">Detalhes adicionais</label>
-                    <textarea class="form-control" id="observacao" name="observacao" rows="3"></textarea>
+                    <label for="observacao" class="form-label d-none">Detalhes adicionais</label>
+                    <textarea class="form-control d-none" id="observacao" name="observacao" rows="3"></textarea>
 
                     {# Contador de caracteres para a observacao #}
-                    <div class="d-flex justify-content-end mb-4">
+                    <div class="d-flex justify-content-end mb-4 d-none" id="observacaoCounter">
                         <span class="text-muted"><span id="observacaoLength">0</span>/255</span>
                     </div>
 
