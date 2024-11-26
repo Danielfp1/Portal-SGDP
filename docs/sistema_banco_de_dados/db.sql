@@ -550,16 +550,16 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `inscricao_id`            int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
   `solicitacao_id`           int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
-  `data_convocacao`         DATE NOT NULL COMMENT 'Data da convocaçao.',
   `status`                  varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Aguardando publicação, Convocado, Desistencia Formal, Desistencia Informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
+  `data_convocacao`         DATE COMMENT 'Data da convocaçao.',
   `vinculo`                 varchar(20) COMMENT 'Vínculo do candidato.',
-  `data_fim_impedimento`    DATE COMMENT 'Data de fim do impedimento (Licença médica, paternidade, maternidade).',
-  `observacao_impedimento`  varchar(255) COMMENT 'Observação da convocação.',
+  `data_fim_impedimento`    DATE COMMENT 'Data de fim do impedimento (Licença médica, paternidade, maternidade), se houver.',
+  `observacao_impedimento`  varchar(255) COMMENT 'Observação do impedimento, se houver.',
   `atualizado_em`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`               TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_convocacoes_inscricao_id` FOREIGN KEY (`inscricao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_convocacoes_solicitacao_id` FOREIGN KEY (`soliciacao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+  CONSTRAINT `fk_sgdp_sistema_processo_seletivo_convocacoes_solicitacao_id` FOREIGN KEY (`solicitacao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 

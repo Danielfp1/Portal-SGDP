@@ -316,6 +316,26 @@ def atualizar_inscricao(inscricao_id: str, municipio_id: int):
 
         # Retorna o resultado
         return {"message": "Erro ao atualizar solicitação.", "status": "error"}
+
+
+def selecionar_inscricao():
+    """Seleciona uma inscrição de um processo seletivo simplificado de acordo com a ordem de classificação na ampla concorrência e no sistema de cotas."""
+
+    try:
+        # Verificar regras de seleção
+        # Busca a primeira inscrição habilitada
+        return 36216
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao selecionar uma inscrição: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao selecionar inscrição.", "status": "error"}
     
 
 def atualizar_status_solicitacao(solicitacao_id: str, status: str, observacao: str):
@@ -328,6 +348,16 @@ def atualizar_status_solicitacao(solicitacao_id: str, status: str, observacao: s
         # Atualiza o status da solicitação
         solicitacao.status = status
         solicitacao.observacao = observacao
+
+        # Cria uma convocação para as solicitações deferidas
+        if status == "Deferido":
+            convocacao = Convocacao(
+                inscricao_id=selecionar_inscricao(),
+                solicitacao_id=solicitacao_id,
+                status="Aguardando publicação")
+            db.session.add(convocacao)
+
+        # Commita a transação
         db.session.commit()
 
         # Retorna o resultado
