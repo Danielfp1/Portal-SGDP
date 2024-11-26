@@ -274,6 +274,8 @@ def analisar_solicitacoes_page():
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
     solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
+    municipios = get_municipios_by_lotacao_usuario(current_user)
+    disciplinas = get_disciplinas_by_processo_id(processo_id)
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/analisar_solicitacoes.html", 
@@ -283,7 +285,9 @@ def analisar_solicitacoes_page():
                            query=query,
                            pages=solicitacoes_paginated["pages"],
                            page=solicitacoes_paginated["page"],
-                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
+                           municipios=municipios,
+                           disciplinas=disciplinas)
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")

@@ -51,8 +51,8 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                 {% if solicitacao.status != "Pendente" %}
-                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}', '{{ solicitacao.status }}', '{{ solicitacao.observacao }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
                                     <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}')">
@@ -85,5 +85,6 @@
 
     {# Modais #}
     {% include 'sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/_modal_concluir_solicitacao/_modal_concluir_solicitacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/_modal_verificar_observacao/_modal_verificar_observacao.html' %}
 
 {% endblock %}
