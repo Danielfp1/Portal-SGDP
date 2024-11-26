@@ -4,6 +4,8 @@
 
 Sistema para auxiliar na organização e controle da seleção de candidatos para contratação temporária.
 
+![fluxo](pss.png)
+
 ## Requisitos
 
 1. (Execução única) O sistema deve gerar uma declaração com todas as funções exercidas pelo candidato que trabalhou na SEDUC nos últimos 5 anos.
