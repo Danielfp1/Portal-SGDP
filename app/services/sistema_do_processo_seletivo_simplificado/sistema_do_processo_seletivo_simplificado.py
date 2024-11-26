@@ -139,8 +139,8 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         )
 
 
-    # Ordena os resultados por município e disciplina
-    query_obj = query_obj.order_by(Solicitacao.id)
+    # Ordena os resultados
+    query_obj = query_obj.order_by(Solicitacao.id.desc())
 
     # Pagina os resultados
     query_result = query_obj.paginate(page=page, per_page=15)
