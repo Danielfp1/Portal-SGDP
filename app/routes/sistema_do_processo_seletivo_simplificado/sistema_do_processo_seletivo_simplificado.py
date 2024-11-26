@@ -20,7 +20,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     cancelar_solicitacao,
     atualizar_solicitacao,
     atualizar_inscricao,
-    atualizar_status_solicitacao
+    atualizar_status_solicitacao,
+    get_solicitacoes_deferidas_by_processo_id_and_query
 )
 
 ################################################################################################################################################################################################
@@ -81,6 +82,7 @@ def criar_solicitacoes_page():
     Rota para a página de consulta do processo seletivo.
 
     - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (POST) - Rota para criar, atualizar ou deletar uma solicitação.
 
     Returns:
         render_template: Template HTML da página de consulta do processo seletivo.
@@ -171,6 +173,7 @@ def consultar_inscricoes_page():
     Rota para a página de consulta do processo seletivo.
 
     - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (POST) - Rota para editar uma inscrição.
 
     Returns:
         render_template: Template HTML da página de consulta do processo seletivo.
@@ -227,6 +230,7 @@ def analisar_solicitacoes_page():
     Rota para a página de análise de solicitações do processo seletivo.
 
     - / (GET) - Rota para a página de análise de solicitações do processo seletivo.
+    - / (POST) - Rota para editar o status de uma solicitação.
 
     Returns:
         render_template: Template HTML da página de análise de solicitações do processo seletivo.
@@ -290,21 +294,73 @@ def analisar_solicitacoes_page():
                            disciplinas=disciplinas)
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Analista")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
 def lancar_convocacoes_page():
     """
-    Rota para a página de consulta do processo seletivo.
+    Rota para a página de lançamento de convocações do processo seletivo.
 
-    - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (GET) - Rota para a página de lançamento de convocações do processo seletivo.
+    - / (POST) - Rota para lançar a convocação de uma inscrição.
 
     Returns:
-        render_template: Template HTML da página de consulta do processo seletivo.
+        render_template: Template HTML da página de lançamento de convocações do processo seletivo.
     """
 
-    # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema do Processo Seletivo Simplificado"][0].id
+    # Requisição para criar uma nova solicitação
+    if request.method == "POST":
+
+        # Busca os argumentos da requisição
+        id = request.form.get("id")
+        status = request.form.get("status-solicitacao")
+        observacao = request.form.get("observacao")
+
+        # Valida os parâmetros de acordo com a ação
+        if not id or not status:
+            flash("Preencha todos os campos.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+        
+        if status == "Indeferido" and not observacao:
+            flash("Preencha o motivo do indeferimento.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+
+        # Cria a solicitação de acordo com a ação
+        result = atualizar_status_solicitacao(id, status, observacao)
+        
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(result["message"], result["status"])
+
+    # Busca os argumentos da URL
+    status = request.args.get('status', default="Pendentes", type=str)
+    processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
+
+    # Verifica se um processo foi selecionado
+    if not processo_id:
+        flash("Selecione um processo seletivo.", "warning")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+
+    # Verifica se os parâmetros são válidos
+    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+        flash("Parâmetros inválidos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+
+    # Busca os dados da página
+    processo = get_processo_by_id(processo_id)
+    solicitacoes_paginated = get_solicitacoes_deferidas_by_processo_id_and_query(processo_id, query, page)
+    municipios = get_municipios_by_lotacao_usuario(current_user)
+    disciplinas = get_disciplinas_by_processo_id(processo_id)
 
     # Renderiza a página
-    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
+    return render_template("sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar_convocacoes.html", 
+                           processo=processo,
+                           solicitacoes=solicitacoes_paginated["solicitacoes"],
+                           status=status,
+                           query=query,
+                           pages=solicitacoes_paginated["pages"],
+                           page=solicitacoes_paginated["page"],
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
+                           municipios=municipios,
+                           disciplinas=disciplinas)

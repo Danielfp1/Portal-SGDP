@@ -169,6 +169,61 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     }
 
 
+def get_solicitacoes_deferidas_by_processo_id_and_query(processo_id: str, query: str, page: int):
+    """Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado."""
+
+    # Inicia a query
+    query_obj = Solicitacao.query\
+        .join(Municipio, Municipio.id == Solicitacao.municipio_id)\
+        .join(Usuario, Usuario.id == Solicitacao.usuario_id)\
+        .join(Servidor, Servidor.id == Usuario.servidor_id)\
+        .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
+        .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
+        .join(Unidade, Unidade.id == Modulacao.unidade_id)\
+        .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
+        .filter(Solicitacao.processo_id == processo_id, Solicitacao.status == "Deferido")
+    
+    # Filtra pela query
+    if query:
+        query_obj = query_obj.filter(
+            db.or_(
+                Solicitacao.id.ilike(f"%{query}%"),
+                Municipio.nome.ilike(f"%{query}%"),
+                Solicitacao.disciplina.ilike(f"%{query}%"),
+                Solicitacao.motivo.ilike(f"%{query}%")
+            )
+        )
+
+    # Ordena os resultados
+    query_obj = query_obj.order_by(Solicitacao.id.desc())
+
+    # Pagina os resultados
+    query_result = query_obj.paginate(page=page, per_page=15)
+
+    # Formata os dados do agendamento
+    solicitacoes = []
+    for solicitacao in query_result.items:
+        ultima_convocacao = Convocacao.query.filter(Convocacao.solicitacao_id == solicitacao.id).order_by(Convocacao.id.desc()).first()
+        # habilitar_nova_convocacao = ultima_convocacao.status in ["Aguardando publicação", "Convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]
+        solicitacoes.append({
+            "id": solicitacao.id,
+            "municipio": solicitacao.municipio.nome,
+            "municipio_id": solicitacao.municipio.id,
+            "disciplina": solicitacao.disciplina,
+            "motivo": solicitacao.motivo,
+            "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
+            "status": ultima_convocacao.status,
+        })
+
+    # Retorna os atendimentos
+    return {
+        "solicitacoes": solicitacoes,
+        "page": query_result.page,
+        "pages": query_result.pages,
+        "total": query_result.total
+    }
+
+
 def get_municipios_by_lotacao_usuario(current_user: Usuario):
     """Retorna todos os municípios da coordenação que o usuário logado está lotado."""
 

@@ -535,7 +535,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
   `motivo`           varchar(255) NOT NULL COMMENT 'Motivo da solicitação.',
   `data_solicitacao` DATE NOT NULL COMMENT 'Data da solicitação.',
   `usuario_id`       int NOT NULL COMMENT 'Id referente ao usuário provido da tabela SGDP_USUARIOS.',
-  `status`           varchar(50) NOT NULL COMMENT 'Status da solicitação. Exemplo: Pendente, Deferido, Indeferido.',
+  `status`           varchar(50) NOT NULL COMMENT 'Status da solicitação. Exemplo: Em análise, Indeferido, Aguardando convocação, Candidato convocado, Analisando documentos, Concluído.',
   `observacao`       varchar(255) COMMENT 'Observação do analista.',
   `atualizado_em`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`        TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
