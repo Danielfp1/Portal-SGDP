@@ -155,6 +155,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
             "motivo": solicitacao.motivo,
             "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
             "status": solicitacao.status,
+            "observacao": solicitacao.observacao if solicitacao.observacao else ""
         }
         for solicitacao in query_result.items
     ]

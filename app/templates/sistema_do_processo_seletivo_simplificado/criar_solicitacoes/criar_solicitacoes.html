@@ -54,8 +54,8 @@
                                     <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
-                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" disabled>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}', '{{ solicitacao.status }}', '{{ solicitacao.observacao }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
                                     <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItem('{{ solicitacao.id }}')">
@@ -115,5 +115,5 @@
     {# Modais #}
     {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
     {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_cancelar_solicitacao/_modal_cancelar_solicitacao.html' %}
-
+    {% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_verificar_observacao/_modal_verificar_observacao.html' %}
 {% endblock %}

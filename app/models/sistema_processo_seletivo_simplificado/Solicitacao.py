@@ -39,6 +39,7 @@ class Solicitacao(db.Model):
     data_solicitacao:               Mapped[date]
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
     status:                         Mapped[str]
+    observacao:                     Mapped[str]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
