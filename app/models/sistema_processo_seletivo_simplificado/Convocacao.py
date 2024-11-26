@@ -19,6 +19,8 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
+    from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
+    from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -33,9 +35,10 @@ class Convocacao(db.Model):
     inscricao_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.id'))
     solicitacao_id:                 Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.id'))
     data_convocacao:                Mapped[date]
-    status:                         Mapped[str]
+    status_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES_STATUS.id'))
+    documento_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_DOCUMENTOS.id'))
+    data_inicio_impedimento:        Mapped[date]
     data_fim_impedimento:           Mapped[date]
-    observacao_impedimento:         Mapped[str]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -43,3 +46,5 @@ class Convocacao(db.Model):
 
     inscricao:                      Mapped["Inscricao"] = db.relationship("Inscricao", back_populates='convocacoes')
     solicitacao:                    Mapped["Solicitacao"] = db.relationship("Solicitacao", back_populates='convocacoes')
+    documento:                      Mapped["Documento"] = db.relationship("Documento", back_populates='convocacao')
+    status:                         Mapped["ConvocacaoStatus"] = db.relationship("ConvocacaoStatus", back_populates='convocacoes')

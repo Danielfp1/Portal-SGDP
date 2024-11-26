@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.base.Municipio import Municipio
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
+    from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -38,7 +39,7 @@ class Solicitacao(db.Model):
     disciplina:                     Mapped[str]
     data_solicitacao:               Mapped[date]
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
-    status:                         Mapped[str]
+    status_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES_STATUS.id'))
     observacao:                     Mapped[str]
 
 # =================================================================================================================================================================
@@ -49,3 +50,4 @@ class Solicitacao(db.Model):
     municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='solicitacoes')
     convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='solicitacao')
     processo:                       Mapped["Processo"] = db.relationship("Processo", back_populates='solicitacoes')
+    status:                         Mapped["SolicitacaoStatus"] = db.relationship("SolicitacaoStatus", back_populates='solicitacoes')

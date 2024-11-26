@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
     from app.models.base.Municipio import Municipio
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
+    from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -60,3 +61,4 @@ class Inscricao(db.Model):
     processo:                       Mapped["Processo"] = db.relationship("Processo", back_populates='inscricoes')
     municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='inscricoes')
     convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='inscricao')
+    documentos:                     Mapped[List["Documento"]] = db.relationship("Documento", back_populates='inscricao')
