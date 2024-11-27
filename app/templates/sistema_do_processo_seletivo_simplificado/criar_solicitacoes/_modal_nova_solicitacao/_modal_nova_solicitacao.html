@@ -35,13 +35,13 @@
                         {% endfor %}
                     </select>
 
-                    {# Motivo da solicitação #}
-                    <label for="motivo" class="form-label">Informe o motivo da solicitação.</label>
-                    <textarea class="form-control" id="motivo" name="motivo" rows="3" required></textarea>
+                    {# Processo da solicitação #}
+                    <label for="processo" class="form-label">Informe o processo da solicitação.</label>
+                    <input type="text" class="form-control" id="processo" name="processo" required>
 
-                    {# Contador de caracteres para o motivo #}
+                    {# Contador de caracteres para o processo #}
                     <div class="d-flex justify-content-end mb-4">
-                        <span class="text-muted"><span id="motivoLength">0</span>/255</span>
+                        <span class="text-muted"><span id="processoLength">0</span>/255</span>
                     </div>
 
                 </div>

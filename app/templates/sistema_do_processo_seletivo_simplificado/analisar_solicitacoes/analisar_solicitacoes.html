@@ -7,14 +7,13 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args) }}" method="GET">
-        <select class="btn border p-2" name="status">
-            <option {% if status == 'Pendentes' %}selected{% endif %}>Pendentes</option> 
-            <option {% if status == 'Deferidos' %}selected{% endif %}>Deferidos</option>
-            <option {% if status == 'Indeferidos' %}selected{% endif %}>Indeferidos</option>
-            <option {% if status == 'Todos' %}selected{% endif %}>Todos</option>
+        <select class="btn border p-2 text-start ps-3" name="status">
+            {% for s in status_list %}
+                <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
         </select>
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control" placeholder="Procurar por id, município ou disciplina" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <input type="text" class="form-control" placeholder="Procurar por id, município, disciplina ou processo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -26,7 +25,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Motivo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -44,18 +43,18 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.motivo }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao.strftime('%d/%m/%Y') }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                {% if solicitacao.status != "Pendente" %}
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}', '{{ solicitacao.status }}', '{{ solicitacao.observacao }}')">
+                                {% if solicitacao.status.status != "Em análise" %}
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.observacao %}data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status.status }}', '{{ solicitacao.observacao }}')"{% else %}disabled{% endif %}>
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.motivo }}')">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% endif %}

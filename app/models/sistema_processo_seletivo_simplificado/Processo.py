@@ -36,5 +36,5 @@ class Processo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    inscricoes:                     Mapped[List["Inscricao"]] = db.relationship("Inscricao", back_populates='processo')
-    solicitacoes:                   Mapped[List["Solicitacao"]] = db.relationship("Solicitacao", back_populates='processo')
+    inscricoes:                     Mapped[List["Inscricao"]] = db.relationship("Inscricao", back_populates='processo_seletivo')
+    solicitacoes:                   Mapped[List["Solicitacao"]] = db.relationship("Solicitacao", back_populates='processo_seletivo')

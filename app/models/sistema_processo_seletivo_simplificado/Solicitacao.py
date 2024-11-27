@@ -35,7 +35,7 @@ class Solicitacao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
-    motivo:                         Mapped[str]
+    processo_sei:                   Mapped[str]
     disciplina:                     Mapped[str]
     data_solicitacao:               Mapped[date]
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
@@ -49,5 +49,5 @@ class Solicitacao(db.Model):
     usuario:                        Mapped["Usuario"] = db.relationship("Usuario", back_populates='solicitacoes')
     municipio:                      Mapped["Municipio"] = db.relationship("Municipio", back_populates='solicitacoes')
     convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='solicitacao')
-    processo:                       Mapped["Processo"] = db.relationship("Processo", back_populates='solicitacoes')
+    processo_seletivo:              Mapped["Processo"] = db.relationship("Processo", back_populates='solicitacoes')
     status:                         Mapped["SolicitacaoStatus"] = db.relationship("SolicitacaoStatus", back_populates='solicitacoes')

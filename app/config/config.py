@@ -213,6 +213,9 @@ def initialize_models():
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
     from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
+    from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
+    from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
+    from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
 
 
 def configure_logging():

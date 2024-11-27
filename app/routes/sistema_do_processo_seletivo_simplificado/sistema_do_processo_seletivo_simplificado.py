@@ -21,7 +21,9 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     atualizar_solicitacao,
     atualizar_inscricao,
     atualizar_status_solicitacao,
-    get_solicitacoes_deferidas_by_processo_id_and_query
+    get_solicitacao_status_list,
+    get_convocacao_status_list,
+    get_solicitacao_by_id
 )
 
 ################################################################################################################################################################################################
@@ -97,7 +99,7 @@ def criar_solicitacoes_page():
         processo_id = request.args.get('processo_id', default=None, type=str)
         municipio_id = request.form.get("municipio")
         disciplina = request.form.get("disciplina")
-        motivo = request.form.get("motivo")
+        processo = request.form.get("processo")
 
         # Valida a ação
         if not action or action not in ["create", "update", "delete"]:
@@ -107,11 +109,11 @@ def criar_solicitacoes_page():
         # Valida os parâmetros de acordo com a ação
         match action:
             case "create":
-                if not processo_id or not municipio_id or not disciplina or not motivo:
+                if not processo_id or not municipio_id or not disciplina or not processo:
                     flash("Preencha todos os campos.", "error")
                     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
             case "update":
-                if not id or not municipio_id or not disciplina or not motivo:
+                if not id or not municipio_id or not disciplina or not processo:
                     flash("Preencha todos os campos.", "error")
                     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
             case "delete":
@@ -122,9 +124,9 @@ def criar_solicitacoes_page():
         # Cria a solicitação de acordo com a ação
         match action:
             case "create":
-                result = criar_solicitacao(processo_id, municipio_id, disciplina, motivo, current_user.id)
+                result = criar_solicitacao(processo_id, municipio_id, disciplina, processo, current_user.id)
             case "update":
-                result = atualizar_solicitacao(id, municipio_id, disciplina, motivo, current_user)
+                result = atualizar_solicitacao(id, municipio_id, disciplina, processo, current_user)
             case "delete":
                 result = cancelar_solicitacao(id)
         
@@ -143,12 +145,13 @@ def criar_solicitacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
-    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+    if status not in get_solicitacao_status_list():
         flash("Parâmetros inválidos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
+    status_list = get_solicitacao_status_list()
     solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
     municipios = get_municipios_by_lotacao_usuario(current_user)
     disciplinas = get_disciplinas_by_processo_id(processo_id)
@@ -162,7 +165,8 @@ def criar_solicitacoes_page():
                            pages=solicitacoes_paginated["pages"],
                            page=solicitacoes_paginated["page"],
                            municipios=municipios,
-                           disciplinas=disciplinas)
+                           disciplinas=disciplinas,
+                           status_list=status_list)
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
@@ -241,20 +245,25 @@ def analisar_solicitacoes_page():
 
         # Busca os argumentos da requisição
         id = request.form.get("id")
-        status = request.form.get("status-solicitacao")
+        status_solicitacao = request.form.get("status-solicitacao")
         observacao = request.form.get("observacao")
 
         # Valida os parâmetros de acordo com a ação
-        if not id or not status:
+        if not id or not status_solicitacao:
             flash("Preencha todos os campos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
         
-        if status == "Indeferido" and not observacao:
+        solicitacao = get_solicitacao_by_id(id)
+        if solicitacao.status.status != "Em análise":
+            flash("Solicitação já foi analisada.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+        
+        if status_solicitacao == "Indeferido" and not observacao:
             flash("Preencha o motivo do indeferimento.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação
-        result = atualizar_status_solicitacao(id, status, observacao)
+        result = atualizar_status_solicitacao(id, status_solicitacao, observacao)
         
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(result["message"], result["status"])
@@ -271,15 +280,16 @@ def analisar_solicitacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
-    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+    if status not in get_solicitacao_status_list():
         flash("Parâmetros inválidos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
-    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, analise=True)
     municipios = get_municipios_by_lotacao_usuario(current_user)
     disciplinas = get_disciplinas_by_processo_id(processo_id)
+    status_list = get_solicitacao_status_list()
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/analisar_solicitacoes.html", 
@@ -291,7 +301,8 @@ def analisar_solicitacoes_page():
                            page=solicitacoes_paginated["page"],
                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
                            municipios=municipios,
-                           disciplinas=disciplinas)
+                           disciplinas=disciplinas,
+                           status_list=status_list)
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes")
@@ -336,6 +347,7 @@ def lancar_convocacoes_page():
     processo_id = request.args.get('processo_id', default=None, type=str)
     query = request.args.get('query', default=None, type=str)
     page = request.args.get('page', default=1, type=int)
+    status_list = get_solicitacao_status_list()
 
     # Verifica se um processo foi selecionado
     if not processo_id:
@@ -343,13 +355,13 @@ def lancar_convocacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Verifica se os parâmetros são válidos
-    if status not in ["Pendentes", "Deferidos", "Indeferidos", "Todos"]:
+    if status not in get_solicitacao_status_list():
         flash("Parâmetros inválidos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
-    solicitacoes_paginated = get_solicitacoes_deferidas_by_processo_id_and_query(processo_id, query, page)
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, convocacao=True)
     municipios = get_municipios_by_lotacao_usuario(current_user)
     disciplinas = get_disciplinas_by_processo_id(processo_id)
 
@@ -363,4 +375,5 @@ def lancar_convocacoes_page():
                            page=solicitacoes_paginated["page"],
                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id),
                            municipios=municipios,
-                           disciplinas=disciplinas)
+                           disciplinas=disciplinas,
+                           status_list=status_list)

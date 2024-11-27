@@ -1,16 +1,16 @@
 <script>
     /*
-    * Atualiza a quantidade de caracteres do campo motivo.
+    * Atualiza a quantidade de caracteres do campo processo.
     */
-    document.getElementById('motivo').addEventListener('input', function() {
-        document.getElementById('motivoLength').innerText = this.value.length;
+    document.getElementById('processo').addEventListener('input', function() {
+        document.getElementById('processoLength').innerText = this.value.length;
     });
 
 
     /*
     * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.
     */
-    function setUpdateItem(id, municipio, disciplina, motivo) {
+    function setUpdateItem(id, municipio, disciplina, processo) {
         // Atualiza a ação para update
         document.querySelector('input[name="action"]').value = 'update';
 
@@ -18,7 +18,8 @@
         document.querySelector('input[name="id"]').value = id;
         document.querySelector('select[name="disciplina"]').value = disciplina;
         document.querySelector('select[name="municipio"]').value = municipio;
-        document.querySelector('textarea[name="motivo"]').value = motivo;
+        document.querySelector('input[name="processo"]').value = processo;
+        document.getElementById('processoLength').innerText = processo.length;
     }
 
     /*
@@ -32,6 +33,7 @@
         document.querySelector('input[name="id"]').value = '';
         document.querySelector('select[name="disciplina"]').value = '';
         document.querySelector('select[name="municipio"]').value = '';
-        document.querySelector('textarea[name="motivo"]').value = '';
+        document.querySelector('input[name="processo"]').value = '';
+        document.getElementById('processoLength').innerText = 0;
     }
 </script>

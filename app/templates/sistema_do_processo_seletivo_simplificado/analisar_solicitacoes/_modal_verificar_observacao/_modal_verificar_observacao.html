@@ -26,17 +26,16 @@
                         {% endfor %}
                     </select>
 
-                    {# Motivo da solicitação #}
-                    <label for="verificar-motivo" class="form-label">Informe o motivo da solicitação.</label>
-                    <textarea class="form-control mb-4" id="verificar-motivo" name="verificar-motivo" rows="3" required disabled></textarea>
+                    {# Processo da solicitação #}
+                    <label for="verificar-processo" class="form-label">Informe o processo da solicitação.</label>
+                    <input type="text" class="form-control mb-4" id="verificar-processo" name="verificar-processo" rows="3" required disabled>
 
                     {# Status da solicitação #}
                     <label for="verificar-status" class="form-label">Status da solicitação.</label>
                     <select class="form-select mb-4" id="verificar-status" name="verificar-status" required disabled>
-                        <option value="" selected>Selecione o status.</option>
-                        <option value="Pendente">Pendente</option>
-                        <option value="Deferido">Deferido</option>
-                        <option value="Indeferido">Indeferido</option>
+                        {% for s in status_list %}
+                            <option value="{{ s }}">{{ s }}</option>
+                        {% endfor %}
                     </select>
 
                     {# Observação da solicitação #}

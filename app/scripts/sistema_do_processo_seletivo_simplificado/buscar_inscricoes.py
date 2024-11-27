@@ -31,7 +31,7 @@ from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscrica
 if __name__ == "__main__":
     arquivo = r"C:\Users\02379883130\Downloads\relatorio_inscricoes_edital_27-07-2021-095050.xlsx"
     planilha = "Planilha_1"
-    processo = "XXX/2024"
+    processo = "EXEMPLO EDITAL/2021"
     col_id = 4
     col_cpf = 5
     col_nome = 6

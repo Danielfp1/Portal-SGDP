@@ -30,7 +30,9 @@ class SolicitacaoStatus(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     status:                         Mapped[str]
-    pendente:                       Mapped[bool]
+    pendente_cre:                   Mapped[bool]
+    pendente_analise:               Mapped[bool]
+    pendente_convocacao:            Mapped[bool]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

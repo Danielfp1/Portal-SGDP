@@ -28,7 +28,7 @@ from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscrica
 if __name__ == "__main__":
     arquivo = r"C:\Users\02379883130\Downloads\resultado-definitivo-do-certame_edital-0082021sead-secretaria-da-educacao_70.xlsx"
     planilha = "resultado"
-    processo = "XXX/2024"
+    processo = "EXEMPLO EDITAL/2021"
     col_posicao = 0
     col_inscricao = 1
     col_tipo_formacao = 4

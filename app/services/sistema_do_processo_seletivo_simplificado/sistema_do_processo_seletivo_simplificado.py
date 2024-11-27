@@ -17,6 +17,8 @@ from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convoca
 from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
 from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
+from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
+from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
 from app.models.base.Unidade import Unidade
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Modulacao import Modulacao
@@ -101,8 +103,35 @@ def get_inscricoes_by_processo_id_and_query(processo_id: str, query: str, page: 
     }
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario):
-    """Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado."""
+def get_solicitacao_by_id(solicitacao_id: str):
+    """Retorna uma solicitação de um processo seletivo simplificado pelo seu ID."""
+    return Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+
+
+def get_solicitacao_status_list():
+    """Retorna a lista de status de uma solicitação."""
+    status = SolicitacaoStatus.query.all()
+    return [s.status for s in status] + ["Pendentes", "Todos"]
+
+
+def get_convocacao_status_list():
+    """Retorna a lista de status de uma convocação."""
+    status = ConvocacaoStatus.query.all()
+    return [s.status for s in status] + ["Pendentes", "Todos"]
+
+
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False):
+    """
+    Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
+    
+    Args:
+        processo_id (str): ID do processo seletivo simplificado.
+        status (str): Status da solicitação. Pode ser "Pendentes", "Todos" ou um status de SolicitacaoStatus.
+        query (str): Query de busca.
+        page (int): Página da paginação.
+        current_user (Usuario): Usuário logado.
+        analise (bool): Flag para indicar o filtro de solicitações pendentes.
+    """
 
     # Inicia a query
     query_obj = Solicitacao.query\
@@ -113,19 +142,22 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
         .join(Unidade, Unidade.id == Modulacao.unidade_id)\
         .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
-        .filter(Solicitacao.processo_id == processo_id, Solicitacao.usuario_id == current_user.id)
+        .join(SolicitacaoStatus, SolicitacaoStatus.id == Solicitacao.status_id)\
+        .filter(Solicitacao.processo_id == processo_id)
+    
+    # Filtra pelo usuário
+    if current_user:
+        query_obj = query_obj.filter(Usuario.id == current_user.id)
     
     # Filtra pelo status
     if status:
         match status:
             case "Pendentes":
-                query_obj = query_obj.filter(Solicitacao.status == "Pendente")
-            case "Deferidos":
-                query_obj = query_obj.filter(Solicitacao.status == "Deferido")
-            case "Indeferidos":
-                query_obj = query_obj.filter(Solicitacao.status == "Indeferido")
-            case "Cancelados":
-                query_obj = query_obj.filter(Solicitacao.status == "Cancelado pelo usuário.")
+                query_obj = query_obj.filter(SolicitacaoStatus.pendente_analise) if analise else query_obj.filter(SolicitacaoStatus.pendente_convocacao) if convocacao else query_obj.filter(SolicitacaoStatus.pendente_cre)
+            case "Todos":
+                pass
+            case _:
+                query_obj = query_obj.filter(SolicitacaoStatus.status == status)
 
     # Filtra pela query
     if query:
@@ -134,7 +166,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
                 Solicitacao.id.ilike(f"%{query}%"),
                 Municipio.nome.ilike(f"%{query}%"),
                 Solicitacao.disciplina.ilike(f"%{query}%"),
-                Solicitacao.motivo.ilike(f"%{query}%")
+                Solicitacao.processo_sei.ilike(f"%{query}%")
             )
         )
 
@@ -145,79 +177,9 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     # Pagina os resultados
     query_result = query_obj.paginate(page=page, per_page=15)
 
-    # Formata os dados do agendamento
-    solicitacoes = [
-        {
-            "id": solicitacao.id,
-            "municipio": solicitacao.municipio.nome,
-            "municipio_id": solicitacao.municipio.id,
-            "disciplina": solicitacao.disciplina,
-            "motivo": solicitacao.motivo,
-            "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
-            "status": solicitacao.status,
-            "observacao": solicitacao.observacao if solicitacao.observacao else ""
-        }
-        for solicitacao in query_result.items
-    ]
-
     # Retorna os atendimentos
     return {
-        "solicitacoes": solicitacoes,
-        "page": query_result.page,
-        "pages": query_result.pages,
-        "total": query_result.total
-    }
-
-
-def get_solicitacoes_deferidas_by_processo_id_and_query(processo_id: str, query: str, page: int):
-    """Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado."""
-
-    # Inicia a query
-    query_obj = Solicitacao.query\
-        .join(Municipio, Municipio.id == Solicitacao.municipio_id)\
-        .join(Usuario, Usuario.id == Solicitacao.usuario_id)\
-        .join(Servidor, Servidor.id == Usuario.servidor_id)\
-        .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
-        .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
-        .join(Unidade, Unidade.id == Modulacao.unidade_id)\
-        .join(CoordenacaoRegional, CoordenacaoRegional.id == Unidade.coordenacao_regional_id)\
-        .filter(Solicitacao.processo_id == processo_id, Solicitacao.status == "Deferido")
-    
-    # Filtra pela query
-    if query:
-        query_obj = query_obj.filter(
-            db.or_(
-                Solicitacao.id.ilike(f"%{query}%"),
-                Municipio.nome.ilike(f"%{query}%"),
-                Solicitacao.disciplina.ilike(f"%{query}%"),
-                Solicitacao.motivo.ilike(f"%{query}%")
-            )
-        )
-
-    # Ordena os resultados
-    query_obj = query_obj.order_by(Solicitacao.id.desc())
-
-    # Pagina os resultados
-    query_result = query_obj.paginate(page=page, per_page=15)
-
-    # Formata os dados do agendamento
-    solicitacoes = []
-    for solicitacao in query_result.items:
-        ultima_convocacao = Convocacao.query.filter(Convocacao.solicitacao_id == solicitacao.id).order_by(Convocacao.id.desc()).first()
-        # habilitar_nova_convocacao = ultima_convocacao.status in ["Aguardando publicação", "Convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]
-        solicitacoes.append({
-            "id": solicitacao.id,
-            "municipio": solicitacao.municipio.nome,
-            "municipio_id": solicitacao.municipio.id,
-            "disciplina": solicitacao.disciplina,
-            "motivo": solicitacao.motivo,
-            "data_solicitacao": solicitacao.data_solicitacao.strftime("%d/%m/%Y"),
-            "status": ultima_convocacao.status,
-        })
-
-    # Retorna os atendimentos
-    return {
-        "solicitacoes": solicitacoes,
+        "solicitacoes": query_result.items,
         "page": query_result.page,
         "pages": query_result.pages,
         "total": query_result.total
@@ -248,18 +210,19 @@ def get_disciplinas_by_processo_id(processo_id: str):
     return [inscricao.disciplina for inscricao in query_obj]
 
 
-def criar_solicitacao(processo_id: str, municipio_id: str, disciplina: str, motivo: str, usuario: int):
+def criar_solicitacao(processo_id: str, municipio_id: str, disciplina: str, processo_sei: str, usuario: int):
     """Cria uma solicitação de um processo seletivo simplificado."""
 
     try:
         # Cria a solicitação
+        status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Em análise").first().id
         solicitacao = Solicitacao(
             processo_id=processo_id,
             municipio_id=municipio_id,
             disciplina=disciplina,
-            motivo=motivo,
+            processo_sei=processo_sei,
             data_solicitacao=datetime.now(),
-            status="Pendente",
+            status_id=status_id,
             usuario_id=usuario
         )
         db.session.add(solicitacao)
@@ -287,8 +250,8 @@ def cancelar_solicitacao(solicitacao_id: str):
         # Busca a solicitação
         solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
 
-        # Cancela a solicitação
-        solicitacao.status = "Cancelado pelo usuário."
+        # Altera o status da solicitação
+        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Cancelado pelo usuário").first().id
         db.session.commit()
 
         # Retorna o resultado
@@ -306,7 +269,7 @@ def cancelar_solicitacao(solicitacao_id: str):
         return {"message": "Erro ao cancelar solicitação.", "status": "error"}
     
 
-def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, motivo: str, usuario: int):
+def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, processo_sei: str, usuario: int):
     """Atualiza uma solicitação de um processo seletivo simplificado."""
     
     try:
@@ -314,7 +277,7 @@ def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: st
         solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
 
         # Verifica se a solicitação está pendente
-        if solicitacao.status != "Pendente":
+        if solicitacao.status.status != "Em análise":
             return {"message": "Solicitação não pode ser atualizada pois não está pendente.", "status": "error"}
         
         # Verifica se a solicitação pertence ao usuário
@@ -324,7 +287,7 @@ def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: st
         # Atualiza a solicitação
         solicitacao.municipio_id = municipio_id
         solicitacao.disciplina = disciplina
-        solicitacao.motivo = motivo
+        solicitacao.processo_sei = processo_sei
         db.session.commit()
 
         # Retorna o resultado
@@ -401,16 +364,10 @@ def atualizar_status_solicitacao(solicitacao_id: str, status: str, observacao: s
         solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
 
         # Atualiza o status da solicitação
-        solicitacao.status = status
-        solicitacao.observacao = observacao
-
-        # Cria uma convocação para as solicitações deferidas
         if status == "Deferido":
-            convocacao = Convocacao(
-                inscricao_id=selecionar_inscricao(),
-                solicitacao_id=solicitacao_id,
-                status="Aguardando publicação")
-            db.session.add(convocacao)
+            status = "Aguardando convocação"
+        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == status).first().id
+        solicitacao.observacao = observacao
 
         # Commita a transação
         db.session.commit()

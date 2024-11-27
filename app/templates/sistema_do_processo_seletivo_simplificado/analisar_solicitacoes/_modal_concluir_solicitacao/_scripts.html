@@ -28,12 +28,12 @@
     /*
     * Função para abrir o modal para concluir uma solicitação
     */
-    function setUpdateItem(id, municipio, disciplina, motivo) {
+    function setUpdateItem(id, municipio, disciplina, processo) {
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="id"]').value = id;
         document.querySelector('input[name="disciplina"]').value = disciplina;
         document.querySelector('input[name="municipio"]').value = municipio;
-        document.querySelector('textarea[name="motivo"]').value = motivo;
+        document.querySelector('input[name="processo"]').value = processo;
 
         // Limpa os campos do modal
         document.querySelector('select[name="status-solicitacao"]').value = '';
