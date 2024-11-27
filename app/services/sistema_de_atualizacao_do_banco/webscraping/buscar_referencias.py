@@ -5,6 +5,7 @@
 # Imports padrões
 import logging
 from datetime import datetime
+import re
 
 # Imports de terceiros
 from selenium.webdriver.common.by import By
@@ -45,8 +46,9 @@ def _extrair_referencias() -> list:
         switch_to_frame(driver, (By.NAME, "principal"))
 
         # Busca a referência
-        mes = driver.find_element(By.XPATH, '//*[@id="textoPadraoPaginaInicial"]/p[1]/span[1]/span').text
-        ano = driver.find_element(By.XPATH, '//*[@id="textoPadraoPaginaInicial"]/p[1]/span[2]/span').text.replace("/", "")
+        span = driver.find_element(By.XPATH, '//*[@id="textoPadraoPaginaInicial"]/p[1]/span[2]').text
+        mes = re.search(r'(\w+)', span).group(0).upper()
+        ano = re.search(r'(\d{4})', span).group(0)
 
         # Busca a tabela
         table_data = get_table_data(driver, (By.XPATH, '//*[@id="textoPadraoPaginaInicial"]/div/table/tbody'))[1:]
