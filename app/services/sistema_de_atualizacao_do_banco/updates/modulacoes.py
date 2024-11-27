@@ -174,6 +174,17 @@ def _atualizar_registro(row: pd.Series) -> None:
     # Busca o registro da modulação no banco de dados
     modulacao = Modulacao.query.get(row["id_banco"])
 
+    # Verifica por CH válida
+    if not row["carga_horaria_analitico"] or int(float(row["carga_horaria_analitico"])) == 0:
+
+        # Verifica se possui data fim
+        if not row["data_fim_analitico"]:
+            raise ValueError(f"Modulação com carga horária zerada e sem data fim: ID={modulacao.id}")
+
+        # Finaliza o registro
+        modulacao.data_fim = row["data_fim_analitico"]
+        return        
+
     # Atualiza o registro
     modulacao.carga_horaria = row["carga_horaria_analitico"]
     modulacao.data_fim = row["data_fim_analitico"]
