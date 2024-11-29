@@ -33,6 +33,8 @@ class Documento(db.Model):
     inscricao_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.id'))
     tipo:                           Mapped[str]
     filepath:                       Mapped[str]
+    flag_validacao:                 Mapped[bool]
+    observacao:                     Mapped[str]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

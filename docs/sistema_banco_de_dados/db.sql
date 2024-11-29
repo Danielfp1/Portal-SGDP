@@ -532,6 +532,8 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_DOCUMENTOS` (
   `inscricao_id`  int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
   `tipo`          varchar(50) NOT NULL COMMENT 'Tipo do documento. Exemplo: Diploma, Certificado, Declaração.',
   `filepath`      varchar(255) NOT NULL COMMENT 'Caminho do arquivo do documento.',
+  `flag_validado` tinyint(1) NOT NULL COMMENT 'Flag para indicar se o documento foi validado.',
+  `observacao`    varchar(255) COMMENT 'Observação quanto à validação do documento.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
