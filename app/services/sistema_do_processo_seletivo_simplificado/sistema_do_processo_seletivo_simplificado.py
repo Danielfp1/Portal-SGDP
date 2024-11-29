@@ -431,7 +431,8 @@ def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
         convocacao = Convocacao(
             solicitacao_id=solicitacao_id,
             inscricao_id=inscricao_id,
-            status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id
+            status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id,
+            data_convocacao=datetime.now()
         )
         db.session.add(convocacao)
 
@@ -489,6 +490,7 @@ def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_docu
             inscricao_id=convocacao.inscricao_id,
             tipo=status_convocacao,
             numero_documento=numero_documento)
+        db.session.add(documento)
         db.session.commit()
 
         # Retorna o resultado
