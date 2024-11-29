@@ -573,7 +573,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
 
 CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES_STATUS` (
   `id`            int NOT NULL AUTO_INCREMENT,
-  `status`        varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Aguardando publicação, Convocado, Desistencia formal, Desistencia informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
+  `status`        varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Candidato convocado, Desistencia formal, Desistencia informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`)
@@ -584,7 +584,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES` (
   `id`                      int NOT NULL AUTO_INCREMENT,
   `inscricao_id`            int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
   `solicitacao_id`          int NOT NULL COMMENT 'Id referente à solicitação provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES.',
-  `status_id`               INT NOT NULL COMMENT 'Status da convocação. Exemplo: Aguardando publicação, Convocado, Desistencia Formal, Desistencia Informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
+  `status_id`               INT NOT NULL COMMENT 'Status da convocação provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES_STATUS.',
   `data_convocacao`         DATE COMMENT 'Data da convocaçao.',
   `vinculo`                 varchar(20) COMMENT 'Vínculo do candidato.',
   `documento_id`            int COMMENT 'Id referente ao documento provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_DOCUMENTOS.',

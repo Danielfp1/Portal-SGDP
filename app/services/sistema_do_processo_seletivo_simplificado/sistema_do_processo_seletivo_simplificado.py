@@ -114,12 +114,6 @@ def get_solicitacao_status_list():
     return [s.status for s in status] + ["Pendentes", "Todos"]
 
 
-def get_convocacao_status_list():
-    """Retorna a lista de status de uma convocação."""
-    status = ConvocacaoStatus.query.all()
-    return [s.status for s in status] + ["Pendentes", "Todos"]
-
-
 def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False):
     """
     Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
@@ -314,7 +308,7 @@ def atualizar_inscricao(inscricao_id: str, municipio_id: int):
 
         # Verifica se a inscrição possui convocações
         for convocacao in inscricao.convocacoes:
-            if convocacao.status in ["Aguardando publicação", "Convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]:
+            if convocacao.status in ["Candidato convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]:
                 return {"message": "Inscrição não pode ser atualizada: " + convocacao.status, "status": "error"}
 
         # Atualiza a inscrição
@@ -336,13 +330,38 @@ def atualizar_inscricao(inscricao_id: str, municipio_id: int):
         return {"message": "Erro ao atualizar solicitação.", "status": "error"}
 
 
-def selecionar_inscricao():
-    """Seleciona uma inscrição de um processo seletivo simplificado de acordo com a ordem de classificação na ampla concorrência e no sistema de cotas."""
+def selecionar_inscricao(processo_id: int, municipio: str, disciplina: str) -> dict:
+    """
+    Seleciona uma inscrição de um processo seletivo simplificado de acordo com a ordem de classificação na ampla concorrência e no sistema de cotas.
+    
+    Args:
+        processo_id (int): ID do processo seletivo simplificado.
+        municipio (str): Município da inscrição.
+        disciplina (str): Disciplina da inscrição.
+
+    Returns:
+        dict: Dicionário com a mensagem de retorno e o status da operação.
+    """
 
     try:
         # Verificar regras de seleção
         # Busca a primeira inscrição habilitada
-        return 36216
+        inscricao = Inscricao.query\
+            .join(Processo, Processo.id == Inscricao.processo_id)\
+            .filter(Inscricao.situacao == "Habilitado(a)").first()
+        
+        if not inscricao:
+            return {"message": "Não há inscrições que atendam aos critérios de seleção.", "inscricao": None}
+
+        return {
+            "message": "Inscrição selecionada com sucesso.", 
+            "inscricao": {
+                "id": inscricao.id,
+                "concorrência": inscricao.concorrencia,
+                "posicao_ampla_concorrencia": inscricao.posicao_ampla_concorrencia,
+                "posicao_sistema_cotas": inscricao.posicao_sistema_cotas,
+            }
+        }
     
     except Exception as e:
 
@@ -385,3 +404,42 @@ def atualizar_status_solicitacao(solicitacao_id: str, status: str, observacao: s
 
         # Retorna o resultado
         return {"message": "Erro ao atualizar status da solicitação.", "status": "error"}
+    
+
+def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
+    """Cria uma convocação de um processo seletivo simplificado."""
+
+    try:
+        # Lança a convocação no Portal Educa
+        # Criar o botão de convocação no Portal Educa
+        # if not lancar_convocacao_portal_educa():
+        #     return {"message": "Erro ao lançar convocação no Portal Educa.", "status": "error"}
+
+        # Cria a convocação
+        convocacao = Convocacao(
+            solicitacao_id=solicitacao_id,
+            inscricao_id=inscricao_id,
+            status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id
+        )
+        db.session.add(convocacao)
+
+        # Altera o status da solicitação
+        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Candidato convocado").first().id
+
+        # Commita a transação
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Convocação lançada com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao lançar convocação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao lançar convocação.", "status": "error"}
