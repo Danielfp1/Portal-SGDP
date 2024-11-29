@@ -30,6 +30,7 @@ class ConvocacaoStatus(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     status:                         Mapped[str]
+    edicao:                         Mapped[bool]
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

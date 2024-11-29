@@ -14,6 +14,7 @@ from sqlalchemy import func, text
 from app.config.db import db
 from app.models.base.Municipio import Municipio
 from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
+from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
 from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
 from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
@@ -312,10 +313,15 @@ def atualizar_inscricao(inscricao_id: str, municipio_id: int):
         # Busca a solicitação
         inscricao = Inscricao.query.filter(Inscricao.id == inscricao_id).first()
 
+        # Busca os status de convocação que permitem edição
+        status = [convocacao_status.status for convocacao_status in ConvocacaoStatus.query.filter(ConvocacaoStatus.edicao).all()]
+
         # Verifica se a inscrição possui convocações
-        for convocacao in inscricao.convocacoes:
-            if convocacao.status in ["Candidato convocado", "Desistencia Formal", "Desistencia Informal", "Finalizado sem possibilidade de retorno", "Prazo contratual finalizado"]:
-                return {"message": "Inscrição não pode ser atualizada: " + convocacao.status, "status": "error"}
+        if inscricao.convocacoes:
+
+            # Verifica o status da última convocação
+            if inscricao.convocacoes[-1].status not in status:
+                return {"message": "Inscrição não pode ser atualizada: " + inscricao.convocacoes[-1].status, "status": "error"}
 
         # Atualiza a inscrição
         inscricao.municipio_id = municipio_id
@@ -465,11 +471,24 @@ def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_docu
     """
 
     try:
-        # Conclui a convocação
+
+        # Busca os objetos necessários
         solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
-        convocacao = solicitacao.convocacoes[-1]
-        convocacao.status_id = ConvocacaoStatus.query.filter(ConvocacaoStatus.status == status_convocacao).first().id
-        convocacao.numero_documento = numero_documento
+        convocacao = Convocacao.query.filter(Convocacao.solicitacao_id == solicitacao_id).first()
+
+        # Atualiza os status
+        if status_convocacao == "Aprovado na entrevista":
+            convocacao.status_id = ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Aprovado na entrevista").first().id
+            solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Concluído").first().id
+            db.session.commit()
+            return {"message": "Convocação concluída com sucesso.", "status": "success"}
+        
+        # Atualiza os status
+        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Analisando documentos").first().id
+        documento = Documento(
+            inscricao_id=convocacao.inscricao_id,
+            tipo=status_convocacao,
+            numero_documento=numero_documento)
         db.session.commit()
 
         # Retorna o resultado

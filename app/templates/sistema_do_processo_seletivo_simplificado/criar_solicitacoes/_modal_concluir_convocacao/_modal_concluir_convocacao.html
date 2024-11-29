@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalConcluirConvocacao" tabindex="-1" aria-labelledby="modalConcluirConvocacao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalConcluirConvocacao">Concluir convocação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -36,8 +36,8 @@
                         <option value="" selected>Selecione o status da convocação do candidato.</option>
                         <option value="Aprovado na entrevista">Aprovado na entrevista</option>
                         <option value="Reprovado na entrevista">Reprovado na entrevista</option>
-                        <option value="Desistência Formal">Desistência Formal</option>
-                        <option value="Desistência Informal">Desistência Informal</option>
+                        <option value="Desistência formal">Desistência formal</option>
+                        <option value="Desistência informal">Desistência informal</option>
                         <option value="Licença">Licença médica, paternidade ou maternidade</option>
                     </select>
 

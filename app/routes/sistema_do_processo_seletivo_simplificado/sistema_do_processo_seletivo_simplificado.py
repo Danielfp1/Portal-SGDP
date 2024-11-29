@@ -182,7 +182,7 @@ def criar_solicitacoes_page_concluir_convocacao():
     """
 
     # Valida os parâmetros
-    if not request.form.get("solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
     
@@ -195,7 +195,7 @@ def criar_solicitacoes_page_concluir_convocacao():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
     
     # Envia a solicitação para o serviço
-    result = concluir_convocacao(request.form.get("solicitacao_id"), request.form.get("conclusao_status_convocacao"))
+    result = concluir_convocacao(request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_documento"))
 
     # Exibe modal com resultado e prossegue para a página de solicitações
     flash(result["message"], result["status"])
