@@ -528,14 +528,14 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (
 
 
 CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_DOCUMENTOS` (
-  `id`            int NOT NULL AUTO_INCREMENT,
-  `inscricao_id`  int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
-  `tipo`          varchar(50) NOT NULL COMMENT 'Tipo do documento. Exemplo: Diploma, Certificado, Declaração.',
-  `filepath`      varchar(255) NOT NULL COMMENT 'Caminho do arquivo do documento.',
-  `flag_validado` tinyint(1) NOT NULL COMMENT 'Flag para indicar se o documento foi validado.',
-  `observacao`    varchar(255) COMMENT 'Observação quanto à validação do documento.',
-  `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
-  `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
+  `id`                int NOT NULL AUTO_INCREMENT,
+  `inscricao_id`      int NOT NULL COMMENT 'Id referente à inscrição provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES.',
+  `tipo`              varchar(50) NOT NULL COMMENT 'Tipo do documento. Exemplo: Diploma, Certificado, Declaração.',
+  `numero_documento`  varchar(20) NOT NULL COMMENT 'Número do documento no SEI.',
+  `flag_validado`     tinyint(1) NOT NULL COMMENT 'Flag para indicar se o documento foi validado.',
+  `observacao`        varchar(255) COMMENT 'Observação quanto à validação do documento.',
+  `atualizado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
+  `criado_em`         TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`),
   CONSTRAINT `fk_sgdp_sistema_processo_seletivo_documentos_inscricao_id` FOREIGN KEY (`inscricao_id`) REFERENCES `SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 );
@@ -575,7 +575,7 @@ CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES` (
 
 CREATE TABLE `SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES_STATUS` (
   `id`            int NOT NULL AUTO_INCREMENT,
-  `status`        varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Candidato convocado, Desistencia formal, Desistencia informal, Contratado, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
+  `status`        varchar(50) NOT NULL COMMENT 'Status da convocação. Exemplo: Candidato convocado, Desistencia formal, Desistencia informal, Aprovado na entrevista, Reprovado na entrevista, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.',
   `atualizado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Data e hora da última atualização do registro.',
   `criado_em`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Data e hora da criação do registro.',
   PRIMARY KEY (`id`)

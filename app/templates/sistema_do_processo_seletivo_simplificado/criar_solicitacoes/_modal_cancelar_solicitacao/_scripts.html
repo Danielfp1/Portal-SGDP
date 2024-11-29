@@ -1,6 +1,6 @@
 <script>
     /*
-    * Função para confirmar o cancelamento de uma solicitação.
+    * Função para confirmar o cancelamento de uma solicitação pelo formulário do modal de nova solicitação.
     */
     function cancelarSolicitacao() {
         // Submete o formulário
@@ -8,14 +8,14 @@
     }
 
     /*
-    * Função para abrir o modal de nova para cancelar uma solicitação
+    * Função para utilizar o form do modal de nova solicitação para cancelar uma solicitação
     */
-    function setDeleteItem(id) {
+    function setDeleteItem(solicitacao_id) {
         // Atualiza a ação para create
-        document.querySelector('input[name="action"]').value = 'delete';
+        document.querySelector('input[name="action"]').value = 'cancelar_solicitacao';
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
-        document.querySelector('input[name="id"]').value = id;
+        document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
 
         // Limpa os campos do modal
         document.querySelector('select[name="disciplina"]').value = '';

@@ -10,27 +10,24 @@
     /*
     * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.
     */
-    function setUpdateItem(id, municipio, disciplina, processo) {
-        // Atualiza a ação para update
-        document.querySelector('input[name="action"]').value = 'update';
-
+    function setUpdateItem(solicitacao_id, municipio, disciplina, processo) {
         // Atualiza os campos do modal com os dados da solicitação selecionada
-        document.querySelector('input[name="id"]').value = id;
+        document.querySelector('input[name="action"]').value = 'editar_solicitacao';
+        document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
         document.querySelector('select[name="disciplina"]').value = disciplina;
         document.querySelector('select[name="municipio"]').value = municipio;
         document.querySelector('input[name="processo"]').value = processo;
         document.getElementById('processoLength').innerText = processo.length;
     }
 
+    
     /*
     * Função para abrir o modal de nova para criar uma nova solicitação.
     */
     function setCreateItem() {
-        // Atualiza a ação para create
-        document.querySelector('input[name="action"]').value = 'create';
-
-        // Limpa os campos do modal
-        document.querySelector('input[name="id"]').value = '';
+        // Limpa os campos do modal para o padrão
+        document.querySelector('input[name="action"]').value = 'criar_solicitacao';
+        document.querySelector('input[name="solicitacao_id"]').value = '';
         document.querySelector('select[name="disciplina"]').value = '';
         document.querySelector('select[name="municipio"]').value = '';
         document.querySelector('input[name="processo"]').value = '';

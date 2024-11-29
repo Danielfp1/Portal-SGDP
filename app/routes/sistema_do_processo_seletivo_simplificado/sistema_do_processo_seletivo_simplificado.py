@@ -24,7 +24,9 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     get_solicitacao_status_list,
     get_solicitacao_by_id,
     selecionar_inscricao,
-    lancar_convocacao
+    lancar_convocacao,
+    get_convocacao_status_list,
+    concluir_convocacao
 )
 
 ################################################################################################################################################################################################
@@ -77,7 +79,7 @@ def home_page():
     return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET", "POST"])
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET"])
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
 def criar_solicitacoes_page():
@@ -85,54 +87,10 @@ def criar_solicitacoes_page():
     Rota para a página de consulta do processo seletivo.
 
     - / (GET) - Rota para a página de consulta do processo seletivo.
-    - / (POST) - Rota para criar, atualizar ou deletar uma solicitação.
 
     Returns:
         render_template: Template HTML da página de consulta do processo seletivo.
     """
-
-    # Requisição para criar uma nova solicitação
-    if request.method == "POST":
-
-        # Busca os argumentos da requisição
-        action = request.form.get("action")
-        id = request.form.get("id")
-        processo_id = request.args.get('processo_id', default=None, type=str)
-        municipio_id = request.form.get("municipio")
-        disciplina = request.form.get("disciplina")
-        processo = request.form.get("processo")
-
-        # Valida a ação
-        if not action or action not in ["create", "update", "delete"]:
-            flash("Ação inválida.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-
-        # Valida os parâmetros de acordo com a ação
-        match action:
-            case "create":
-                if not processo_id or not municipio_id or not disciplina or not processo:
-                    flash("Preencha todos os campos.", "error")
-                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-            case "update":
-                if not id or not municipio_id or not disciplina or not processo:
-                    flash("Preencha todos os campos.", "error")
-                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-            case "delete":
-                if not id:
-                    flash("ID inválido.", "error")
-                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-
-        # Cria a solicitação de acordo com a ação
-        match action:
-            case "create":
-                result = criar_solicitacao(processo_id, municipio_id, disciplina, processo, current_user.id)
-            case "update":
-                result = atualizar_solicitacao(id, municipio_id, disciplina, processo, current_user)
-            case "delete":
-                result = cancelar_solicitacao(id)
-        
-        # Exibe modal com resultado e prossegue para a página de solicitações
-        flash(result["message"], result["status"])
 
     # Busca os argumentos da URL
     status = request.args.get('status', default="Pendentes", type=str)
@@ -170,6 +128,80 @@ def criar_solicitacoes_page():
                            status_list=status_list)
 
 
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["POST"])
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+def criar_solicitacoes_page_crud_solicitacoes():
+    """
+    Rota para criar, editar ou deletar uma solicitação.
+
+    - / (POST) - Rota para criar, editar ou deletar uma solicitação.
+
+    Returns:
+        redirect: Redireciona para a página de criar solicitações.
+    """
+
+    # Valida a ação
+    if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao"]:
+        flash("Ação inválida.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+    
+    # Valida os parâmetros de acordo com a ação
+    if (request.form.get("action") == "criar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo")))\
+    or (request.form.get("action") == "editar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo") or not request.form.get("solicitacao_id")))\
+    or (request.form.get("action") == "cancelar_solicitacao" and not request.form.get("solicitacao_id")):
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+
+    # Cria a solicitação de acordo com a ação passada no formulário da requisição
+    if request.form.get("action") == "criar_solicitacao":
+        result = criar_solicitacao(request.args.get('processo_id'), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), current_user.id)
+    elif request.form.get("action") == "editar_solicitacao":
+        result = atualizar_solicitacao(request.form.get("solicitacao_id"), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), current_user)
+    elif request.form.get("action") == "cancelar_solicitacao":
+        result = cancelar_solicitacao(request.form.get("solicitacao_id"))
+
+    # Exibe modal com resultado e prossegue para a página de solicitações
+    flash(result["message"], result["status"])
+
+    # Redireciona para a página de solicitações
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+def criar_solicitacoes_page_concluir_convocacao():
+    """
+    Rota para concluir a convocação de uma inscrição.
+
+    - / (POST) - Rota para concluir a convocação de uma inscrição.
+
+    Returns:
+        redirect: Redireciona para a página de criar solicitações.
+    """
+
+    # Valida os parâmetros
+    if not request.form.get("solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+    
+    if request.form.get("conclusao_status_convocacao") not in get_convocacao_status_list():
+        flash("Status de convocação inválido.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+
+    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not request.form.get("conclusao_documento"):
+        flash("Preencha o documento da conclusão.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+    
+    # Envia a solicitação para o serviço
+    result = concluir_convocacao(request.form.get("solicitacao_id"), request.form.get("conclusao_status_convocacao"))
+
+    # Exibe modal com resultado e prossegue para a página de solicitações
+    flash(result["message"], result["status"])
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+
+
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_required
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
@@ -187,17 +219,13 @@ def consultar_inscricoes_page():
     # Requisição para editar uma inscrição
     if request.method == "POST":
 
-        # Busca os argumentos da requisição
-        id = request.form.get("id")
-        municipio_id = request.form.get("municipio")
-
         # Valida os parâmetros
-        if not id or not municipio_id:
+        if not request.form.get("id") or not request.form.get("municipio"):
             flash("Preencha todos os campos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
         # Atualiza o registro
-        result = atualizar_inscricao(id, municipio_id)
+        result = atualizar_inscricao(request.form.get("id"), request.form.get("municipio"))
         
         # Exibe modal com resultado e prossegue para a página de consulta de inscrições
         flash(result["message"], result["status"])
@@ -244,27 +272,22 @@ def analisar_solicitacoes_page():
     # Requisição para criar uma nova solicitação
     if request.method == "POST":
 
-        # Busca os argumentos da requisição
-        id = request.form.get("id")
-        status_solicitacao = request.form.get("status-solicitacao")
-        observacao = request.form.get("observacao")
-
         # Valida os parâmetros de acordo com a ação
-        if not id or not status_solicitacao:
+        if not request.form.get("id") or not request.form.get("status-solicitacao"):
             flash("Preencha todos os campos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
         
-        solicitacao = get_solicitacao_by_id(id)
+        solicitacao = get_solicitacao_by_id(request.form.get("id"))
         if solicitacao.status.status != "Em análise":
             flash("Solicitação já foi analisada.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
         
-        if status_solicitacao == "Indeferido" and not observacao:
+        if request.form.get("status-solicitacao") == "Indeferido" and not request.form.get("observacao"):
             flash("Preencha o motivo do indeferimento.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação
-        result = atualizar_status_solicitacao(id, status_solicitacao, observacao)
+        result = atualizar_status_solicitacao(request.form.get("id"), request.form.get("status-solicitacao"), request.form.get("observacao"))
         
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(result["message"], result["status"])
@@ -323,31 +346,19 @@ def lancar_convocacoes_page():
     # Requisição para criar uma nova solicitação
     if request.method == "POST":
 
-        # Busca os argumentos da requisição
-        action = request.form.get("action")
-        solicitacao_id = request.form.get("solicitacao_id")
-        inscricao_id = request.form.get("inscricao_id")
-
         # Valida a ação
-        if not action or action not in ["lancar_convocacao"]:
+        if request.form.get("action") not in ["lancar_convocacao"]:
             flash("Ação inválida.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         # Valida os parâmetros de acordo com a ação
-        match action:
-            case "lancar_convocacao":
-                if not solicitacao_id or not inscricao_id:
-                    flash("Preencha todos os campos.", "error")
-                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-            case _:
-                pass
+        if request.form.get("action") == "lancar_convocacao" and (not request.form.get("solicitacao_id") or not request.form.get("inscricao_id")):
+            flash("Preencha todos os campos.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
         # Cria a solicitação de acordo com a ação
-        match action:
-            case "lancar_convocacao":
-                result = lancar_convocacao(solicitacao_id, inscricao_id)
-            case _:
-                pass
+        if request.form.get("action") == "lancar_convocacao":
+            result = lancar_convocacao(request.form.get("solicitacao_id"), request.form.get("inscricao_id"))
         
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(result["message"], result["status"])

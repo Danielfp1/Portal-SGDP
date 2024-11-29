@@ -1,0 +1,34 @@
+<script>
+    /*
+    * Mostra os campos de observação e contador de caracteres quando o status da solicitação é indeferido e faz com que eles sejam requeridos.
+    */
+    document.getElementById('conclusao_status_convocacao').addEventListener('change', function() {
+        if (this.value !== 'Aprovado na entrevista' && this.value !== '') {
+            document.getElementById('conclusao_documento').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento').required = true;
+        } else {
+            document.getElementById('conclusao_documento').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+            document.getElementById('conclusao_documento').required = false;
+        }
+    });
+
+    /*
+    * Função para abrir o modal para concluir uma solicitação com os dados da solicitação selecionada.
+    */
+    function setConcluirConvocacao(solicitacao_id, municipio, disciplina, processo_sei, inscricao_candidato) {
+        // Atualiza os campos do modal com os dados da solicitação selecionada
+        document.querySelector('input[name="conclusao_solicitacao_id"]').value = solicitacao_id;
+        document.querySelector('input[name="conclusao_disciplina"]').value = disciplina;
+        document.querySelector('input[name="conclusao_municipio"]').value = municipio;
+        document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
+        document.querySelector('input[name="conclusao_inscricao"]').value = inscricao_candidato;
+
+        // Limpa os campos do modal
+        document.querySelector('select[name="conclusao_status_convocacao"]').value = '';
+        document.querySelector('input[name="conclusao_documento"]').value = '';
+        document.getElementById('conclusao_documento').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+    }
+</script>

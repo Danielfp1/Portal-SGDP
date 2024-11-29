@@ -1,0 +1,59 @@
+<div class="modal fade" id="modalConcluirConvocacao" tabindex="-1" aria-labelledby="modalConcluirConvocacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalConcluirConvocacao">Concluir convocação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Id do processo seletivo #}
+                    <input type="hidden" name="conclusao_processo_id" value="{{ request.args.get('processo_id') }}">
+
+                    {# Input para o ID da solicitação #}
+                    <input type="hidden" name="conclusao_solicitacao_id" value="">
+
+                    {# Município da solicitação #}
+                    <label for="conclusao_municipio" class="form-label">Município</label>
+                    <input type="text" class="form-control mb-4 " id="conclusao_municipio" name="conclusao_municipio" required disabled>
+
+                    {# Disciplina da solicitação #}
+                    <label for="conclusao_disciplina" class="form-label">Disciplina</label>
+                    <input type="text" class="form-control mb-4 " id="conclusao_disciplina" name="conclusao_disciplina" required disabled>
+
+                    {# Processo da solicitação #}
+                    <label for="conclusao_processo" class="form-label">Processo</label>
+                    <input type="text" class="form-control mb-4" id="conclusao_processo" name="conclusao_processo" required disabled>
+
+                    {# Inscrição #}
+                    <label for="conclusao_inscricao" class="form-label">Inscrição</label>
+                    <input type="text" class="form-control mb-4" id="conclusao_inscricao" name="conclusao_inscricao" required disabled>
+
+                    {# Selecionar novo status da convocação #}
+                    <label for="conclusao_status_convocacao" class="form-label">Status da convocação</label>
+                    <select class="form-select mb-4" id="conclusao_status_convocacao" name="conclusao_status_convocacao" required>
+                        <option value="" selected>Selecione o status da convocação do candidato.</option>
+                        <option value="Aprovado na entrevista">Aprovado na entrevista</option>
+                        <option value="Reprovado na entrevista">Reprovado na entrevista</option>
+                        <option value="Desistência Formal">Desistência Formal</option>
+                        <option value="Desistência Informal">Desistência Informal</option>
+                        <option value="Licença">Licença médica, paternidade ou maternidade</option>
+                    </select>
+
+                    {# Anexo do documento #}
+                    <label for="conclusao_documento" class="form-label d-none">Número do documento no SEI</label>
+                    <input type="text" class="form-control mb-4 d-none" id="conclusao_documento" name="conclusao_documento" required>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_concluir_convocacao/_scripts.html' %}

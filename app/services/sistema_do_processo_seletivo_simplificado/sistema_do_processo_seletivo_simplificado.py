@@ -114,6 +114,12 @@ def get_solicitacao_status_list():
     return [s.status for s in status] + ["Pendentes", "Todos"]
 
 
+def get_convocacao_status_list():
+    """Retorna a lista de status de uma convocação."""
+    status = ConvocacaoStatus.query.all()
+    return [s.status for s in status]
+
+
 def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False):
     """
     Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
@@ -443,3 +449,39 @@ def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
 
         # Retorna o resultado
         return {"message": "Erro ao lançar convocação.", "status": "error"}
+    
+
+def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_documento: str) -> dict:
+    """
+    Conclui uma convocação de um processo seletivo simplificado.
+    
+    Args:
+        solicitacao_id (int): ID da solicitação.
+        status_convocacao (str): Status da convocação.
+        numero_documento (str): Número do documento.
+
+    Returns:
+        dict: Dicionário com a mensagem de retorno e o status da operação.
+    """
+
+    try:
+        # Conclui a convocação
+        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+        convocacao = solicitacao.convocacoes[-1]
+        convocacao.status_id = ConvocacaoStatus.query.filter(ConvocacaoStatus.status == status_convocacao).first().id
+        convocacao.numero_documento = numero_documento
+        db.session.commit()
+
+        # Retorna o resultado
+        return {"message": "Requisição concluída com sucesso.", "status": "success"}
+    
+    except Exception as e:
+
+        # Desfaz a transação
+        db.session.rollback()
+
+        # Loga o erro
+        logging.error("Erro ao concluir convocação: " + str(e) + "\n" + traceback.format_exc())
+
+        # Retorna o resultado
+        return {"message": "Erro ao concluir convocação.", "status": "error"}
