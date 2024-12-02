@@ -20,14 +20,14 @@ import webview
 from app.config.db import db
 from app.config.socketio import socketio
 from app.config.login import login_manager
-from app.routes.portal.index import index_page
-from app.routes.portal.login import login_page
-from app.routes.portal.home import home_page
+from app.routes.base.index import index_page
+from app.routes.base.login import login_page
+from app.routes.base.home import home_page
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.sistema_de_agendamentos.sistema_de_agendamentos import sistema_de_agendamentos_blueprint
 from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
 from app.routes.sistema_processo_seletivo_grad.sistema_do_processo_seletivo__grad import sistema_do_processo_seletivo__grad
-from app.routes.portal.error import error_404_page_not_found, uncaught_exception
+from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
 

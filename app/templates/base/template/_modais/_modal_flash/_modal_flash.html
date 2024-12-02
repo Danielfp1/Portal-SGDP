@@ -1,0 +1,44 @@
+{# Modal para exibir mensagens de erro, sucesso e alerta #}
+{# O modal é exibido automaticamente ao utilizar flash e renderizar a página #}
+{% with messages = get_flashed_messages(with_categories=true) %} 
+    {% if messages %}
+        {% set first_message = messages[0] %} 
+        {% set category = first_message[0] %}
+        {% set message = first_message[1] %}
+        {% if category == 'error' or category == 'success' or category == 'warning' %}
+
+            {# Modal #}
+            <div class="modal fade" id="modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content {{ category }}">
+                    <style>
+                        .modal-content.error {border-left: 5px solid #dc3545;}
+                        .modal-content.success {border-left: 5px solid #28a745;}
+                        .modal-content.warning {border-left: 5px solid #ffc107;}
+                    </style>
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="modalLabel">
+                        {% if category == 'error' %}
+                        Erro 
+                        {% elif category == 'success' %}
+                        Successo 
+                        {% elif category == 'warning' %}
+                        Alerta 
+                        {% else %}Mensagem{% endif %}
+                        </h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{ message }}
+                    </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+            {% include 'base/template/_modais/_modal_flash/_scripts.html' %}
+        {% endif %}
+    {% endif %} 
+{% endwith %}

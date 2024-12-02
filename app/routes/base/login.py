@@ -1,0 +1,246 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+
+# Imports de terceiros
+from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for
+from flask_login import current_user, login_required, login_user, logout_user
+
+# Imports locais
+from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
+
+# =================================================================================================================================================================
+# Blueprint
+# =================================================================================================================================================================
+
+login_page = Blueprint('login_page', __name__)
+
+# =================================================================================================================================================================
+# Rotas
+# =================================================================================================================================================================
+
+@login_page.route("/login", methods=["GET", "POST"])
+def login():
+    """
+    Rota para login de usuários.
+
+    - /login (GET) - Renderiza a página de login.
+    - /login (POST) - Verifica se o servidor existe e se os dados pessoais estão corretos para autenticar o usuário e redirecionar para a página protegida.
+
+    Returns:
+        render_template: Template HTML de login.
+        redirect: Redireciona para a página protegida.
+    """
+
+    # Verificar se o usuário já está autenticado
+    if current_user.is_authenticated:
+        return redirect(url_for('home_page.home'))
+
+    # Verifica tipo de requisição
+    if request.method == "POST":
+        cpf = request.form.get("cpf")
+        senha = request.form.get("senha")
+
+        # Verificar se os campos foram preenchidos
+        if not cpf or not senha:
+            flash("Preencha todos os campos.", "error")
+            return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
+
+        # Autentica o usuário
+        result = autenticacao(cpf, senha)
+
+        # Verificar se houve erro na autenticação
+        if result["status"] == "error":
+            flash(result["message"], result["status"])
+            return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
+        
+        # Realiza login do servidor
+        login_user(result["usuario"])
+    
+        # Redireciona para a página inicial protegida
+        return redirect(url_for('home_page.home'))
+
+    # Renderiza a página de login
+    return render_template("base/login/login.html")
+
+
+@login_page.route("/logout", methods=["GET"])
+@login_required
+def logout():
+    """
+    Rota para logout de usuários.
+    
+    - /logout (GET) - Realiza o logout do usuário e redireciona para a página de login.
+    
+    Returns:
+        redirect: Redireciona para a página de login.
+    """
+
+    # Logout pelo Flask-Login
+    logout_user()
+
+    # Limpa as variáveis da sessão
+    session.clear()
+
+    # Redireciona para a página de login
+    return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/cadastro", methods=["POST"])
+def cadastro():
+    """
+    Rota para cadastro de usuários.
+    
+    - /cadastro (POST) - Verifica se os dados pessoais estão corretos para cadastrar o usuário.
+    
+    Returns:
+        redirect: Redireciona para a página de login.
+    """
+
+    # Pega os dados do formulário
+    cpf = request.form.get("cpf-cadastro")
+    senha = request.form.get("senha-cadastro")
+    confirmacao = request.form.get("senha-confirmacao")
+
+    # Verificar se os campos foram preenchidos
+    if not cpf or not senha or not confirmacao:
+        flash("Preencha todos os campos.", "error")
+        return render_template("base/login/login.html", cpf_cadastro=cpf)
+    
+    # Verificar se as senhas são iguais
+    if senha != confirmacao:
+        flash("As senhas não são iguais.", "error")
+        return render_template("base/login/login.html", cpf_cadastro=cpf)
+    
+    # Valida o CPF
+    result = valida_login(cpf)
+    servidor = result["servidor"]
+    if not servidor:
+        flash(result["message"], result["status"])
+        return render_template("base/login/login.html", cpf_cadastro=cpf)
+
+    # Cadastra o usuário
+    usuario = cadastrar_usuario(servidor, senha)
+    if not usuario:
+        flash("Erro ao cadastrar usuário.", "error")
+        return render_template("base/login/login.html", cpf_cadastro=cpf)
+    
+    # Mensagem de sucesso e redirecionamento para a página de login
+    flash("Usuário cadastrado com sucesso.", "success")
+    return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/alterar_senha", methods=["POST"])
+@login_required
+def alterar_senha():
+    """
+    Rota para alteração de senha de usuários.
+    
+    - /alterar_senha (POST) - Verifica se os dados pessoais estão corretos para alterar a senha do usuário.
+    
+    Returns:
+        redirect: Redireciona para a página de login.
+    """
+
+    # Pega os dados do formulário
+    senha_atual = request.form.get("senha-atual")
+    nova_senha = request.form.get("nova-senha")
+    confirmacao = request.form.get("senha-confirmacao")
+
+    # Verificar se os campos foram preenchidos
+    if not senha_atual or not nova_senha or not confirmacao:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for('home_page.home'))
+    
+    # Verificar se as senhas são iguais
+    if not nova_senha == confirmacao:
+        flash("As senhas não são iguais.", "error")
+        return redirect(url_for('home_page.home'))
+    
+    # Altera a senha do usuário
+    result = alterar_senha_service(current_user, nova_senha)
+    
+    # Mensagem de sucesso ou erro e redirecionamento para a página inicial
+    flash(result["message"], result["status"])
+    return redirect(url_for('login_page.login'))
+
+
+@login_page.route("/set_login", methods=["POST"])
+def set_login():
+    """
+    Rota para salvar o login dos sistemas na sessão do usuário.
+
+    Parâmetros esperados:
+    - sistema: str (Expresso, Goias360, Modulacao, SEI)
+    - usuario: str
+    - senha: str
+    """
+
+    # Verifica se o usuário está autenticado
+    if not current_user.is_authenticated:
+        return jsonify({"status": "error", "message": "Usuário não autenticado."})
+
+    # Pega o login e a senha enviados do body
+    json = request.get_json()
+    sistema = json["sistema"]
+    usuario = json["usuario"]
+    senha = json["senha"]
+
+    # Verifica se o sistema é válido
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+        return jsonify({"status": "error", "message": "Sistema inválido."})
+    
+    # Verifica se o login e a senha são válidos
+    if not usuario or not senha:
+        return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
+
+    # Salva o login e a senha na sessão
+    session[f"usuario_{sistema}"] = usuario
+    session[f"senha_{sistema}"] = senha
+
+    # Retorna uma resposta de sucesso
+    return jsonify({"status": "success", "message": "Login salvo com sucesso."})
+
+
+@login_page.route("/get_login/<sistema>")
+def get_login(sistema: str):
+    """
+    Rota para pegar o login do Expresso na sessão do usuário.
+
+    Parâmetros esperados:
+    - sistema: str (Expresso, Goiás 360, Modulacao, SEI)
+    """
+
+    # Verifica se o usuário está autenticado
+    if not current_user.is_authenticated:
+        return jsonify({"status": "error", "message": "Usuário não autenticado."})
+
+    # Verifica se o sistema é válido
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+        return jsonify({"status": "error", "message": "Sistema inválido."})
+    
+    # Pega o login e a senha da sessão
+    usuario = session.get(f"usuario_{sistema}", "")
+    senha = session.get(f"senha_{sistema}", "")
+
+    # Verifica se o login e a senha são válidos
+    if not usuario or not senha:
+        return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
+
+    # Retorna o login e a senha
+    return jsonify({"status": "success", "usuario": usuario, "senha": senha})
+
+
+@login_page.route("/limpar_sessao", methods=["GET"])
+@login_required
+def limparSessao():
+    """
+    Rota para limpar a sessão do usuário.
+    
+    - /limpar_sessao (GET) - Limpa a sessão do usuário.
+    """
+
+    # Limpa as variáveis da sessão
+    session.clear()

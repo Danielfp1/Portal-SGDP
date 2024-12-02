@@ -43,8 +43,8 @@ main.py
 - `app`: diretório principal da aplicação.
   - `config`: configurações no geral.
   - `models`: modelos do banco de dados.
-  - `routes`: rotas da aplicação.
-  - `services`: lógica de negócio.
+  - `routes`: rotas da aplicação para validar e redirecionar as requisições.
+  - `services`: lógica e interações com o banco.
   - `utils`: funções utilitárias gerais que não são específicas o suficiente para serem um serviço.
   - `templates`: templates HTML. Os componentes de cada página possuem o nome iniciando com `_`.
   - `scripts`: scripts relacionados a um sistema que não são parte da aplicação principal.
@@ -83,7 +83,7 @@ python main.py
 
 ```bash
 pyinstaller --noconfirm --onedir --windowed `
-    --icon "app/templates/base/favicon.ico" `
+    --icon "app/templates/base/template/favicon.ico" `
     --clean --optimize=1 `
     --add-data "app;app" `
     --add-data ".key;." `

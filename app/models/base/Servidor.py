@@ -8,6 +8,7 @@ from datetime import datetime, date
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
+from flask_login import UserMixin # Utilizado para o login do usuário no sistema web
 
 # Imports locais
 from app.config.db import db
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
 # Model de Servidor
 # =================================================================================================================================================================
 
-class Servidor(db.Model):
+class Servidor(db.Model, UserMixin):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_SERVIDORES'
 
