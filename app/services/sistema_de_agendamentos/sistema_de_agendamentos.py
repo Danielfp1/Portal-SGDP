@@ -5,11 +5,13 @@
 # Imports padrões
 
 # Imports de terceiros
-from sqlalchemy import func
+from sqlalchemy import func, text
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Modulacao import Modulacao
 from app.models.base.Servidor import Servidor
+from app.models.base.Unidade import Unidade
 from app.models.sistema_de_acessos.Usuario import Usuario
 from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_agendamentos.Agendamento import Agendamento
@@ -19,6 +21,23 @@ from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
+
+
+def get_coordenacao_regional_by_usuario(usuario: Usuario):
+    """
+    Função para retornar a coordenação regional da unidade em que um usuário está lotado.
+    """
+    
+    # Busca o vínculo ativo do usuário
+    sql = text("SELECT id FROM SGDP_VIEW_VINCULOS_ATIVOS WHERE servidor_id = :servidor_id")
+    vinculo_id = db.session.execute(sql, {"servidor_id": usuario.servidor.id}).first()[0]
+
+    # Busca a unidade de lotação do usuário
+    unidade = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first()
+
+    # Retorna a coordenação regional da unidade
+    return unidade.coordenacao_regional
+
 
 def get_agendamentos(coordenacao_regional_id: int, status: str = None, query: str = None, page: int = 1):
     """
