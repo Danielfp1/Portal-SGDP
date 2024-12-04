@@ -1,0 +1,24 @@
+{% extends 'base/template/template.html' %}
+
+{% from 'sistema_de_contratos/home/_card/_card.html' import option %}
+
+{# Conteúdo da página #}
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 100%;}</style>
+
+    {# Lista de sistemas do usuário #}
+    <div class="p-5 d-flex flex-wrap gap-5">
+
+        {{ option('Relatório de Vencimentos', '') }}
+
+    </div>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('btn-voltar').classList.add('ms-5')
+        })
+    </script>
+{% endblock %}
