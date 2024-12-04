@@ -2,6 +2,15 @@
 
 {% from 'sistema_de_contratos/home/_card/_card.html' import option %}
 
+{# Opções do usuário com base no nível de acesso #}
+{% set options = [
+    {
+        "label": "Relatório de Vencimentos",
+        "nivel_acesso": 1,
+        "url": url_for("sistema_de_contratos.relatorio_de_vencimentos_page"),
+    }
+] %}
+
 {# Conteúdo da página #}
 {% block content %}
 
@@ -11,7 +20,11 @@
     {# Lista de sistemas do usuário #}
     <div class="p-5 d-flex flex-wrap gap-5">
 
-        {{ option('Relatório de Vencimentos', '') }}
+        {% for o in options %}
+            {% if nivel_acesso >= o.nivel_acesso %}
+                {{ option(o.label, o.url) }}
+            {% endif %}
+        {% endfor %}
 
     </div>
 
