@@ -78,3 +78,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS (sem vínculos)", "id": "atualizar_rubricas_sem_vinculo", "action": "atualizar_rubricas_sem_vinculo()", "sistema": "Banco"},
 ]
+
+VERIFICACOES_INFO = [
+    {"nome": "Vínculos", "descricao": "Verifica os vínculos separados durante a atualização do banco de dados.", "id": "verificar_vinculos", "action": "verificar_vinculos()", "tabela": "SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS", "sistema": "Expresso"},
+]

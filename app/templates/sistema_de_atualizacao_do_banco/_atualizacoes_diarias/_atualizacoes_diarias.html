@@ -17,14 +17,6 @@
         </thead>
 
         <tbody>
-            {# Se não houver dados, exibe uma mensagem #}
-            {% if atualizacoes_diarias|length == 0 %}
-
-                <tr class="row-cols-auto">
-                    <td class="text-center align-middle col-auto" colspan="{{ data.colunas|length }}">Nenhum dado encontrado.</td>
-                </tr>
-            {% endif %}
-
             {# Loop para exibir os dados #}
             {% for row in atualizacoes_diarias %}
                 <tr class="row-cols-auto">

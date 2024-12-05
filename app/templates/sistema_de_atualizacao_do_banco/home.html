@@ -24,6 +24,12 @@
                 Atualizações diárias
             </button>
         </li>
+
+        <li class="nav-item">
+            <button class="nav-link text-black" type="button" data-bs-toggle="collapse" data-bs-target="#abaVerificacoes" aria-expanded="true" aria-controls="abaVerificacoes">
+                Verificações
+            </button>
+        </li>
     </ul>
 
     {# Accordion #}
@@ -44,6 +50,12 @@
         <div id="abaAtualizacoesDiarias" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
             <div class="accordion-body">
                 {% include 'sistema_de_atualizacao_do_banco/_atualizacoes_diarias/_atualizacoes_diarias.html' %}
+            </div>
+        </div>
+
+        <div id="abaVerificacoes" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
+            <div class="accordion-body">
+                {% include 'sistema_de_atualizacao_do_banco/_verificacoes/_verificar_log_vinculos.html' %}
             </div>
         </div>
     </div>

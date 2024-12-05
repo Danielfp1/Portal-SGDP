@@ -9,6 +9,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import logging
 import os
 import sys
 import re
@@ -112,28 +113,6 @@ if __name__ == "__main__":
                 # Extrai o número do vínculo entre []
                 numero_vinculo = re.search(r'\[(\d+)\]', texto).group(1)
 
-                # # Consulta o vínculo
-                # click(driver, (By.NAME, 'Consultar'))
-
-                # # Inicializa as variáveis
-                # data_inclusao = None
-                # data_exclusao = None
-
-                # # Percorre a tabela de ocorrências para buscar as datas de inclusao e exclusão
-                # table_data = get_table_data(driver, (By.XPATH, '/html/body/form/center/div/div[2]/div/div[2]/table/tbody'))
-                # for table_row in table_data:
-
-                #     # Captura a primeira data de inclusão
-                #     if not data_inclusao and 'Inclusão' in table_row[4]:
-                #         data_inclusao = table_row[5]
-
-                #     # Captura a última data de exclusão se o vínculo estiver desativado
-                #     if not data_exclusao and not ativo and 'Exclusao' in table_row[4]:
-                #         data_exclusao = table_row[5]
-
-                # # Busca o vínculo do servidor pela opção de vínculo
-                # vinculo_option = find_by_value(driver, row[col_data_exercicio].value)
-
                 # Cria o servidor se não existir
                 servidor = Servidor.query.filter(Servidor.cpf == formatar_cpf(row[col_cpf].value)).first()
                 if not servidor:
@@ -148,8 +127,7 @@ if __name__ == "__main__":
                     situacao_vinculo='Contratado Temporário',
                     data_inicio=datetime.strptime(row[col_data_exercicio].value, "%d/%m/%Y").strftime("%Y-%m-%d"),
                     data_fim=datetime.strptime(row[col_data_fim_contrato].value, "%d/%m/%Y").strftime("%Y-%m-%d") if row[col_data_fim_contrato].value else None))
-                
-                print(f"Vínculo incluído {numero_vinculo} para o servidor {row[col_nome].value} - {formatar_cpf(row[col_cpf].value)}.")
+                logging.info(f"Vínculo incluído {numero_vinculo} para o servidor {row[col_nome].value} - {formatar_cpf(row[col_cpf].value)}.")
 
         # Fecha o arquivo
         workbook.close()
