@@ -132,6 +132,64 @@ def alert_is_present(driver: webdriver) -> bool:
         return False
     
 
+def find(driver: webdriver, locator: tuple, text: str = None, exact_match: bool = False, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> WebElement:
+    """
+    Busca um elemento na página.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        text (str): Busca o elemento pelo texto, se fornecido.
+        exact_match (bool): Indica se a comparação do texto deve ser exata.
+        retries (int): Número de tentativas para clicar no elemento.
+        delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
+
+    Returns:
+        WebElement: Elemento encontrado.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o elemento
+            if text:
+                element = driver.find_element(By.XPATH, f"//*[contains(text(), '{text}')]" if not exact_match else f"//*[text()='{text}']")
+            else:
+                element = driver.find_element(*locator)
+
+            # Retorna o elemento se ele foi encontrado
+            return element
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível clicar no elemento {locator or text} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna None se o elemento não foi encontrado
+                return None
+            
+
 def click(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Clica em um elemento da página.
@@ -535,7 +593,7 @@ def select_option(driver: webdriver, locator: tuple, option_text: str = None, op
 
             # Seleciona a opção pelo texto
             else:
-                select.find_element(By.XPATH, f"//*[text()='{option_text}']").click()
+                select.find_element(By.XPATH, f"//*[contains(text(),'{option_text}')]").click()
 
             # Retorna True se a opção foi selecionada com sucesso
             return True

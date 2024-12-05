@@ -4,6 +4,7 @@
 
 # Imports padrões
 from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
 
 # Imports de terceiros
 
@@ -38,8 +39,9 @@ def get_contratos_prestes_a_vencer(query: str = None, page: int = 1):
         query_obj = query_obj.filter(Servidor.cpf.ilike(f"%{query}%") | Cargo.descricao.ilike(f"%{query}%"))
         
     # Filtra os contratos prestes a vencer
-    limite = datetime.now().date() - timedelta(days=5 * 12 * 30)
-    referencia_vencimento = datetime.now().date() - timedelta(days=(5 * 12 * 30 + 2 * 30))
+    primeiro_dia_mes_atual = datetime.now().replace(day=1).date()
+    limite = primeiro_dia_mes_atual - timedelta(days=5 * 12 * 30)
+    referencia_vencimento = primeiro_dia_mes_atual - timedelta(days=(5 * 12 * 30 + 2 * 30))
     query_obj = query_obj.filter(
         Vinculo.situacao_vinculo.in_(["Contratado Temporário", "CONTRATO TEMPORÁRIO"]),
         Vinculo.data_inicio.between(referencia_vencimento, limite))
