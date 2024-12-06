@@ -22,7 +22,7 @@ sistema_do_processo_seletivo__grad = Blueprint('sistema_do_processo_seletivo__gr
 
 @sistema_do_processo_seletivo__grad.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo - GRAD", nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema do Processo Seletivo - GRAD", descricao_nivel_minimo="Desenvolvedor")
 def home_default():
     return home(1)
 

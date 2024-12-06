@@ -64,7 +64,7 @@ sistema_de_atualizacao_do_banco_blueprint = Blueprint('sistema_de_atualizacao_do
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema de Atualização do Banco", nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def home():
     """
     Rota para a página principal do sistema de banco de dados.
@@ -86,7 +86,7 @@ def home():
     for info in ATUALIZACOES_DIARIAS + VERIFICACOES_INFO:
         atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
         if atualizacao:
-            info["ultima_atualizacao"] = atualizacao.ultima_atualizacao.strftime("%d/%m/%Y %H:%M:%S")
+            info["ultima_atualizacao"] = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
         else:
             info["ultima_atualizacao"] = "Não encontrado."
 
@@ -96,7 +96,7 @@ def home():
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema de Atualização do Banco", nivel_minimo="Desenvolvedor")
+@acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def get_service():
     """
     Rota para executar as funções chamadas pelo frontend.

@@ -8,6 +8,7 @@ import logging
 
 # Imports de terceiros
 import pandas as pd
+from sqlalchemy.dialects import mssql
 
 # Imports locais
 from app.config.db import db
@@ -15,6 +16,7 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PAT
 from app.models.base.Funcao import Funcao
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
+from app.models.base.Funcao import Funcao
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -22,7 +24,15 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_funcoes_banco():
     """Obtém as funções do banco de dados."""
-    query = "SELECT id, descricao, classificacao, data_inicio_da_vigencia, data_fim_da_vigencia FROM SGDP_FUNCOES;"
+    # Criando a query para obter as funções do banco de dados
+    query = str(
+        Funcao.query.with_entities(
+        Funcao.id,
+        Funcao.descricao,
+        Funcao.classificacao,
+        Funcao.data_inicio_da_vigencia,
+        Funcao.data_fim_da_vigencia)
+        .statement.compile(dialect=mssql.dialect(), compile_kwargs={"literal_binds": True}))
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 
@@ -98,8 +108,7 @@ def _adicionar_novo_registro(row: pd.Series) -> Funcao:
         descricao=row.descricao_modulacao,
         classificacao=row.classificacao_modulacao,
         data_inicio_da_vigencia=row.data_inicio_da_vigencia_modulacao,
-        data_fim_da_vigencia=row.data_fim_da_vigencia_modulacao,
-    )
+        data_fim_da_vigencia=row.data_fim_da_vigencia_modulacao)
 
 
 def _atualizar_registro(row: pd.Series) -> None:

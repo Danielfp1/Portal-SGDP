@@ -4,9 +4,10 @@
 
 # Imports padrões
 from datetime import date, datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -29,19 +30,19 @@ class Cargo(db.Model):
     __tablename__ = 'SGDP_CARGOS'
 
     # Define as colunas da tabela
-    id:                     Mapped[int] = mapped_column(primary_key=True)
-    descricao:              Mapped[str]
-    cargos_grupos_id:       Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS_GRUPOS.id'))
-    estrutura_salarial:     Mapped[str]
-    jornada_de_trabalho:    Mapped[str]
-    simbolo:                Mapped[str]
-    data_de_extincao:       Mapped[date]
-    atualizado_em:          Mapped[datetime]
-    criado_em:              Mapped[datetime]
+    id:                     Mapped[int] = mapped_column(primary_key=True) # Código do cargo. Consultar no RHNET > Cadastro > Cargo.
+    descricao:              Mapped[str] = mapped_column(String(255)) # Descrição do cargo. Consultar no RHNET > Cadastro > Cargo.
+    cargos_grupos_id:       Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS_GRUPOS.id')) # Id referente ao registro de SGDP_GRUPOS_CARGOS. Consultar no RHNET > Cadastro > Cargo.
+    estrutura_salarial:     Mapped[str] = mapped_column(String(255)) # Estrutura salarial. Consultar no RHNET > Cadastro > Cargo.
+    jornada_de_trabalho:    Mapped[str] = mapped_column(String(50)) # Jornada de trabalho do cargo. Consultar no RHNET > Cadastro > Cargo.
+    simbolo:                Mapped[str] = mapped_column(String(25)) # Símbolo do cargo. Consultar no RHNET > Cadastro > Cargo.
+    data_de_extincao:       Mapped[Optional[date]] = mapped_column() # Data de extinção do cargo. Consultar no RHNET > Cadastro > Cargo.
+    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    cargo_grupo:          Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
+    cargo_grupo:   Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
     vinculos:      Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')

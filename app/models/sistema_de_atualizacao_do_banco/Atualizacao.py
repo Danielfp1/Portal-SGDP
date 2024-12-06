@@ -6,6 +6,7 @@
 from datetime import datetime
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -21,10 +22,9 @@ class Atualizacao(db.Model):
 
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
-    tabela:                 Mapped[str]
-    ultima_atualizacao:     Mapped[datetime]
-    atualizado_em:          Mapped[datetime]
-    criado_em:              Mapped[datetime]
+    tabela:                 Mapped[str] = mapped_column(String(50),unique=True)
+    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now())
+    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now())
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

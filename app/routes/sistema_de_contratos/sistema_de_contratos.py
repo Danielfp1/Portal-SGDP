@@ -24,7 +24,7 @@ sistema_de_contratos_blueprint = Blueprint('sistema_de_contratos', __name__)
 
 @sistema_de_contratos_blueprint.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema de Contratos", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Contratos", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do sistema de contratos.
@@ -44,7 +44,7 @@ def home_page():
 
 @sistema_de_contratos_blueprint.route("/relatorio_de_vencimentos")
 @login_required
-@acesso_requerido(sistema="Sistema de Contratos", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Contratos", descricao_nivel_minimo="Usuário")
 def relatorio_de_vencimentos_page():
     """
     Rota para a página de relatório de vencimentos do sistema de contratos.

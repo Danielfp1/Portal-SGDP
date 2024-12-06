@@ -33,7 +33,7 @@ def get_ultima_atualizacao(tabela: str) -> str:
         return None
 
     # Formata a data
-    data_ultima_atualizacao = atualizacao.ultima_atualizacao.strftime("%d/%m/%Y %H:%M:%S")
+    data_ultima_atualizacao = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
 
     # Retorna a última atualização
     return data_ultima_atualizacao

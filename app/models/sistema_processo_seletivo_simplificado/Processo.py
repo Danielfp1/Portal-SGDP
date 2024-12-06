@@ -3,9 +3,11 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -29,8 +31,10 @@ class Processo(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    descricao:                      Mapped[str] = mapped_column()
-    status:                         Mapped[str] = mapped_column()
+    descricao:                      Mapped[str] = mapped_column(String(255)) # Descrição do processo seletivo.
+    status:                         Mapped[str] = mapped_column(String(50)) # Status do processo seletivo.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

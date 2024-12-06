@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
 from flask_login import UserMixin
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -28,14 +29,14 @@ if TYPE_CHECKING:
 
 class Usuario(db.Model, UserMixin):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_USUARIOS'
+    __tablename__ = 'SGDP_SISTEMA_ACESSOS_USUARIOS'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:        Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
-    hash_senha:         Mapped[str]
-    atualizado_em:      Mapped[datetime]
-    criado_em:          Mapped[datetime]
+    servidor_id:        Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao servidor provido da tabela SGDP_SERVIDORES.
+    hash_senha:         Mapped[str] = mapped_column(String(255)) # Hash da senha.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

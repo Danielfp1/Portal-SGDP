@@ -42,7 +42,7 @@ sistema_do_processo_seletivo_simplificado_blueprint = Blueprint('sistema_do_proc
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def selecionar_processo_page():
     """
     Rota para a página de seleção do processo seletivo.
@@ -62,7 +62,7 @@ def selecionar_processo_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do sistema do processo seletivo simplificado.
@@ -82,7 +82,7 @@ def home_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def criar_solicitacoes_page():
     """
     Rota para a página de consulta do processo seletivo.
@@ -131,7 +131,7 @@ def criar_solicitacoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def criar_solicitacoes_page_crud_solicitacoes():
     """
     Rota para criar, editar ou deletar uma solicitação.
@@ -171,7 +171,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def criar_solicitacoes_page_concluir_convocacao():
     """
     Rota para concluir a convocação de uma inscrição.
@@ -205,7 +205,7 @@ def criar_solicitacoes_page_concluir_convocacao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def consultar_inscricoes_page():
     """
     Rota para a página de consulta do processo seletivo.
@@ -258,7 +258,7 @@ def consultar_inscricoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_solicitacoes", methods=["GET", "POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Analista")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def analisar_solicitacoes_page():
     """
     Rota para a página de análise de solicitações do processo seletivo.
@@ -332,7 +332,7 @@ def analisar_solicitacoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page():
     """
     Rota para a página de lançamento de convocações do processo seletivo.
@@ -406,7 +406,7 @@ def lancar_convocacoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
     Rota para buscar a próxima inscrição a ser convocada.
@@ -433,6 +433,6 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
 @login_required
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page_buscar_documento():
     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")

@@ -24,7 +24,7 @@ sistema_de_agendamentos_blueprint = Blueprint('sistema_de_agendamentos', __name_
 
 @sistema_de_agendamentos_blueprint.route("/")
 @login_required
-@acesso_requerido(sistema="Sistema de Agendamentos", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Agendamentos", descricao_nivel_minimo="Usuário")
 def home():
     """
     Rota para a página principal do sistema de agendamentos.
@@ -57,7 +57,7 @@ def home():
 
 @sistema_de_agendamentos_blueprint.route("/cancelar_agendamento/<int:id>", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema de Agendamentos", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Agendamentos", descricao_nivel_minimo="Usuário")
 def cancelar_agendamento(id: int):
     """
     Rota para cancelar um agendamento.
@@ -84,7 +84,7 @@ def cancelar_agendamento(id: int):
 
 @sistema_de_agendamentos_blueprint.route("/concluir_agendamento/<int:id>", methods=["POST"])
 @login_required
-@acesso_requerido(sistema="Sistema de Agendamentos", nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Agendamentos", descricao_nivel_minimo="Usuário")
 def concluir_agendamento(id: int):
     """
     Rota para cancelar um agendamento.

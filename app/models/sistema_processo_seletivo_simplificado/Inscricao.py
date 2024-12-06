@@ -4,9 +4,10 @@
 
 # Imports padrões
 from typing import TYPE_CHECKING, List
-from datetime import date
+from datetime import date, datetime
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -33,26 +34,28 @@ class Inscricao(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
-    cpf:                            Mapped[str]
-    nome:                           Mapped[str]
-    nome_mae:                       Mapped[str]
-    sexo:                           Mapped[str]
-    rg:                             Mapped[str]
-    email:                          Mapped[str]
-    telefone_residencial:           Mapped[str]
-    telefone_celular:               Mapped[str]
-    data_nascimento:                Mapped[date]
+    cpf:                            Mapped[str] = mapped_column(String(14)) # CPF do candidato.
+    nome:                           Mapped[str] = mapped_column(String(100)) # Nome do candidato.
+    nome_mae:                       Mapped[str] = mapped_column(String(100)) # Nome da mãe do candidato.
+    sexo:                           Mapped[str] = mapped_column(String(20)) # Sexo do candidato.
+    rg:                             Mapped[str] = mapped_column(String(20)) # RG do candidato.
+    email:                          Mapped[str] = mapped_column(String(100)) # E-mail do candidato.
+    telefone_residencial:           Mapped[str] = mapped_column(String(20)) # Telefone residencial do candidato.
+    telefone_celular:               Mapped[str] = mapped_column(String(20)) # Telefone celular do candidato.
+    data_nascimento:                Mapped[date] = mapped_column() # Data de nascimento do candidato é utilizada como critério de desempate.
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
-    disciplina:                     Mapped[str]
-    tipo_formacao:                  Mapped[str]
-    pontuacao_formacao:             Mapped[float]
-    pontuacao_curso_complementar:   Mapped[float]
-    pontuacao_experiencia:          Mapped[float]
-    pontuacao_total:                Mapped[float]
-    concorrencia:                   Mapped[str]
-    posicao_ampla_concorrencia:     Mapped[int]
-    posicao_sistema_cotas:          Mapped[int]
-    situacao:                       Mapped[str]
+    disciplina:                     Mapped[str] = mapped_column(String(100)) # Disciplina que o candidato se inscreveu.
+    tipo_formacao:                  Mapped[str] = mapped_column(String(50)) # Tipo de formação do candidato. Exemplo: Licenciatura, Bacharelado.
+    pontuacao_formacao:             Mapped[float] = mapped_column() # Pontuação da formação do candidato.
+    pontuacao_curso_complementar:   Mapped[float] = mapped_column() # Pontuação do curso complementar do candidato.
+    pontuacao_experiencia:          Mapped[float] = mapped_column() # Pontuação da experiência do candidato.
+    pontuacao_total:                Mapped[float] = mapped_column() # Pontuação total do candidato.
+    concorrencia:                   Mapped[str] = mapped_column(String(50)) # Tipo de concorrência do candidato. Exemplo: Ampla concorrência, PCD, recém-formado.
+    posicao_ampla_concorrencia:     Mapped[int] = mapped_column() # Posição do candidato na ampla concorrência.
+    posicao_sistema_cotas:          Mapped[int] = mapped_column() # Posição do candidato no sistema de cotas.
+    situacao:                       Mapped[str] = mapped_column(String(50)) # Situação da inscrição. Exemplo: Habilitado(a) ou NULL.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

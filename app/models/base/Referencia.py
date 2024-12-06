@@ -4,9 +4,10 @@
 
 # Imports padrões
 from datetime import datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -29,14 +30,14 @@ class Referencia(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    mes:                        Mapped[str]
-    ano:                        Mapped[int]
-    comparativos_de_diferencas: Mapped[str]
-    comparativos:               Mapped[str]
-    bloqueios:                  Mapped[str]
-    entrega_tesouro:            Mapped[str]
-    atualizado_em:              Mapped[datetime]
-    criado_em:                  Mapped[datetime]
+    mes:                        Mapped[int] = mapped_column() # Mês de referência do pagamento.
+    ano:                        Mapped[int] = mapped_column() # Ano da folha de pagamento.
+    comparativos_de_diferencas: Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite para a comparação de diferenças conforme mostrado na tabela do RHNet.
+    comparativos:               Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite para a comparação conforme mostrado na tabela do RHNet.
+    bloqueios:                  Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite para bloqueio conforme mostrado na tabela do RHNet.
+    entrega_tesouro:            Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite da entrega conforme mostrado na tabela do RHNet.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

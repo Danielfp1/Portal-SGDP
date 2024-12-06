@@ -3,10 +3,11 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 from datetime import datetime, date
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 from flask_login import UserMixin # Utilizado para o login do usuário no sistema web
 
@@ -34,15 +35,15 @@ class Servidor(db.Model, UserMixin):
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    cpf:                Mapped[str] = mapped_column(unique=True)
-    nome:               Mapped[str]
-    data_nascimento:    Mapped[date]
-    sexo:               Mapped[str]
-    rg:                 Mapped[str]
-    escolaridade:       Mapped[str]
-    nome_mae:           Mapped[str]
-    atualizado_em:      Mapped[datetime]
-    criado_em:          Mapped[datetime]
+    cpf:                Mapped[str] = mapped_column(String(14), unique=True) # CPF do servidor.
+    nome:               Mapped[str] = mapped_column(String(100)) # Nome do servidor.
+    data_nascimento:    Mapped[Optional[date]] = mapped_column() # Data de nascimento do servidor.
+    sexo:               Mapped[Optional[str]] = mapped_column(String(1)) # Sexo do servidor. M ou F.
+    rg:                 Mapped[Optional[str]] = mapped_column(String(20)) # Número do RG do servidor.
+    escolaridade:       Mapped[Optional[str]] = mapped_column(String(150)) # Escolaridade do servidor.
+    nome_mae:           Mapped[Optional[str]] = mapped_column(String(100)) # Nome da mãe do servidor.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

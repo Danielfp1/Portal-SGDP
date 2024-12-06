@@ -12,8 +12,10 @@ import socket
 
 # Imports de terceiros
 from dotenv import load_dotenv
-from engineio.async_drivers import gevent # Hidden import para o FlaskUI funcionar com o SocketIO
+from engineio.async_drivers import gevent # Hidden import
+import pyodbc # Hidden import
 from flask import Flask
+from flask_migrate import Migrate
 import webview
 
 # Imports locais
@@ -139,6 +141,7 @@ def configure_db(app) -> None:
     }
 
     db.init_app(app)                                                  # Coneta o banco de dados com a aplicação
+    migrate = Migrate(app, db)                                        # Inicializa o Migrate com a aplicação e o banco de dados
 
 
 def configure_login(app) -> None:

@@ -30,11 +30,11 @@ class AgendamentoCoordenacaoRegional(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
-    horario:                    Mapped[time]
-    vagas:                      Mapped[int]
-    atualizado_em:              Mapped[datetime]    
-    criado_em:                  Mapped[datetime]
+    coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id')) # Id referente à coordenação regional provida da tabela SGDP_COORDENACOES_REGIONAIS.
+    horario:                    Mapped[time] = mapped_column() # Horário de agendamento da coordenação regional.
+    vagas:                      Mapped[int] = mapped_column() # Quantidade de vagas disponíveis para agendamento.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

@@ -25,14 +25,14 @@ if TYPE_CHECKING:
 
 class Sistema(db.Model):
     # Define o nome da tabela no banco de dados
-    __tablename__ = 'SGDP_SISTEMAS'
+    __tablename__ = 'SGDP_SISTEMA_ACESSOS_SISTEMAS'
 
     # Define as colunas da tabela
     id:                 Mapped[int] = mapped_column(primary_key=True)
-    nome:               Mapped[str]
-    versao:             Mapped[str]
-    atualizado_em:      Mapped[datetime]
-    criado_em:          Mapped[datetime]
+    nome:               Mapped[str] = mapped_column() # Nome do sistema.
+    versao:             Mapped[str] = mapped_column() # Versão do sistema.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

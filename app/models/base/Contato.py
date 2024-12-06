@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -29,11 +30,11 @@ class Contato(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id'))
-    tipo_contato:               Mapped[str]
-    contato:                    Mapped[str]
-    atualizado_em:              Mapped[datetime]
-    criado_em:                  Mapped[datetime]
+    servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Chave estrangeira para a tabela de servidores
+    tipo_contato:               Mapped[str] = mapped_column(String(50)) # Tipo de contato. Telefone, e-mail, celular.
+    contato:                    Mapped[str] = mapped_column(String(100)) # Contato do servidor.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

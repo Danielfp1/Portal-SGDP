@@ -16,13 +16,13 @@ from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
 # Decorators
 # =================================================================================================================================================================
 
-def acesso_requerido(sistema: str, nivel_minimo: str):
+def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
     """
     Decorator para verificar se o usuário possui acesso ao sistema.
 
     Args:
         sistema (str): Nome do sistema.
-        nivel_minimo (str): Nível de acesso mínimo.
+        descricao_nivel_minimo (str): Nível de acesso mínimo.
     
     Returns:
         function: Função decorada.
@@ -38,14 +38,14 @@ def acesso_requerido(sistema: str, nivel_minimo: str):
 
             # Busca o nível de acesso mínimo no banco de dados
             try:
-                nivel = NivelAcesso.query.filter(NivelAcesso.nivel == nivel_minimo).first()
+                nivel = NivelAcesso.query.filter(NivelAcesso.descricao == descricao_nivel_minimo).first()
             except:
                 flash("Erro ao buscar nível de acesso.", "error")
                 return redirect(url_for('home_page.home'))
 
             # Verifica se o nível de acesso mínimo foi encontrado
             if not nivel:
-                flash(f"Nível de acesso não encontrado: {nivel_minimo}.", "error")
+                flash(f"Nível de acesso não encontrado: {descricao_nivel_minimo}.", "error")
                 return redirect(url_for('home_page.home'))
 
             # Verifica se o usuário possui permissões suficientes para acessar o sistema

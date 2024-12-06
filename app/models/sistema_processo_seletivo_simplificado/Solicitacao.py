@@ -3,10 +3,11 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import date
-from typing import TYPE_CHECKING, List
+from datetime import date, datetime
+from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -33,14 +34,16 @@ class Solicitacao(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id'))
-    municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id'))
-    processo_sei:                   Mapped[str]
-    disciplina:                     Mapped[str]
-    data_solicitacao:               Mapped[date]
-    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIOS.id'))
+    processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id')) # Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.
+    municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id')) # Id referente ao município provido da tabela SGDP_MUNICIPIOS.
+    processo_sei:                   Mapped[str] = mapped_column(String(255)) # Número do processo SEI relacionado.
+    disciplina:                     Mapped[str] = mapped_column(String(100)) # Disciplina a que se refere o candidato.
+    data_solicitacao:               Mapped[date] = mapped_column() # Data da solicitação.
+    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id'))
     status_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES_STATUS.id'))
-    observacao:                     Mapped[str]
+    observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação do analista.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
