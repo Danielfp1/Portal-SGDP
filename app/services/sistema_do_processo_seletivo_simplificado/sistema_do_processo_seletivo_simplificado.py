@@ -3,11 +3,13 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import os
 from datetime import datetime
 import logging
 import traceback
 
 # Imports de terceiros
+from flask import send_from_directory
 from sqlalchemy import func, text
 
 # Imports locais
@@ -506,3 +508,6 @@ def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_docu
 
         # Retorna o resultado
         return {"message": "Erro ao concluir convocação.", "status": "error"}
+    
+def get_documentos():
+    return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo\teste.pdf", filename="teste.pdf", as_attachment=False)

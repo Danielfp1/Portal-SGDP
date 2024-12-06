@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
+from flask import Blueprint, flash, jsonify, redirect, request, send_from_directory, url_for, render_template
 from flask_login import login_required, current_user
 
 # Imports locais
@@ -26,7 +26,8 @@ from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_
     selecionar_inscricao,
     lancar_convocacao,
     get_convocacao_status_list,
-    concluir_convocacao
+    concluir_convocacao,
+    get_documentos
 )
 
 ################################################################################################################################################################################################
@@ -428,3 +429,10 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 
     # Retorna a próxima inscrição
     return jsonify(proxima_inscricao)
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", nivel_minimo="Administrador")
+def lancar_convocacoes_page_buscar_documento():
+    return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")
