@@ -9,6 +9,7 @@ import logging
 # Imports de terceiros
 import pandas as pd
 import numpy as np
+from sqlalchemy import or_
 
 # Imports locais
 from app.config.db import db
@@ -24,25 +25,23 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
-    query = """
-        SELECT
-            SGDP_VINCULOS.vinculo,
-            SGDP_SERVIDORES.cpf,
-            SGDP_VINCULOS.situacao_vinculo,
-            SGDP_VINCULOS.data_inicio,
-            SGDP_VINCULOS.data_fim,
-            SGDP_VINCULOS.cargo_id,
-            'banco' as source
-        FROM 
-            SGDP_VINCULOS
-        LEFT JOIN
-            SGDP_SERVIDORES ON SGDP_SERVIDORES.id = SGDP_VINCULOS.servidor_id
-        WHERE
-            (SGDP_VINCULOS.vinculo IS NULL) AND (SGDP_VINCULOS.data_fim IS NULL OR SGDP_VINCULOS.data_fim > NOW());
-        """
+
+    # Query para obter os vínculos ativos
+    query = str(Vinculo.query
+        .with_entities(
+            Vinculo.vinculo,
+            Servidor.cpf,
+            Vinculo.situacao_vinculo,
+            Vinculo.data_inicio,
+            Vinculo.data_fim,
+            Vinculo.cargo_id)
+        .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
+        .filter(Vinculo.vinculo.is_(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
+        .statement)
     df = pd.read_sql(query, con=db.engine, dtype="str")
     
     # Remove o .0 no final do vinculo e cargo_id
+    df['source'] = 'banco'
     df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
     df['cargo_id'] = df['cargo_id'].str.replace(r'\.0$', '', regex=True)
 

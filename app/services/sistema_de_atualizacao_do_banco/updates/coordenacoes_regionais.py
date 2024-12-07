@@ -22,7 +22,8 @@ from app.utils.pandas_utils import return_diff, diff_to_html
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
-    return pd.read_sql("SELECT nome FROM SGDP_COORDENACOES_REGIONAIS", db.engine, dtype="str")
+    query = str(CoordenacaoRegional.query.statement)
+    return pd.read_sql(query, db.engine, dtype="str")
 
 
 def _obter_dados_datasource():

@@ -23,17 +23,7 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
-
-    query = """
-        SELECT
-            SGDP_MUNICIPIOS.nome,
-            SGDP_COORDENACOES_REGIONAIS.nome as coordenacao_regional
-        FROM
-            SGDP_MUNICIPIOS
-        LEFT JOIN
-            SGDP_COORDENACOES_REGIONAIS ON SGDP_MUNICIPIOS.coordenacao_regional_id = SGDP_COORDENACOES_REGIONAIS.id;        
-        """
-
+    query = str(Municipio.query.with_entities(Municipio.nome, CoordenacaoRegional.nome.label("coordenacao_regional")).join(CoordenacaoRegional).statement)
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 

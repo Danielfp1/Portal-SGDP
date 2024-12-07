@@ -10,6 +10,7 @@ import re
 # Imports de terceiros
 import pandas as pd
 import numpy as np
+from sqlalchemy import or_
 
 # Imports locais
 from app.config.db import db
@@ -27,45 +28,40 @@ from app.utils.pandas_utils import return_diff, diff_to_html
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
-
-    query = """
-        SELECT
-            SGDP_AULAS.id,
-            SGDP_VINCULOS.vinculo,
-            SGDP_AULAS.funcao_id,
-            SGDP_UNIDADES.mdl,
-            SGDP_AULAS.codigo_composicao,
-            SGDP_AULAS.composicao,
-            SGDP_AULAS.serie,
-            SGDP_AULAS.codigo_turma,
-            SGDP_AULAS.turma,
-            SGDP_AULAS.turno,
-            SGDP_AULAS.integral,
-            SGDP_AULAS.semestral,
-            SGDP_AULAS.codigo_disciplina,
-            SGDP_AULAS.disciplina,
-            SGDP_AULAS.base_matriz,
-            SGDP_AULAS.codigo_area_do_conhecimento,
-            SGDP_AULAS.area_do_conhecimento,
-            SGDP_AULAS.carga_horaria_matriz,
-            SGDP_AULAS.carga_horaria_aulas,
-            SGDP_AULAS.carga_horaria_horas,
-            SGDP_AULAS.substituicao,
-            SGDP_AULAS.fase,
-            SGDP_AULAS.ensino_modalidade,
-            SGDP_AULAS.ensino_nivel,
-            SGDP_AULAS.data_inicio,
-            SGDP_AULAS.data_fim
-        FROM
-            SGDP_AULAS
-        LEFT JOIN
-            SGDP_VINCULOS ON SGDP_VINCULOS.id = SGDP_AULAS.vinculo_id
-        LEFT JOIN
-            SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_AULAS.unidade_id
-        WHERE
-            SGDP_AULAS.data_fim IS NULL OR SGDP_AULAS.data_fim >= CURRENT_DATE;
-        """
     
+    # Query para obter as aulas ativas
+    query = str(Aula.query
+        .with_entities(
+            Aula.id,
+            Vinculo.vinculo,
+            Aula.funcao_id,
+            Unidade.mdl,
+            Aula.codigo_composicao,
+            Aula.composicao,
+            Aula.serie,
+            Aula.codigo_turma,
+            Aula.turma,
+            Aula.turno,
+            Aula.integral,
+            Aula.semestral,
+            Aula.codigo_disciplina,
+            Aula.disciplina,
+            Aula.base_matriz,
+            Aula.codigo_area_do_conhecimento,
+            Aula.area_do_conhecimento,
+            Aula.carga_horaria_matriz,
+            Aula.carga_horaria_aulas,
+            Aula.carga_horaria_horas,
+            Aula.substituicao,
+            Aula.fase,
+            Aula.ensino_modalidade,
+            Aula.ensino_nivel,
+            Aula.data_inicio,
+            Aula.data_fim)
+        .outerjoin(Vinculo, Vinculo.id == Aula.vinculo_id)
+        .outerjoin(Unidade, Unidade.id == Aula.unidade_id)
+        .filter(or_(Aula.data_fim.is_(None), Aula.data_fim >= datetime.now().date()))
+        .statement)
     df = pd.read_sql(query, con=db.engine, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final

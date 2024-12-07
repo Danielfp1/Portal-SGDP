@@ -26,27 +26,22 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
-    query = """
-        SELECT
-            SGDP_COORDENACOES_REGIONAIS.nome as coordenacao_regional,
-            SGDP_MUNICIPIOS.nome as municipio,
-            SGDP_UNIDADES.mdl,
-            SGDP_UNIDADES.inep,
-            SGDP_UNIDADES.nome_folha,
-            SGDP_UNIDADES.nome_analitico,
-            SGDP_UNIDADES.caracteristica,
-            SGDP_UNIDADES.tipo,
-            SGDP_UNIDADES.unidade_superior
-        FROM 
-            SGDP_UNIDADES
-        LEFT JOIN
-            SGDP_MUNICIPIOS ON SGDP_MUNICIPIOS.id = SGDP_UNIDADES.municipio_id
-        LEFT JOIN
-            SGDP_COORDENACOES_REGIONAIS ON SGDP_COORDENACOES_REGIONAIS.id = SGDP_UNIDADES.coordenacao_regional_id;
-        """
-    df = pd.read_sql(query, con=db.engine, dtype="str")
-
-    return df
+    query = str(Unidade.query
+        .with_entities(
+            CoordenacaoRegional.nome.label("coordenacao_regional"),
+            Municipio.nome.label("municipio"),
+            Unidade.mdl,
+            Unidade.inep,
+            Unidade.nome_folha,
+            Unidade.nome_analitico,
+            Unidade.caracteristica,
+            Unidade.tipo,
+            Unidade.unidade_superior
+        )
+        .outerjoin(CoordenacaoRegional, Unidade.coordenacao_regional_id == CoordenacaoRegional.id)
+        .outerjoin(Municipio, Unidade.municipio_id == Municipio.id)
+        .statement)
+    return pd.read_sql(query, con=db.engine, dtype="str")
 
 
 def _obter_dados_datasource():
@@ -133,8 +128,7 @@ def _adicionar_novo_registro(row: pd.Series) -> None:
         nome_analitico=row.nome_analitico_analitico,
         caracteristica=row.caracteristica_analitico,
         tipo=row.tipo_analitico,
-        unidade_superior=row.unidade_superior_analitico
-    )
+        unidade_superior=row.unidade_superior_analitico)
     db.session.add(unidade)
 
     # Cria o registro no histórico
@@ -148,8 +142,7 @@ def _adicionar_novo_registro(row: pd.Series) -> None:
         nome_analitico=row.nome_analitico_analitico,
         caracteristica=row.caracteristica_analitico,
         tipo=row.tipo_analitico,
-        unidade_superior=row.unidade_superior_analitico
-    )
+        unidade_superior=row.unidade_superior_analitico)
     db.session.add(historico)
 
 

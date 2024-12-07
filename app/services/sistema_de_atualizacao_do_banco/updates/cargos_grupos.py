@@ -22,7 +22,7 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_cargos_grupos_banco():
     """Obtém os grupos de cargos do banco de dados."""
-    query = "SELECT id, descricao, tipo, categoria_trabalhador, unidade_de_pagamento, tipo_de_contrato_de_trabalho, regime_previdencia, status FROM SGDP_CARGOS_GRUPOS;"
+    query = str(CargoGrupo.query.statement)
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 

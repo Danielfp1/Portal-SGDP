@@ -8,7 +8,6 @@ import logging
 
 # Imports de terceiros
 import pandas as pd
-from sqlalchemy.dialects import mssql
 
 # Imports locais
 from app.config.db import db
@@ -16,7 +15,6 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PAT
 from app.models.base.Funcao import Funcao
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
-from app.models.base.Funcao import Funcao
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -25,14 +23,7 @@ from app.models.base.Funcao import Funcao
 def _obter_funcoes_banco():
     """Obtém as funções do banco de dados."""
     # Criando a query para obter as funções do banco de dados
-    query = str(
-        Funcao.query.with_entities(
-        Funcao.id,
-        Funcao.descricao,
-        Funcao.classificacao,
-        Funcao.data_inicio_da_vigencia,
-        Funcao.data_fim_da_vigencia)
-        .statement.compile(dialect=mssql.dialect(), compile_kwargs={"literal_binds": True}))
+    query = str(Funcao.query.statement)
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 

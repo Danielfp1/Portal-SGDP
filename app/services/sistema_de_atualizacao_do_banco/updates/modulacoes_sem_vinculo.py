@@ -10,6 +10,7 @@ import re
 # Imports de terceiros
 import pandas as pd
 import numpy as np
+from sqlalchemy import or_
 
 # Imports locais
 from app.config.db import db
@@ -28,29 +29,23 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
 
-    # Query para obter as modulações ativas
-    query = """
-        SELECT
-            SGDP_MODULACOES.id,
-            SGDP_SERVIDORES.cpf,
-            SGDP_MODULACOES.vinculo_id,
-            SGDP_MODULACOES.funcao_id,
-            SGDP_UNIDADES.mdl,
-            SGDP_MODULACOES.unidade_id,
-            SGDP_MODULACOES.carga_horaria,
-            SGDP_MODULACOES.data_inicio,
-            SGDP_MODULACOES.data_fim
-        FROM
-            SGDP_MODULACOES
-        LEFT JOIN
-            SGDP_VINCULOS ON SGDP_VINCULOS.id = SGDP_MODULACOES.vinculo_id
-        LEFT JOIN
-            SGDP_UNIDADES ON SGDP_UNIDADES.id = SGDP_MODULACOES.unidade_id
-        LEFT JOIN
-            SGDP_SERVIDORES ON SGDP_SERVIDORES.id = SGDP_VINCULOS.servidor_id
-        WHERE
-            SGDP_VINCULOS.vinculo IS NULL AND (SGDP_MODULACOES.data_fim IS NULL OR SGDP_MODULACOES.data_fim >= CURRENT_DATE)
-        """
+    # Query para obter as modulações ativas dos servidores sem vínculo
+    query = str((Modulacao.query
+        .with_entities(
+            Modulacao.id,
+            Servidor.cpf,
+            Modulacao.vinculo_id,
+            Modulacao.funcao_id,
+            Unidade.mdl,
+            Modulacao.unidade_id,
+            Modulacao.carga_horaria,
+            Modulacao.data_inicio,
+            Modulacao.data_fim)
+        .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
+        .join(Unidade, Unidade.id == Modulacao.unidade_id)
+        .join(Servidor, Servidor.id == Vinculo.servidor_id)
+        .filter(Vinculo.vinculo.is_(None),or_(Modulacao.data_fim.is_(None),Modulacao.data_fim >= datetime.now().date())))
+        .statement)
     df = pd.read_sql(query, con=db.engine, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final

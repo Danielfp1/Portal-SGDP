@@ -8,6 +8,8 @@ import logging
 
 # Imports de terceiros
 import pandas as pd
+from sqlalchemy.orm import aliased
+from sqlalchemy import select
 
 # Imports locais
 from app.config.db import db
@@ -25,36 +27,41 @@ from app.utils.pandas_utils import return_updates, update_to_html
 def _obter_dados_banco():
     """Obtém os dados do banco de dados."""
 
-    # Query para obter os dados dos servidores
-    query = """
-        SELECT
-            SGDP_SERVIDORES.cpf,
-            SGDP_SERVIDORES.nome,
-            SGDP_SERVIDORES.data_nascimento,
-            SGDP_SERVIDORES.sexo,
-            SGDP_SERVIDORES.rg,
-            SGDP_SERVIDORES.escolaridade,
-            SGDP_SERVIDORES.nome_mae,
-            (SELECT SGDP_CONTATOS.contato FROM SGDP_CONTATOS WHERE SGDP_CONTATOS.servidor_id = SGDP_SERVIDORES.id AND tipo_contato = 'E-mail primário') AS email,
-            (SELECT SGDP_CONTATOS.contato FROM SGDP_CONTATOS WHERE SGDP_CONTATOS.servidor_id = SGDP_SERVIDORES.id AND tipo_contato = 'E-mail secundário') AS email_2,
-            (SELECT SGDP_CONTATOS.contato FROM SGDP_CONTATOS WHERE SGDP_CONTATOS.servidor_id = SGDP_SERVIDORES.id AND tipo_contato = 'Telefone primário') AS telefone,
-            (SELECT SGDP_CONTATOS.contato FROM SGDP_CONTATOS WHERE SGDP_CONTATOS.servidor_id = SGDP_SERVIDORES.id AND tipo_contato = 'Telefone secundário') AS telefone_2,
-            SGDP_ENDERECOS.tipo_logradouro,
-            SGDP_ENDERECOS.nome_logradouro,
-            SGDP_ENDERECOS.informacao_complementar,
-            SGDP_ENDERECOS.numero_imovel,
-            SGDP_ENDERECOS.quadra,
-            SGDP_ENDERECOS.lote,
-            SGDP_ENDERECOS.bairro,
-            SGDP_ENDERECOS.municipio,
-            SGDP_ENDERECOS.uf,
-            SGDP_ENDERECOS.cep
-        FROM 
-            SGDP_SERVIDORES
-        LEFT JOIN
-            SGDP_ENDERECOS ON SGDP_SERVIDORES.id = SGDP_ENDERECOS.servidor_id;
-        """
-    df = pd.read_sql(query, con=db.engine, dtype="str")
+    # Cria a query para obter os servidores do banco de dados com todos os contatos na mesma linha
+    primary_email = aliased(Contato)
+    secondary_email = aliased(Contato)
+    primary_telefone = aliased(Contato)
+    secondary_telefone = aliased(Contato)
+    query = (db.session.query(
+        Servidor.cpf,
+        Servidor.nome,
+        Servidor.data_nascimento,
+        Servidor.sexo,
+        Servidor.rg,
+        Servidor.escolaridade,
+        Servidor.nome_mae,
+        primary_email.contato.label("email"),
+        secondary_email.contato.label("email_2"),
+        primary_telefone.contato.label("telefone"),
+        secondary_telefone.contato.label("telefone_2"),
+        Endereco.tipo_logradouro,
+        Endereco.nome_logradouro,
+        Endereco.informacao_complementar,
+        Endereco.numero_imovel,
+        Endereco.quadra,
+        Endereco.lote,
+        Endereco.bairro,
+        Endereco.municipio,
+        Endereco.uf,
+        Endereco.cep)
+        .outerjoin(Endereco, Endereco.servidor_id == Servidor.id)
+        .outerjoin(primary_email,(primary_email.servidor_id == Servidor.id) & (primary_email.tipo_contato == 'E-mail primário'))
+        .outerjoin(secondary_email,(secondary_email.servidor_id == Servidor.id) & (secondary_email.tipo_contato == 'E-mail secundário'))
+        .outerjoin(primary_telefone,(primary_telefone.servidor_id == Servidor.id) & (primary_telefone.tipo_contato == 'Telefone primário'))
+        .outerjoin(secondary_telefone,(secondary_telefone.servidor_id == Servidor.id) & (secondary_telefone.tipo_contato == 'Telefone secundário')))
+    
+    # Converte a query para um DataFrame
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
 
     # Adiciona a fonte
     df["source"] = "banco"

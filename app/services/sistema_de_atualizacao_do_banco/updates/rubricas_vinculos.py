@@ -28,24 +28,19 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
 
-    # Lê os dados do banco de dados
-    query = """
-    SELECT
-        SGDP_RUBRICAS_VINCULOS.id,
-        SGDP_REFERENCIAS.mes,
-        SGDP_REFERENCIAS.ano,
-        SGDP_VINCULOS.vinculo,
-        SGDP_RUBRICAS_VINCULOS.rubrica_id,
-        SGDP_RUBRICAS_VINCULOS.valor
-    FROM
-        SGDP_RUBRICAS_VINCULOS
-    LEFT JOIN
-        SGDP_REFERENCIAS ON SGDP_RUBRICAS_VINCULOS.referencia_id = SGDP_REFERENCIAS.id
-    LEFT JOIN
-        SGDP_VINCULOS ON SGDP_RUBRICAS_VINCULOS.vinculo_id = SGDP_VINCULOS.id
-    WHERE
-        (SGDP_REFERENCIAS.ano = EXTRACT(YEAR FROM CURRENT_DATE) AND SGDP_REFERENCIAS.mes = EXTRACT(MONTH FROM CURRENT_DATE)) AND (SGDP_VINCULOS.vinculo IS NOT NULL);
-    """
+    # Query para obter as rubricas lançadas para cada vínculo no mês atual
+    query = str((RubricaVinculo.query
+        .with_entities(
+        RubricaVinculo.id,
+        Referencia.mes,
+        Referencia.ano,
+        Vinculo.vinculo,
+        RubricaVinculo.rubrica_id,
+        RubricaVinculo.valor)
+        .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
+        .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
+        .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
+        .statement)
     df = pd.read_sql(query, db.engine, dtype="str")
 
     # Formata dados

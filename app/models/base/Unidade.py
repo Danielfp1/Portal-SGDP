@@ -37,7 +37,7 @@ class Unidade(db.Model):
     coordenacao_regional_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id')) # Id referente à coordenação regional provida da tabela SGDP_COORDENACOES_REGIONAIS.
     municipio_id:               Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id')) # Id referente ao município provido da tabela SGDP_MUNICIPIOS.
     mdl:                        Mapped[int] = mapped_column(unique=True) # Número único relacionado ao SEI de cada unidade.
-    inep:                       Mapped[Optional[int]] = mapped_column(unique=True) # Código relacionado apenas às unidades escolares.
+    inep:                       Mapped[Optional[int]] = mapped_column() # Código relacionado apenas às unidades escolares.
     nome_folha:                 Mapped[str] = mapped_column(String(255)) # Nome da unidade no RHNet.
     nome_analitico:             Mapped[str] = mapped_column(String(255)) # Nome da unidade no arquivo analítico.
     caracteristica:             Mapped[Optional[str]] = mapped_column(String(100)) # Característica da unidade. Exemplo: CEPI 9h, CEPI 7h, etc.

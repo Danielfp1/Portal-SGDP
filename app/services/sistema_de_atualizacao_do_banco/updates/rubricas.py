@@ -22,7 +22,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
-    return pd.read_sql("SELECT id, grupo_rubricas_id, nome_abreviado, classe, tipo, data_inclusao, status FROM SGDP_RUBRICAS", db.engine, dtype="str")
+    query = str(Rubrica.query.statement)
+    return pd.read_sql(query, db.engine, dtype="str")
 
 
 def _obter_rubricas_rhnet():

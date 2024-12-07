@@ -22,7 +22,7 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_cargos_banco():
     """Obtém os cargos do banco de dados."""
-    query = "SELECT id, descricao, cargos_grupos_id, estrutura_salarial, jornada_de_trabalho, simbolo, data_de_extincao FROM SGDP_CARGOS;"
+    query = str(Cargo.query.statement)
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 

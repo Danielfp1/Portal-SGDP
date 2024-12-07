@@ -27,7 +27,7 @@ from app.utils.db_utils import set_ultima_atualizacao
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
-    query = """SELECT mes, ano, comparativos_de_diferencas, comparativos, bloqueios, entrega_tesouro FROM SGDP_REFERENCIAS;"""
+    query = str(Referencia.query.statement)
     return pd.read_sql(query, con=db.engine, dtype="str")
 
 
