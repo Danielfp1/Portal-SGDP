@@ -147,6 +147,8 @@ def _atualizar_dados(diff):
     # Envia as alterações para o banco de dados
     db.session.commit()
 
+    return diff
+
 
 def _adicionar_novo_registro(row: pd.Series) -> Servidor:
     """Adiciona um novo registro ao banco de dados."""
@@ -228,7 +230,7 @@ def _atualizar_registro(row: pd.Series) -> None:
                     db.session.delete(contatos[tipo_contato])
 
             # Cria um novo contato caso não exista
-            else:
+            elif contato:
                 novo_contato = Contato(contato=contato, tipo_contato=tipo_contato)
                 servidor.contatos.append(novo_contato)
 
@@ -269,7 +271,7 @@ def atualizar_servidores():
 
     logging.info("Corrigindo as inconsistências de servidores.")
     diff = _calcular_diferencas(df_banco, df_folha)
-    _atualizar_dados(diff)
+    diff = _atualizar_dados(diff)
     set_ultima_atualizacao("SGDP_SERVIDORES")
 
     logging.info("Atualização finalizada.")

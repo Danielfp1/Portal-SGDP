@@ -26,6 +26,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
+
+    # Cria a query
     query = str(Unidade.query
         .with_entities(
             CoordenacaoRegional.nome.label("coordenacao_regional"),
@@ -41,7 +43,12 @@ def _obter_dados_banco():
         .outerjoin(CoordenacaoRegional, Unidade.coordenacao_regional_id == CoordenacaoRegional.id)
         .outerjoin(Municipio, Unidade.municipio_id == Municipio.id)
         .statement)
-    return pd.read_sql(query, con=db.engine, dtype="str")
+    
+    # Realiza a consulta
+    df = pd.read_sql(query, con=db.engine, dtype="str")
+
+    # Retorna o DataFrame
+    return df
 
 
 def _obter_dados_datasource():
@@ -57,9 +64,21 @@ def _obter_dados_datasource():
 
     # Busca o tipo da unidade do Goiás 360
     df_analitico = df_analitico.merge(df_escola_estrutura.rename(columns={"Código Escola": "inep", "Tipo": "tipo"})[["inep", "tipo"]], how="left", on="inep")
-    
+
     # Retorna o DataFrame
     return df_analitico
+
+
+def _formatar_dados(df):
+    """Formata os dados para serem comparados."""
+
+    # Remove as casas decimais de colunas numéricas inteiras tratadas como string
+    df["inep"] = df["inep"].str.split('.').str[0]
+    df["mdl"] = df["mdl"].str.split('.').str[0]
+    df["unidade_superior"] = df["unidade_superior"].str.split('.').str[0]
+
+    # Retorna o DataFrame
+    return df
 
 
 def _calcular_diferencas(df_banco, df_analitico):
@@ -218,6 +237,10 @@ def atualizar_unidades():
     logging.info("Carregando dados de unidades.")
     df_banco = _obter_dados_banco()
     df_analitico = _obter_dados_datasource()
+
+    logging.info("Formatando dados.")
+    df_banco = _formatar_dados(df_banco)
+    df_analitico = _formatar_dados(df_analitico)
 
     logging.info("Corrigindo as inconsistências de unidades.")
     diff = _calcular_diferencas(df_banco, df_analitico)
