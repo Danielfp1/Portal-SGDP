@@ -30,7 +30,7 @@ def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
 
     # Query para obter as modulações ativas dos servidores sem vínculo
-    query = str((Modulacao.query
+    query = (Modulacao.query
         .with_entities(
             Modulacao.id,
             Vinculo.vinculo,
@@ -44,11 +44,10 @@ def _obter_dados_banco():
         .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
         .join(Unidade, Unidade.id == Modulacao.unidade_id)
         .filter(Vinculo.vinculo.is_not(None),or_(Modulacao.data_fim.is_(None),Modulacao.data_fim >= datetime.now().date())))
-        .statement)
-    df = pd.read_sql(query, con=db.engine, dtype="str")
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
+    # df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retorna o DataFrame
     return df
@@ -61,9 +60,19 @@ def _obter_dados_datasource():
     df = pd.read_excel(PATH_MODULACOES_ANALITICO, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
+    # df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retornando o DataFrame
+    return df
+
+
+def _formatar_dados(df):
+    """Formata as datas dos DataFrames."""
+
+    # Formata a carga horária
+    df["carga_horaria"] = pd.to_numeric(df["carga_horaria"]).map("{:.2f}".format)
+
+    # Retorna o DataFrame
     return df
 
 
@@ -218,6 +227,10 @@ def atualizar_modulacoes():
     logging.info("Carregando dados.")
     df_banco = _obter_dados_banco()
     df_analitico = _obter_dados_datasource()
+
+    logging.info("Formatando os dados.")
+    df_banco = _formatar_dados(df_banco)
+    df_analitico = _formatar_dados(df_analitico)
 
     logging.info("Corrigindo as inconsistências.")
     diff = _calcular_diferencas(df_banco, df_analitico)

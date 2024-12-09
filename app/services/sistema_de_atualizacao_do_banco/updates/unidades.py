@@ -38,8 +38,7 @@ def _obter_dados_banco():
             Unidade.nome_analitico,
             Unidade.caracteristica,
             Unidade.tipo,
-            Unidade.unidade_superior
-        )
+            Unidade.unidade_superior)
         .outerjoin(CoordenacaoRegional, Unidade.coordenacao_regional_id == CoordenacaoRegional.id)
         .outerjoin(Municipio, Unidade.municipio_id == Municipio.id)
         .statement)
