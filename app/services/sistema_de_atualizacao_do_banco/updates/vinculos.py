@@ -28,8 +28,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
 
-    # Query para obter os vínculos ativos
-    query = str(Vinculo.query
+    # Cria a query
+    query = (Vinculo.query
         .with_entities(
             Vinculo.vinculo,
             Servidor.cpf,
@@ -38,15 +38,15 @@ def _obter_dados_banco():
             Vinculo.data_fim,
             Vinculo.cargo_id)
         .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
-        .filter(Vinculo.vinculo.is_not(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
-        .statement)
-    df = pd.read_sql(query, con=db.engine, dtype="str")
+        .filter(Vinculo.vinculo.is_not(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())))
     
-    # Remove o .0 no final do vinculo e cargo_id
+    # Converte a query para um DataFrame
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
+    
+    # Adiciona a fonte dos dados
     df['source'] = 'banco'
-    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
-    df['cargo_id'] = df['cargo_id'].str.replace(r'\.0$', '', regex=True)
 
+    # Retorna o DataFrame
     return df
 
 
@@ -65,6 +65,17 @@ def _obter_dados_datasource():
 
     # Retornando o DataFrame
     return df_folha
+
+
+def _formatar_dados(df):
+    """Formata os dados para serem comparados."""
+
+    # Remove as casas decimais de colunas numéricas inteiras tratadas como string
+    df["vinculo"] = df["vinculo"].str.split('.').str[0]
+    df["cargo_id"] = df["cargo_id"].str.split('.').str[0]
+
+    # Retorna o DataFrame
+    return df
 
 
 def _calcular_diferencas(df_banco, df_folha):
@@ -95,12 +106,24 @@ def _atualizar_dados(diff):
         # Verifica se o vínculo ainda não existe no banco de dados
         if row.merge == "right_only":
 
-            # Cria um registro a ser adicionado ao banco de dados
-            vinculo = _adicionar_novo_registro(row, diff)
+            # Verifica se o registro possui data de início
+            if not row.data_inicio_folha:
 
-            # Adiciona o registro à lista de vínculos a serem adicionados
-            if vinculo:
-                novos_vinculos.append(vinculo)
+                # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+                diff.drop(row.Index, inplace=True)
+
+                # Pulando registros sem data de início (Provavelmente acertos de folhas anteriores)
+                continue
+                
+            # Adiciona o novo registro à lista
+            else:
+
+                # Cria um registro a ser adicionado ao banco de dados
+                vinculo = _adicionar_novo_registro(row, diff)
+
+                # Adiciona o registro à lista de vínculos a serem adicionados
+                if vinculo:
+                    novos_vinculos.append(vinculo)
 
         # Verifica se o vínculo já existe no banco de dados, mas foi modificada
         elif row.merge == "both" and row.source_folha != "analitico":
@@ -117,7 +140,7 @@ def _atualizar_dados(diff):
         else:
 
             # Salva um log para verificar o registro posteriormente
-            _verificar_registro(row, diff)  
+            _verificar_registro(row, diff, "Verificar por data de exclusão.")  
             
     # Adiciona os novos vínculos ao banco de dados
     db.session.add_all(novos_vinculos)
@@ -153,7 +176,7 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
         else:
 
             # Adiciona um log para verificar o registro
-            _verificar_registro(row, df)
+            _verificar_registro(row, df, "Verificar por data de exclusão.")
 
         # Retorna None
         return None
@@ -186,13 +209,14 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.data_fim = row.data_fim_folha
 
 
-def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None:
     """
     Salva um log para verificar um registro no banco de dados.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem verificados.
         df (pd.DataFrame): DataFrame com as diferenças.
+        mensagem (str): Mensagem a ser salva no log.
     """
 
     # Verifica se o registro já possui um log relacionado
@@ -235,6 +259,9 @@ def atualizar_vinculos():
     logging.info("Carregando dados.")
     df_banco = _obter_dados_banco()
     df_folha = _obter_dados_datasource()
+
+    logging.info("Formatando os dados.")
+    df_banco = _formatar_dados(df_banco)
 
     logging.info("Corrigindo as inconsistências.")
     diff = _calcular_diferencas(df_banco, df_folha)

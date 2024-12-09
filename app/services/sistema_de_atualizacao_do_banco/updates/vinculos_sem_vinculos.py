@@ -26,8 +26,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
 
-    # Query para obter os vínculos ativos
-    query = str(Vinculo.query
+    # Cria a query
+    query = (Vinculo.query\
         .with_entities(
             Vinculo.vinculo,
             Servidor.cpf,
@@ -36,15 +36,15 @@ def _obter_dados_banco():
             Vinculo.data_fim,
             Vinculo.cargo_id)
         .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
-        .filter(Vinculo.vinculo.is_(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
-        .statement)
-    df = pd.read_sql(query, con=db.engine, dtype="str")
+        .filter(Vinculo.vinculo.is_(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())))
     
-    # Remove o .0 no final do vinculo e cargo_id
+    # Converte a query para um DataFrame
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
+    
+    # Adiciona a fonte dos dados
     df['source'] = 'banco'
-    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
-    df['cargo_id'] = df['cargo_id'].str.replace(r'\.0$', '', regex=True)
 
+    # Retorna o DataFrame
     return df
 
 

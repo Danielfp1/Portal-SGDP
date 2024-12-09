@@ -55,10 +55,10 @@ def set_ultima_atualizacao(tabela: str) -> None:
         
         # Cria uma nova atualização
         atualizacao = Atualizacao(tabela=tabela)
+        db.session.add(atualizacao)
 
     # Atualiza a data da última atualização
-    atualizacao.ultima_atualizacao = db.func.now()
+    atualizacao.atualizado_em = db.func.now()
 
     # Atualiza a data da última atualização
-    db.session.add(atualizacao)
     db.session.commit()
