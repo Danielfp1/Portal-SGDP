@@ -106,24 +106,8 @@ def _atualizar_dados(diff):
         # Verifica se o vínculo ainda não existe no banco de dados
         if row.merge == "right_only":
 
-            # Verifica se o registro possui data de início
-            if not row.data_inicio_folha:
-
-                # Remove o registro do DataFrame para não aparecer na tabela de diferenças
-                diff.drop(row.Index, inplace=True)
-
-                # Pulando registros sem data de início (Provavelmente acertos de folhas anteriores)
-                continue
-                
-            # Adiciona o novo registro à lista
-            else:
-
-                # Cria um registro a ser adicionado ao banco de dados
-                vinculo = _adicionar_novo_registro(row, diff)
-
-                # Adiciona o registro à lista de vínculos a serem adicionados
-                if vinculo:
-                    novos_vinculos.append(vinculo)
+            # Adiciona o registro à lista de vínculos a serem adicionados
+            novos_vinculos.append(_adicionar_novo_registro(row, diff))
 
         # Verifica se o vínculo já existe no banco de dados, mas foi modificada
         elif row.merge == "both" and row.source_folha != "analitico":
@@ -141,9 +125,6 @@ def _atualizar_dados(diff):
 
             # Salva um log para verificar o registro posteriormente
             _verificar_registro(row, diff, "Verificar por data de exclusão.")  
-            
-    # Adiciona os novos vínculos ao banco de dados
-    db.session.add_all(novos_vinculos)
 
     # Envia as alterações para o banco de dados
     db.session.commit()
@@ -186,6 +167,15 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
 
     # Cria o vínculo
     vinculo = Vinculo(vinculo=row.vinculo, servidor_id=servidor.id, cargo_id=row.cargo_id_folha, situacao_vinculo=row.situacao_vinculo_folha, data_inicio=row.data_inicio_folha, data_fim=row.data_fim_folha)
+
+    # Verifica se o registro possui data de início
+    if not row.data_inicio_folha:
+
+        # Salva um log para verificar o registro posteriormente
+        vinculo.logs_vinculo.append(SistemaAtualizacaoBancoLogVinculo(mensagem="Verificar dados do vínculo."))
+
+    # Adiciona o vínculo ao banco de dados
+    db.session.add(vinculo)
 
     # Retorna o servidor
     return vinculo
@@ -233,7 +223,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
 
     # Adiciona um log para verificar o registro
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
-    vinculo.logs_vinculo.append(SistemaAtualizacaoBancoLogVinculo(mensagem="Verificar por data de exclusão."))
+    vinculo.logs_vinculo.append(SistemaAtualizacaoBancoLogVinculo(mensagem=mensagem))
 
     # Copia os dados do banco para mostrar na tabela de diferenças
     df.loc[row.Index, "cpf_folha"] = row.cpf_banco
