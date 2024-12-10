@@ -40,7 +40,7 @@ class Vinculo(db.Model):
     servidor_id:                  Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao servidor da tabela SGDP_SERVIDORES.
     cargo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id')) # Id referente ao cargo da tabela SGDP_CARGOS.
     situacao_vinculo:             Mapped[Optional[str]] = mapped_column(String(50)) # Descrição da situação do vínculo.
-    data_inicio:                  Mapped[date] = mapped_column() # Data de inclusão do vínculo.
+    data_inicio:                  Mapped[Optional[date]] = mapped_column() # Data de inclusão do vínculo.
     data_fim:                     Mapped[Optional[date]] = mapped_column() # Data de exclusão do vínculo.
     atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
