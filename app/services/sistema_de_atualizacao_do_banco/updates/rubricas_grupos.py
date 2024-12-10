@@ -22,8 +22,8 @@ from app.utils.pandas_utils import return_updates, update_to_html
 
 def _obter_rubricas_grupos_banco():
     """Obtém os grupos de rubricas do banco de dados."""
-    query = str(RubricaGrupo.query.statement)
-    return pd.read_sql(query, db.engine, dtype="str")
+    query = RubricaGrupo.query
+    return pd.read_sql(query.statement, db.engine, dtype="str")
 
 
 def _obter_rubricas_grupos_rhnet():

@@ -29,7 +29,7 @@ def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
 
     # Query para obter as rubricas lançadas para cada vínculo no mês atual
-    query = str((RubricaVinculo.query
+    query = (RubricaVinculo.query
         .with_entities(
         RubricaVinculo.id,
         Referencia.mes,
@@ -40,8 +40,7 @@ def _obter_rubricas_banco():
         .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
         .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
         .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
-        .statement)
-    df = pd.read_sql(query, db.engine, dtype="str")
+    df = pd.read_sql(query.statement, db.engine, dtype="str")
 
     # Formata dados
     df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)

@@ -29,8 +29,8 @@ from app.utils.pandas_utils import return_diff, diff_to_html
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
     
-    # Query para obter as aulas ativas
-    query = str(Aula.query
+    # Cria a query
+    query = (Aula.query
         .with_entities(
             Aula.id,
             Vinculo.vinculo,
@@ -60,13 +60,15 @@ def _obter_dados_banco():
             Aula.data_fim)
         .outerjoin(Vinculo, Vinculo.id == Aula.vinculo_id)
         .outerjoin(Unidade, Unidade.id == Aula.unidade_id)
-        .filter(or_(Aula.data_fim.is_(None), Aula.data_fim >= datetime.now().date()))
-        .statement)
-    df = pd.read_sql(query, con=db.engine, dtype="str")
+        .filter(or_(Aula.data_fim.is_(None), Aula.data_fim >= datetime.now().date())))
+    
+    # Executa a query
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
+    # df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
     
+    # Retorna o DataFrame
     return df
 
 
@@ -77,9 +79,21 @@ def _obter_dados_datasource():
     df = pd.read_excel(PATH_AULAS_ANALITICO, dtype="str")
 
     # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
+    # df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retornando o DataFrame
+    return df
+
+
+def _formatar_dados(df):
+    """Formata as datas dos DataFrames."""
+
+    # Formata a carga horária
+    df["carga_horaria_matriz"] = pd.to_numeric(df["carga_horaria_matriz"]).map("{:.0f}".format)
+    df["carga_horaria_aulas"] = pd.to_numeric(df["carga_horaria_aulas"]).map("{:.0f}".format)
+    df["carga_horaria_horas"] = pd.to_numeric(df["carga_horaria_horas"]).map("{:.2f}".format)
+
+    # Retorna o DataFrame
     return df
 
 
@@ -214,6 +228,10 @@ def atualizar_aulas():
     logging.info("Carregando dados de aulas.")
     df_banco = _obter_dados_banco()
     df_analitico = _obter_dados_datasource()
+
+    logging.info("Formatando os dados.")
+    df_banco = _formatar_dados(df_banco)
+    df_analitico = _formatar_dados(df_analitico)
 
     logging.info("Corrigindo as inconsistências de aulas.")
     diff = _calcular_diferencas(df_banco, df_analitico)
