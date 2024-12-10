@@ -65,9 +65,6 @@ def _obter_dados_banco():
     # Executa a query
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
 
-    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    # df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
-    
     # Retorna o DataFrame
     return df
 
@@ -77,9 +74,6 @@ def _obter_dados_datasource():
     
     # Carregando os DataFrames
     df = pd.read_excel(PATH_AULAS_ANALITICO, dtype="str")
-
-    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    # df = df.map(lambda x: x if not isinstance(x, str) else re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retornando o DataFrame
     return df

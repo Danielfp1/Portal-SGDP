@@ -28,7 +28,7 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
 
-    # Query para obter as rubricas lançadas para cada vínculo no mês atual
+    # Cria a query
     query = (RubricaVinculo.query
         .with_entities(
         RubricaVinculo.id,
@@ -40,11 +40,9 @@ def _obter_rubricas_banco():
         .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
         .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
         .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
+    
+    # Executa a query
     df = pd.read_sql(query.statement, db.engine, dtype="str")
-
-    # Formata dados
-    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
-    df["valor"] = df["valor"].str.strip('0')
 
     # Retorna o DataFrame
     return df
@@ -56,11 +54,16 @@ def _obter_dados_datasource():
     # Lê o arquivo de rubricas
     df = pd.read_excel(PATH_RUBRICAS_SERVIDORES, dtype="str")
 
-    # Formata dados
-    df['vinculo'] = df['vinculo'].str.replace(r'\.0$', '', regex=True)
-    df["valor"] = df["valor"].str.replace(r'\.', '', regex=True)
-    df["valor"] = df["valor"].str.replace(r',', '.', regex=True)
-    df["valor"] = df["valor"].str.strip('0')
+    # Retorna o DataFrame
+    return df
+
+
+def _formatar_dados(df):
+    """Formata as datas dos DataFrames."""
+
+    # Formata a carga horária
+    df["vinculo"] = pd.to_numeric(df["vinculo"]).map("{:.0f}".format)
+    df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
 
     # Retorna o DataFrame
     return df
@@ -208,6 +211,10 @@ def atualizar_rubricas_vinculos():
     logging.info("Carregando dados de rubricas.")
     df_banco = _obter_rubricas_banco()
     df_folha = _obter_dados_datasource()
+
+    logging.info("Formatando os dados.")
+    df_banco = _formatar_dados(df_banco)
+    df_folha = _formatar_dados(df_folha)
 
     logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_folha)
