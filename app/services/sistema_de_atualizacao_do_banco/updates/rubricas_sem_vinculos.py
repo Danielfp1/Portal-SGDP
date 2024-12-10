@@ -28,24 +28,22 @@ from app.utils.pandas_utils import return_updates, update_to_html, return_diff, 
 def _obter_rubricas_banco():
     """Obtém as rubricas do banco de dados."""
 
-    # Query para obter as rubricas lançadas para cada vínculo no mês atual
-    query = str((RubricaVinculo.query
+    # Cria a query
+    query = (RubricaVinculo.query
         .with_entities(
-        RubricaVinculo.id,
-        Referencia.mes,
-        Referencia.ano,
-        Servidor.cpf,
-        RubricaVinculo.rubrica_id,
-        RubricaVinculo.valor)
+            RubricaVinculo.id,
+            Referencia.mes,
+            Referencia.ano,
+            Servidor.cpf,
+            RubricaVinculo.rubrica_id,
+            RubricaVinculo.valor)
         .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
         .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
         .join(Servidor, Servidor.id == Vinculo.servidor_id)
         .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_(None)))
-        .statement)
-    df = pd.read_sql(query, db.engine, dtype="str")
-
-    # Formata o valor
-    df["valor"] = df["valor"].str.strip('0')
+    
+    # Executa a query
+    df = pd.read_sql(query.statement, db.engine, dtype="str")
 
     # Retorna o DataFrame
     return df
@@ -57,10 +55,22 @@ def _obter_dados_datasource():
     # Lê o arquivo de rubricas
     df = pd.read_excel(PATH_RUBRICAS_SEM_VINCULOS, dtype="str")
 
-    # Formata a coluna valor
-    df["valor"] = df["valor"].str.replace(r'\.', '', regex=True)
-    df["valor"] = df["valor"].str.replace(r',', '.', regex=True)
-    df["valor"] = df["valor"].str.strip('0')
+    # Retorna o DataFrame
+    return df
+
+
+def _formatar_dados(df: pd.DataFrame, source: str):
+    """Formata as datas dos DataFrames."""
+
+    # Verifica a fonte dos dados
+    if source == "banco":
+        # Formata o valor da rubrica: 1000.00 -> 1000.00
+        df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
+    elif source == "folha":
+        # Formata o valor da rubrica: 1.000,00 -> 1000.00
+        df["valor"] = df["valor"].str.replace(".", "")
+        df["valor"] = df["valor"].str.replace(",", ".")
+        df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
 
     # Retorna o DataFrame
     return df
@@ -208,6 +218,10 @@ def atualizar_rubricas_sem_vinculo():
     logging.info("Carregando dados de rubricas.")
     df_banco = _obter_rubricas_banco()
     df_folha = _obter_dados_datasource()
+
+    logging.info("Formatando os dados.")
+    df_banco = _formatar_dados(df_banco, "banco")
+    df_folha = _formatar_dados(df_folha, "folha")
 
     logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_folha)

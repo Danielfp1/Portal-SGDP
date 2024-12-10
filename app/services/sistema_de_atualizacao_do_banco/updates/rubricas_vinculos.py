@@ -31,12 +31,12 @@ def _obter_rubricas_banco():
     # Cria a query
     query = (RubricaVinculo.query
         .with_entities(
-        RubricaVinculo.id,
-        Referencia.mes,
-        Referencia.ano,
-        Vinculo.vinculo,
-        RubricaVinculo.rubrica_id,
-        RubricaVinculo.valor)
+            RubricaVinculo.id,
+            Referencia.mes,
+            Referencia.ano,
+            Vinculo.vinculo,
+            RubricaVinculo.rubrica_id,
+            RubricaVinculo.valor)
         .join(Referencia, Referencia.id == RubricaVinculo.referencia_id)
         .join(Vinculo, Vinculo.id == RubricaVinculo.vinculo_id)
         .filter(Referencia.ano == datetime.now().year, Referencia.mes == datetime.now().month, Vinculo.vinculo.is_not(None)))
@@ -58,12 +58,18 @@ def _obter_dados_datasource():
     return df
 
 
-def _formatar_dados(df):
+def _formatar_dados(df: pd.DataFrame, source: str):
     """Formata as datas dos DataFrames."""
 
-    # Formata a carga horária
-    df["vinculo"] = pd.to_numeric(df["vinculo"]).map("{:.0f}".format)
-    df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
+    # Verifica a fonte dos dados
+    if source == "banco":
+        # Formata o valor da rubric: 1000.00 -> 1000.00
+        df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
+    elif source == "folha":
+        # Formata o valor da rubrica: 1.000,00 -> 1000.00
+        df["valor"] = df["valor"].str.replace(".", "")
+        df["valor"] = df["valor"].str.replace(",", ".")
+        df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
 
     # Retorna o DataFrame
     return df
@@ -87,7 +93,11 @@ def _atualizar_dados(diff: pd.DataFrame):
         if row.merge == "right_only":
             
             # Adiciona o novo registro à lista
-            novos_registros.append(_adicionar_novo_registro(row))
+            rubrica = _adicionar_novo_registro(row)
+
+            # Adiciona o novo registro ao banco de dados
+            if rubrica:
+                novos_registros.append(rubrica)
 
         # Verifica se o cargo já existe no banco de dados, mas foi modificado
         elif row.merge == "both":
@@ -151,6 +161,9 @@ def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
     referencia = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first()
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
 
+    if not vinculo:
+        raise ValueError(f"Vínculo {row.vinculo} não encontrado no banco de dados.")
+
     # Cria e retorna o novo registro
     return RubricaVinculo(
         referencia_id=referencia.id,
@@ -213,8 +226,8 @@ def atualizar_rubricas_vinculos():
     df_folha = _obter_dados_datasource()
 
     logging.info("Formatando os dados.")
-    df_banco = _formatar_dados(df_banco)
-    df_folha = _formatar_dados(df_folha)
+    df_banco = _formatar_dados(df_banco, "banco")
+    df_folha = _formatar_dados(df_folha, "folha")
 
     logging.info("Corrigindo as inconsistências de rubricas.")
     diff = _calcular_diferencas(df_banco, df_folha)
