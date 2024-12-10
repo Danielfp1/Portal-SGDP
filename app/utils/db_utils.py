@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime
 
 # Imports de terceiros
 
@@ -58,7 +59,7 @@ def set_ultima_atualizacao(tabela: str) -> None:
         db.session.add(atualizacao)
 
     # Atualiza a data da última atualização
-    atualizacao.atualizado_em = db.func.now()
+    atualizacao.atualizado_em = datetime.now()
 
     # Atualiza a data da última atualização
     db.session.commit()
