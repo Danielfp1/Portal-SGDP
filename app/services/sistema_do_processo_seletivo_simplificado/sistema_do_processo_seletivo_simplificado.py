@@ -10,7 +10,7 @@ import traceback
 
 # Imports de terceiros
 from flask import send_from_directory
-from sqlalchemy import func, text
+from sqlalchemy import func, or_, text
 
 # Imports locais
 from app.config.db import db
@@ -193,8 +193,8 @@ def get_municipios_by_lotacao_usuario(current_user: Usuario):
     """Retorna todos os municípios da coordenação que o usuário logado está lotado."""
 
     # Busca o vínculo ativo do usuário
-    sql = text("SELECT id FROM SGDP_VIEW_VINCULOS_ATIVOS WHERE servidor_id = :servidor_id")
-    vinculo_id = db.session.execute(sql, {"servidor_id": current_user.servidor.id}).first()[0]
+    servidor = current_user.servidor
+    vinculo_id = Vinculo.query.filter(Vinculo.servidor_id == servidor.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())).first().id
 
     # Busca a unidade de lotação do usuário
     unidade = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first()
