@@ -54,7 +54,20 @@ main.py
 
 1. Clone o repositório
 2. Crie um ambiente virtual com o Python na versão 3.12.4.
-3. Define as variáveis de ambiente no arquivo `.env`.
+
+```bash
+python -m venv venv
+venv/Scripts/activate
+```
+
+ou
+
+```bash
+py -3.12 -m venv venv
+venv/Scripts/activate
+```
+
+3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
 
 ```bash
 WEBVIEW=
