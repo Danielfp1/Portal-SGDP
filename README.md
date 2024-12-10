@@ -60,7 +60,7 @@ main.py
 WEBVIEW=
 DEBUG=
 SECRET_KEY=
-DATABASE_URI=
+DATABASE_URI=mssql+pyodbc://user:password@cadeira,2733/Recursos_Humanos?driver=ODBC+Driver+17+for+SQL+Server
 GEVENT_SUPPORT=True
 ```
 
