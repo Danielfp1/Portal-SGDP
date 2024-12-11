@@ -128,6 +128,10 @@ def _verificar_data_exclusao(driver: webdriver ,log: SistemaAtualizacaoBancoLogV
     table_data = get_table_data(driver, (By.XPATH, '/html/body/form/center/div/div[2]/div/div[2]/table/tbody'))
     for table_row in table_data:
 
+        # Verifica se a ocorrência está invalidada
+        if table_row[9] != "":
+            continue
+
         # Captura a última data de exclusão se o vínculo estiver desativado
         if not ativo and 'Exclusao' in table_row[4]:
             data_exclusao = table_row[5]
@@ -147,7 +151,6 @@ def _verificar_dados_vinculo(driver: webdriver ,log: SistemaAtualizacaoBancoLogV
     click(driver, (By.NAME, 'Consultar'))
 
     # Busca o cargo
-    # log.vinculo.cargo = find(driver, (By.XPATH, '/html/body/form/center/div/div[2]/div/div[2]/table/tbody/tr[2]/td[2]')).text
     text = Select(find(driver, (By.NAME, "codVinculo"), exception=False)).first_selected_option.text
     nome_cargo = text.split(' - ', 1)[1].split(' [')[0]
     cargo = Cargo.query.filter(Cargo.descricao == nome_cargo).first()
@@ -159,6 +162,10 @@ def _verificar_dados_vinculo(driver: webdriver ,log: SistemaAtualizacaoBancoLogV
     # Percorre a tabela de ocorrências para buscar as datas de inclusao e exclusão
     table_data = get_table_data(driver, (By.XPATH, '/html/body/form/center/div/div[2]/div/div[2]/table/tbody'))
     for table_row in table_data:
+
+        # Verifica se a ocorrência está invalidada
+        if table_row[9] != "":
+            continue
 
         # Captura a primeira data de inclusão se o vínculo estiver ativo
         if not data_incusao and 'Inclusao' in table_row[4]:
@@ -178,7 +185,7 @@ def _verificar_dados_vinculo(driver: webdriver ,log: SistemaAtualizacaoBancoLogV
     db.session.commit()
 
 
-def _verificar_por_aposentadoria(driver: webdriver ,log: SistemaAtualizacaoBancoLogVinculo):
+def _verificar_por_aposentadoria(log: SistemaAtualizacaoBancoLogVinculo):
     """Tenta consultar a data de aposentadoria do vínculo."""
     pass
 

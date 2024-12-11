@@ -48,21 +48,11 @@
             // Atualiza o conteúdo da tabela
             document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
 
-            // Substitui o botão atualizar pelo botão verificar
-            this.classList.add('d-none');
-            let btnVerificacao = document.getElementById('btn-verificar-{{ row.id }}')
-            btnVerificacao.classList.remove('d-none');
-
-            // Verifica se há alguma verificação pendente
-            if (data.verificacoes) 
-            {
-                // Adiciona indicador de verificação pendente
-                btnVerificacao.classList.add('btn-warning');
-            }
-            
-            // Atualiza a tabela do modal com os dados retornados
-            let modalBody = document.getElementById('modal-body-{{ row.id }}');
-            modalBody.innerHTML = data.html;
+            // Atualiza o botão com status de sucesso
+            this.classList.remove('btn-primary');
+            this.classList.add('btn-success');
+            this.innerHTML = 'Verificar';
+            this.disabled = false;
         }
         catch (error) 
         {
