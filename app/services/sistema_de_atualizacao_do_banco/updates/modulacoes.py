@@ -29,7 +29,7 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 def _obter_dados_banco():
     """Obtém as funções do banco de dados."""
 
-    # Query para obter as modulações ativas dos servidores sem vínculo
+    # Cria a query para buscar as modulações ativas (no banco)
     query = (Modulacao.query
         .with_entities(
             Modulacao.id,
@@ -43,11 +43,10 @@ def _obter_dados_banco():
             Modulacao.data_fim)
         .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
         .join(Unidade, Unidade.id == Modulacao.unidade_id)
-        .filter(Vinculo.vinculo.is_not(None),or_(Modulacao.data_fim.is_(None),Modulacao.data_fim >= datetime.now().date())))
+        .filter(Vinculo.vinculo.is_not(None),or_(Modulacao.data_retirada.is_(None),Modulacao.data_retirada >= datetime.now().date())))
+    
+    # Executa a query
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
-
-    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    # df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retorna o DataFrame
     return df
@@ -58,9 +57,6 @@ def _obter_dados_datasource():
     
     # Carregando os DataFrames
     df = pd.read_excel(PATH_MODULACOES_ANALITICO, dtype="str")
-
-    # Trata a formatação de alguns dados numéricos que estão como string e vieram com zeros à esquerda ou '.0' no final
-    # df['carga_horaria'] = df['carga_horaria'].map(lambda x: re.sub(r'(^0+)|(\.0$)', '', x))
 
     # Retornando o DataFrame
     return df
@@ -142,11 +138,14 @@ def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
 
     # Verifica se essa modulação já existe, mas não foi pega porque já deveria estar inativa
     modulacao =  Modulacao.query.filter(Modulacao.vinculo_id == vinculo.id, Modulacao.unidade_id == unidade.id, Modulacao.funcao_id == row["funcao_id"], Modulacao.data_inicio == row["data_inicio_analitico"]).first()
+    
+    # Se existir, atualiza o registro e retorna
     if modulacao:
 
         # Atualiza o registro
         modulacao.carga_horaria = row["carga_horaria_analitico"]
         modulacao.data_fim = row["data_fim_analitico"]
+        modulacao.data_retirada = None
 
         # Atualiza o registro no dataframe para ser mostrado corretamente na tabela de diferenças
         row["carga_horaria_banco"] = modulacao.carga_horaria
@@ -157,16 +156,14 @@ def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
         # Retorna para não criar um novo registro
         return
 
-    # Cria o registro
-    modulacao = Modulacao(
+    # Cria o registro se ainda não existir
+    db.session.add(Modulacao(
         vinculo_id=vinculo.id,
         unidade_id=unidade.id,
         funcao_id=row["funcao_id"],
         carga_horaria=row["carga_horaria_analitico"],
         data_inicio=row["data_inicio_analitico"],
-        data_fim=row["data_fim_analitico"]
-    )
-    db.session.add(modulacao)
+        data_fim=row["data_fim_analitico"]))
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -189,6 +186,8 @@ def _atualizar_registro(row: pd.Series) -> None:
 
         # Finaliza o registro
         modulacao.data_fim = row["data_fim_analitico"]
+
+        # Retorna da função
         return        
 
     # Atualiza o registro
@@ -208,7 +207,7 @@ def _finalizar_registro(row: pd.Series) -> None:
     modulacao = Modulacao.query.get(row["id_banco"])
 
     # Atualiza a data fim da modulação para ontem
-    modulacao.data_fim = (datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
+    modulacao.data_retirada = (datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
 
 
 # =================================================================================================================================================================

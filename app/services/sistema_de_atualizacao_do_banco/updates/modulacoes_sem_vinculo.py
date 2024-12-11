@@ -44,7 +44,7 @@ def _obter_dados_banco():
         .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
         .join(Unidade, Unidade.id == Modulacao.unidade_id)
         .join(Servidor, Servidor.id == Vinculo.servidor_id)
-        .filter(Vinculo.vinculo.is_(None),or_(Modulacao.data_fim.is_(None),Modulacao.data_fim >= datetime.now().date()))))
+        .filter(Vinculo.vinculo.is_(None),or_(Modulacao.data_retirada.is_(None),Modulacao.data_retirada >= datetime.now().date()))))
     
     # Executa a query
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
@@ -139,11 +139,14 @@ def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
 
     # Verifica se essa modulação já existe, mas não foi pega porque já deveria estar inativa
     modulacao =  Modulacao.query.filter(Modulacao.vinculo_id == vinculo.id, Modulacao.unidade_id == unidade.id, Modulacao.funcao_id == row["funcao_id"], Modulacao.data_inicio == row["data_inicio_analitico"]).first()
+     
+    # Se existir, atualiza o registro e retorna
     if modulacao:
 
         # Atualiza o registro
         modulacao.carga_horaria = row["carga_horaria_analitico"]
         modulacao.data_fim = row["data_fim_analitico"]
+        modulacao.data_retirada = None
 
         # Atualiza o registro no dataframe para ser mostrado corretamente na tabela de diferenças
         row["carga_horaria_banco"] = modulacao.carga_horaria
@@ -155,15 +158,13 @@ def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
         return
 
     # Cria o registro
-    modulacao = Modulacao(
+    db.session.add(Modulacao(
         vinculo_id=vinculo.id,
         unidade_id=unidade.id,
         funcao_id=row["funcao_id"],
         carga_horaria=row["carga_horaria_analitico"],
         data_inicio=row["data_inicio_analitico"],
-        data_fim=row["data_fim_analitico"]
-    )
-    db.session.add(modulacao)
+        data_fim=row["data_fim_analitico"]))
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -194,7 +195,7 @@ def _finalizar_registro(row: pd.Series) -> None:
     modulacao = Modulacao.query.get(row["id_banco"])
 
     # Atualiza a data fim da modulação para ontem
-    modulacao.data_fim = (datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
+    modulacao.data_retirada = (datetime.now().date() - timedelta(days=1)).strftime('%Y-%m-%d')
 
 
 # =================================================================================================================================================================
