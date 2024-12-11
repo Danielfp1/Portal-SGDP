@@ -13,21 +13,19 @@ Sistemas para automação de tarefas de rotina.
 │   ├── config
 │   ├── models
 │   ├── routes
-│   ├──├── portal
+│   ├──├── base
 │   ├──├── sistema_x
 │   ├──├── sistema_y
 │   ├── scripts
+|   ├──├── base
 │   ├──├── sistema_x
 │   ├──├── sistema_y
 │   ├── services
-│   ├──├── login
+│   ├──├── base
 │   ├──├── sistema_x
 │   ├──├── sistema_y
 │   ├── templates
 │   ├──├── base
-│   ├──├── error
-│   ├──├── home
-│   ├──├── login
 │   ├──├── sistema_x
 │   ├──├── sistema_y
 │   ├── utils
@@ -52,7 +50,7 @@ main.py
 
 ## Instalação do projeto pelo Python
 
-1. Clone o repositório
+1. Clone o repositório.
 2. Crie um ambiente virtual com o Python na versão 3.12.4.
 
 ```bash
@@ -70,11 +68,18 @@ venv/Scripts/activate
 3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
 
 ```bash
-WEBVIEW=
+WEBVIEW=True
 DEBUG=
 SECRET_KEY=
 DATABASE_URI=mssql+pyodbc://user:password@cadeira,2733/Recursos_Humanos?driver=ODBC+Driver+17+for+SQL+Server
 GEVENT_SUPPORT=True
+```
+
+Obs: A SECRET_KEY pode ser gerada com:
+
+```bash
+import os
+os.urandom(12).hex()
 ```
 
 4. Instale as dependências
