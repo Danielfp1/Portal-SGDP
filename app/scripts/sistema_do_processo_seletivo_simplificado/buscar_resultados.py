@@ -26,7 +26,7 @@ from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscrica
 # =================================================================================================================================================================
 
 if __name__ == "__main__":
-    arquivo = r"C:\Users\02379883130\Downloads\resultado-definitivo-do-certame_edital-0082021sead-secretaria-da-educacao_70.xlsx"
+    arquivo = r"C:\Users\06343161171\Downloads\resultado-definitivo-do-certame_edital-0082021sead-secretaria-da-educacao_70.xlsx"
     planilha = "resultado"
     processo = "EXEMPLO EDITAL/2021"
     col_posicao = 0
@@ -70,16 +70,19 @@ if __name__ == "__main__":
 
             # Insere os dados da inscrição no banco de dados
             inscricao = Inscricao.query.filter(Inscricao.id == id).first()
-            inscricao.tipo_formacao = row[col_tipo_formacao].value
-            inscricao.pontuacao_formacao = row[col_pontuacao_formacao].value
-            inscricao.pontuacao_curso_complementar = row[col_pontuacao_cursos].value
-            inscricao.pontuacao_experiencia = row[col_pontuacao_experiencia].value
-            inscricao.pontuacao_total = row[col_pontuacao_total].value
-            if concorrencia == "AMPLA CONCORRÊNCIA":
-                inscricao.posicao_ampla_concorrencia = row[col_posicao].value
-            else:
-                inscricao.posicao_sistema_cotas = row[col_posicao].value
-            inscricao.situacao = row[col_situacao].value
+            
+            if inscricao:
+                inscricao.tipo_formacao = row[col_tipo_formacao].value
+                inscricao.pontuacao_formacao = row[col_pontuacao_formacao].value
+                inscricao.pontuacao_curso_complementar = row[col_pontuacao_cursos].value
+                inscricao.pontuacao_experiencia = row[col_pontuacao_experiencia].value
+                inscricao.pontuacao_total = row[col_pontuacao_total].value
+            
+                if concorrencia == "AMPLA CONCORRÊNCIA":
+                    inscricao.posicao_ampla_concorrencia = row[col_posicao].value
+                else:
+                    inscricao.posicao_sistema_cotas = row[col_posicao].value
+                inscricao.situacao = row[col_situacao].value
 
         # Fecha o arquivo
         workbook.close()

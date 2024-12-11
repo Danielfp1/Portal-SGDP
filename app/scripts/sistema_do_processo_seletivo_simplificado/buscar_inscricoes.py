@@ -16,6 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o 
 
 # Imports de terceiros
 import openpyxl
+from sqlalchemy import func
 
 # Imports locais
 from app.config.config import create_context
@@ -23,15 +24,16 @@ from app.config.db import db
 from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
 from app.models.base.Municipio import Municipio
 from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
+from app.utils.formatacoes_utils import remover_caracteres_especiais
 
 # =================================================================================================================================================================
 # Constantes a serem ajustadas
 # =================================================================================================================================================================
 
 if __name__ == "__main__":
-    arquivo = r"C:\Users\02379883130\Downloads\relatorio_inscricoes_edital_27-07-2021-095050.xlsx"
+    arquivo = r"C:\Users\06343161171\Downloads\relatorio_inscricoes_edital_27-07-2021-095050.xlsx"
     planilha = "Planilha_1"
-    processo = "EXEMPLO EDITAL/2021"
+    processo = "PSS/2021"
     col_id = 4
     col_cpf = 5
     col_nome = 6
@@ -45,6 +47,7 @@ if __name__ == "__main__":
     col_disciplina = 21
     col_municipio = 22
     col_concorrencia = 2
+    col_tipo_formacao = 4
     primeira_linha = 10
 
 # =================================================================================================================================================================
@@ -100,8 +103,13 @@ if __name__ == "__main__":
         processo_id = Processo.query.filter(Processo.descricao == processo).first().id
 
         # Verifica se o nome dos municípios estão corretos antes de tentar inserir no banco de dados
+        municipios = Municipio.query.all()
+        municipios_tratados = {}
+        for municipio in municipios:
+            municipios_tratados[remover_caracteres_especiais(municipio.nome)] = municipio.id
+
         for inscricao in inscricoes:
-            municipio_id = Municipio.query.filter(Municipio.nome == inscricao["municipio"]).first().id
+            municipio_id = municipios_tratados[inscricao["municipio"]]
             inscricao["municipio_id"] = municipio_id
             inscricao.pop("municipio")
 
