@@ -32,7 +32,7 @@ def home(filtro):
         strfiltro = 'Todos'
     elif filtro == 2:
         strfiltro = 'Fichas enviadas'
-    elif filtro == 3:
+    elif filtro == 3:  
         strfiltro = 'Vínculos inseridos'
     elif filtro == 4:
         strfiltro = 'Documetos anexados'
