@@ -3,8 +3,10 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import multiprocessing
 import threading
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 
 # Imports de terceiros
 
@@ -89,19 +91,21 @@ def criar_processos(func: callable, lista: list, num_processos: int, args: dict 
         func (function): Função a ser executada em paralelo.
         lista (list): Lista a ser dividida em grupos.
         num_processos (int): Número de processos a serem criados.
-        args (dict): Argumentos adicionais a serem passados para a função.
+        args (dict): Dicionário de argumentos a serem passados para a função.
 
     Returns:
         list: Lista processada.
     """
+
     # Divide a lista em grupos a serem processados por cada processo
     grupos = _split_list_into_chunks(lista, num_processos)
 
-    # Cria um pool de processos
-    with ProcessPoolExecutor(max_workers=num_processos) as executor:
+    # Define a função parcial com os parâmetros fixos para facilitar o mapeamento de processos
+    func = partial(func, **args)
 
-        # Executa a função em paralelo em cada grupo
-        resultados = list(executor.map(func, [(grupo, args) for grupo in grupos]))
+    # Cria um pool de processos
+    with multiprocessing.Pool(processes=num_processos) as pool:
+        resultados = pool.map(func, grupos)
 
     # Junta os grupos processados
     lista_processada = []
