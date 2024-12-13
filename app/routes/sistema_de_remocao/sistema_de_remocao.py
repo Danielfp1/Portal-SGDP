@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template
 from flask_login import login_required
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
 
 
 sistema_de_remocao_blueprint = Blueprint('sistema_de_remocao',__name__) # Criação da rota usando Blueprint para facilitar o caminho até aqui

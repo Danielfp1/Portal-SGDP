@@ -9,7 +9,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, send_from_direct
 from flask_login import login_required, current_user
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import (
     get_processos, 
     get_inscricoes_by_processo_id_and_query, 

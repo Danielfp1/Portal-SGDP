@@ -9,7 +9,7 @@ from flask import Blueprint, flash, redirect, request, url_for, render_template
 from flask_login import login_required, current_user
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_de_agendamentos.sistema_de_agendamentos import get_agendamentos, cancelar_agendamento_service, concluir_agendamento_service, get_coordenacao_regional_by_usuario
 
 ################################################################################################################################################################################################

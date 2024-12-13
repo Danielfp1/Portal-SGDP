@@ -9,7 +9,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_
 from flask_login import login_required, current_user
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_de_contratos.sistema_de_contratos import get_contratos_prestes_a_vencer
 
 ################################################################################################################################################################################################

@@ -9,7 +9,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from flask_login import login_required, current_user
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_de_acessos.sistema_de_acessos import (
     get_sistemas, 
     get_niveis_acesso, 
