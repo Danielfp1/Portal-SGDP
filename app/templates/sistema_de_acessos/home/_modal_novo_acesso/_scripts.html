@@ -35,7 +35,9 @@
         document.getElementById("cpf").value = cpf;
     });
 
-
+    /**
+    * Mostra as opções dos CPFs encontrados de usuários cadastrados ao digitar no campo de CPF.
+    */
     document.getElementById('cpf').addEventListener('input', async function () {
         const cpfValor = this.value.trim();
 
@@ -92,11 +94,18 @@
     });
 
     /*
-    * Fecha o dropdown de resultados ao clicar fora do campo de CPF.
+    * Esconde o dropdown de resultados ao clicar fora do campo de CPF.
     */
     document.addEventListener('click', function (e) {
+
+        // Pega o campo de CPF e o dropdown de resultados
         const cpfInput = document.getElementById('cpf');
+        const resultadoDiv = document.getElementById('resultado-pessoas');
+
+        // Verifica se o clique foi fora do campo de CPF e do dropdown de resultados
         if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+
+            // Esconde o dropdown de resultados
             resultadoDiv.style.display = 'none';
         }
     });
