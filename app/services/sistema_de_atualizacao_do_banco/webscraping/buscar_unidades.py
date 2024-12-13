@@ -17,7 +17,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_chrome, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login, realizar_login_with_credentials
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_UNIDADES
-from app.utils.multiprocessing_utils import criar_threads
+from app.utils.multiprocessing_utils import criar_processos
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -33,7 +33,7 @@ def _extrair_unidades() -> list:
     """
 
     # Iniciando o driver
-    with iniciar_chrome() as driver:
+    with iniciar_chrome(headless=True) as driver:
 
         # Realiza login no Expresso
         realizar_login(driver)
@@ -80,23 +80,24 @@ def _extrair_unidades() -> list:
         return unidades
 
 
-def _extrair_detalhes_unidades(unidades: list, credentials: dict) -> list:
+def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> list:
     """
     Extrai detalhes das unidades administrativas.
 
     Args:
         unidades (list): Lista de dicionários com informações básicas das unidades.
-        credentials (dict): Dicionário com credenciais de login. credentials = {"username": "username", "senha": "senha"}
+        username (str): Nome de usuário do Expresso.
+        password (str): Senha do Expresso.
 
     Returns:
         list: Lista de dicionários com informações detalhadas das unidades.
     """
 
     # Iniciando o driver
-    driver = iniciar_chrome()
+    driver = iniciar_chrome(headless=True)
 
     # Realiza login no Expresso
-    realizar_login_with_credentials(driver, credentials["username"], credentials["senha"])
+    realizar_login_with_credentials(driver, username, password)
 
     # Acessa o RHNet
     click(driver, (By.XPATH, '//*[text()="RHNet"]'))
@@ -219,7 +220,7 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 10, args={"username": session["usuario_Expresso"], "senha": session["senha_Expresso"]})
+    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 20, args={"username": session["usuario_Expresso"], "password": session["senha_Expresso"]})
 
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)
