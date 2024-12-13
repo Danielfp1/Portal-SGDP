@@ -5,7 +5,6 @@
 # Imports padrões
 import multiprocessing
 import threading
-from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 
 # Imports de terceiros
@@ -63,10 +62,13 @@ def criar_threads(func, list, num_threads, args=None):
     # Divide a lista em grupos a serem processados por cada thread
     grupos = _split_list_into_chunks(list, num_threads)
 
+    # Define a função parcial com os parâmetros fixos para facilitar o mapeamento de processos
+    func = partial(func, **args)
+
     # Cria as threads
     threads = []
     for grupo in grupos:
-        t = threading.Thread(target=func, args=(grupo, args))
+        t = threading.Thread(target=func, args=(grupo,))
         threads.append(t)
         t.start()
 
