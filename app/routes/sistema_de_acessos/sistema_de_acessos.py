@@ -5,12 +5,19 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, redirect, request, render_template, url_for
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
-from app.services.sistema_de_acessos.sistema_de_acessos import get_sistemas, get_niveis_acesso, get_acessos_paginated, conceder_acesso_to_usuario, remove_acesso_from_usuario
+from app.services.sistema_de_acessos.sistema_de_acessos import (
+    get_sistemas, 
+    get_niveis_acesso, 
+    get_acessos_paginated, 
+    conceder_acesso_to_usuario, 
+    remove_acesso_from_usuario, 
+    get_usuarios_by_cpf_or_nome
+)
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -75,7 +82,7 @@ def home_page_criar_acesso():
     """
     Rota para conceder acesso a um usuário em um sistema.
 
-    - / (GET) - Rota para conceder acesso a um usuário em um sistema.
+    - / (POST) - Rota para conceder acesso a um usuário em um sistema.
 
     Returns:
         redirect: Redireciona para a página inicial do sistema de acessos.
@@ -103,7 +110,7 @@ def home_page_remover_acesso():
     """
     Rota para remover o acesso de um usuário em um sistema.
 
-    - / (GET) - Rota para remover o acesso de um usuário em um sistema.
+    - / (POST) - Rota para remover o acesso de um usuário em um sistema.
 
     Returns:
         redirect: Redireciona para a página inicial do sistema de acessos.
@@ -120,3 +127,26 @@ def home_page_remover_acesso():
 
     # Redireciona para a página inicial
     return redirect(url_for("sistema_de_acessos.home_page"))
+
+
+@sistema_de_acessos_blueprint.route("/buscar_usuarios", methods=["POST"])
+@login_required
+@acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
+def home_page_criar_acessos_opcoes_api():
+    """
+    Rota para buscar os usuários por CPF ou nome.
+
+    - / (POST) - Rota para buscar os usuários por CPF ou nome.
+
+    Returns:
+        jsonify: Lista de usuários.
+    """
+
+    # Busca os dados da requisição
+    cpf = request.json.get("cpf")
+
+    # Busca os usuários
+    result = get_usuarios_by_cpf_or_nome(cpf)
+
+    # Retorna a lista de usuários
+    return result

@@ -135,3 +135,31 @@ def remove_acesso_from_usuario(acesso_id: str):
 
     # Retorna a mensagem de sucesso
     return {"status": "success", "message": "Acesso removido com sucesso."}
+
+
+def get_usuarios_by_cpf_or_nome(cpf: str) -> list:
+    """
+    Função para buscar os usuários por CPF ou nome.
+    """
+
+    # Busca os usuários
+    query_result = (Usuario.query\
+        .join(Servidor, Servidor.id == Usuario.servidor_id)
+        .with_entities(
+            Servidor.nome.label('nome_servidor'),
+            Servidor.cpf.label('cpf_servidor'))
+        .filter(or_(
+            Servidor.cpf.ilike(f'%{cpf}%'),
+            Servidor.nome.ilike(f'%{cpf}%')))
+        .all())
+    
+    # Transforma o resultado em uma lista de dicionários serializáveis
+    usuarios = []
+    for usuario in query_result:
+        usuarios.append({
+            "nome": usuario.nome_servidor,
+            "cpf": usuario.cpf_servidor
+        })
+
+    # Retorna a lista de usuários
+    return usuarios

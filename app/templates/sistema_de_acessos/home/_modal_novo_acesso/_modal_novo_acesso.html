@@ -8,7 +8,10 @@
                 </div>
                 <div class="modal-body">
                     <label for="cpf" class="form-label">Informe o CPF do servidor.</label>
-                    <input type="text" class="form-control mb-4" id="cpf" name="cpf" placeholder="Informe o CPF do servidor" required>
+                    <input type="text" class="form-control" id="cpf" name="cpf" placeholder="Informe o CPF do servidor" required>
+                    <div class="position-relative mb-4">
+                        <div id="resultado-pessoas" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                    </div>
 
                     <label for="sistema" class="form-label">Selecione o sistema.</label>
                     <select class="form-select mb-4" id="sistema" name="sistema" required>

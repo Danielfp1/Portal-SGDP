@@ -5,33 +5,99 @@
     * @returns {void}
     */
    document.getElementById("cpf").addEventListener("input", function() {
-    // Pega o valor do campo CPF
-    var cpf = document.getElementById("cpf").value;
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("cpf").value;
 
-    // Remove todos os caracteres não numéricos
-    cpf = cpf.replace(/\D/g, '');
+        // Remove todos os caracteres não numéricos
+        cpf = cpf.replace(/\D/g, '');
 
-    // Limita o tamanho do CPF
-    if (cpf.length > 11) 
-    {
-        cpf = cpf.slice(0, 11);
-    }
+        // Limita o tamanho do CPF
+        if (cpf.length > 11) 
+        {
+            cpf = cpf.slice(0, 11);
+        }
 
-    // Formata o CPF no formato 000.000.000-00
-    if (cpf.length > 3 && cpf.length <= 6) 
-    {
-        cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
-    } 
-    else if (cpf.length > 6 && cpf.length <= 9) 
-    {
-        cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
-    } 
-    else if (cpf.length > 9) 
-    {
-        cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
-    }
+        // Formata o CPF no formato 000.000.000-00
+        if (cpf.length > 3 && cpf.length <= 6) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+        } 
+        else if (cpf.length > 6 && cpf.length <= 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+        } 
+        else if (cpf.length > 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+        }
 
-    // Atualiza o campo CPF
-    document.getElementById("cpf").value = cpf;
-});
+        // Atualiza o campo CPF
+        document.getElementById("cpf").value = cpf;
+    });
+
+
+    document.getElementById('cpf').addEventListener('input', async function () {
+        const cpfValor = this.value.trim();
+
+        if (cpfValor.length >= 3) {
+            // Envia requisição de busca para o servidor
+            const response = await fetch("{{ url_for('sistema_de_acessos.home_page_criar_acessos_opcoes_api') }}", {
+                method: 'POST',
+                body: JSON.stringify({ cpf: cpfValor }),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao enviar dados');
+            }
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Pega o elemento de resultados
+            const resultadoDiv = document.getElementById('resultado-pessoas');
+
+            // Limpa o elemento de resultados
+            resultadoDiv.innerHTML = '';
+
+            // Verifica se existem resultados
+            if (data.length > 0)
+            {
+                // Adiciona as opções para cada resultado encontrdao
+                data.forEach(pessoa => {
+                    const item = document.createElement('a');
+                    item.href = "#";
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
+                    item.addEventListener('click', () => {
+                        document.getElementById('cpf').value = pessoa.cpf;
+                        resultadoDiv.style.display = 'none';
+                    });
+                    resultadoDiv.appendChild(item);
+                });
+
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'block';
+            }
+            else
+            {
+                // Esconde o elemento de resultados
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    });
+
+    /*
+    * Fecha o dropdown de resultados ao clicar fora do campo de CPF.
+    */
+    document.addEventListener('click', function (e) {
+        const cpfInput = document.getElementById('cpf');
+        if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+            resultadoDiv.style.display = 'none';
+        }
+    });
 </script>
