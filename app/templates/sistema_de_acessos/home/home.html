@@ -74,7 +74,7 @@
         </a>
 
         <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoAcesso" onclick="setCreateItem()">
-            <span>Nova acesso</span>
+            <span>Novo acesso</span>
             <img src="{{ url_for('static', filename='sistema_de_acessos/home/arrow-right.svg') }}" alt="Novo acesso" height="20" class="mt-1">
         </button>
     </div>
@@ -84,6 +84,7 @@
 
     {# Modal para criar um novo acesso #}
     {% include 'sistema_de_acessos/home/_modal_novo_acesso/_modal_novo_acesso.html' %}
+    {% include 'sistema_de_acessos/home/_modal_novo_acesso/_scripts.html' %}
 
     {# Modal para remover um acesso #}
     {% include 'sistema_de_acessos/home/_modal_remover_acesso/_modal_remover_acesso.html' %}
