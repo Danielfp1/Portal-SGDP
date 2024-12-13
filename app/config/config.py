@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import multiprocessing
 import os
 from io import StringIO
 import logging
@@ -266,6 +267,16 @@ def configure_socketio(app) -> None:
     return socketio
 
 
+def configure_multiprocessing() -> None:
+    """
+    Função para configurar o multiprocessing no Windows.
+    """
+
+    # Configura o multiprocessing para Windows
+    multiprocessing.freeze_support()
+    multiprocessing.set_start_method("spawn")
+
+
 def create_context():
     """
     Função para criar o contexto da aplicação Flask para uso em scripts de uso único.
@@ -287,6 +298,7 @@ def create_context():
     configure_error_handlers(app)
     configure_logging()
     configure_socketio(app)
+    configure_multiprocessing()
 
     # Retorna a aplicação
     return app
@@ -345,6 +357,7 @@ def run(app) -> None:
     configure_error_handlers(app)
     configure_logging()
     configure_socketio(app)
+    configure_multiprocessing()
 
     # Inicia a aplicação
     start_app(app)
