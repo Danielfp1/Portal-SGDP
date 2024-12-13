@@ -2,6 +2,7 @@
 tmp/
 .key
 .save
+.user
 _internal/
 output/
 

@@ -5,11 +5,12 @@
 # Imports padrões
 
 # Imports de terceiros
+import os
 from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 # Imports locais
-from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
+from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login, save_user_data
 
 # =================================================================================================================================================================
 # Blueprint
@@ -196,9 +197,12 @@ def set_login():
     if not usuario or not senha:
         return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
 
-    # Salva o login e a senha na sessão
-    session[f"usuario_{sistema}"] = usuario
-    session[f"senha_{sistema}"] = senha
+    # Salva os dados do usuário no ambiente
+    os.environ[f"usuario_{sistema}"] = usuario
+    os.environ[f"senha_{sistema}"] = senha
+
+    # Salva os dados salvos pelo usuário em tmp/.user
+    save_user_data()
 
     # Retorna uma resposta de sucesso
     return jsonify({"status": "success", "message": "Login salvo com sucesso."})
@@ -222,8 +226,8 @@ def get_login(sistema: str):
         return jsonify({"status": "error", "message": "Sistema inválido."})
     
     # Pega o login e a senha da sessão
-    usuario = session.get(f"usuario_{sistema}", "")
-    senha = session.get(f"senha_{sistema}", "")
+    usuario = os.getenv(f"usuario_{sistema}", "")
+    senha = os.getenv(f"senha_{sistema}", "")
 
     # Verifica se o login e a senha são válidos
     if not usuario or not senha:

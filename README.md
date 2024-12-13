@@ -105,7 +105,6 @@ pyinstaller --noconfirm --onedir --windowed `
     --clean --optimize=1 `
     --add-data "app;app" `
     --add-data ".key;." `
-    --add-data ".save;." `
     "main.py"
 ```
 

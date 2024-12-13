@@ -34,6 +34,26 @@ def encode(path: str, encoded_path: str) -> None:
         encoded_file.write(encoded_content)
 
 
+def encode_string(content: str, encoded_path: str) -> str:
+    """
+    Codifica uma string em base64.
+
+    Args:
+        content (str): Conteúdo a ser codificado.
+        encoded_path (str): Caminho do arquivo onde o conteúdo codificado será salvo.
+
+    Returns:
+        str: Conteúdo codificado.
+    """
+
+    # Codfica o conteúdo
+    encoded_content = base64.b64encode(content.encode('utf-8'))
+
+    # Salva o conteúdo codificado em um arquivo
+    with open(encoded_path, 'wb') as encoded_file:
+        encoded_file.write(encoded_content)
+
+
 def decode(path: str):
     """
     Decodifica o conteúdo de um arquivo em base64.

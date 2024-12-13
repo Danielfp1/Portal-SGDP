@@ -85,49 +85,21 @@ def configure_dotenv() -> dict:
     # Carrega as variáveis de ambiente
     load_dotenv()
 
-    # Verifica se o arquivo .env está presente
+    # Verifica se o arquivo .env está presente e codifica o conteúdo para gerar o arquivo .key
     if os.path.isfile('.env'):
-
-        # Codifica o conteúdo do arquivo .env para gerar o arquivo .key
         encode('.env', '.key')
 
-    # Verifica se a aplicação está rodando em produção
+    # Verifica se a aplicação está rodando em produção e carrega as variáveis de ambiente
     else:
-        
-        # Decodifica o conteúdo do arquivo .key
         decoded_content = decode('_internal/.key')
-
-        # Cria uma stream com o conteúdo decodificado
         env_file = StringIO(decoded_content)
-
-        # Carrega as variáveis de ambiente
         load_dotenv(stream=env_file)
 
-
-def load_session(app) -> None:
-    """
-    Função para carregar a sessão do Flask.
-
-    Args:
-        app (Flask): Aplicação Flask.
-    """
-
-    # Verifica se o arquivo .save está presente
-    if os.path.isfile('.save'):
-
-        pass
-
-    # Verifica se a aplicação está rodando em produção
-    else:
-        
-        # Decodifica o conteúdo do arquivo .key
-        decoded_content = decode('_internal/.save')
-
-        # Cria uma stream com o conteúdo decodificado
-        env_file = StringIO(decoded_content)
-
-        # Carrega as variáveis de ambiente
-        load_dotenv(stream=env_file)
+    # Verifica se o arquivo .user está presente e carrega os dados do usuário
+    if os.path.isfile('tmp/.user'):
+        decoded_user = decode('tmp/.user')
+        user_stream = StringIO(decoded_user)
+        load_dotenv(stream=user_stream)
 
 
 def configure_db(app) -> None:
