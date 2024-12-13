@@ -27,9 +27,11 @@ from app.routes.base.login import login_page
 from app.routes.base.home import home_page
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.sistema_de_agendamentos.sistema_de_agendamentos import sistema_de_agendamentos_blueprint
+from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_processo_seletivo_grad.sistema_do_processo_seletivo__grad import sistema_do_processo_seletivo__grad
+from app.routes.sistema_de_remocao.sistema_de_remocao import sistema_de_remocao_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -67,6 +69,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_agendamentos_blueprint, url_prefix='/sistema_de_agendamentos')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    app.register_blueprint(sistema_de_remocao_blueprint, url_prefix='/sistema_de_remocao')
+    app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     
 
 def configure_dotenv() -> dict:

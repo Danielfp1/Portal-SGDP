@@ -15,7 +15,6 @@ from sqlalchemy import or_
 # Imports locais
 from app.config.db import db
 from app.models.base.Vinculo import Vinculo
-from app.models.base.Modulacao import Modulacao
 from app.models.base.Unidade import Unidade
 from app.models.base.Aula import Aula
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_AULAS_ANALITICO
@@ -60,7 +59,7 @@ def _obter_dados_banco():
             Aula.data_fim)
         .outerjoin(Vinculo, Vinculo.id == Aula.vinculo_id)
         .outerjoin(Unidade, Unidade.id == Aula.unidade_id)
-        .filter(or_(Aula.data_fim.is_(None), Aula.data_fim >= datetime.now().date())))
+        .filter(or_(Aula.data_retirada.is_(None), Aula.data_retirada >= datetime.now().date())))
     
     # Executa a query
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
@@ -82,10 +81,14 @@ def _obter_dados_datasource():
 def _formatar_dados(df):
     """Formata as datas dos DataFrames."""
 
-    # Formata a carga horária
+    # Substitui os valores nulos por None para evitar erros de conversão
+    df = df.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
+
+    # Formata os dados numéricos
     df["carga_horaria_matriz"] = pd.to_numeric(df["carga_horaria_matriz"]).map("{:.0f}".format)
     df["carga_horaria_aulas"] = pd.to_numeric(df["carga_horaria_aulas"]).map("{:.0f}".format)
     df["carga_horaria_horas"] = pd.to_numeric(df["carga_horaria_horas"]).map("{:.2f}".format)
+    df["codigo_area_do_conhecimento"] = pd.to_numeric(df["codigo_area_do_conhecimento"]).map("{:.0f}".format)
 
     # Retorna o DataFrame
     return df
@@ -194,16 +197,13 @@ def _finalizar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
 
     # Data para finalizar o registro
-    data_fim = datetime.now().date() - timedelta(days=1)
-
-    # Atualiza o dataframe para ser mostrado na tabela de diferenças
-    df.loc[row.Index, "data_fim"] = data_fim
+    data_retirada = datetime.now().date() - timedelta(days=1)
 
     # Busca o registro da modulação
     aula = Aula.query.get(row.id)
 
     # Altera a data fim para a data de ontem
-    aula.data_fim = data_fim
+    aula.data_retirada = data_retirada
 
 
 # =================================================================================================================================================================
