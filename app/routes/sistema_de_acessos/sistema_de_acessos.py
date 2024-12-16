@@ -42,32 +42,20 @@ def home_page():
         render_template: Template HTML da página inicial do sistema de acessos.
     """
 
-    # Verifica se é uma requisição para criar um novo acesso
-    if request.method == "POST":
-
-        # Busca os dados da requisição
-        cpf = request.form.get("cpf")
-        sistema_id = request.form.get("sistema")
-        nivel_acesso_id = request.form.get("nivel_acesso")
-
-        # Concede o acesso ao usuário
-        result = conceder_acesso_to_usuario(cpf, sistema_id, nivel_acesso_id)
-
-        # Exibe modal com resultado e prossegue para a página de solicitações
-        flash(result["message"], result["status"])
-
     # Busca os parâmetros da URL
+    query = request.args.get('query', default='', type=str)
     page = request.args.get("page", 1, type=int)
 
     # Busca os dados da página
     sistemas = get_sistemas()
     niveis_acesso = get_niveis_acesso()
-    acessos_paginated = get_acessos_paginated(page=page, per_page=10)
+    acessos_paginated = get_acessos_paginated(query, page, 10)
 
     # Renderiza a página
     return render_template("sistema_de_acessos/home/home.html", 
         acessos=acessos_paginated["acessos"],
         page=page,
+        query=query,
         pages=acessos_paginated["pages"],
         total=acessos_paginated["total"],
         sistemas=sistemas,

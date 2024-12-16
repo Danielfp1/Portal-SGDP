@@ -51,9 +51,17 @@ def get_niveis_acesso() -> list:
     return niveis_acesso
 
 
-def get_acessos_paginated(page: int = 1, per_page: int = 10) -> dict:
+def get_acessos_paginated(query: str = None, page: int = 1, per_page: int = 10) -> dict:
     """
     Função para buscar os acessos.
+
+    Args:
+        query (str): Query de busca.
+        page (int): Página atual.
+        per_page (int): Quantidade de itens por página.
+
+    Returns:
+        dict: Dicionário com os acessos.
     """
 
     # Busca a lista de acessos
@@ -68,6 +76,14 @@ def get_acessos_paginated(page: int = 1, per_page: int = 10) -> dict:
             Servidor.cpf.label('cpf_servidor'),
             Sistema.nome.label('nome_sistema'),
             NivelAcesso.descricao.label('descricao_nivel_acesso'))
+    
+    # Filtra os resultados
+    if query:
+        query_result = query_result.filter(or_(
+            Servidor.nome.ilike(f'%{query}%'),
+            Servidor.cpf.ilike(f'%{query}%'),
+            Sistema.nome.ilike(f'%{query}%'),
+            NivelAcesso.descricao.ilike(f'%{query}%')))
     
     # Ordena os resultados
     query_result = query_result.order_by(Servidor.id.asc())
