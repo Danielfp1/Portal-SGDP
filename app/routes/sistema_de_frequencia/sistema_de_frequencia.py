@@ -35,4 +35,4 @@ def home_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/home/home.html")
+    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True)
