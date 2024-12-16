@@ -35,4 +35,21 @@ def home_page():
     """
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True)
+    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True, title="SISTEMA DE FREQUÊNCIA")
+
+
+@sistema_de_frequencia_blueprint.route("/lancamentos_em_massa")
+@login_required
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def lancamentos_em_massa_page():
+    """
+    Rota para a página de lançamentos em massa.
+
+    - / (GET) - Rota para a página de lançamentos em massa.
+
+    Returns:
+        render_template: Template HTML da página de lançamentos em massa.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_frequencia/lancamentos_em_massa/lancamentos_em_massa.html")
