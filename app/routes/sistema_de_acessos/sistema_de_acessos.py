@@ -9,6 +9,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from flask_login import login_required, current_user
 
 # Imports locais
+from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_de_acessos.sistema_de_acessos import (
     get_sistemas, 
@@ -81,6 +82,14 @@ def home_page_criar_acesso():
     sistema_id = request.form.get("sistema")
     nivel_acesso_id = request.form.get("nivel_acesso")
 
+    # Verifica se os dados foram informados
+    if not cpf or not sistema_id or not nivel_acesso_id:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_acessos.home_page"))
+    
+    # Formata o CPF
+    cpf = formatar_cpf(cpf)
+
     # Concede o acesso ao usuário
     result = conceder_acesso_to_usuario(cpf, sistema_id, nivel_acesso_id)
 
@@ -106,6 +115,11 @@ def home_page_remover_acesso():
 
     # Busca os dados da requisição
     acesso_id = request.form.get("remocao_acesso_id")
+
+    # Verifica se o id foi informado
+    if not acesso_id:
+        flash("ID do acesso não informado.", "error")
+        return redirect(url_for("sistema_de_acessos.home_page"))
 
     # Concede o acesso ao usuário
     result = remove_acesso_from_usuario(acesso_id)

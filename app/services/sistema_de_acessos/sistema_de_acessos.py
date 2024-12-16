@@ -75,7 +75,9 @@ def get_acessos_paginated(query: str = None, page: int = 1, per_page: int = 10) 
             Servidor.nome.label('nome_servidor'),
             Servidor.cpf.label('cpf_servidor'),
             Sistema.nome.label('nome_sistema'),
-            NivelAcesso.descricao.label('descricao_nivel_acesso'))
+            Sistema.id.label('sistema_id'),
+            NivelAcesso.descricao.label('descricao_nivel_acesso'),
+            NivelAcesso.id.label('nivel_acesso_id'))
     
     # Filtra os resultados
     if query:
@@ -118,7 +120,15 @@ def conceder_acesso_to_usuario(cpf: str, sistema_id: str, nivel_acesso_id: str):
     # Verifica se o usuário já possui acesso ao sistema
     acesso = Acesso.query.filter(Acesso.usuario_id == usuario.id, Acesso.sistema_id == sistema_id).first()
     if acesso:
-        return {"status": "error", "message": "O usuário já possui acesso ao sistema."}
+
+        # Atualiza o nível de acesso
+        acesso.nivel_acesso_id = nivel_acesso_id
+        
+        # Salva no banco de dados
+        db.session.commit()
+
+        # Retorna a mensagem de sucesso
+        return {"status": "success", "message": "Acesso atualizado com sucesso."}
     
     # Dá acesso ao sistema
     usuario.acessos.append(Acesso(

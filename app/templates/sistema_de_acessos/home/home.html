@@ -39,7 +39,10 @@
                                 <td class="align-middle text-nowrap py-0">{{ acesso.nome_sistema }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ acesso.descricao_nivel_acesso }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setItemId('{{ acesso.acesso_id }}')" title="Remover acesso" data-bs-toggle="modal" data-bs-target="#modalRemoverAcesso">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovoAcesso" onclick="setUpdateItem('{{ acesso.cpf_servidor }}', '{{ acesso.sistema_id }}', '{{ acesso.nivel_acesso_id }}')" title="Editar acesso">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ acesso.acesso_id }}')" title="Remover acesso" data-bs-toggle="modal" data-bs-target="#modalRemoverAcesso">
                                         <img src="{{ url_for('static', filename='sistema_de_acessos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
