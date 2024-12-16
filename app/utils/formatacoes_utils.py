@@ -113,3 +113,29 @@ def formatar_nome_sistema(nome: str):
     nome = nome.lower()
 
     return nome
+
+
+def remover_caracteres_especiais(nome: str):
+    """
+    Remove os caracteres especiais e coloca as letras minúsculas e adiciona sistema.
+
+    Exemplo:
+        "Férias" -> "Ferias"
+
+    Args:
+        nome (str): Nome a ser formatado.
+
+    Returns:
+        str: Nome formatado.
+    """
+
+   # Separa acentos dos caracteres
+    nome = normalize('NFKD', nome)
+
+    # Remove acentos, mantendo apenas caracteres ASCII
+    nome = nome.encode('ascii', errors='ignore').decode('utf-8')
+
+    # Remove outros caracteres especiais (mantém letras, números e underlines)
+    nome = re.sub(r'[^\w\s]', '', nome)
+
+    return nome
