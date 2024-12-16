@@ -11,9 +11,9 @@ from flask_login import login_required, current_user
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido
 from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import (
-    get_processos, 
-    get_inscricoes_by_processo_id_and_query, 
-    get_solicitacoes_by_processo_id_and_query, 
+    get_processos,
+    get_inscricoes_by_processo_id_and_query,
+    get_solicitacoes_by_processo_id_and_query,
     get_processo_by_id, get_municipios_by_lotacao_usuario,
     get_disciplinas_by_processo_id,
     criar_solicitacao,
