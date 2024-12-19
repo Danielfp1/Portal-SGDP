@@ -20,6 +20,11 @@
         "url": url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page', **request.args),
     },
     {
+        "label": "Analisar entrevistados",
+        "nivel_acesso": 5,
+        "url": url_for('sistema_do_processo_seletivo_simplificado.analisar_entrevistados_page', **request.args),
+    },
+    {
         "label": "Consultar inscrições",
         "nivel_acesso": 9,
         "url": url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args),

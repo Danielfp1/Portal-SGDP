@@ -10,6 +10,8 @@ from flask_login import login_required, current_user
 
 # Imports locais
 from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import get_nivel_acesso_usuario    
+
 from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import (
     get_processos,
     get_inscricoes_by_processo_id_and_query,
@@ -74,7 +76,7 @@ def home_page():
     """
 
     # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema do Processo Seletivo Simplificado"][0].id
+    nivel_acesso = get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado")
 
     # Renderiza a página
     return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
@@ -329,6 +331,47 @@ def analisar_solicitacoes_page():
                            disciplinas=disciplinas,
                            status_list=status_list)
 
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET', "POST"])
+@login_required
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def analisar_entrevistados_page():
+    """
+    Rota para a página de análise de entrevistados do processo seletivo.
+
+    - / (GET) - Rota para a página de análise de entrevistados do processo seletivo.
+    - / (POST) - Rota para lançar a a avaliação do entrevistado.
+
+    Returns:
+        render_template: Template HTML da página de análise de entrevistados do processo seletivo.
+    """
+    
+    # Requisição para dar a resposta da análise
+    if request.method == "POST":
+        pass
+    
+    # Busca os argumentos da URL
+    status = request.args.get('status', default="Pendentes", type=str)
+    processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
+
+    # Busca os dados da página
+    processo = get_processo_by_id(processo_id)
+    status_list = get_solicitacao_status_list()
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, entrevista=True)
+    
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/analisar_entrevistados/analisar_entrevistados.html", 
+                           processo=processo, 
+                           solicitacoes=solicitacoes_paginated["solicitacoes"],
+                           status=status,
+                           query=query,
+                           pages=solicitacoes_paginated["pages"],
+                           page=solicitacoes_paginated["page"],
+                           status_list=status_list)
+
+
+    pass
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
 @login_required

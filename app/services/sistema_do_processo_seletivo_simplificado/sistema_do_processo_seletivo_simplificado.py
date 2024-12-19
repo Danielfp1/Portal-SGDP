@@ -11,6 +11,9 @@ import traceback
 # Imports de terceiros
 from flask import send_from_directory
 from sqlalchemy import func, or_, text
+import smtplib, ssl # Biblioteca para envio de emails
+from email.mime.text import MIMEText 
+from email.mime.multipart import MIMEMultipart 
 
 # Imports locais
 from app.config.db import db
@@ -28,6 +31,8 @@ from app.models.base.Modulacao import Modulacao
 from app.models.base.Servidor import Servidor
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.sistema_de_acessos.Usuario import Usuario
+from app.utils.selenium_utils import iniciar_chrome
+
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -123,7 +128,7 @@ def get_convocacao_status_list():
     return [s.status for s in status]
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False):
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False, entrevista: bool = False):
     """
     Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
     
@@ -134,6 +139,8 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         page (int): Página da paginação.
         current_user (Usuario): Usuário logado.
         analise (bool): Flag para indicar o filtro de solicitações pendentes.
+        convocacao (bool): Flag para indicar o filtro de solicitações pendentes.
+        entrevista (bool): Flag para indicar o filtro  de solicitções pendentes.
     """
 
     # Inicia a query
@@ -156,7 +163,16 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     if status:
         match status:
             case "Pendentes":
-                query_obj = query_obj.filter(SolicitacaoStatus.pendente_analise) if analise else query_obj.filter(SolicitacaoStatus.pendente_convocacao) if convocacao else query_obj.filter(SolicitacaoStatus.pendente_cre)
+
+                if analise:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_analise)
+                elif convocacao:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_convocacao)
+                elif entrevista:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_entrevista)
+                else:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_cre)
+
             case "Todos":
                 pass
             case _:
@@ -425,9 +441,12 @@ def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
 
     try:
         # Lança a convocação no Portal Educa
-        # Criar o botão de convocação no Portal Educa
-        # if not lancar_convocacao_portal_educa():
+        # if not lancar_convocacao_bot():
         #     return {"message": "Erro ao lançar convocação no Portal Educa.", "status": "error"}
+        
+        # Envia os emails 
+        # enviarEmail()
+
 
         # Cria a convocação
         convocacao = Convocacao(
@@ -511,3 +530,56 @@ def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_docu
     
 def get_documentos():
     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo\teste.pdf", filename="teste.pdf", as_attachment=False)
+
+def lancar_convocacao_bot():
+    # Usuario: hudsonoliveira
+    # Senha: 1702vovo#
+
+    driver = iniciar_chrome()
+    pass
+
+def enviarEmail():
+    # Configurações do servidor e login
+    # SMTP_SERVER = "smtp.office365.com"
+    # SMTP_PORT = 587
+    # EMAIL = "samuel.marques@seduc.go.gov.br"
+    # PASSWORD = "1072697Ass"
+    
+    SMTP_SERVER = "smtp.gmail.com"
+    SMTP_PORT = 465
+    EMAIL = "samuelcostta2306@gmail.com"
+    PASSWORD = "1072697Ass."
+    
+    # Configurar o e-mail
+    # remetente = EMAIL
+    # destinatario = "enzo.cunha@seduc.go.gov.br"
+    # assunto = "teste"
+    # conteudo = "Esta mensagem é um teste para ver se está tudo funcionando."
+
+    # Criar a mensagem
+    # mensagem = MIMEMultipart()
+    # mensagem["From"] = remetente
+    # mensagem["To"] = destinatario
+    # mensagem["Subject"] = assunto
+    # mensagem.attach(MIMEText(conteudo, "plain"))
+
+    # try:
+    #     with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT) as server:
+    #         server.starttls()
+    #         server.login(EMAIL, PASSWORD)
+    #         server.sendmail(remetente, destinatario, mensagem.as_string())
+    #         return
+    # except Exception as e:
+    #     print(f"Erro ao enviar o email. Erro: {e}")
+
+    context = ssl.create_default_context()
+
+    try:
+        with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, context=context) as server:
+            # server.starttls()
+            server.login(EMAIL, PASSWORD)
+            # server.sendmail(remetente, destinatario, mensagem.as_string())
+            print("Funcionou")
+            return
+    except Exception as e:
+        print(f"Erro ao enviar o email. Erro: {e}")
