@@ -171,6 +171,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
     from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
+    from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
     from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
     from app.models.base.Aula import Aula
     from app.models.base.Cargo import Cargo
