@@ -17,7 +17,7 @@ def home_page():
 @acesso_requerido(sistema="Sistema de Remoção", descricao_nivel_minimo="Analista")
 def cadastro_page():
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Remoção")
-    return render_template('sistema_de_remocao/home/home.html', nivel_acesso = nivel_acesso)
+    return render_template('sistema_de_remocao/cadastro/cadastro.html', nivel_acesso = nivel_acesso)
 
 @sistema_de_remocao_blueprint.route("/gemos") # Rota analise GEMOS
 @login_required
