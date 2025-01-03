@@ -1,0 +1,46 @@
+<tr >
+    <td>
+        {{ dat['nome'] }}
+    </td>
+    <td class = "text-center">
+        {{ dat['cpf'] }}
+    </td>
+    {% if dat['processo'] == None %}
+        <td class = "text-center">
+            {{ "" }}
+        </td>
+    {% else %}
+        <td class = "text-center">
+            {{ dat['processo'] }}
+        </td>
+    {% endif %}
+    {% if dat['status'] == None %}
+        <td class = "text-center">
+            {{ "" }}
+        </td>
+    {% elif dat['status'] == "Buscar documentos" %}
+        <td class = "text-center text-primary">
+            {{ dat['status'] }}
+        </td>
+    {% elif dat['status'] == "Criar dossiê" %}
+        <td style = "color:#ff7b00;"class = "text-center">
+            {{ dat['status'] }}
+        </td>
+    {% elif dat['status'] == "Concluído" %}
+        <td class = "text-center text-success">
+            {{ dat['status'] }}
+        </td>
+    {% elif dat['status'] == "Falha ao buscar documentos" %}
+        <td class = "text-center text-danger">
+            {{ dat['status'] }}
+        </td>
+    {% elif dat['status'] == "Falha ao criar dossiê" %}
+        <td class = "text-center text-danger">
+            {{ dat['status'] }}
+        </td>
+    {% else %}
+        <td class = "text-center">
+            {{ dat['status'] }}
+        </td>
+    {% endif %}
+</tr>

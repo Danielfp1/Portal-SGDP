@@ -1,0 +1,62 @@
+<script>
+    async function alterarFiltro(select) {
+        var filtro = select.value;
+        let form = document.createElement('form');
+        document.body.append(form);
+        form.method = 'GET';
+        form.action = `/home/${filtro}`;
+        form.submit();
+    }
+    async function BuscarDocumentos() {
+        var btn = document.getElementById("btnBuscarDocumentos")
+        btn.disabled = true;  
+        btn.innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>"
+        document.getElementById("Pesquisa").disabled = true;
+        document.getElementById("btnBuscar").disabled = true;
+        document.getElementById("Filtro").disabled = true;
+        let form = document.createElement('form');
+        document.body.append(form);
+        form.method = 'GET';
+        form.action = `/home/BuscarDocumentos`;
+        form.submit()
+    }
+    async function CriarDossie() {
+        var btn = document.getElementById("btnCriarDossie")
+        btn.disabled = true;  
+        btn.innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>"
+        document.getElementById("Pesquisa").disabled = true;
+        document.getElementById("btnBuscar").disabled = true;
+        document.getElementById("Filtro").disabled = true;
+        let form = document.createElement('form');
+        document.body.append(form);
+        form.method = 'GET';
+        form.action = `/home/CriarDossie`;
+        form.submit()
+    }
+    async function BuscarDocumentosR() {
+        var btn = document.getElementById("btnBuscarDocumentosR")
+        btn.disabled = true;  
+        btn.innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>"
+        document.getElementById("Pesquisa").disabled = true;
+        document.getElementById("btnBuscar").disabled = true;
+        document.getElementById("Filtro").disabled = true;
+        let form = document.createElement('form');
+        document.body.append(form);
+        form.method = 'GET';
+        form.action = `/home/BuscarDocumentosR`;
+        form.submit()
+    }
+    async function CriarDossieR() {
+        var btn = document.getElementById("btnCriarDossieR")
+        btn.disabled = true;  
+        btn.innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>"
+        document.getElementById("Pesquisa").disabled = true;
+        document.getElementById("btnBuscar").disabled = true;
+        document.getElementById("Filtro").disabled = true;
+        let form = document.createElement('form');
+        document.body.append(form);
+        form.method = 'GET';
+        form.action = `/home/CriarDossieR`;
+        form.submit()
+    }   
+</script>

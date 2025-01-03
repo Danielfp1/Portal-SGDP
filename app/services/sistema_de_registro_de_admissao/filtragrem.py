@@ -1,5 +1,5 @@
 from app.config.db import db
-from app.models.sistema_processo_seletivo_grad.dadosPS import dados_servidores
+from app.models.sistema_de_registro_de_admissao.dadosPS import dados_servidores
 from sqlalchemy import or_
 
 def get_servidores(status, pesquisa=None):
