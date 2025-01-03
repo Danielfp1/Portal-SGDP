@@ -1,0 +1,15 @@
+{% extends 'base/template/template.html' %}
+
+{# Conteúdo da página #}
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 100%;}</style>
+
+    {# Lista de sistemas do usuário #}
+    <p class="fs-2">Cadastro de Remoção</p>
+    <div>
+        <p class="fs-3">Identificação</p>
+        <input class="form-control" type="text" placeholder="Nome" aria-label="default input example">
+    </div>
+{% endblock %}
