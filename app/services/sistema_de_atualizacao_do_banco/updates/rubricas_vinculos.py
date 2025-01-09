@@ -127,7 +127,7 @@ def _calcular_diferencas(df_banco, df_folha):
     
     # Verifica se a referência da folha está atualizada
     referencia = datetime.now()
-    if df_folha["mes"][0] != str(referencia.month) or df_folha["ano"][0] != str(referencia.year):
+    if df_folha["mes"][0] != str(referencia.month).zfill(2) or df_folha["ano"][0] != str(referencia.year).zfill(4):
         return pd.DataFrame()
 
     # Remove registros iguais
