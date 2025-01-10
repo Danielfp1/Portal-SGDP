@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from flask_login import UserMixin
+from flask_login import UserMixin # Utilizado para o login do usuário no sistema web
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 

@@ -5,12 +5,10 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, send_from_directory, url_for, render_template
-from flask_login import login_required, current_user
+from flask import Blueprint, flash, jsonify, redirect, request, send_from_directory, session, url_for, render_template
 
 # Imports locais
-from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido
-
+from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.services.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import (
     get_processos,
     get_inscricoes_by_processo_id_and_query,
@@ -42,7 +40,7 @@ sistema_do_processo_seletivo_simplificado_blueprint = Blueprint('sistema_do_proc
 ################################################################################################################################################################################################
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def selecionar_processo_page():
     """
@@ -62,7 +60,7 @@ def selecionar_processo_page():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def home_page():
     """
@@ -82,7 +80,7 @@ def home_page():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def criar_solicitacoes_page():
     """
@@ -113,8 +111,8 @@ def criar_solicitacoes_page():
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
     status_list = get_solicitacao_status_list()
-    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, current_user)
-    municipios = get_municipios_by_lotacao_usuario(current_user)
+    solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, session["usuario"]["id"])
+    municipios = get_municipios_by_lotacao_usuario()
     disciplinas = get_disciplinas_by_processo_id(processo_id)
 
     # Renderiza a página
@@ -131,7 +129,7 @@ def criar_solicitacoes_page():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def criar_solicitacoes_page_crud_solicitacoes():
     """
@@ -157,9 +155,9 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
     # Cria a solicitação de acordo com a ação passada no formulário da requisição
     if request.form.get("action") == "criar_solicitacao":
-        result = criar_solicitacao(request.args.get('processo_id'), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), current_user.id)
+        result = criar_solicitacao(request.args.get('processo_id'), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), session["usuario"]["id"])
     elif request.form.get("action") == "editar_solicitacao":
-        result = atualizar_solicitacao(request.form.get("solicitacao_id"), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), current_user)
+        result = atualizar_solicitacao(request.form.get("solicitacao_id"), request.form.get("municipio"), request.form.get("disciplina"), request.form.get("processo"), session["usuario"]["id"])
     elif request.form.get("action") == "cancelar_solicitacao":
         result = cancelar_solicitacao(request.form.get("solicitacao_id"))
 
@@ -171,7 +169,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def criar_solicitacoes_page_concluir_convocacao():
     """
@@ -205,7 +203,7 @@ def criar_solicitacoes_page_concluir_convocacao():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def consultar_inscricoes_page():
     """
@@ -244,7 +242,7 @@ def consultar_inscricoes_page():
 
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
-    municipios = get_municipios_by_lotacao_usuario(current_user)
+    municipios = get_municipios_by_lotacao_usuario()
     inscricoes_paginated = get_inscricoes_by_processo_id_and_query(processo_id, query, page)
 
     # Renderiza a página
@@ -258,7 +256,7 @@ def consultar_inscricoes_page():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_solicitacoes", methods=["GET", "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def analisar_solicitacoes_page():
     """
@@ -313,7 +311,7 @@ def analisar_solicitacoes_page():
     # Busca os dados da página
     processo = get_processo_by_id(processo_id)
     solicitacoes_paginated = get_solicitacoes_by_processo_id_and_query(processo_id, status, query, page, analise=True)
-    municipios = get_municipios_by_lotacao_usuario(current_user)
+    municipios = get_municipios_by_lotacao_usuario()
     disciplinas = get_disciplinas_by_processo_id(processo_id)
     status_list = get_solicitacao_status_list()
 
@@ -331,7 +329,7 @@ def analisar_solicitacoes_page():
                            status_list=status_list)
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET', "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def analisar_entrevistados_page():
     """
@@ -373,7 +371,7 @@ def analisar_entrevistados_page():
     pass
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page():
     """
@@ -447,7 +445,7 @@ def lancar_convocacoes_page():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
@@ -474,7 +472,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page_buscar_documento():
     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")

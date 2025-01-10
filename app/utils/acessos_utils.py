@@ -6,8 +6,7 @@
 from functools import wraps
 
 # Imports de terceiros
-from flask import flash, redirect, url_for
-from flask_login import current_user
+from flask import flash, redirect, session, url_for
 
 # Imports locais
 from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
@@ -15,6 +14,46 @@ from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
+
+
+def login_requerido():
+    """
+    Decorator para verificar se o usuário está logado.
+
+    Returns:
+        function: Função decorada.
+    """
+
+    def decorator(f):
+
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+
+            # Verifica se o usuário está logado
+            if not session.get("jwt") or not session.get("usuario") or not session.get("servidor") or not session.get("acessos"):
+                flash("Faça login para acessar a página.", "error")
+                return redirect(url_for('login_page.login'))
+
+            return f(*args, **kwargs)
+
+        return decorated_function
+    
+    return decorator
+
+
+def is_authenticated():
+    """
+    Verifica se o usuário está autenticado.
+
+    Returns:
+        bool: True se o usuário estiver autenticado, False caso contrário.
+    """
+
+    # Verifica se o usuário está logado
+    if not session.get("jwt") or not session.get("usuario") or not session.get("servidor") or not session.get("acessos"):
+        return False
+
+    return True
 
 
 def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
@@ -35,7 +74,7 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
         def decorated_function(*args, **kwargs):
 
             # Busca o usuário logado
-            acessos = current_user.acessos
+            acessos = session["acessos"]
 
             # Busca o nível de acesso mínimo no banco de dados
             try:
@@ -51,7 +90,7 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
 
             # Verifica se o usuário possui permissões suficientes para acessar o sistema
             for acesso in acessos:
-                if acesso.sistema.nome == sistema and acesso.nivel_acesso.id >= nivel.id:
+                if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso"]["id"] >= nivel.id:
                     return f(*args, **kwargs)
 
             # Mensagem de erro
@@ -75,9 +114,9 @@ def get_nivel_acesso_usuario(sistema: str) -> int:
     """
 
     # Busca o nível de acesso do usuário
-    for acesso in current_user.acessos:
-        if acesso.sistema.nome == sistema:
-            return acesso.nivel_acesso.nivel
+    for acesso in session["acessos"]:
+        if acesso["sistema"]["nome"] == sistema:
+            return acesso["nivel_acesso"]["nivel"]
         
     # Retorna 0 caso não encontre o nível de acesso
     return 0

@@ -6,11 +6,10 @@
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
-from flask_login import login_required, current_user
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
-from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_acessos.sistema_de_acessos import (
     get_sistemas, 
     get_niveis_acesso, 
@@ -31,7 +30,7 @@ sistema_de_acessos_blueprint = Blueprint('sistema_de_acessos', __name__)
 ################################################################################################################################################################################################
 
 @sistema_de_acessos_blueprint.route("/", methods=["GET", "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page():
     """
@@ -65,7 +64,7 @@ def home_page():
 
 
 @sistema_de_acessos_blueprint.route("/criar_acesso", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page_criar_acesso():
     """
@@ -101,7 +100,7 @@ def home_page_criar_acesso():
 
 
 @sistema_de_acessos_blueprint.route("/remover_acesso", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page_remover_acesso():
     """
@@ -132,7 +131,7 @@ def home_page_remover_acesso():
 
 
 @sistema_de_acessos_blueprint.route("/buscar_usuarios", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page_criar_acessos_opcoes_api():
     """

@@ -10,10 +10,9 @@ from datetime import datetime
 from flask import Blueprint, request
 from flask import jsonify
 from flask import render_template
-from flask_login import login_required
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
@@ -63,7 +62,7 @@ sistema_de_atualizacao_do_banco_blueprint = Blueprint('sistema_de_atualizacao_do
 ################################################################################################################################################################################################
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def home():
     """
@@ -95,7 +94,7 @@ def home():
 
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def get_service():
     """

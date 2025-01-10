@@ -10,7 +10,7 @@
       </a>
   
       {# Itens da navbar que só aparecem quando o usuário está logado #}
-      {% if current_user.is_authenticated %}
+      {% if session['jwt'] %}
 
         {# Botão de menu dropdown da navbar para telas pequenas #}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText"
@@ -34,7 +34,7 @@
           {# Ícone do usuário com menu dropdown para telas grandes #}
           <div class="dropdown d-none d-lg-block">
             <button class="btn m-2 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <span class="fw-bold text-white me-2 text-nowrap">{{ current_user.servidor.nome }}</span>
+              <span class="fw-bold text-white me-2 text-nowrap">{{ session['servidor']['nome'] }}</span>
               <img src="{{ url_for('static', filename='base/template/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-green-2 rounded-circle p-1">
             </button>
     

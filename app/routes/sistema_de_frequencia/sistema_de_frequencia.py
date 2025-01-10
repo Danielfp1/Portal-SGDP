@@ -6,10 +6,9 @@
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
-from flask_login import login_required, current_user
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -22,7 +21,7 @@ sistema_de_frequencia_blueprint = Blueprint('sistema_de_frequencia', __name__)
 ################################################################################################################################################################################################
 
 @sistema_de_frequencia_blueprint.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
 def home_page():
     """
@@ -39,7 +38,7 @@ def home_page():
 
 
 @sistema_de_frequencia_blueprint.route("/lancamentos_em_massa")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
 def lancamentos_em_massa_page():
     """

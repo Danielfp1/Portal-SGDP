@@ -9,7 +9,7 @@ import logging
 import traceback
 
 # Imports de terceiros
-from flask import send_from_directory
+from flask import send_from_directory, session
 from sqlalchemy import func, or_, text
 import smtplib, ssl # Biblioteca para envio de emails
 from email.mime.text import MIMEText 
@@ -128,7 +128,7 @@ def get_convocacao_status_list():
     return [s.status for s in status]
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False, entrevista: bool = False):
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user_id: Usuario = None, analise: bool = False, convocacao: bool = False, entrevista: bool = False):
     """
     Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
     
@@ -137,7 +137,7 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         status (str): Status da solicitação. Pode ser "Pendentes", "Todos" ou um status de SolicitacaoStatus.
         query (str): Query de busca.
         page (int): Página da paginação.
-        current_user (Usuario): Usuário logado.
+        current_user_id (Usuario): Id do usuário logado.
         analise (bool): Flag para indicar o filtro de solicitações pendentes.
         convocacao (bool): Flag para indicar o filtro de solicitações pendentes.
         entrevista (bool): Flag para indicar o filtro  de solicitções pendentes.
@@ -156,8 +156,8 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         .filter(Solicitacao.processo_id == processo_id)
     
     # Filtra pelo usuário
-    if current_user:
-        query_obj = query_obj.filter(Usuario.id == current_user.id)
+    if current_user_id:
+        query_obj = query_obj.filter(Usuario.id == current_user_id)
     
     # Filtra pelo status
     if status:
@@ -205,12 +205,11 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     }
 
 
-def get_municipios_by_lotacao_usuario(current_user: Usuario):
+def get_municipios_by_lotacao_usuario():
     """Retorna todos os municípios da coordenação que o usuário logado está lotado."""
 
     # Busca o vínculo ativo do usuário
-    servidor = current_user.servidor
-    vinculo_id = Vinculo.query.filter(Vinculo.servidor_id == servidor.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())).first().id
+    vinculo_id = Vinculo.query.filter(Vinculo.servidor_id == session["servidor"]["id"], or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())).first().id
 
     # Busca a unidade de lotação do usuário
     unidade = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first()
@@ -288,7 +287,7 @@ def cancelar_solicitacao(solicitacao_id: str):
         return {"message": "Erro ao cancelar solicitação.", "status": "error"}
     
 
-def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, processo_sei: str, usuario: int):
+def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, processo_sei: str, usuario_id: int):
     """Atualiza uma solicitação de um processo seletivo simplificado."""
     
     try:
@@ -300,7 +299,7 @@ def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: st
             return {"message": "Solicitação não pode ser atualizada pois não está pendente.", "status": "error"}
         
         # Verifica se a solicitação pertence ao usuário
-        if solicitacao.usuario_id != usuario.id:
+        if solicitacao.usuario_id != usuario_id:
             return {"message": "Solicitação não pode ser atualizada pois não pertence ao usuário.", "status": "error"}
 
         # Atualiza a solicitação

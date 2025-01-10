@@ -5,11 +5,10 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
-from flask_login import login_required, current_user
+from flask import Blueprint, flash, jsonify, redirect, request, session, url_for, render_template
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_contratos.sistema_de_contratos import get_contratos_prestes_a_vencer
 
 ################################################################################################################################################################################################
@@ -23,7 +22,7 @@ sistema_de_contratos_blueprint = Blueprint('sistema_de_contratos', __name__)
 ################################################################################################################################################################################################
 
 @sistema_de_contratos_blueprint.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Contratos", descricao_nivel_minimo="Usuário")
 def home_page():
     """
@@ -36,14 +35,14 @@ def home_page():
     """
 
     # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = [acesso.nivel_acesso for acesso in current_user.acessos if acesso.sistema.nome == "Sistema de Contratos"][0].id
+    nivel_acesso = [acesso["nivel_acesso"] for acesso in session["acessos"] if acesso["sistema"]["nome"] == "Sistema de Contratos"][0].id
 
     # Renderiza a página
     return render_template("sistema_de_contratos/home/home.html", nivel_acesso=nivel_acesso)
 
 
 @sistema_de_contratos_blueprint.route("/relatorio_de_vencimentos")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Contratos", descricao_nivel_minimo="Usuário")
 def relatorio_de_vencimentos_page():
     """
