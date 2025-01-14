@@ -44,3 +44,11 @@ class Acesso(db.Model):
     usuario:            Mapped["Usuario"] = db.relationship('Usuario', back_populates='acessos')
     sistema:            Mapped["Sistema"] = db.relationship('Sistema', back_populates='acessos')
     nivel_acesso:       Mapped["NivelAcesso"] = db.relationship('NivelAcesso', back_populates='acessos')
+
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+
+    def to_dict(self) -> dict:
+        """Converte a instância do model do SQL Alchemy em um dicionário serializável."""
+        return {'id': self.id, 'usuario_id': self.usuario_id, 'sistema_id': self.sistema_id, 'nivel_acesso_id': self.nivel_acesso_id, 'atualizado_em': self.atualizado_em, 'criado_em': self.criado_em, 'sistema': self.sistema.to_dict()}

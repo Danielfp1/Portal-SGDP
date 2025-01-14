@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, List
 
 # Imports de terceiros
-from flask_login import UserMixin
+from flask_login import UserMixin # Utilizado para o login do usuário no sistema web
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -45,3 +45,11 @@ class Usuario(db.Model, UserMixin):
     servidor:           Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
     acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
     solicitacoes:       Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')
+
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+
+    def to_dict(self) -> dict:
+        """Converte a instância do model do SQL Alchemy em um dicionário serializável."""
+        return {"id": self.id, "servidor_id": self.servidor_id, "atualizado_em": self.atualizado_em, "criado_em": self.criado_em}

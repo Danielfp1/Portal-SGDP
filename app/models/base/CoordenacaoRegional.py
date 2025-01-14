@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.base.Municipio import Municipio
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
     from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
+    from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
 
 # =================================================================================================================================================================
 # Model de CoordenacaoRegional
@@ -47,3 +48,4 @@ class CoordenacaoRegional(db.Model):
     unidades_historico:         Mapped[List["UnidadeHistorico"]] = db.relationship("UnidadeHistorico", back_populates='coordenacao_regional')
     agendamentos:               Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='coordenacao_regional')
     municipios:                 Mapped[List["Municipio"]] = db.relationship("Municipio", back_populates='coordenacao_regional')
+    indisponibilidades:         Mapped[List["Indisponibilidade"]] = db.relationship("Indisponibilidade", back_populates='coordenacao_regional')

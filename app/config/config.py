@@ -10,6 +10,7 @@ import logging
 import logging.handlers
 import threading
 import socket
+import requests
 
 # Imports de terceiros
 from dotenv import load_dotenv
@@ -22,17 +23,16 @@ import webview
 # Imports locais
 from app.config.db import db
 from app.config.socketio import socketio
-from app.config.login import login_manager
 from app.routes.base.index import index_page
 from app.routes.base.login import login_page
 from app.routes.base.home import home_page
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
-from app.routes.sistema_de_agendamentos.sistema_de_agendamentos import sistema_de_agendamentos_blueprint
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_processo_seletivo_grad.sistema_do_processo_seletivo__grad import sistema_do_processo_seletivo__grad
 from app.routes.sistema_de_remocao.sistema_de_remocao import sistema_de_remocao_blueprint
+from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -67,11 +67,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(home_page)
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_do_processo_seletivo__grad, url_prefix='/sistema_do_processo_seletivo__grad')
-    app.register_blueprint(sistema_de_agendamentos_blueprint, url_prefix='/sistema_de_agendamentos')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_remocao_blueprint, url_prefix='/sistema_de_remocao')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
+    app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
     
 
 def configure_dotenv() -> dict:
@@ -121,35 +121,6 @@ def configure_db(app) -> None:
     migrate = Migrate(app, db)                                        # Inicializa o Migrate com a aplicação e o banco de dados
 
 
-def configure_login(app) -> None:
-    """
-    Função para setar as configurações de autenticação do Flask-Login.
-
-    Args:
-        app (Flask): Aplicação Flask.
-    """
-
-    # Inicializa o login manager
-    login_manager.init_app(app)
-
-    # Define a rota de login
-    login_manager.login_view = 'login_page.login'
-
-    # Carrega o usuário
-    from app.models.sistema_de_acessos.Usuario import Usuario
-    @login_manager.user_loader
-    def load_user(user_id):
-        return Usuario.query.get(int(user_id))
-
-    # Outras configurações de segurança se tratando de dados sensíveis.
-    # app.config['SESSION_PROTECTION'] = 'strong'                         # help prevent session fixation attacks.
-    # app.config['SESSION_COOKIE_HTTPONLY'] = True                        # help prevent XSS. 
-    # app.config['SESSION_COOKIE_SECURE'] = not eval(os.getenv('DEBUG'))  # you will want to set this to False during development. this is due to the lack of SSL during development.
-    # app.config['SESSION_COOKIE_SAMESITE'] = 'Strict'                    # help prevent CSRF.
-    # app.config['PERMANENT_SESSION_LIFETIME'] = 3600                     # session timeout. 3600 seconds = 1 hour.
-    # csrf = CSRFProtect(app)
-
-
 def configure_error_handlers(app) -> None:
     """
     Função para configurar os handlers de erro.
@@ -169,6 +140,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
     from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
+    from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
     from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
     from app.models.base.Aula import Aula
     from app.models.base.Cargo import Cargo
@@ -265,7 +237,6 @@ def create_context():
     initialize_models()
     configure_flask(app)
     configure_db(app)
-    configure_login(app)
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()
@@ -324,7 +295,6 @@ def run(app) -> None:
     initialize_models()
     configure_flask(app)
     configure_db(app)
-    configure_login(app)
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()

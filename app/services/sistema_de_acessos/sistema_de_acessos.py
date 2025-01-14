@@ -6,7 +6,6 @@
 from datetime import datetime
 
 # Imports de terceiros
-from flask_login import current_user
 from sqlalchemy import func, or_, text
 
 # Imports locais

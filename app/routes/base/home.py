@@ -5,11 +5,11 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, render_template
-from flask_login import login_required, current_user
+from flask import Blueprint, render_template, session
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_nome_sistema
+from app.utils.acessos_utils import login_requerido
 
 # =================================================================================================================================================================
 # Blueprint
@@ -22,17 +22,17 @@ home_page = Blueprint('home_page', __name__)
 # =================================================================================================================================================================
 
 @home_page.route("/home")
-@login_required
+@login_requerido()
 def home():
     """
     Página inicial protegida que só pode ser acessada por usuários autenticados.
     """
 
     # Verifica os acessos do usuário
-    acessos = current_user.acessos
+    acessos = session["acessos"]
 
     # Lista de sistemas que o usuário tem acesso
-    sistemas = [{"nome": acesso.sistema.nome, "url": formatar_nome_sistema(acesso.sistema.nome)} for acesso in acessos]
+    sistemas = [{"nome": acesso["sistema"]["nome"], "url": formatar_nome_sistema(acesso["sistema"]["nome"])} for acesso in acessos]
     
     # Renderiza a página inicial
     return render_template("base/home/home.html", sistemas=sistemas)

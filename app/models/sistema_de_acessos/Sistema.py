@@ -31,6 +31,8 @@ class Sistema(db.Model):
     id:                 Mapped[int] = mapped_column(primary_key=True)
     nome:               Mapped[str] = mapped_column() # Nome do sistema.
     versao:             Mapped[str] = mapped_column() # Versão do sistema.
+    desktop:            Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag que indica se o sistema deve ser exibido no desktop.
+    web:                Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag que indica se o sistema deve ser exibido na web.
     atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 

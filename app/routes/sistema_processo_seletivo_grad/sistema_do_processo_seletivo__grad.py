@@ -6,10 +6,10 @@ from datetime import datetime
 from flask import Blueprint, request
 from flask import jsonify
 from flask import render_template
-from flask_login import login_required
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import login_requerido
 from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 from app.services.sistema_processo_seletivo_grad.filtragrem import get_servidores
 
@@ -21,7 +21,7 @@ sistema_do_processo_seletivo__grad = Blueprint('sistema_do_processo_seletivo__gr
 
 
 @sistema_do_processo_seletivo__grad.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo - GRAD", descricao_nivel_minimo="Desenvolvedor")
 def home_default():
     return home(1)
