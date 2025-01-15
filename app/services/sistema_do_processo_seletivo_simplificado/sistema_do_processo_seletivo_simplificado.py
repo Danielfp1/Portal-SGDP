@@ -8,12 +8,11 @@ from datetime import datetime
 import logging
 import traceback
 
+import mailersend
+
 # Imports de terceiros
 from flask import send_from_directory, session
 from sqlalchemy import func, or_, text
-import smtplib, ssl # Biblioteca para envio de emails
-from email.mime.text import MIMEText 
-from email.mime.multipart import MIMEMultipart 
 
 # Imports locais
 from app.config.db import db
@@ -444,21 +443,21 @@ def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
         #     return {"message": "Erro ao lançar convocação no Portal Educa.", "status": "error"}
         
         # Envia os emails 
-        # enviarEmail()
+        enviarEmail()
 
 
-        # Cria a convocação
-        convocacao = Convocacao(
-            solicitacao_id=solicitacao_id,
-            inscricao_id=inscricao_id,
-            status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id,
-            data_convocacao=datetime.now()
-        )
-        db.session.add(convocacao)
+        # # Cria a convocação
+        # convocacao = Convocacao(
+        #     solicitacao_id=solicitacao_id,
+        #     inscricao_id=inscricao_id,
+        #     status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id,
+        #     data_convocacao=datetime.now()
+        # )
+        # db.session.add(convocacao)
 
-        # Altera o status da solicitação
-        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
-        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Candidato convocado").first().id
+        # # Altera o status da solicitação
+        # solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+        # solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Candidato convocado").first().id
 
         # Commita a transação
         db.session.commit()
@@ -538,6 +537,8 @@ def lancar_convocacao_bot():
     pass
 
 def enviarEmail():
+    # TOKEN: mlsn.61247117277b2ffa68f786684eae455db9f44b0cd8123d87ec617bb036750a93
+
     # Configurações do servidor e login
     # SMTP_SERVER = "smtp.office365.com"
     # SMTP_PORT = 587
@@ -549,11 +550,24 @@ def enviarEmail():
     EMAIL = "samuelcostta2306@gmail.com"
     PASSWORD = "1072697Ass."
     
+    mailer = mailersend.NewApiClient()
+
+    from_email = "samuelcostta2306@gmail.com"
+    from_password = "your_password"
+    api_key= "mlsn.bca54b40811d98d8e31a9e23f6683fa84e4800cf440627a4c47465b82bac3911"
+
+    text = "teste"
+    html = "teste"
+    subscriber_list = ["icaroccaetano@gmail.com"]
+    subject="teste",
+    plain_text_content="Teste de envio de email",
+
     # Configurar o e-mail
     # remetente = EMAIL
     # destinatario = "enzo.cunha@seduc.go.gov.br"
     # assunto = "teste"
     # conteudo = "Esta mensagem é um teste para ver se está tudo funcionando."
+
 
     # Criar a mensagem
     # mensagem = MIMEMultipart()
@@ -571,14 +585,10 @@ def enviarEmail():
     # except Exception as e:
     #     print(f"Erro ao enviar o email. Erro: {e}")
 
-    context = ssl.create_default_context()
-
+    
+    
+    # Send email and handle response
     try:
-        with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, context=context) as server:
-            # server.starttls()
-            server.login(EMAIL, PASSWORD)
-            # server.sendmail(remetente, destinatario, mensagem.as_string())
-            print("Funcionou")
-            return
+        mailer.send(from_email, subscriber_list, subject, html, text)
     except Exception as e:
         print(f"Erro ao enviar o email. Erro: {e}")
