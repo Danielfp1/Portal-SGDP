@@ -12,6 +12,7 @@ from flask import Blueprint, flash, jsonify, render_template, request, redirect,
 # Imports locais
 from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login, save_user_data
 from app.utils.acessos_utils import is_authenticated, login_requerido
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Blueprint
@@ -64,7 +65,8 @@ def login():
         session["usuario"] = data["usuario"]
         session["servidor"] = data["servidor"]
         session["acessos"] = data["acessos"]
-    
+        requests_session.headers.update({"Authorization": f'Bearer {data["jwt"]}'})
+
         # Redireciona para a página inicial protegida
         return redirect(url_for('home_page.home'))
 
