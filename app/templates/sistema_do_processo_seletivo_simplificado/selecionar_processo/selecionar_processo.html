@@ -10,7 +10,7 @@
         <select class="btn border p-2 form-control text-start" name="processo_id">
             <option value=""></option>
             {% for processo in processos %}
-                <option value="{{ processo.id }}">{{ processo.descricao + " - " + processo.status}}</option> 
+                <option value="{{ processo['id'] }}">{{ processo['descricao'] + " - " + processo['status']}}</option> 
             {% endfor %}
         </select>
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
