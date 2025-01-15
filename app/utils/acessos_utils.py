@@ -10,6 +10,7 @@ from flask import flash, redirect, session, url_for
 
 # Imports locais
 from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -33,6 +34,9 @@ def login_requerido():
             if not session.get("jwt") or not session.get("usuario") or not session.get("servidor") or not session.get("acessos"):
                 flash("Faça login para acessar a página.", "error")
                 return redirect(url_for('login_page.login'))
+
+            # Atualiza o token de autenticação no header
+            requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 
             return f(*args, **kwargs)
 

@@ -7,6 +7,7 @@ import os
 from datetime import datetime
 import logging
 import traceback
+import requests
 
 import mailersend
 
@@ -31,15 +32,26 @@ from app.models.base.Servidor import Servidor
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.sistema_de_acessos.Usuario import Usuario
 from app.utils.selenium_utils import iniciar_chrome
+from app.config.requests import requests_session
 
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
 
+
 def get_processos():
     """Retorna todos os processos seletivos simplificados cadastrados no banco de dados."""
-    return Processo.query.all()
+
+    # Busca os processos no banco de dados
+    response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/crud/Processo")
+
+    # Verifica se a requisição foi bem sucedida
+    if response.status_code == 200:
+        return response.json()["records"]
+    
+    # Retorna uma lista vazia em caso de erro
+    return []
 
 
 def get_processo_by_id(processo_id):
