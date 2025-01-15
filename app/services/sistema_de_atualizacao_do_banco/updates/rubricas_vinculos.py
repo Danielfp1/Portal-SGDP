@@ -63,9 +63,15 @@ def _formatar_dados(df: pd.DataFrame, source: str):
 
     # Verifica a fonte dos dados
     if source == "banco":
-        # Formata o valor da rubric: 1000.00 -> 1000.00
+        
+        # Formata o valor da rubrica: 1000.00 -> 1000.00
         df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
+
+        # Formata o valor do mês: 1 -> 01
+        df["mes"] = df["mes"].map("{:0>2}".format)
+
     elif source == "folha":
+
         # Formata o valor da rubrica: 1.000,00 -> 1000.00
         df["valor"] = df["valor"].str.replace(".", "")
         df["valor"] = df["valor"].str.replace(",", ".")
