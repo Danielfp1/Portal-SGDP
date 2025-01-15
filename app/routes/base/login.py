@@ -51,7 +51,7 @@ def login():
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
         # Autentica o usuário
-        response = requests.post("https://sgdp.dev.educacao.go.gov.br/api/login_api/autenticacao", json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
+        response = requests.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
         data = response.json()
 
         # Verificar se houve erro na autenticação
