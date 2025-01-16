@@ -21,17 +21,14 @@ from flask_migrate import Migrate
 import webview
 
 # Imports locais
-from app.config.db import db
 from app.config.socketio import socketio
 from app.routes.base.index import index_page
 from app.routes.base.login import login_page
 from app.routes.base.home import home_page
-from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
-from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
-from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
-from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
-from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
-from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
+# from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
+# from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
+# from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
+# from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -64,12 +61,10 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
-    app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
-    app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
-    app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
-    app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
-    app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
-    app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
+    # app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
+    # app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
+    # app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    # app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
     
 
 def configure_dotenv() -> dict:
@@ -100,25 +95,6 @@ def configure_dotenv() -> dict:
         load_dotenv(stream=user_stream)
 
 
-def configure_db(app) -> None:
-    """
-    Função para configurar o banco de dados.
-
-    Args:
-        app (Flask): Aplicação Flask
-    """
-
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URI') # String de conexão com o banco de dados
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False              # Remove warnings do SQLAlchemy sobre feature que não está sendo utilizada
-    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-        'pool_recycle': 600,                                          # Recycle connections after 600 seconds
-        'pool_pre_ping': True                                         # Enable pre-ping to ensure connections are valid
-    }
-
-    db.init_app(app)                                                  # Coneta o banco de dados com a aplicação
-    migrate = Migrate(app, db)                                        # Inicializa o Migrate com a aplicação e o banco de dados
-
-
 def configure_error_handlers(app) -> None:
     """
     Função para configurar os handlers de erro.
@@ -129,48 +105,6 @@ def configure_error_handlers(app) -> None:
 
     app.register_error_handler(404, error_404_page_not_found)
     app.register_error_handler(Exception, uncaught_exception)
-
-
-def initialize_models():
-    """
-    Função para inicializar os modelos do banco de dados.
-    """
-    from app.models.sistema_de_acessos.Acesso import Acesso
-    from app.models.sistema_de_agendamentos.Agendamento import Agendamento
-    from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
-    from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
-    from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
-    from app.models.base.Aula import Aula
-    from app.models.base.Cargo import Cargo
-    from app.models.base.CargoGrupo import CargoGrupo
-    from app.models.base.Contato import Contato
-    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
-    from app.models.base.Endereco import Endereco
-    from app.models.base.Funcao import Funcao
-    from app.models.base.Modulacao import Modulacao
-    from app.models.base.Municipio import Municipio
-    from app.models.base.Referencia import Referencia
-    from app.models.base.Rubrica import Rubrica
-    from app.models.base.RubricaGrupo import RubricaGrupo
-    from app.models.base.RubricaVinculo import RubricaVinculo
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Unidade import Unidade
-    from app.models.base.UnidadeHistorico import UnidadeHistorico
-    from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
-    from app.models.sistema_de_acessos.Usuario import Usuario
-    from app.models.sistema_de_acessos.Sistema import Sistema
-    from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
-    from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
-    from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
-    from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
-    from app.models.sistema_processo_seletivo_simplificado.Processo import Processo
-    from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
-    from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
-    from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
-    from app.models.sistema_de_registro_de_admissao_tce.DadosServidores import DadosServidores
-    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
-    from app.models.sistema_de_gratificacao_formacao_avancada.Processo import Processo
 
 
 def configure_logging():
@@ -235,9 +169,7 @@ def create_context():
 
     # Configura a aplicação
     configure_dotenv()
-    initialize_models()
     configure_flask(app)
-    configure_db(app)
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()
@@ -293,9 +225,7 @@ def run(app) -> None:
 
     # Configura a aplicação
     configure_dotenv()
-    initialize_models()
     configure_flask(app)
-    configure_db(app)
     configure_blueprints(app)
     configure_error_handlers(app)
     configure_logging()

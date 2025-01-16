@@ -32,7 +32,7 @@ def home():
     acessos = session["acessos"]
 
     # Lista de sistemas que o usuário tem acesso
-    sistemas = [{"nome": acesso["sistema"]["nome"], "url": formatar_nome_sistema(acesso["sistema"]["nome"])} for acesso in acessos if acesso["sistema"]["desktop"]]
+    sistemas = [{"nome": acesso["sistema"]["nome"], "url": formatar_nome_sistema(acesso["sistema"]["nome"])} for acesso in acessos if acesso["sistema"]["desktop"] and acesso["sistema"]["nome"] not in ["Sistema de Acessos", "Sistema de Atualização do Banco"]]
     
     # Renderiza a página inicial
     return render_template("base/home/home.html", sistemas=sistemas)

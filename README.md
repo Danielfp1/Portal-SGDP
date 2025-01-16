@@ -11,13 +11,8 @@ Sistemas para automação de tarefas de rotina.
 ```
 ├── app
 │   ├── config
-│   ├── models
 │   ├── routes
 │   ├──├── base
-│   ├──├── sistema_x
-│   ├──├── sistema_y
-│   ├── scripts
-|   ├──├── base
 │   ├──├── sistema_x
 │   ├──├── sistema_y
 │   ├── services
@@ -40,13 +35,10 @@ main.py
 - `main.py`: ponto de entrada da aplicação.
 - `app`: diretório principal da aplicação.
   - `config`: configurações no geral.
-  - `models`: modelos do banco de dados.
   - `routes`: rotas da aplicação para validar e redirecionar as requisições.
   - `services`: lógica e interações com o banco.
   - `utils`: funções utilitárias gerais que não são específicas o suficiente para serem um serviço.
   - `templates`: templates HTML. Os componentes de cada página possuem o nome iniciando com `_`.
-  - `scripts`: scripts relacionados a um sistema que não são parte da aplicação principal.
-- `docs`: documentação de cada sistema.
 
 ## Instalação do projeto pelo Python
 
@@ -71,7 +63,6 @@ venv/Scripts/activate
 WEBVIEW=True
 DEBUG=False
 SECRET_KEY=secret_key
-DATABASE_URI=mssql+pyodbc://user:password@cadeira,2733/Recursos_Humanos?driver=ODBC+Driver+17+for+SQL+Server
 GEVENT_SUPPORT=True
 API_BASE_URL=https://sgdp.go.gov.br/
 ```

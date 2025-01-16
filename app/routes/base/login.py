@@ -3,14 +3,14 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-import requests
 
 # Imports de terceiros
 import os
 from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for, session
 
 # Imports locais
-from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login, save_user_data
+from app.config.requests import requests_session
+from app.utils.acessos_utils import save_user_data
 from app.utils.acessos_utils import is_authenticated, login_requerido
 
 # =================================================================================================================================================================
@@ -51,7 +51,7 @@ def login():
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
         # Autentica o usuário
-        response = requests.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
         data = response.json()
 
         # Verificar se houve erro na autenticação
@@ -117,22 +117,21 @@ def cadastro():
         flash("As senhas não são iguais.", "error")
         return render_template("base/login/login.html", cpf_cadastro=cpf)
     
-    # Valida o CPF
-    result = valida_login(cpf)
-    servidor = result["servidor"]
-    if not servidor:
-        flash(result["message"], result["status"])
+    try:
+
+        # Requisição para cadastrar o usuário
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/cadastro', json={"cpf": cpf, "senha": senha, "confirmacao": confirmacao})
+
+        # Verificar a resposta da requisição
+        data = response.json()
+        flash(data["message"], data["status"])
         return render_template("base/login/login.html", cpf_cadastro=cpf)
 
-    # Cadastra o usuário
-    usuario = cadastrar_usuario(servidor, senha)
-    if not usuario:
+    except:
+
+        # Mensagem de erro
         flash("Erro ao cadastrar usuário.", "error")
         return render_template("base/login/login.html", cpf_cadastro=cpf)
-    
-    # Mensagem de sucesso e redirecionamento para a página de login
-    flash("Usuário cadastrado com sucesso.", "success")
-    return redirect(url_for('login_page.login'))
 
 
 @login_page.route("/alterar_senha", methods=["POST"])
@@ -162,13 +161,21 @@ def alterar_senha():
         flash("As senhas não são iguais.", "error")
         return redirect(url_for('home_page.home'))
     
-    # Altera a senha do usuário
-    result = {"message": "Senha alterada com sucesso.", "status": "success"}
-    # result = alterar_senha_service(current_user, nova_senha)
+    try:
+
+        # Requisição para alterar a senha do usuário
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/alterar_senha', json={"usuario_id": session["usuario"]["id"],"senha_atual": senha_atual, "nova_senha": nova_senha, "confirmacao": confirmacao})
     
-    # Mensagem de sucesso ou erro e redirecionamento para a página inicial
-    flash(result["message"], result["status"])
-    return redirect(url_for('login_page.login'))
+        # Mensagem de sucesso ou erro e redirecionamento para a página inicial
+        data = response.json()
+        flash(data["message"], data["status"])
+        return redirect(url_for('login_page.login'))
+
+    except:
+
+        # Mensagem de erro
+        flash("Erro ao alterar senha.", "error")
+        return redirect(url_for('login_page.login'))
 
 
 @login_page.route("/set_login", methods=["POST"])

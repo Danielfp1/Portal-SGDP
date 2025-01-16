@@ -4,13 +4,14 @@
 
 # Imports padrões
 from functools import wraps
+import os
 
 # Imports de terceiros
 from flask import flash, redirect, session, url_for
 
 # Imports locais
-from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
 from app.config.requests import requests_session
+from app.utils.encode_utils import encode_string
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -82,7 +83,8 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
 
             # Busca o nível de acesso mínimo no banco de dados
             try:
-                nivel = NivelAcesso.query.filter(NivelAcesso.descricao == descricao_nivel_minimo).first()
+                response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', body={"descricao": descricao_nivel_minimo})
+                nivel = response.json()["data"]
             except:
                 flash("Erro ao buscar nível de acesso.", "error")
                 return redirect(url_for('home_page.home'))
@@ -94,11 +96,11 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
 
             # Verifica se o usuário possui permissões suficientes para acessar o sistema
             for acesso in acessos:
-                if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso"]["id"] >= nivel.id:
+                if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso_id"] >= nivel["id"]:
                     return f(*args, **kwargs)
 
             # Mensagem de erro
-            flash(f"Usuário não possui os acessos necessários para acessar o sistema: {sistema} - {nivel.nivel}.", "error")
+            flash(f"Usuário não possui os acessos necessários para acessar o sistema: {sistema} - {nivel["descricao"]}.", "error")
             return redirect(url_for('home_page.home'))
 
         return decorated_function
@@ -124,3 +126,22 @@ def get_nivel_acesso_usuario(sistema: str) -> int:
         
     # Retorna 0 caso não encontre o nível de acesso
     return 0
+
+
+def save_user_data():
+    """
+    Salva os dados de um usuário em um arquivo codificado.
+    """
+
+    # Chaves específicas a serem salvas
+    keys = ["Expresso", "Goias360", "Modulacao", "SEI"]
+
+    # Filtra as chaves
+    encoded_content = ""
+    for key in keys:
+        if "usuario_" + key in os.environ:
+            encoded_content = encoded_content + (f"usuario_{key}={os.getenv('usuario_Expresso')}\n")
+            encoded_content = encoded_content + (f"senha_{key}={os.getenv('senha_Expresso')}\n")
+
+    # Codfica o conteúdo
+    encoded_content = encode_string(encoded_content, "tmp/.user")
