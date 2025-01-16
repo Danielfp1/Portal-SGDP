@@ -25,7 +25,7 @@ from app.config.socketio import socketio
 from app.routes.base.index import index_page
 from app.routes.base.login import login_page
 from app.routes.base.home import home_page
-# from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
+from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
 # from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 # from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 # from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
