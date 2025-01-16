@@ -169,6 +169,8 @@ def initialize_models():
     from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
     from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
     from app.models.sistema_de_registro_de_admissao_tce.DadosServidores import DadosServidores
+    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
+    from app.models.sistema_de_gratificacao_formacao_avancada.Processo import Processo
 
 
 def configure_logging():

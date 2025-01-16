@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.base.RubricaVinculo import RubricaVinculo
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
+    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -56,3 +57,4 @@ class Vinculo(db.Model):
     rubricas_vinculos:            Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='vinculo')
     logs_vinculo:                 Mapped[List["SistemaAtualizacaoBancoLogVinculo"]] = db.relationship("SistemaAtualizacaoBancoLogVinculo", back_populates='vinculo')
     convocacoes:                  Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='vinculo')
+    processo_formacao_avancada_vinculo: Mapped["ProcessoVinculo"] = db.relationship("ProcessoVinculo", back_populates='vinculo')
