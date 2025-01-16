@@ -26,4 +26,4 @@ def menu():
     """
     Página inicial do sistema de gratificação formação avançada.
     """
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/menu.html")
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/menu/menu.html")
