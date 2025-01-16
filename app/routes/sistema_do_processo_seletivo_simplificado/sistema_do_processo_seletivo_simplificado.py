@@ -66,7 +66,7 @@ def selecionar_processo_page():
             return render_template("sistema_do_processo_seletivo_simplificado/selecionar_processo/selecionar_processo.html")
 
         # Renderiza a página
-        return render_template("sistema_do_processo_seletivo_simplificado/selecionar_processo/selecionar_processo.html", processos=data["data"])
+        return render_template("sistema_do_processo_seletivo_simplificado/selecionar_processo/selecionar_processo.html", processos=data["records"])
     
     except Exception as e:
 
@@ -77,38 +77,40 @@ def selecionar_processo_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
-# def home_page():
-#     """
-#     Rota para a página inicial do sistema do processo seletivo simplificado.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def home_page():
+    """
+    Rota para a página inicial do sistema do processo seletivo simplificado.
 
-#     - / (GET) - Rota para a página inicial do sistema do processo seletivo simplificado.
+    - / (GET) - Rota para a página inicial do sistema do processo seletivo simplificado.
 
-#     Returns:
-#         render_template: Template HTML da página inicial do sistema do processo seletivo simplificado.
-#     """
+    Returns:
+        render_template: Template HTML da página inicial do sistema do processo seletivo simplificado.
+    """
 
-#     # Busca o nível de acesso do usuário para esse sistema
-#     nivel_acesso = get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado")
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado")
 
-#     # Renderiza a página
-#     return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/home/home.html", nivel_acesso=nivel_acesso)
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
-# def criar_solicitacoes_page():
-#     """
-#     Rota para a página de consulta do processo seletivo.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def criar_solicitacoes_page():
+    """
+    Rota para a página de consulta do processo seletivo.
 
-#     - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (GET) - Rota para a página de consulta do processo seletivo.
 
-#     Returns:
-#         render_template: Template HTML da página de consulta do processo seletivo.
-#     """
+    Returns:
+        render_template: Template HTML da página de consulta do processo seletivo.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 #     # Busca os argumentos da URL
 #     status = request.args.get('status', default="Pendentes", type=str)
@@ -146,18 +148,20 @@ def selecionar_processo_page():
 #                            status_list=status_list)
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
-# def criar_solicitacoes_page_crud_solicitacoes():
-#     """
-#     Rota para criar, editar ou deletar uma solicitação.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/criar_solicitacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def criar_solicitacoes_page_crud_solicitacoes():
+    """
+    Rota para criar, editar ou deletar uma solicitação.
 
-#     - / (POST) - Rota para criar, editar ou deletar uma solicitação.
+    - / (POST) - Rota para criar, editar ou deletar uma solicitação.
 
-#     Returns:
-#         redirect: Redireciona para a página de criar solicitações.
-#     """
+    Returns:
+        redirect: Redireciona para a página de criar solicitações.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 #     # Valida a ação
 #     if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao"]:
@@ -186,18 +190,20 @@ def selecionar_processo_page():
 #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def criar_solicitacoes_page_concluir_convocacao():
-#     """
-#     Rota para concluir a convocação de uma inscrição.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def criar_solicitacoes_page_concluir_convocacao():
+    """
+    Rota para concluir a convocação de uma inscrição.
 
-#     - / (POST) - Rota para concluir a convocação de uma inscrição.
+    - / (POST) - Rota para concluir a convocação de uma inscrição.
 
-#     Returns:
-#         redirect: Redireciona para a página de criar solicitações.
-#     """
+    Returns:
+        redirect: Redireciona para a página de criar solicitações.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 #     # Valida os parâmetros
 #     if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
@@ -220,19 +226,21 @@ def selecionar_processo_page():
 #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def consultar_inscricoes_page():
-#     """
-#     Rota para a página de consulta do processo seletivo.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def consultar_inscricoes_page():
+    """
+    Rota para a página de consulta do processo seletivo.
 
-#     - / (GET) - Rota para a página de consulta do processo seletivo.
-#     - / (POST) - Rota para editar uma inscrição.
+    - / (GET) - Rota para a página de consulta do processo seletivo.
+    - / (POST) - Rota para editar uma inscrição.
 
-#     Returns:
-#         render_template: Template HTML da página de consulta do processo seletivo.
-#     """
+    Returns:
+        render_template: Template HTML da página de consulta do processo seletivo.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 #     # Requisição para editar uma inscrição
 #     if request.method == "POST":
@@ -273,19 +281,21 @@ def selecionar_processo_page():
 #                            voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_solicitacoes", methods=["GET", "POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
-# def analisar_solicitacoes_page():
-#     """
-#     Rota para a página de análise de solicitações do processo seletivo.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_solicitacoes", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
+def analisar_solicitacoes_page():
+    """
+    Rota para a página de análise de solicitações do processo seletivo.
 
-#     - / (GET) - Rota para a página de análise de solicitações do processo seletivo.
-#     - / (POST) - Rota para editar o status de uma solicitação.
+    - / (GET) - Rota para a página de análise de solicitações do processo seletivo.
+    - / (POST) - Rota para editar o status de uma solicitação.
 
-#     Returns:
-#         render_template: Template HTML da página de análise de solicitações do processo seletivo.
-#     """
+    Returns:
+        render_template: Template HTML da página de análise de solicitações do processo seletivo.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
 #     # Requisição para criar uma nova solicitação
 #     if request.method == "POST":
@@ -346,19 +356,21 @@ def selecionar_processo_page():
 #                            disciplinas=disciplinas,
 #                            status_list=status_list)
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET', "POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def analisar_entrevistados_page():
-#     """
-#     Rota para a página de análise de entrevistados do processo seletivo.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET', "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def analisar_entrevistados_page():
+    """
+    Rota para a página de análise de entrevistados do processo seletivo.
 
-#     - / (GET) - Rota para a página de análise de entrevistados do processo seletivo.
-#     - / (POST) - Rota para lançar a a avaliação do entrevistado.
+    - / (GET) - Rota para a página de análise de entrevistados do processo seletivo.
+    - / (POST) - Rota para lançar a a avaliação do entrevistado.
 
-#     Returns:
-#         render_template: Template HTML da página de análise de entrevistados do processo seletivo.
-#     """
+    Returns:
+        render_template: Template HTML da página de análise de entrevistados do processo seletivo.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page")) 
     
 #     # Requisição para dar a resposta da análise
 #     if request.method == "POST":
@@ -388,19 +400,21 @@ def selecionar_processo_page():
 
 #     pass
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def lancar_convocacoes_page():
-#     """
-#     Rota para a página de lançamento de convocações do processo seletivo.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def lancar_convocacoes_page():
+    """
+    Rota para a página de lançamento de convocações do processo seletivo.
 
-#     - / (GET) - Rota para a página de lançamento de convocações do processo seletivo.
-#     - / (POST) - Rota para lançar a convocação de uma inscrição.
+    - / (GET) - Rota para a página de lançamento de convocações do processo seletivo.
+    - / (POST) - Rota para lançar a convocação de uma inscrição.
 
-#     Returns:
-#         render_template: Template HTML da página de lançamento de convocações do processo seletivo.
-#     """
+    Returns:
+        render_template: Template HTML da página de lançamento de convocações do processo seletivo.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page")) 
 
 #     # Requisição para criar uma nova solicitação
 #     if request.method == "POST":
@@ -462,18 +476,20 @@ def selecionar_processo_page():
 #                            proxima_inscricao=proxima_inscricao)
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def lancar_convocacoes_page_selecionar_proxima_inscricao():
-#     """
-#     Rota para buscar a próxima inscrição a ser convocada.
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def lancar_convocacoes_page_selecionar_proxima_inscricao():
+    """
+    Rota para buscar a próxima inscrição a ser convocada.
 
-#     - / (POST) - Rota para buscar a próxima inscrição a ser convocada.
+    - / (POST) - Rota para buscar a próxima inscrição a ser convocada.
 
-#     Returns:
-#         jsonify: JSON com a próxima inscrição a ser convocada.
-#     """
+    Returns:
+        jsonify: JSON com a próxima inscrição a ser convocada.
+    """
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page")) 
 
 #     # Busca os argumentos da requisição
 #     data = request.get_json()
@@ -489,8 +505,8 @@ def selecionar_processo_page():
 #     return jsonify(proxima_inscricao)
 
 
-# @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-# def lancar_convocacoes_page_buscar_documento():
-#     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def lancar_convocacoes_page_buscar_documento():
+    return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")
