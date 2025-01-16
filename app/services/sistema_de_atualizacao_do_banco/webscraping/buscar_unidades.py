@@ -17,7 +17,7 @@ from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_chrome, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login, realizar_login_with_credentials
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_UNIDADES
-from app.utils.multiprocessing_utils import criar_processos
+from app.utils.multiprocessing_utils import criar_processos, criar_threads
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -33,7 +33,7 @@ def _extrair_unidades() -> list:
     """
 
     # Iniciando o driver
-    with iniciar_chrome(headless=True) as driver:
+    with iniciar_chrome(headless=False) as driver:
 
         # Realiza login no Expresso
         realizar_login(driver)
@@ -94,7 +94,7 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
     """
 
     # Iniciando o driver
-    driver = iniciar_chrome(headless=True)
+    driver = iniciar_chrome(headless=False)
 
     # Realiza login no Expresso
     realizar_login_with_credentials(driver, username, password)
@@ -113,6 +113,8 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
 
     # Itera sobre as unidades
     for unidade in unidades:
+
+        logging.info(f"Extraindo detalhes da unidade: {unidade['mdl']} - {unidade['nome_folha']}")
 
         # Inicializa flag de sucesso
         sucesso = False
@@ -220,8 +222,8 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 20, args={"username": session["usuario_Expresso"], "password": session["senha_Expresso"]})
-
+    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 20, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")}) if eval(os.getenv("WEBVIEW")) else criar_threads(_extrair_detalhes_unidades, unidades, 10, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
+    
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)
 

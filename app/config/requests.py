@@ -3,9 +3,9 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import requests
 
 # Imports de terceiros
-from flask_login import LoginManager
 
 # Imports locais
 
@@ -13,4 +13,8 @@ from flask_login import LoginManager
 # Variáveis
 # =================================================================================================================================================================
 
-login_manager = LoginManager()
+requests_session = requests.Session()
+requests_session.headers.update({
+    'Content-Type': 'application/json'
+    # 'Authorization': 'Bearer ' + token # Setado automaticamente durante o login
+    })

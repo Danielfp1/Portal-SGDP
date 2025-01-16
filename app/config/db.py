@@ -6,7 +6,7 @@
 
 # Imports de terceiros
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
+from sqlalchemy.orm import DeclarativeBase
 
 # Imports locais
 
@@ -15,7 +15,11 @@ from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
 # =================================================================================================================================================================
 
 class Base(DeclarativeBase):
-    pass
+    """Classe base para todos os models do SQL Alchemy."""
+
+    def to_dict(self) -> dict:
+        """Converte a instância do model do SQL Alchemy em um dicionário serializável."""
+        return {column.name: getattr(self, column.name) for column in self.__table__.columns}
 
 # =================================================================================================================================================================
 # Variáveis

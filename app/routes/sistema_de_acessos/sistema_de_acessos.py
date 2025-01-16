@@ -5,12 +5,19 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, redirect, request, render_template, url_for
-from flask_login import login_required, current_user
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 
 # Imports locais
-from app.config.acessos import acesso_requerido
-from app.services.sistema_de_acessos.sistema_de_acessos import get_sistemas, get_niveis_acesso, get_acessos_paginated, conceder_acesso_to_usuario, remove_acesso_from_usuario
+from app.utils.formatacoes_utils import formatar_cpf
+from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.sistema_de_acessos.sistema_de_acessos import (
+    get_sistemas, 
+    get_niveis_acesso, 
+    get_acessos_paginated, 
+    conceder_acesso_to_usuario, 
+    remove_acesso_from_usuario, 
+    get_usuarios_by_cpf_or_nome
+)
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -23,7 +30,7 @@ sistema_de_acessos_blueprint = Blueprint('sistema_de_acessos', __name__)
 ################################################################################################################################################################################################
 
 @sistema_de_acessos_blueprint.route("/", methods=["GET", "POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page():
     """
@@ -35,47 +42,35 @@ def home_page():
         render_template: Template HTML da página inicial do sistema de acessos.
     """
 
-    # Verifica se é uma requisição para criar um novo acesso
-    if request.method == "POST":
-
-        # Busca os dados da requisição
-        cpf = request.form.get("cpf")
-        sistema_id = request.form.get("sistema")
-        nivel_acesso_id = request.form.get("nivel_acesso")
-
-        # Concede o acesso ao usuário
-        result = conceder_acesso_to_usuario(cpf, sistema_id, nivel_acesso_id)
-
-        # Exibe modal com resultado e prossegue para a página de solicitações
-        flash(result["message"], result["status"])
-
     # Busca os parâmetros da URL
+    query = request.args.get('query', default='', type=str)
     page = request.args.get("page", 1, type=int)
 
     # Busca os dados da página
     sistemas = get_sistemas()
     niveis_acesso = get_niveis_acesso()
-    acessos_paginated = get_acessos_paginated(page=page, per_page=10)
+    acessos_paginated = get_acessos_paginated(query, page, 10)
 
     # Renderiza a página
     return render_template("sistema_de_acessos/home/home.html", 
         acessos=acessos_paginated["acessos"],
+        hide_btn_voltar=True,
         page=page,
+        query=query,
         pages=acessos_paginated["pages"],
         total=acessos_paginated["total"],
         sistemas=sistemas,
         niveis_acesso=niveis_acesso)
 
 
-
 @sistema_de_acessos_blueprint.route("/criar_acesso", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page_criar_acesso():
     """
     Rota para conceder acesso a um usuário em um sistema.
 
-    - / (GET) - Rota para conceder acesso a um usuário em um sistema.
+    - / (POST) - Rota para conceder acesso a um usuário em um sistema.
 
     Returns:
         redirect: Redireciona para a página inicial do sistema de acessos.
@@ -85,6 +80,14 @@ def home_page_criar_acesso():
     cpf = request.form.get("cpf")
     sistema_id = request.form.get("sistema")
     nivel_acesso_id = request.form.get("nivel_acesso")
+
+    # Verifica se os dados foram informados
+    if not cpf or not sistema_id or not nivel_acesso_id:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_acessos.home_page"))
+    
+    # Formata o CPF
+    cpf = formatar_cpf(cpf)
 
     # Concede o acesso ao usuário
     result = conceder_acesso_to_usuario(cpf, sistema_id, nivel_acesso_id)
@@ -97,13 +100,13 @@ def home_page_criar_acesso():
 
 
 @sistema_de_acessos_blueprint.route("/remover_acesso", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
 def home_page_remover_acesso():
     """
     Rota para remover o acesso de um usuário em um sistema.
 
-    - / (GET) - Rota para remover o acesso de um usuário em um sistema.
+    - / (POST) - Rota para remover o acesso de um usuário em um sistema.
 
     Returns:
         redirect: Redireciona para a página inicial do sistema de acessos.
@@ -111,6 +114,11 @@ def home_page_remover_acesso():
 
     # Busca os dados da requisição
     acesso_id = request.form.get("remocao_acesso_id")
+
+    # Verifica se o id foi informado
+    if not acesso_id:
+        flash("ID do acesso não informado.", "error")
+        return redirect(url_for("sistema_de_acessos.home_page"))
 
     # Concede o acesso ao usuário
     result = remove_acesso_from_usuario(acesso_id)
@@ -120,3 +128,26 @@ def home_page_remover_acesso():
 
     # Redireciona para a página inicial
     return redirect(url_for("sistema_de_acessos.home_page"))
+
+
+@sistema_de_acessos_blueprint.route("/buscar_usuarios", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
+def home_page_criar_acessos_opcoes_api():
+    """
+    Rota para buscar os usuários por CPF ou nome.
+
+    - / (POST) - Rota para buscar os usuários por CPF ou nome.
+
+    Returns:
+        jsonify: Lista de usuários.
+    """
+
+    # Busca os dados da requisição
+    cpf = request.json.get("cpf")
+
+    # Busca os usuários
+    result = get_usuarios_by_cpf_or_nome(cpf)
+
+    # Retorna a lista de usuários
+    return result

@@ -69,10 +69,11 @@ venv/Scripts/activate
 
 ```bash
 WEBVIEW=True
-DEBUG=
-SECRET_KEY=
+DEBUG=False
+SECRET_KEY=secret_key
 DATABASE_URI=mssql+pyodbc://user:password@cadeira,2733/Recursos_Humanos?driver=ODBC+Driver+17+for+SQL+Server
 GEVENT_SUPPORT=True
+API_BASE_URL=https://sgdp.go.gov.br/
 ```
 
 Obs: A SECRET_KEY pode ser gerada com:
@@ -105,7 +106,6 @@ pyinstaller --noconfirm --onedir --windowed `
     --clean --optimize=1 `
     --add-data "app;app" `
     --add-data ".key;." `
-    --add-data ".save;." `
     "main.py"
 ```
 

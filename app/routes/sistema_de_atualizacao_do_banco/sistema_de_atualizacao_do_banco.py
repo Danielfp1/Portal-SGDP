@@ -10,10 +10,9 @@ from datetime import datetime
 from flask import Blueprint, request
 from flask import jsonify
 from flask import render_template
-from flask_login import login_required
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
@@ -30,7 +29,7 @@ from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_folha impor
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_funcoes import buscar_funcoes                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_rubricas import buscar_rubricas                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_unidades import buscar_unidades                     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_referencias import buscar_referencias               # Aparece como não utilizado, mas é utilizado na função webscrap_resource with eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_referencias import buscar_referencias               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.preprocessing.preprocessar_analitico import preprocessar_analitico     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.preprocessing.preprocessar_folha import preprocessar_folha             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.funcoes import atualizar_funcoes                               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -63,7 +62,7 @@ sistema_de_atualizacao_do_banco_blueprint = Blueprint('sistema_de_atualizacao_do
 ################################################################################################################################################################################################
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/")
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def home():
     """
@@ -95,7 +94,7 @@ def home():
 
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])
-@login_required
+@login_requerido()
 @acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
 def get_service():
     """

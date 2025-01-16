@@ -6,7 +6,7 @@
 
 
 # Imports de terceiros
-from flask import session
+import os
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -38,11 +38,11 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Envia o usuário
     clear(driver, (By.ID, "usernameUserInput"))
-    send_keys(driver, (By.ID, "usernameUserInput"), session["usuario_Expresso"])
+    send_keys(driver, (By.ID, "usernameUserInput"), os.getenv("usuario_Expresso"))
 
     # Envia a senha
     clear(driver, (By.ID, "password"))
-    send_keys(driver, (By.ID, "password"), session["senha_Expresso"])
+    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso"))
 
     # Clica no botão de login
     click(driver, (By.XPATH, '//*[text()="Continuar"]'))

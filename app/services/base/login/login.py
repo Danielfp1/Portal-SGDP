@@ -4,9 +4,11 @@
 
 # Imports padrões
 import logging
+import os
 import traceback
 
 # Imports de terceiros
+from flask import session
 from werkzeug.security import generate_password_hash, check_password_hash
 
 # Imports locais
@@ -14,6 +16,7 @@ from app.config.db import db
 from app.models.base.Servidor import Servidor
 from app.models.sistema_de_acessos.Usuario import Usuario
 from app.utils.formatacoes_utils import formatar_cpf
+from app.utils.encode_utils import encode_string
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -139,3 +142,22 @@ def alterar_senha_service(usuario: Usuario, senha: str) -> bool:
         return {"status": "error", "message": "Erro ao alterar senha."}
 
     return {"status": "success", "message": "Senha alterada com sucesso."}
+
+
+def save_user_data():
+    """
+    Salva os dados de um usuário em um arquivo codificado.
+    """
+
+    # Chaves específicas a serem salvas
+    keys = ["Expresso", "Goias360", "Modulacao", "SEI"]
+
+    # Filtra as chaves
+    encoded_content = ""
+    for key in keys:
+        if "usuario_" + key in os.environ:
+            encoded_content = encoded_content + (f"usuario_{key}={os.getenv('usuario_Expresso')}\n")
+            encoded_content = encoded_content + (f"senha_{key}={os.getenv('senha_Expresso')}\n")
+
+    # Codfica o conteúdo
+    encoded_content = encode_string(encoded_content, "tmp/.user")

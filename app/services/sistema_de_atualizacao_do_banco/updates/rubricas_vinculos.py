@@ -63,9 +63,15 @@ def _formatar_dados(df: pd.DataFrame, source: str):
 
     # Verifica a fonte dos dados
     if source == "banco":
-        # Formata o valor da rubric: 1000.00 -> 1000.00
+        
+        # Formata o valor da rubrica: 1000.00 -> 1000.00
         df["valor"] = pd.to_numeric(df["valor"]).map("{:.2f}".format)
+
+        # Formata o valor do mês: 1 -> 01
+        df["mes"] = df["mes"].map("{:0>2}".format)
+
     elif source == "folha":
+
         # Formata o valor da rubrica: 1.000,00 -> 1000.00
         df["valor"] = df["valor"].str.replace(".", "")
         df["valor"] = df["valor"].str.replace(",", ".")
@@ -127,7 +133,7 @@ def _calcular_diferencas(df_banco, df_folha):
     
     # Verifica se a referência da folha está atualizada
     referencia = datetime.now()
-    if df_folha["mes"][0] != str(referencia.month) or df_folha["ano"][0] != str(referencia.year):
+    if df_folha["mes"][0] != str(referencia.month).zfill(2) or df_folha["ano"][0] != str(referencia.year).zfill(4):
         return pd.DataFrame()
 
     # Remove registros iguais

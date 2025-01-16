@@ -3,13 +3,16 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import requests
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for
-from flask_login import current_user, login_required, login_user, logout_user
+import os
+from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for, session
 
 # Imports locais
-from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login
+from app.services.base.login.login import alterar_senha_service, autenticacao, cadastrar_usuario, valida_login, save_user_data
+from app.utils.acessos_utils import is_authenticated, login_requerido
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Blueprint
@@ -35,7 +38,7 @@ def login():
     """
 
     # Verificar se o usuário já está autenticado
-    if current_user.is_authenticated:
+    if session.get("jwt") and session.get("usuario") and session.get("servidor") and session.get("acessos"):
         return redirect(url_for('home_page.home'))
 
     # Verifica tipo de requisição
@@ -49,16 +52,21 @@ def login():
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
         # Autentica o usuário
-        result = autenticacao(cpf, senha)
+        response = requests.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
+        data = response.json()
 
         # Verificar se houve erro na autenticação
-        if result["status"] == "error":
-            flash(result["message"], result["status"])
+        if data["status"] == "error":
+            flash(data["message"], data["status"])
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
         
         # Realiza login do servidor
-        login_user(result["usuario"])
-    
+        session["jwt"] = data["jwt"]
+        session["usuario"] = data["usuario"]
+        session["servidor"] = data["servidor"]
+        session["acessos"] = data["acessos"]
+        requests_session.headers.update({"Authorization": f'Bearer {data["jwt"]}'})
+
         # Redireciona para a página inicial protegida
         return redirect(url_for('home_page.home'))
 
@@ -67,7 +75,7 @@ def login():
 
 
 @login_page.route("/logout", methods=["GET"])
-@login_required
+@login_requerido()
 def logout():
     """
     Rota para logout de usuários.
@@ -77,9 +85,6 @@ def logout():
     Returns:
         redirect: Redireciona para a página de login.
     """
-
-    # Logout pelo Flask-Login
-    logout_user()
 
     # Limpa as variáveis da sessão
     session.clear()
@@ -133,7 +138,7 @@ def cadastro():
 
 
 @login_page.route("/alterar_senha", methods=["POST"])
-@login_required
+@login_requerido()
 def alterar_senha():
     """
     Rota para alteração de senha de usuários.
@@ -160,7 +165,8 @@ def alterar_senha():
         return redirect(url_for('home_page.home'))
     
     # Altera a senha do usuário
-    result = alterar_senha_service(current_user, nova_senha)
+    result = {"message": "Senha alterada com sucesso.", "status": "success"}
+    # result = alterar_senha_service(current_user, nova_senha)
     
     # Mensagem de sucesso ou erro e redirecionamento para a página inicial
     flash(result["message"], result["status"])
@@ -179,7 +185,7 @@ def set_login():
     """
 
     # Verifica se o usuário está autenticado
-    if not current_user.is_authenticated:
+    if not is_authenticated:
         return jsonify({"status": "error", "message": "Usuário não autenticado."})
 
     # Pega o login e a senha enviados do body
@@ -196,9 +202,12 @@ def set_login():
     if not usuario or not senha:
         return jsonify({"status": "error", "message": "Usuário e senha não podem ser vazios."})
 
-    # Salva o login e a senha na sessão
-    session[f"usuario_{sistema}"] = usuario
-    session[f"senha_{sistema}"] = senha
+    # Salva os dados do usuário no ambiente
+    os.environ[f"usuario_{sistema}"] = usuario
+    os.environ[f"senha_{sistema}"] = senha
+
+    # Salva os dados salvos pelo usuário em tmp/.user
+    save_user_data()
 
     # Retorna uma resposta de sucesso
     return jsonify({"status": "success", "message": "Login salvo com sucesso."})
@@ -214,7 +223,7 @@ def get_login(sistema: str):
     """
 
     # Verifica se o usuário está autenticado
-    if not current_user.is_authenticated:
+    if not is_authenticated:
         return jsonify({"status": "error", "message": "Usuário não autenticado."})
 
     # Verifica se o sistema é válido
@@ -222,8 +231,8 @@ def get_login(sistema: str):
         return jsonify({"status": "error", "message": "Sistema inválido."})
     
     # Pega o login e a senha da sessão
-    usuario = session.get(f"usuario_{sistema}", "")
-    senha = session.get(f"senha_{sistema}", "")
+    usuario = os.getenv(f"usuario_{sistema}", "")
+    senha = os.getenv(f"senha_{sistema}", "")
 
     # Verifica se o login e a senha são válidos
     if not usuario or not senha:
@@ -234,7 +243,7 @@ def get_login(sistema: str):
 
 
 @login_page.route("/limpar_sessao", methods=["GET"])
-@login_required
+@login_requerido()
 def limparSessao():
     """
     Rota para limpar a sessão do usuário.

@@ -7,9 +7,12 @@ import os
 from datetime import datetime
 import logging
 import traceback
+import requests
+
+import mailersend
 
 # Imports de terceiros
-from flask import send_from_directory
+from flask import send_from_directory, session
 from sqlalchemy import func, or_, text
 
 # Imports locais
@@ -28,14 +31,27 @@ from app.models.base.Modulacao import Modulacao
 from app.models.base.Servidor import Servidor
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 from app.models.sistema_de_acessos.Usuario import Usuario
+from app.utils.selenium_utils import iniciar_chrome
+from app.config.requests import requests_session
+
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
 
+
 def get_processos():
     """Retorna todos os processos seletivos simplificados cadastrados no banco de dados."""
-    return Processo.query.all()
+
+    # Busca os processos no banco de dados
+    response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/crud/Processo")
+
+    # Verifica se a requisição foi bem sucedida
+    if response.status_code == 200:
+        return response.json()["records"]
+    
+    # Retorna uma lista vazia em caso de erro
+    return []
 
 
 def get_processo_by_id(processo_id):
@@ -123,7 +139,7 @@ def get_convocacao_status_list():
     return [s.status for s in status]
 
 
-def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user: Usuario = None, analise: bool = False, convocacao: bool = False):
+def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, query: str, page: int, current_user_id: Usuario = None, analise: bool = False, convocacao: bool = False, entrevista: bool = False):
     """
     Retorna todas as solicitações de um processo seletivo simplificado feitas pelo usuário logado.
     
@@ -132,8 +148,10 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         status (str): Status da solicitação. Pode ser "Pendentes", "Todos" ou um status de SolicitacaoStatus.
         query (str): Query de busca.
         page (int): Página da paginação.
-        current_user (Usuario): Usuário logado.
+        current_user_id (Usuario): Id do usuário logado.
         analise (bool): Flag para indicar o filtro de solicitações pendentes.
+        convocacao (bool): Flag para indicar o filtro de solicitações pendentes.
+        entrevista (bool): Flag para indicar o filtro  de solicitções pendentes.
     """
 
     # Inicia a query
@@ -149,14 +167,23 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
         .filter(Solicitacao.processo_id == processo_id)
     
     # Filtra pelo usuário
-    if current_user:
-        query_obj = query_obj.filter(Usuario.id == current_user.id)
+    if current_user_id:
+        query_obj = query_obj.filter(Usuario.id == current_user_id)
     
     # Filtra pelo status
     if status:
         match status:
             case "Pendentes":
-                query_obj = query_obj.filter(SolicitacaoStatus.pendente_analise) if analise else query_obj.filter(SolicitacaoStatus.pendente_convocacao) if convocacao else query_obj.filter(SolicitacaoStatus.pendente_cre)
+
+                if analise:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_analise)
+                elif convocacao:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_convocacao)
+                elif entrevista:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_entrevista)
+                else:
+                    query_obj = query_obj.filter(SolicitacaoStatus.pendente_cre)
+
             case "Todos":
                 pass
             case _:
@@ -189,12 +216,11 @@ def get_solicitacoes_by_processo_id_and_query(processo_id: str, status: str, que
     }
 
 
-def get_municipios_by_lotacao_usuario(current_user: Usuario):
+def get_municipios_by_lotacao_usuario():
     """Retorna todos os municípios da coordenação que o usuário logado está lotado."""
 
     # Busca o vínculo ativo do usuário
-    servidor = current_user.servidor
-    vinculo_id = Vinculo.query.filter(Vinculo.servidor_id == servidor.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())).first().id
+    vinculo_id = Vinculo.query.filter(Vinculo.servidor_id == session["servidor"]["id"], or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())).first().id
 
     # Busca a unidade de lotação do usuário
     unidade = Unidade.query.join(Modulacao, Modulacao.unidade_id == Unidade.id).filter(Modulacao.vinculo_id == vinculo_id).first()
@@ -272,7 +298,7 @@ def cancelar_solicitacao(solicitacao_id: str):
         return {"message": "Erro ao cancelar solicitação.", "status": "error"}
     
 
-def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, processo_sei: str, usuario: int):
+def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: str, processo_sei: str, usuario_id: int):
     """Atualiza uma solicitação de um processo seletivo simplificado."""
     
     try:
@@ -284,7 +310,7 @@ def atualizar_solicitacao(solicitacao_id: str, municipio_id: int, disciplina: st
             return {"message": "Solicitação não pode ser atualizada pois não está pendente.", "status": "error"}
         
         # Verifica se a solicitação pertence ao usuário
-        if solicitacao.usuario_id != usuario.id:
+        if solicitacao.usuario_id != usuario_id:
             return {"message": "Solicitação não pode ser atualizada pois não pertence ao usuário.", "status": "error"}
 
         # Atualiza a solicitação
@@ -425,22 +451,25 @@ def lancar_convocacao(solicitacao_id: int, inscricao_id: int) -> dict:
 
     try:
         # Lança a convocação no Portal Educa
-        # Criar o botão de convocação no Portal Educa
-        # if not lancar_convocacao_portal_educa():
+        # if not lancar_convocacao_bot():
         #     return {"message": "Erro ao lançar convocação no Portal Educa.", "status": "error"}
+        
+        # Envia os emails 
+        enviarEmail()
 
-        # Cria a convocação
-        convocacao = Convocacao(
-            solicitacao_id=solicitacao_id,
-            inscricao_id=inscricao_id,
-            status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id,
-            data_convocacao=datetime.now()
-        )
-        db.session.add(convocacao)
 
-        # Altera o status da solicitação
-        solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
-        solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Candidato convocado").first().id
+        # # Cria a convocação
+        # convocacao = Convocacao(
+        #     solicitacao_id=solicitacao_id,
+        #     inscricao_id=inscricao_id,
+        #     status_id=ConvocacaoStatus.query.filter(ConvocacaoStatus.status == "Candidato convocado").first().id,
+        #     data_convocacao=datetime.now()
+        # )
+        # db.session.add(convocacao)
+
+        # # Altera o status da solicitação
+        # solicitacao = Solicitacao.query.filter(Solicitacao.id == solicitacao_id).first()
+        # solicitacao.status_id = SolicitacaoStatus.query.filter(SolicitacaoStatus.status == "Candidato convocado").first().id
 
         # Commita a transação
         db.session.commit()
@@ -511,3 +540,67 @@ def concluir_convocacao(solicitacao_id: int, status_convocacao: str, numero_docu
     
 def get_documentos():
     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo\teste.pdf", filename="teste.pdf", as_attachment=False)
+
+def lancar_convocacao_bot():
+    # Usuario: hudsonoliveira
+    # Senha: 1702vovo#
+
+    driver = iniciar_chrome()
+    pass
+
+def enviarEmail():
+    # TOKEN: mlsn.61247117277b2ffa68f786684eae455db9f44b0cd8123d87ec617bb036750a93
+
+    # Configurações do servidor e login
+    # SMTP_SERVER = "smtp.office365.com"
+    # SMTP_PORT = 587
+    # EMAIL = "samuel.marques@seduc.go.gov.br"
+    # PASSWORD = "1072697Ass"
+    
+    SMTP_SERVER = "smtp.gmail.com"
+    SMTP_PORT = 465
+    EMAIL = "samuelcostta2306@gmail.com"
+    PASSWORD = "1072697Ass."
+    
+    mailer = mailersend.NewApiClient()
+
+    from_email = "samuelcostta2306@gmail.com"
+    from_password = "your_password"
+    api_key= "mlsn.bca54b40811d98d8e31a9e23f6683fa84e4800cf440627a4c47465b82bac3911"
+
+    text = "teste"
+    html = "teste"
+    subscriber_list = ["icaroccaetano@gmail.com"]
+    subject="teste",
+    plain_text_content="Teste de envio de email",
+
+    # Configurar o e-mail
+    # remetente = EMAIL
+    # destinatario = "enzo.cunha@seduc.go.gov.br"
+    # assunto = "teste"
+    # conteudo = "Esta mensagem é um teste para ver se está tudo funcionando."
+
+
+    # Criar a mensagem
+    # mensagem = MIMEMultipart()
+    # mensagem["From"] = remetente
+    # mensagem["To"] = destinatario
+    # mensagem["Subject"] = assunto
+    # mensagem.attach(MIMEText(conteudo, "plain"))
+
+    # try:
+    #     with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT) as server:
+    #         server.starttls()
+    #         server.login(EMAIL, PASSWORD)
+    #         server.sendmail(remetente, destinatario, mensagem.as_string())
+    #         return
+    # except Exception as e:
+    #     print(f"Erro ao enviar o email. Erro: {e}")
+
+    
+    
+    # Send email and handle response
+    try:
+        mailer.send(from_email, subscriber_list, subject, html, text)
+    except Exception as e:
+        print(f"Erro ao enviar o email. Erro: {e}")

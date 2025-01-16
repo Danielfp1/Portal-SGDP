@@ -6,7 +6,6 @@
 from datetime import datetime
 
 # Imports de terceiros
-from flask_login import current_user
 from sqlalchemy import func, or_, text
 
 # Imports locais
@@ -51,9 +50,17 @@ def get_niveis_acesso() -> list:
     return niveis_acesso
 
 
-def get_acessos_paginated(page: int = 1, per_page: int = 10) -> dict:
+def get_acessos_paginated(query: str = None, page: int = 1, per_page: int = 10) -> dict:
     """
     Função para buscar os acessos.
+
+    Args:
+        query (str): Query de busca.
+        page (int): Página atual.
+        per_page (int): Quantidade de itens por página.
+
+    Returns:
+        dict: Dicionário com os acessos.
     """
 
     # Busca a lista de acessos
@@ -67,7 +74,17 @@ def get_acessos_paginated(page: int = 1, per_page: int = 10) -> dict:
             Servidor.nome.label('nome_servidor'),
             Servidor.cpf.label('cpf_servidor'),
             Sistema.nome.label('nome_sistema'),
-            NivelAcesso.descricao.label('descricao_nivel_acesso'))
+            Sistema.id.label('sistema_id'),
+            NivelAcesso.descricao.label('descricao_nivel_acesso'),
+            NivelAcesso.id.label('nivel_acesso_id'))
+    
+    # Filtra os resultados
+    if query:
+        query_result = query_result.filter(or_(
+            Servidor.nome.ilike(f'%{query}%'),
+            Servidor.cpf.ilike(f'%{query}%'),
+            Sistema.nome.ilike(f'%{query}%'),
+            NivelAcesso.descricao.ilike(f'%{query}%')))
     
     # Ordena os resultados
     query_result = query_result.order_by(Servidor.id.asc())
@@ -102,7 +119,15 @@ def conceder_acesso_to_usuario(cpf: str, sistema_id: str, nivel_acesso_id: str):
     # Verifica se o usuário já possui acesso ao sistema
     acesso = Acesso.query.filter(Acesso.usuario_id == usuario.id, Acesso.sistema_id == sistema_id).first()
     if acesso:
-        return {"status": "error", "message": "O usuário já possui acesso ao sistema."}
+
+        # Atualiza o nível de acesso
+        acesso.nivel_acesso_id = nivel_acesso_id
+        
+        # Salva no banco de dados
+        db.session.commit()
+
+        # Retorna a mensagem de sucesso
+        return {"status": "success", "message": "Acesso atualizado com sucesso."}
     
     # Dá acesso ao sistema
     usuario.acessos.append(Acesso(
@@ -135,3 +160,31 @@ def remove_acesso_from_usuario(acesso_id: str):
 
     # Retorna a mensagem de sucesso
     return {"status": "success", "message": "Acesso removido com sucesso."}
+
+
+def get_usuarios_by_cpf_or_nome(cpf: str) -> list:
+    """
+    Função para buscar os usuários por CPF ou nome.
+    """
+
+    # Busca os usuários
+    query_result = (Usuario.query\
+        .join(Servidor, Servidor.id == Usuario.servidor_id)
+        .with_entities(
+            Servidor.nome.label('nome_servidor'),
+            Servidor.cpf.label('cpf_servidor'))
+        .filter(or_(
+            Servidor.cpf.ilike(f'%{cpf}%'),
+            Servidor.nome.ilike(f'%{cpf}%')))
+        .all())
+    
+    # Transforma o resultado em uma lista de dicionários serializáveis
+    usuarios = []
+    for usuario in query_result:
+        usuarios.append({
+            "nome": usuario.nome_servidor,
+            "cpf": usuario.cpf_servidor
+        })
+
+    # Retorna a lista de usuários
+    return usuarios

@@ -10,7 +10,8 @@ from flask import redirect, url_for
 from flask_login import login_required
 
 # Imports locais
-from app.config.acessos import acesso_requerido
+from app.utils.acessos_utils import acesso_requerido
+from app.utils.acessos_utils import login_requerido
 from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 from app.services.sistema_de_registro_de_admissao_tce.filtragrem import get_servidores
 
