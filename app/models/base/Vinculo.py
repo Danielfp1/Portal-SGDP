@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from app.models.base.RubricaVinculo import RubricaVinculo
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
-    from app.models.sistema_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
+    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
 
 # =================================================================================================================================================================
 # Model de Vinculo

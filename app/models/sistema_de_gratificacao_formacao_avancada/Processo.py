@@ -18,7 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
+    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
