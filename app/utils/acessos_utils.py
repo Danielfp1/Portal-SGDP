@@ -4,7 +4,9 @@
 
 # Imports padrões
 from functools import wraps
+import logging
 import os
+import traceback
 
 # Imports de terceiros
 from flask import flash, redirect, session, url_for
@@ -83,9 +85,10 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
 
             # Busca o nível de acesso mínimo no banco de dados
             try:
-                response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', body={"descricao": descricao_nivel_minimo})
+                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', json={"descricao": descricao_nivel_minimo})
                 nivel = response.json()["data"]
-            except:
+            except Exception as e:
+                logging.error(f"Erro ao buscar nível de acesso: {e}")
                 flash("Erro ao buscar nível de acesso.", "error")
                 return redirect(url_for('home_page.home'))
 
