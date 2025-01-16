@@ -30,8 +30,7 @@ from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco 
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
-from app.routes.sistema_processo_seletivo_grad.sistema_do_processo_seletivo__grad import sistema_do_processo_seletivo__grad
-from app.routes.sistema_de_remocao.sistema_de_remocao import sistema_de_remocao_blueprint
+from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -66,10 +65,9 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
-    app.register_blueprint(sistema_do_processo_seletivo__grad, url_prefix='/sistema_do_processo_seletivo__grad')
+    app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
-    app.register_blueprint(sistema_de_remocao_blueprint, url_prefix='/sistema_de_remocao')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
     
@@ -170,6 +168,7 @@ def initialize_models():
     from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
     from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
     from app.models.sistema_processo_seletivo_simplificado.Documento import Documento
+    from app.models.sistema_de_registro_de_admissao_tce.DadosServidores import DadosServidores
 
 
 def configure_logging():
