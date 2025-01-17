@@ -41,7 +41,7 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao.strftime('%d/%m/%Y') }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>

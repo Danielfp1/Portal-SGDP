@@ -3,6 +3,9 @@
     * Função para abrir o modal para concluir uma solicitação
     */
     async function setUpdateItem(solicitacao_id, municipio, disciplina, processo_sei, processo_seletivo) {
+
+        debugger;
+
         // Reseta o modal
         document.querySelector('input[name="solicitacao_id"]').value = '';
         document.querySelector('input[name="municipio"]').value = '';
@@ -51,8 +54,8 @@
         }
 
         // Atualiza os campos do modal com os dados da próxima inscrição
-        document.querySelector('input[name="inscricao_id"]').value = data.inscricao.id;
-        document.querySelector('input[name="posicao"]').value = data.inscricao.posicao_ampla_concorrencia;
-        document.querySelector('input[name="posicao_cotas"]').value = data.inscricao.posicao_sistema_cotas;
+        document.querySelector('input[name="inscricao_id"]').value = data.id;
+        document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia;
+        document.querySelector('input[name="posicao_cotas"]').value = data.posicao_sistema_cotas;
     }
 </script>
