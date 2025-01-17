@@ -1,0 +1,88 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">CONSULTAR PROCESSOS DE FORMAÇÃO AVANÇADA</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page') }}" method="GET">
+        <input type="hidden" name="processo_id" value="">
+        <input type="text" class="form-control rounded-start" placeholder="Procurar por inscrição, disciplina ou município" aria-label="Procurar" name="query" value="{{ query }}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inscrições do processo #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição Ampla</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição Cota</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Nascimento</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Formação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Concorrência</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Pontuação Total</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {# Verifica se existem agendamentos #}
+                {% if inscricoes|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma inscrição encontrada.</td>
+                    </tr>
+                {% else %}
+                    {# Loop para exibir todos os inscricoess #}
+                    {% for inscricao in inscricoes %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_ampla_concorrencia }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_sistema_cotas }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.id }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.data_nascimento }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.disciplina }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.municipio }}</td>
+                                <td class="align-middle py-0 text-uppercase text-nowrap">{{ inscricao.tipo_formacao }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.concorrencia }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center px-3">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_do_processo_seletivo_simplificado.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalCadastrarProcessoFormacaoAvancada" onclick="setCreateItem()">
+            <span>Nova solicitação</span>
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
+        </button>
+    </div>
+
+    {# Modais #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_cadastrar_processo/_modal_cadastrar_processo.html' %}
+    
+{% endblock %}
