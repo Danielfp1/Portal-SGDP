@@ -55,7 +55,7 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status }}', '{{ solicitacao.observacao }}')" title="Verificar observação">
+                                        <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status.status }}', '{{ solicitacao.observacao }}')" title="Verificar observação">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Verificar observacao" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
