@@ -1,75 +1,72 @@
-<div class="modal fade modal-xl bg-secondary" id="modalCadastrarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalCadastrarProcessoFormacaoAvancada" aria-hidden="true">
+<div class="modal fade modal-xl" id="modalCadastrarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalCadastrarProcessoFormacaoAvancada" aria-hidden="true">
     <div class="modal-dialog p-3">
-        <div class="modal-content">
-            <h1 class="text-center fw-bold my-3">CADASTRAR PROCESSO</h1>
-            <form class="mt-2 mb-2 ps-3 pe-3">
-                <h4 for="selectVinculo" class="form-label mt-2">Dados Servidor</h4>
-                <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;">
-                    <div class="col-md-2">
-                        <label for="inputCpf" class="form-label fw-bold">CPF</label>
-                        <input type="text" class="form-control border border-3" id="inputCpf">
+        <div class="modal-content ">
+            <div class="modal-header">
+                <h1 class="text-center fw-bold my-3">CADASTRAR PROCESSO</h1>
+            </div>
+            <div class="modal-body">
+                <form class="mt-2 mb-2 ps-3 pe-3">
+                    <h4 for="selectVinculo" class="form-label mt-2">Dados Servidor</h4>
+                    <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;">
+                        <div class="col-md-2">
+                            <label for="inputCpf" class="form-label fw-bold">CPF</label>
+                            <input type="text" class="form-control border border-3" id="inputCpf">
+                        </div>
+                        <div class="col-md-10">
+                            <label for="inputNome" class="form-label fw-bold">Nome</label>
+                            <input type="text" class="form-control" id="inputNome">
+                        </div>
+                        
+                        <div class="col-md-2">
+                            <label for="selectVinculo" class="form-label fw-bold">Vinculo</label>
+                            <select class="form-select" multiple size="2" id="selectVinculo">
+                                <option value="1" selected>625421</option>
+                                <option value="2">Vínculo 2</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="inputCargo" class="form-label fw-bold">Cargo</label>
+                            <input type="text" class="form-control" id="inputCargo">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="inputFuncao" class="form-label fw-bold">Função</label>
+                            <input type="text" class="form-control" id="inputFuncao">
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label for="inputLotacao" class="form-label fw-bold">Lotação</label>
+                            <input type="text" class="form-control" id="inputLotacao">
+                        </div>
                     </div>
-                    <div class="col-md-10">
-                        <label for="inputNome" class="form-label fw-bold">Nome</label>
-                        <input type="text" class="form-control" id="inputNome">
+
+
+                    <h4 for="selectVinculo" class="form-label mt-2">Dados Processo</h4>
+                    <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;">
+                        <div class="col-2">
+                            <label for="inputProcesso" class="form-label fw-bold">Processo</label>
+                            <input type="text" class="form-control" id="inputProcesso" placeholder="202X00006XXXXXX">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="inputEventoReqeurimento" class="form-label fw-bold">N° Evento Req</label>
+                            <input type="text" class="form-control" id="inputEventoReqeurimento">
+                        </div>
+                        <div class="col-md-2 ps-5">
+                            <div class="row">
+                                <input type="radio" class="btn-check" name="options-base" id="option5" autocomplete="off" checked>
+                                <label class="btn btn-outline-primary mt-2" for="option5">Mestrado</label>
+
+                                <input type="radio" class="btn-check" name="options-base" id="option6" autocomplete="off">
+                                <label class="btn btn-outline-primary mt-2" for="option6">Doutorado</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3 ps-5">
+                            <label for="txtareaDescricao" class="form-label fw-bold">Histórico RHNet</label>
+                            <textarea class="form-control" id="txtareaDescricao" rows="3"></textarea>
+                        </div>
                     </div>
                     
-                    <div class="col-md-1">
-                        <!--<label for="selectVinculo" class="form-label fw-bold">Vinculo</label>
-                        <select class="form-select" multiple size="2" id="selectVinculo">
-                            <option value="1" selected>625421</option>
-                            <option value="2">Vínculo 2</option>
-                        </select>-->
-                        <div class="row">
-                            <input type="radio" class="btn-check" name="options-base" id="option5" autocomplete="off" checked>
-                            <label class="btn btn-outline-primary mt-2" for="option5">213211</label>
-
-                            <input type="radio" class="btn-check" name="options-base" id="option6" autocomplete="off">
-                            <label class="btn btn-outline-primary mt-2" for="option6">784215</label> 
-                        </div>
-                    </div>
-                    <div class="col-md-5">
-                        <label for="inputCargo" class="form-label fw-bold">Cargo</label>
-                        <input type="text" class="form-control" id="inputCargo">
-                    </div>
-                    <div class="col-md-4">
-                        <label for="inputFuncao" class="form-label fw-bold">Função</label>
-                        <input type="text" class="form-control" id="inputFuncao">
-                    </div>
-                    <div class="col-12 mb-3">
-                        <label for="inputLotacao" class="form-label fw-bold">Lotação</label>
-                        <input type="text" class="form-control" id="inputLotacao">
-                    </div>
-                </div>
-
-
-                <h4 for="selectVinculo" class="form-label mt-2">Dados Processo</h4>
-                <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;"">
-                    <div class="col-2">
-                        <label for="inputProcesso" class="form-label fw-bold">Processo</label>
-                        <input type="text" class="form-control" id="inputProcesso" placeholder="202X00006XXXXXX">
-                    </div>
-                    <div class="col-md-2">
-                        <label for="inputEventoReqeurimento" class="form-label fw-bold">N° Evento Req</label>
-                        <input type="text" class="form-control" id="inputEventoReqeurimento">
-                    </div>
-                    <div class="col-md-2 ps-5">
-                        <div class="row">
-                            <input type="radio" class="btn-check" name="options-base" id="option5" autocomplete="off" checked>
-                            <label class="btn btn-outline-primary mt-2" for="option5">Mestrado</label>
-
-                            <input type="radio" class="btn-check" name="options-base" id="option6" autocomplete="off">
-                            <label class="btn btn-outline-primary mt-2" for="option6">Doutorado</label>
-                        </div>
-                    </div>
-                    <div class="col-md-6 mb-3 ps-5">
-                        <label for="txtareaDescricao" class="form-label fw-bold">Histórico RHNet</label>
-                        <textarea class="form-control" id="txtareaDescricao" rows="3"></textarea>
-                    </div>
-                </div>
-                
-                <button type="submit" class="btn btn-success mt-3">CADASTRAR</button>
-            </form>
+                    <button type="submit" class="btn btn-success mt-3">CADASTRAR</button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
