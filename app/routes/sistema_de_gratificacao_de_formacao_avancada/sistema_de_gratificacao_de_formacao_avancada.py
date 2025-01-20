@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, jsonify
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -42,3 +42,13 @@ def consultar_processos_page():
     """
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html")
+
+# @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
+# @login_requerido
+# @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+# def buscar_dados_servidor(cpf):
+#     """
+#     Busca os dados do servidor pelo CPF.
+#     """
+
+#     return jsonify({"nome": "Samuel Alexandre Costa Marques", "vinculos": "123456", "cargo": "Desenvolvedor de software", "lotacao": "Superintendência de Gestão e Desenvolvimento de Pessoas", "funcao": "Apoio Administrativo"})
