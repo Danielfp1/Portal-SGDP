@@ -276,74 +276,6 @@ def criar_solicitacoes_page_crud_solicitacoes():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-def criar_solicitacoes_page_concluir_convocacao():
-    """
-    Rota para concluir a convocação de uma inscrição.
-
-    - / (POST) - Rota para concluir a convocação de uma inscrição.
-
-    Returns:
-        redirect: Redireciona para a página de criar solicitações.
-    """
-
-    # Valida os parâmetros
-    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
-        flash("Preencha todos os campos.", "error")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-
-    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not request.form.get("conclusao_documento"):
-        flash("Preencha o documento da conclusão.", "error")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-    
-    try:
-
-        # Busca a lista de status de solicitação
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacao_status_list")
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-        
-        # Lista de status de solicitação
-        status_list = data["data"]
-
-        # Valida o status de convocação
-        if request.form.get("conclusao_status_convocacao") not in status_list:
-            flash("Status de convocação inválido.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-        
-        # Requisição para concluir a convocação
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "numero_documento": request.form.get("conclusao_documento")})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-
-        # Exibe modal com resultado e prossegue para a página de solicitações
-        flash(data["message"], data["status"])
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-    
-    except Exception as e:
-
-        # Exibe mensagem de erro
-        flash("Erro ao concluir solicitação.", "error")
-
-        # Loga o erro
-        logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página de criar solicitações
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
-
-
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
@@ -649,93 +581,6 @@ def analisar_solicitacoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
     
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET', "POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-def analisar_entrevistados_page():
-    """
-    Rota para a página de análise de entrevistados do processo seletivo.
-
-    - / (GET) - Rota para a página de análise de entrevistados do processo seletivo.
-    - / (POST) - Rota para lançar a a avaliação do entrevistado.
-
-    Returns:
-        render_template: Template HTML da página de análise de entrevistados do processo seletivo.
-    """
-
-    # Requisição para dar a resposta da análise
-    if request.method == "POST":
-        pass
-    
-    # Busca os argumentos da URL
-    status = request.args.get('status', default="Pendentes", type=str)
-    processo_id = request.args.get('processo_id', default=None, type=str)
-    query = request.args.get('query', default=None, type=str)
-    page = request.args.get('page', default=1, type=int)
-
-    try:
-
-        # Busca o processo seletivo
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/ProcessoSeletivo/{processo_id}")
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar o processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Processo seletivo
-        processo = data["record"]
-
-        # Busca a lista de status de solicitação
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacao_status_list")
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Lista de status de solicitação
-        status_list = data["data"]
-
-        # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar as solicitações do processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Solicitações paginadas
-        solicitacoes_paginated = data["data"]
-
-        # Renderiza a página
-        return render_template("sistema_do_processo_seletivo_simplificado/analisar_entrevistados/analisar_entrevistados.html", 
-                            processo=processo, 
-                            solicitacoes=solicitacoes_paginated["solicitacoes"],
-                            status=status,
-                            query=query,
-                            pages=solicitacoes_paginated["pages"],
-                            page=solicitacoes_paginated["page"],
-                            status_list=status_list)
-
-    except Exception as e:
-
-        # Exibe mensagem de erro
-        flash("Erro ao buscar os dados para a solicitação.", "error")
-
-        # Loga o erro
-        logging.error('Erro ao buscar os dados para a solicitação: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página inicial
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-    
-
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
@@ -923,3 +768,159 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def lancar_convocacoes_page_buscar_documento():
     return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")
+
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def entrevistar_convocados_page():
+    """
+    Rota para a página de análise de entrevistados do processo seletivo.
+
+    - / (GET) - Rota para a página de análise de entrevistados do processo seletivo.
+    - / (POST) - Rota para lançar a a avaliação do entrevistado.
+
+    Returns:
+        render_template: Template HTML da página de análise de entrevistados do processo seletivo.
+    """
+    
+    # Busca os argumentos da URL
+    status = request.args.get('status', default="Pendentes", type=str)
+    processo_id = request.args.get('processo_id', default=None, type=str)
+    query = request.args.get('query', default=None, type=str)
+    page = request.args.get('page', default=1, type=int)
+
+    try:
+
+        # Busca o processo seletivo
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/ProcessoSeletivo/{processo_id}")
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar o processo seletivo: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+        
+        # Processo seletivo
+        processo = data["record"]
+
+        # Busca a lista de status de solicitação
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacao_status_list")
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+        
+        # Lista de status de solicitação
+        status_list = data["data"]
+
+        # Busca as solicitações do processo seletivo
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar as solicitações do processo seletivo: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+        
+        # Solicitações paginadas
+        solicitacoes_paginated = data["data"]
+
+        # Formata a data da solicitação
+        for solicitacao in solicitacoes_paginated["solicitacoes"]:
+            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
+
+        # Renderiza a página
+        return render_template("sistema_do_processo_seletivo_simplificado/analisar_entrevistados/analisar_entrevistados.html", 
+                            processo=processo, 
+                            solicitacoes=solicitacoes_paginated["solicitacoes"],
+                            status=status,
+                            query=query,
+                            pages=solicitacoes_paginated["pages"],
+                            page=solicitacoes_paginated["page"],
+                            status_list=status_list)
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao buscar os dados para a solicitação.", "error")
+
+        # Loga o erro
+        logging.error('Erro ao buscar os dados para a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+
+        # Volta para a página inicial
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def entrevistar_convocados_page_concluir_convocacao():
+    """
+    Rota para concluir a convocação de uma inscrição.
+
+    - / (POST) - Rota para concluir a convocação de uma inscrição.
+
+    Returns:
+        redirect: Redireciona para a página de criar solicitações.
+    """
+
+    # Valida os parâmetros
+    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not request.form.get("conclusao_documento"):
+        flash("Preencha o documento da conclusão.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+    
+    try:
+
+        # Busca a lista de status de solicitação
+        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/convocacao_status_list")
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+        
+        # Lista de status de solicitação
+        status_list = data["data"]
+
+        # Valida o status de convocação
+        if request.form.get("conclusao_status_convocacao") not in status_list:
+            flash("Status de convocação inválido.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+        
+        # Requisição para concluir a convocação
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "numero_documento": request.form.get("conclusao_documento")})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+    
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao concluir solicitação.", "error")
+
+        # Loga o erro
+        logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
+
+        # Volta para a página de criar solicitações
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))

@@ -5,7 +5,9 @@
 # Imports padrões
 
 # Imports de terceiros
+import logging
 import os
+import traceback
 from flask import Blueprint, flash, jsonify, render_template, request, redirect, session, url_for, session
 
 # Imports locais
@@ -50,14 +52,23 @@ def login():
             flash("Preencha todos os campos.", "error")
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
-        # Autentica o usuário
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
-        data = response.json()
+        try:
 
-        # Verificar se houve erro na autenticação
-        if data["status"] == "error":
-            flash(data["message"], data["status"])
-            return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
+            # Autentica o usuário
+            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": cpf, "password": senha}, headers={"Content-Type": "application/json"})
+            data = response.json()
+
+            # Verificar se houve erro na autenticação
+            if data["status"] == "error":
+                flash(data["message"], data["status"])
+                return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
+            
+        except Exception as e:
+
+            # Log de erro e volta para a página de login
+            flash("Erro durante processo de autenticação.", "error")
+            logging.error('Erro durante processo de autenticação: ' + str(e) + '\n' + traceback.format_exc())
+            return redirect(url_for('login_page.login'))
         
         # Realiza login do servidor
         session["jwt"] = data["jwt"]

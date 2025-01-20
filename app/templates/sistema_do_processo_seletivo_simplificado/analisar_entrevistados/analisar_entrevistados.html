@@ -3,10 +3,10 @@
 {% block content %}
 
     {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">ANALISAR ENTREVISTADOS</h1>
+    <h1 class="text-center fw-bold my-3">ENTREVISTAR CONVOCADOS</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.analisar_entrevistados_page', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', **request.args) }}" method="GET">
         <select class="btn border p-2 text-start ps-3" name="status">
             {% for s in status_list %}
                 <option {% if status == s %}selected{% endif %}>{{ s }}</option>
@@ -41,26 +41,19 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao.strftime('%d/%m/%Y') }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Em análise' %}btn-danger{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Em análise' %}data-bs-toggle="modal" data-bs-target="#modalCancelarSolicitacao" onclick="setDeleteItem('{{ solicitacao.id }}')" title="Cancelar solicitação"{% else %}disabled{% endif %}>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
-                                    {% if solicitacao.status.status == 'Em análise' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovaSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Editar solicitação">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
-                                        </button>
-                                        {% elif solicitacao.status.status == 'Candidato convocado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.convocacoes[-1].inscricao.id }}')" title="Inserir documento">
+                                    {% if solicitacao.status.status == 'Candidato convocado' %}
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.id }}')" title="Inserir documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if not solicitacao.observacao %}disabled{% endif %} data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status }}', '{{ solicitacao.observacao }}')" title="Verificar observação">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Verificar observacao" style="width: 16px; height: 16px;">
+                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
                                 </td>

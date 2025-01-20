@@ -64,7 +64,7 @@ WEBVIEW=True
 DEBUG=False
 SECRET_KEY=secret_key
 GEVENT_SUPPORT=True
-API_BASE_URL=https://sgdp.go.gov.br/
+API_BASE_URL=https://sgdp.educacao.go.gov.br/
 ```
 
 Obs: A SECRET_KEY pode ser gerada com:
