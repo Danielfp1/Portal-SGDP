@@ -34,7 +34,7 @@ def login_requerido():
         def decorated_function(*args, **kwargs):
 
             # Verifica se o usuário está logado
-            if not session.get("jwt") or not session.get("usuario") or not session.get("servidor") or not session.get("acessos"):
+            if not session.get("jwt") or not session.get("usuario") or not session.get("servidor"):
                 flash("Faça login para acessar a página.", "error")
                 return redirect(url_for('login_page.login'))
 
