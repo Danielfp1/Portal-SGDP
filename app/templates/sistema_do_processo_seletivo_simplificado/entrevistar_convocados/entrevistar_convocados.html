@@ -49,11 +49,11 @@
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if solicitacao.status.status == 'Candidato convocado' %}
                                         <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.id }}')" title="Inserir documento">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_entrevistados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
                                         <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_entrevistados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
                                 </td>
@@ -95,6 +95,6 @@
     </div>
 
     {# Modais #}
-    {% include 'sistema_do_processo_seletivo_simplificado/analisar_entrevistados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
 
 {% endblock %}

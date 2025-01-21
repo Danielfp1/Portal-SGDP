@@ -805,15 +805,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
         return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
 
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_documento", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
-def lancar_convocacoes_page_buscar_documento():
-    return send_from_directory(directory=r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\Enzo", path="teste.pdf")
-
-
-
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/analisar_entrevistados", methods=['GET'])
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/entrevistar_convocados", methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
 def entrevistar_convocados_page():
@@ -879,7 +871,7 @@ def entrevistar_convocados_page():
             solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
         # Renderiza a página
-        return render_template("sistema_do_processo_seletivo_simplificado/analisar_entrevistados/analisar_entrevistados.html", 
+        return render_template("sistema_do_processo_seletivo_simplificado/entrevistar_convocados/entrevistar_convocados.html", 
                             processo=processo, 
                             solicitacoes=solicitacoes_paginated["solicitacoes"],
                             status=status,
