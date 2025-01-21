@@ -4,7 +4,8 @@
     * 
     * @returns {void}
     */
-   document.getElementById("inputCpf").addEventListener("input", function() {
+    document.getElementById("inputCpf").addEventListener("input", function() {
+
        // Pega o valor do campo CPF
        var cpf = document.getElementById("inputCpf").value;
    
@@ -33,5 +34,38 @@
    
        // Atualiza o campo CPF
        document.getElementById("inputCpf").value = cpf;
-   });
+    });
+
+    document.getElementById("inputCpf").addEventListener("blur", async function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("inputCpf").value;
+        
+        // Verifica se o CPF é válido
+        if (cpf.length === 14) 
+        {   
+            // Envia a requisição para a ROTA
+            let response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_servidor/${cpf}`);
+            
+            // Verifica se a requisiçãp foi bem sucedida
+            if(!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            if(data['status'] === 'success') {
+                document.getElementById("inputNome").value = data['data']['servidor']['nome'];
+                //document.getElementById("inputMatricula").value = data.['data'].['matricula'];
+                //document.getElementById("inputCargo").value = data.['data'].['cargo'];
+                //document.getElementById("inputLotacao").value = data.['data'].['lotacao'];
+            } else {
+                alert("Servidor não encontrado");
+                document.getElementById("inputCpf").value = "";
+            }
+        }else{
+            alert("CPF inválido");
+            document.getElementById("inputCpf").value = "";
+        }
+     });
+
 </script>

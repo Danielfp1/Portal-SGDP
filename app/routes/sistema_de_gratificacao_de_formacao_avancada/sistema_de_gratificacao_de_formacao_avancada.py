@@ -5,9 +5,11 @@
 # Imports padrões
 
 # Imports de terceiros
+import os
 from flask import Blueprint, render_template, jsonify
 
 # Imports locais
+from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 
 ################################################################################################################################################################################################
@@ -33,6 +35,7 @@ def menu():
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/menu/menu.html", nivel_acesso=nivel_acesso)
 
+
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/consultar_processos")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
@@ -43,12 +46,16 @@ def consultar_processos_page():
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html")
 
-# @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
-# @login_requerido
-# @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
-# def buscar_dados_servidor(cpf):
-#     """
-#     Busca os dados do servidor pelo CPF.
-#     """
 
-#     return jsonify({"nome": "Samuel Alexandre Costa Marques", "vinculos": "123456", "cargo": "Desenvolvedor de software", "lotacao": "Superintendência de Gestão e Desenvolvimento de Pessoas", "funcao": "Apoio Administrativo"})
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def buscar_dados_servidor(cpf):
+    """
+    Busca os dados do servidor pelo CPF.
+    """
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada_consultas_api/buscar_dados_servidor/{cpf}', headers={"Content-Type": "application/json"})
+    data = response.json()
+
+
+    return data
