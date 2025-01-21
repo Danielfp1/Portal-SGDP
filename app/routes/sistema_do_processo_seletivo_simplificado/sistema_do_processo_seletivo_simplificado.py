@@ -227,14 +227,15 @@ def criar_solicitacoes_page_crud_solicitacoes():
     """
 
     # Valida a ação
-    if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao"]:
+    if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao", "concluir_solicitacao"]:
         flash("Ação inválida.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
     
     # Valida os parâmetros de acordo com a ação
     if (request.form.get("action") == "criar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo")))\
     or (request.form.get("action") == "editar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo") or not request.form.get("solicitacao_id")))\
-    or (request.form.get("action") == "cancelar_solicitacao" and not request.form.get("solicitacao_id")):
+    or (request.form.get("action") == "cancelar_solicitacao" and not request.form.get("solicitacao_id"))\
+    or (request.form.get("action") == "concluir_solicitacao" and not request.form.get("solicitacao_id-concluir-solicitacao")):
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
@@ -250,6 +251,9 @@ def criar_solicitacoes_page_crud_solicitacoes():
             data = response.json()
         elif request.form.get("action") == "cancelar_solicitacao":
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/cancelar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
+            data = response.json()
+        elif request.form.get("action") == "concluir_solicitacao":
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao")})
             data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -275,6 +279,44 @@ def criar_solicitacoes_page_crud_solicitacoes():
         # Volta para a página de criar solicitações
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_inscricao_convocacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def criar_solicitacoes_page_buscar_inscricao_convocacao():
+    """
+    Rota para buscar a inscrição relacionada à última convocação de uma solicitação.
+
+    - / (POST) - Rota para buscar a inscrição relacionada à última convocação de uma solicitação.
+
+    Returns:
+        jsonify: JSON com a próxima inscrição a ser convocada.
+    """
+
+    # Busca os argumentos da requisição
+    data = request.get_json()
+
+    # Verifica se os parâmetros são válidos
+    if not data.get("solicitacao_id"):
+        return {"message": "Parâmetros inválidos.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        solicitacao_id = data["solicitacao_id"]
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_inscricao_convocacao", json={"solicitacao_id": solicitacao_id})
+        response.raise_for_status()
+        data = response.json()
+
+        # Retorna a inscrição
+        return data["data"], 200
+    
+    except Exception as e:
+
+        # Retorna mensagem de erro
+        logging.error('Erro ao buscar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar a inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_requerido()
