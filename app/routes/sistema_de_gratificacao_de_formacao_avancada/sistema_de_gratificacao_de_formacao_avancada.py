@@ -54,7 +54,7 @@ def buscar_dados_servidor(cpf):
     """
     Busca os dados do servidor pelo CPF.
     """
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada_consultas_api/buscar_dados_servidor/{cpf}', headers={"Content-Type": "application/json"})
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_servidor/{cpf}', headers={"Content-Type": "application/json"})
     data = response.json()
 
 
