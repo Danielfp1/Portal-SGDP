@@ -6,7 +6,7 @@
 
 # Imports de terceiros
 import os
-from flask import Blueprint, render_template, jsonify
+from flask import Blueprint, render_template, jsonify, request
 
 # Imports locais
 from app.config.requests import requests_session
@@ -57,5 +57,16 @@ def buscar_dados_servidor(cpf):
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_servidor/{cpf}', headers={"Content-Type": "application/json"})
     data = response.json()
 
+    return data
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo>, methods=['POST']")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def cadastrar_processo():
+    """
+    Cadastra um processo.
+    """
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json=request.json)
+    data = response.json()
 
     return data
