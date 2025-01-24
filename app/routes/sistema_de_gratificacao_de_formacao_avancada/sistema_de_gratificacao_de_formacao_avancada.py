@@ -59,13 +59,16 @@ def buscar_dados_servidor(cpf):
 
     return data
 
-@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo>, methods=['POST']")
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def cadastrar_processo():
     """
     Cadastra um processo.
     """
+    data = request.get_json()
+    vinculos = data['vinculosId']
+
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json=request.json)
     data = response.json()
 

@@ -84,7 +84,7 @@
             alert("CPF inválido");
             limpaCampos();
         }
-     });
+    });
 
     document.getElementById('selectVinculo').addEventListener('change', function() {
         let vinculoId = document.getElementById('selectVinculo').value;
@@ -96,6 +96,45 @@
                 document.getElementById("inputLotacao").value = vinculo['unidade'];
             }
         });
+    });
+
+    document.getElementById('btnCadastrarProcesso').addEventListener('click', async function() {
+        let processo = document.getElementById('inputProcesso').value;
+        let eventoRequerimento = document.getElementById('inputEventoReqeurimento').value;
+        let porcentagem = document.getElementById('option5').checked ? 'Mestrado' : 'Doutorado';
+        let observacao = document.getElementById('txtareaObservacao').value;
+
+        let selectVinculo = document.getElementById('selectVinculo');
+        let selectedVinculos = Array.from(selectVinculo.selectedOptions).map(option => option.value);
+
+        let data = {
+            'processo': processo,
+            'eventoRequerimento': eventoRequerimento,
+            'porcentagem': porcentagem,
+            'observacao': observacao,
+            'vinculosId': selectedVinculos
+        };
+    
+        let response = await fetch('/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const responseData = await response.json();
+
+        if(responseData['status'] === 'success') {
+            alert('Processo cadastrado com sucesso');
+            location.reload();
+        } else {
+            alert(responseData['data']['message']);
+        }
     });
 
     function limpaCampos(){
