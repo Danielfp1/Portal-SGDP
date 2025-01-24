@@ -910,7 +910,7 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not request.form.get("conclusao_documento"):
+    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not (request.form.get("conclusao_motivo") or request.form.get("conclusao_licenca")):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
@@ -935,7 +935,7 @@ def entrevistar_convocados_page_concluir_convocacao():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
         # Requisição para concluir a convocação
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "numero_documento": request.form.get("conclusao_documento")})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "conclusao_motivo": request.form.get("conclusao_motivo"), "termino_licenca": request.form.get("conclusao_licenca")})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -950,11 +950,7 @@ def entrevistar_convocados_page_concluir_convocacao():
     
     except Exception as e:
 
-        # Exibe mensagem de erro
+        # Volta para a página de criar solicitações e loga o erro
         flash("Erro ao concluir solicitação.", "error")
-
-        # Loga o erro
         logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página de criar solicitações
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))

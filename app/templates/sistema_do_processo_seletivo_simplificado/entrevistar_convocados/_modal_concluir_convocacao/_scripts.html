@@ -3,14 +3,37 @@
     * Mostra os campos de observação e contador de caracteres quando o status da solicitação é indeferido e faz com que eles sejam requeridos.
     */
     document.getElementById('conclusao_status_convocacao').addEventListener('change', function() {
-        if (this.value !== 'Aprovado na entrevista' && this.value !== '') {
-            document.getElementById('conclusao_documento').classList.remove('d-none');
-            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
-            document.getElementById('conclusao_documento').required = true;
+        if (this.value === 'Licença médica, paternidade ou maternidade') {
+            // Mostra o campo de data de término da licença
+            document.getElementById('conclusao_licenca').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_licenca"]').classList.remove('d-none');
+            document.getElementById('conclusao_licenca').required = true;
+
+            // Esconde o campo de motivo
+            document.getElementById('conclusao_motivo').classList.add('d-none');
+            document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
+            document.getElementById('conclusao_motivo').required = false;
+        }
+        else if (this.value !== 'Aprovado na entrevista' && this.value !== '') {
+            // Mostra o campo de motivo
+            document.getElementById('conclusao_motivo').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_motivo"]').classList.remove('d-none');
+            document.getElementById('conclusao_motivo').required = true;
+
+            // Esconde o campo de data de término da licença
+            document.getElementById('conclusao_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_licenca').required = false;
         } else {
-            document.getElementById('conclusao_documento').classList.add('d-none');
-            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
-            document.getElementById('conclusao_documento').required = false;
+            // Esconde o campo de motivo
+            document.getElementById('conclusao_motivo').classList.add('d-none');
+            document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
+            document.getElementById('conclusao_motivo').required = false;
+
+            // Esconde o campo de data de término da licença
+            document.getElementById('conclusao_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_licenca').required = false;
         }
     });
 
@@ -27,8 +50,38 @@
 
         // Limpa os campos do modal
         document.querySelector('select[name="conclusao_status_convocacao"]').value = '';
-        document.querySelector('input[name="conclusao_documento"]').value = '';
-        document.getElementById('conclusao_documento').classList.add('d-none');
-        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+        document.querySelector('input[name="conclusao_motivo"]').value = '';
+        document.getElementById('conclusao_motivo').classList.add('d-none');
+        document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
+        document.querySelector('input[name="conclusao_licenca"]').value = '';
+        document.getElementById('conclusao_licenca').classList.add('d-none');
+        document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
     }
+
+    /* 
+    *  Event listener para formatar automaticamente a data de término da licença
+    *  no formato dd/mm/aaaa.
+    */
+    document.getElementById("conclusao_licenca").addEventListener("input", function() {
+        // Pega o valor do campo de data
+        var date = document.getElementById("conclusao_licenca").value;
+    
+        // Remove todos os caracteres não numéricos
+        date = date.replace(/\D/g, '');
+    
+        // Limita o tamanho da data a 8 caracteres (ddmmyyyy)
+        if (date.length > 8) {
+            date = date.slice(0, 8);
+        }
+    
+        // Formata a data no formato dd/mm/yyyy
+        if (date.length > 2 && date.length <= 4) {
+            date = date.replace(/^(\d{2})(\d+)/, '$1/$2');
+        } else if (date.length > 4) {
+            date = date.replace(/^(\d{2})(\d{2})(\d+)/, '$1/$2/$3');
+        }
+    
+        // Atualiza o campo de data
+        document.getElementById("conclusao_licenca").value = date;
+    });
 </script>
