@@ -958,7 +958,7 @@ def entrevistar_convocados_page_concluir_convocacao():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
         # Registra log
-        registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a convocação da solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
+        registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a entrevista relacionada à solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
 
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
