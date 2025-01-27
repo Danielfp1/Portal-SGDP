@@ -14,6 +14,7 @@ from flask import Blueprint, flash, redirect, request, send_from_directory, sess
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.utils.log_utils import registrar_log
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -262,6 +263,9 @@ def criar_solicitacoes_page_crud_solicitacoes():
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
 
+        # Registra log
+        registrar_log("info", f"Usuário {session['servidor']['nome']} realizou a ação {request.form.get('action')} no sistema do processo seletivo simplificado.")
+
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
 
@@ -352,6 +356,9 @@ def consultar_inscricoes_page():
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
             
+            # Registra log
+            registrar_log("info", f"Usuário {session['servidor']['nome']} editou a inscrição {request.form.get('id')} no sistema do processo seletivo simplificado.")
+
             # Exibe modal com resultado e prossegue para a página de consulta de inscrições
             flash(data["message"], data["status"])
 
@@ -495,6 +502,9 @@ def analisar_solicitacoes_page():
                 logging.error(f"Erro ao atualizar o status da solicitação: {data['message']} - {data['traceback']}")
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
+            
+            # Registra log
+            registrar_log("info", f"Usuário {session['servidor']['nome']} atualizou o status da solicitação {request.form.get('id')} no sistema do processo seletivo simplificado.")
             
             # Exibe modal com resultado e prossegue para a página de solicitações
             flash(data["message"], data["status"])
@@ -656,6 +666,9 @@ def lancar_convocacoes_page():
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao_id": request.form.get("inscricao_id")})
                 data = response.json()
+
+            # Registra log
+            registrar_log("info", f"Usuário {session['servidor']['nome']} realizou a ação {request.form.get('action')} no sistema do processo seletivo simplificado.")
             
             # Exibe modal com resultado e prossegue para a página de solicitações
             flash(data["message"], data["status"])
@@ -943,6 +956,9 @@ def entrevistar_convocados_page_concluir_convocacao():
             logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+        # Registra log
+        registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a convocação da solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
 
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])

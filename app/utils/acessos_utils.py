@@ -80,9 +80,6 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
         @wraps(f)
         def decorated_function(*args, **kwargs):
 
-            # Busca o usuário logado
-            acessos = session["acessos"]
-
             # Busca o nível de acesso mínimo no banco de dados
             try:
                 response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', json={"descricao": descricao_nivel_minimo})
@@ -98,8 +95,14 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
                 return redirect(url_for('home_page.home'))
 
             # Verifica se o usuário possui permissões suficientes para acessar o sistema
-            for acesso in acessos:
+            for acesso in session["acessos"]:
                 if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso_id"] >= nivel["id"]:
+
+                    # Seta o sistema que o usuário está acessando na sessão
+                    session["sistema_atual"] = acesso["sistema"]
+                    session["nivel_acesso_atual"] = acesso["nivel_acesso"]
+
+                    # Retorna a função decorada
                     return f(*args, **kwargs)
 
             # Mensagem de erro
