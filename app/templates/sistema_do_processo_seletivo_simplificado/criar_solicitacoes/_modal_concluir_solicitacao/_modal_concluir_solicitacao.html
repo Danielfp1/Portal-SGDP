@@ -1,0 +1,52 @@
+<div class="modal fade" id="modalConcluirSolicitacao" tabindex="-1" aria-labelledby="modalConcluirSolicitacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page_crud_solicitacoes', **request.args) }}" method="POST" id="modalConcluirSolicitacaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalConcluirSolicitacao">Concluir solicitação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Ação #}
+                    <input type="hidden" name="action" value="concluir_solicitacao">
+
+                    {# Input para o ID da solicitação #}
+                    <input type="hidden" name="solicitacao_id-concluir-solicitacao" value="">
+
+                    {# Município da solicitação #}
+                    <label for="municipio-concluir-solicitacao" class="form-label">Município</label>
+                    <input type="text" class="form-control mb-4 " id="municipio-concluir-solicitacao" name="municipio-concluir-solicitacao" required readonly>
+
+                    {# Disciplina da solicitação #}
+                    <label for="disciplina-concluir-solicitacao" class="form-label">Disciplina</label>
+                    <input type="text" class="form-control mb-4 " id="disciplina-concluir-solicitacao" name="disciplina-concluir-solicitacao" required readonly>
+
+                    {# Processo da solicitação #}
+                    <label for="processo_sei-concluir-solicitacao" class="form-label">Processo</label>
+                    <textarea class="form-control mb-4" id="processo_sei-concluir-solicitacao" name="processo_sei-concluir-solicitacao" rows="3" required readonly></textarea>
+
+                    {# Próxima inscrição #}
+                    <label for="inscricao_id-concluir-solicitacao" class="form-label">Inscrição</label>
+                    <input type="text" class="form-control mb-4" id="inscricao_id-concluir-solicitacao" name="inscricao_id-concluir-solicitacao" required readonly>
+
+                    {# Posição na ampla concorrência #}
+                    <label for="posicao-concluir-solicitacao" class="form-label">Posição na ampla concorrência</label>
+                    <input type="text" class="form-control mb-4" id="posicao-concluir-solicitacao" name="posicao-concluir-solicitacao" readonly>
+
+                    {# Posição no sistema de cotas #}
+                    <label for="posicao_cotas-concluir-solicitacao" class="form-label">Posição no sistema de cotas</label>
+                    <input type="text" class="form-control mb-4" id="posicao_cotas-concluir-solicitacao" name="posicao_cotas-concluir-solicitacao" readonly>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_concluir_solicitacao/_scripts.html' %}

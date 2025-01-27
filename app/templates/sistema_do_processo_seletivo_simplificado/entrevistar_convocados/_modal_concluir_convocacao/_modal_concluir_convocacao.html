@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalConcluirConvocacao" tabindex="-1" aria-labelledby="modalConcluirConvocacao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalConcluirConvocacao">Concluir convocação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -41,9 +41,13 @@
                         <option value="Licença médica, paternidade ou maternidade">Licença médica, paternidade ou maternidade</option>
                     </select>
 
-                    {# Anexo do documento #}
-                    <label for="conclusao_documento" class="form-label d-none">Número do documento no SEI</label>
-                    <input type="text" class="form-control mb-4 d-none" id="conclusao_documento" name="conclusao_documento" required>
+                    {# Motivo #}
+                    <label for="conclusao_motivo" class="form-label d-none">Motivo</label>
+                    <input type="text" class="form-control mb-4 d-none" id="conclusao_motivo" name="conclusao_motivo" required>
+
+                    {# Data de término da licença #}
+                    <label for="conclusao_licenca" class="form-label d-none">Data de Término da Licença</label>
+                    <input type="text" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
                 </div>
 
                 <div class="modal-footer">
@@ -56,4 +60,4 @@
 </div>
 
 {# Script para validação de dados #}
-{% include 'sistema_do_processo_seletivo_simplificado/analisar_entrevistados/_modal_concluir_convocacao/_scripts.html' %}
+{% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_scripts.html' %}
