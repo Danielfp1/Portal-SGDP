@@ -1,16 +1,16 @@
-<div class="modal fade modal-xl" id="modalCadastrarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalCadastrarProcessoFormacaoAvancada" aria-hidden="true">
-    <div class="modal-dialog p-3">
-        <div class="modal-content ">
-            <div class="modal-header">
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalCadastrarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalCadastrarProcessoFormacaoAvancada" aria-hidden="true">
+    <div class="modal-dialog modal-xl p-3">
+        <div class="modal-content">
+            <div class="modal-header bg-custom-green-6 text-white">
                 <h1 class="text-center fw-bold my-3">CADASTRAR PROCESSO</h1>
             </div>
             <div class="modal-body">
                 <form class="mt-2 mb-2 ps-3 pe-3">
                     <h4 for="selectVinculo" class="form-label mt-2">Dados Servidor</h4>
-                    <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;">
+                    <div class="row g-3 mt-2">
                         <div class="col-md-2">
                             <label for="inputCpf" class="form-label fw-bold">CPF</label>
-                            <input type="text" class="form-control border border-3" id="inputCpf">
+                            <input type="text" class="form-control" id="inputCpf">
                         </div>
                         <div class="col-md-10">
                             <label for="inputNome" class="form-label fw-bold">Nome</label>
@@ -38,7 +38,7 @@
 
 
                     <h4 for="selectVinculo" class="form-label mt-2">Dados Processo</h4>
-                    <div class="row g-3 border border-black rounded-2 mt-2 bg-secondary" style="--bs-bg-opacity: .2;">
+                    <div class="row g-3 mt-2">
                         <div class="col-2">
                             <label for="inputProcesso" class="form-label fw-bold">Processo</label>
                             <input type="text" class="form-control" id="inputProcesso" placeholder="202X00006XXXXXX">
@@ -47,23 +47,27 @@
                             <label for="inputEventoReqeurimento" class="form-label fw-bold">N° Evento Req</label>
                             <input type="text" class="form-control" id="inputEventoReqeurimento">
                         </div>
-                        <div class="col-md-2 ps-5">
-                            <div class="row">
-                                <input type="radio" class="btn-check" name="options-base" id="option5" autocomplete="off" checked>
-                                <label class="btn btn-outline-primary mt-2" for="option5">Mestrado</label>
-
-                                <input type="radio" class="btn-check" name="options-base" id="option6" autocomplete="off">
-                                <label class="btn btn-outline-primary mt-2" for="option6">Doutorado</label>
+                        <div class="col-md-1 ps-4">
+                            <div class="btn-group-vertical" role="group" aria-label="Vertical radio toggle button group">
+                                <input type="radio" class="btn-check" name="vbtn-radio" id="option5" autocomplete="off" checked>
+                                <label class="btn btn-outline-primary" for="option5">40%</label>
+                                <input type="radio" class="btn-check" name="vbtn-radio" id="option6" autocomplete="off">
+                                <label class="btn btn-outline-primary" for="option6">50%</label>
+                                <input type="radio" class="btn-check" name="vbtn-radio" id="option7" autocomplete="off">
+                                <label class="btn btn-outline-primary" for="option7">10%</label>
                             </div>
                         </div>
-                        <div class="col-md-6 mb-3 ps-5">
+                        <div class="col-md-7 mb-3 ps-5">
                             <label for="txtareaObservacao" class="form-label fw-bold">Histórico RHNet</label>
                             <textarea class="form-control" id="txtareaObservacao" rows="3"></textarea>
                         </div>
                     </div>
-                    
-                    <button type="button" id="btnCadastrarProcesso" class="btn btn-success mt-3">CADASTRAR</button>
                 </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">FECHAR</button>
+                <button type="button" id="btnCadastrarProcesso" class="btn btn-success mt-3">CADASTRAR</button>
             </div>
         </div>
     </div>

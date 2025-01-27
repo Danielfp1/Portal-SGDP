@@ -3,6 +3,7 @@
     --custom-green-2: #024b08;
     --custom-green-3: #0b7675;
     --custom-green-4: #0b4944;
+    --custom-green-6: #025f0a;
     --custom-green-5: #00897b;
     --custom-blue-1: #003366;
     --custom-blue-2: #155f9b;
@@ -26,6 +27,10 @@
 
 .bg-custom-green-5 {
     background-color: var(--custom-green-5) !important;
+}
+
+.bg-custom-green-6 {
+    background-color: var(--custom-green-6) !important;
 }
 
 .text-custom-blue-1 {

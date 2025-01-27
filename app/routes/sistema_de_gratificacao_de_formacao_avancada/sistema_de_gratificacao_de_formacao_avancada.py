@@ -67,9 +67,8 @@ def cadastrar_processo():
     Cadastra um processo.
     """
     data = request.get_json()
-    vinculos = data['vinculosId']
 
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json=request.json)
     data = response.json()
 
-    return data
+    return data 

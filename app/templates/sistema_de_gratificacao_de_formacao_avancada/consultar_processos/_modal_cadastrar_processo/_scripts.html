@@ -101,7 +101,8 @@
     document.getElementById('btnCadastrarProcesso').addEventListener('click', async function() {
         let processo = document.getElementById('inputProcesso').value;
         let eventoRequerimento = document.getElementById('inputEventoReqeurimento').value;
-        let porcentagem = document.getElementById('option5').checked ? 'Mestrado' : 'Doutorado';
+        let porcentagem = document.getElementById('option5').checked ? '40%' :
+                          document.getElementById('option6').checked ? '50%' : '10%';     
         let observacao = document.getElementById('txtareaObservacao').value;
 
         let selectVinculo = document.getElementById('selectVinculo');
@@ -133,7 +134,7 @@
             alert('Processo cadastrado com sucesso');
             location.reload();
         } else {
-            alert(responseData['data']['message']);
+            alert(responseData['message']);
         }
     });
 
