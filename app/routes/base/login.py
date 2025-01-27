@@ -41,6 +41,10 @@ def login():
     # Verificar se o usuário já está autenticado
     if session.get("jwt") and session.get("usuario") and session.get("servidor") and session.get("acessos"):
         return redirect(url_for('home_page.home'))
+    
+    # Limpa as variáveis de sessão
+    session["sistema_atual"] = None
+    session["nivel_acesso_atual"] = None
 
     # Verifica tipo de requisição
     if request.method == "POST":
@@ -75,6 +79,7 @@ def login():
         session["usuario"] = data["usuario"]
         session["servidor"] = data["servidor"]
         session["acessos"] = data["acessos"]
+        requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 
         # Redireciona para a página inicial protegida
         return redirect(url_for('home_page.home'))
