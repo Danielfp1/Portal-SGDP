@@ -7,7 +7,7 @@
 
         if (cpfValor.length >= 3) {
             // Envia requisição de busca para o servidor
-            const response = await fetch("{{ url_for('sistema_de_acessos.home_page_criar_acessos_opcoes_api') }}", {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page') }}", {
                 method: 'POST',
                 body: JSON.stringify({ cpf: cpfValor }),
                 headers: {

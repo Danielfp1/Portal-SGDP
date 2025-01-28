@@ -1,9 +1,9 @@
-<div class="modal fade" id="modalNovoAcesso" tabindex="-1" aria-labelledby="modalNovoAcesso" aria-hidden="true">
+<div class="modal fade" id="modalNovoProcesso" tabindex="-1" aria-labelledby="modalNovoProcesso" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_de_acessos.home_page_criar_acesso', **request.args) }}" method="POST" id="modalNovoAcessoForm">
+            <form action="{{ url_for('sistema_de_cadastro_de_processos.home_page', **request.args) }}" method="POST" id="modalNovoProcessoForm">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="modalNovoAcesso">Novo acesso</h1>
+                    <h1 class="modal-title fs-5" id="modalNovoProcesso">Novo acesso</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
