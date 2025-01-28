@@ -26,7 +26,7 @@ sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_p
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET", "POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page():
@@ -46,7 +46,11 @@ def home_page():
     try:
 
         # Busca os dados da página
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/processos_paginated", json={"query": query, "page": page, "per_page": 10})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/processos_paginated_by_unidade", 
+                                         json={"query": query, 
+                                               "page": page, 
+                                               "per_page": 10,
+                                               "servidor_id": session["servidor"]["id"]})
         json = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -64,7 +68,7 @@ def home_page():
     
     # Renderiza a página
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
-        acessos=json["data"],
+        processos=json["data"],
         hide_btn_voltar=True,
         page=page,
         query=query,

@@ -11,14 +11,15 @@
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
-    {# Tabela de acessos #}
+    {# Tabela de processos #}
     <div class="table-responsive my-3">
         <table class="table table-striped table-bordered">
             <thead class="container">
                 <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Autuação/Recebimento</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Tipo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data Autuação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Nome</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
@@ -27,26 +28,27 @@
             </thead>    
 
             <tbody>
-                {# Verifica se existem acessos #}
-                {% if acessos|length == 0 %}
+                {# Verifica se existem processos #}
+                {% if processos|length == 0 %}
                     <tr>
-                        <td colspan="7" class="text-center">Nenhum acesso encontrado.</td>
+                        <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
                     </tr>
                 {% else %}
-                    {# Loop para exibir todos os acessos #}
-                    {% for acesso in acessos %}
+                    {# Loop para exibir todos os processos #}
+                    {% for processo in processos %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ acesso.numero_processo }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ acesso.tipo_processo }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ acesso.data_autuacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ acesso.cpf_servidor }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ acesso.nome_servidor }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ acesso.observacao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ processo.descricao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.cpf_servidor }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ processo.nome_servidor }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovoProcesso" onclick="setUpdateItem('{{ acesso.cpf_servidor }}', '{{ acesso.sistema_id }}', '{{ acesso.nivel_acesso_id }}')" title="Editar acesso">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovoProcesso" onclick="setUpdateItem('{{ processo.cpf_servidor }}', '{{ processo.sistema_id }}', '{{ processo.nivel_acesso_id }}')" title="Editar acesso">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
                                     </button>
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ acesso.acesso_id }}')" title="Remover acesso" data-bs-toggle="modal" data-bs-target="#modalRemoverProcesso">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ processo.acesso_id }}')" title="Remover acesso" data-bs-toggle="modal" data-bs-target="#modalRemoverProcesso">
                                         <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
