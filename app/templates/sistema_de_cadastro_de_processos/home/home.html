@@ -18,10 +18,9 @@
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Autuação/Recebimento</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Nome</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
                 </tr>
@@ -39,10 +38,9 @@
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ processo.descricao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.cpf_servidor }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ processo.nome_servidor }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalNovoProcesso" onclick="setUpdateItem('{{ processo.cpf_servidor }}', '{{ processo.sistema_id }}', '{{ processo.nivel_acesso_id }}')" title="Editar acesso">

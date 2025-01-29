@@ -45,8 +45,8 @@ def home_page():
 
     try:
 
-        # Busca os dados da página
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/processos_paginated_by_unidade", 
+        # Busca os processos
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_home_page_data", 
                                          json={"query": query, 
                                                "page": page, 
                                                "per_page": 10,
@@ -68,101 +68,61 @@ def home_page():
     
     # Renderiza a página
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
-        processos=json["data"],
+        processos=json["processos"]["items"],
         hide_btn_voltar=True,
         page=page,
         query=query,
-        pages=json["pages"],
-        total=json["total"],
-        sistemas=[],
-        niveis_acesso=[])
+        pages=json["processos"]["pages"],
+        total=json["processos"]["total"],
+        assuntos=json["assuntos"])
 
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/criar_acesso", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_criar_acesso():
-#     """
-#     Rota para conceder acesso a um usuário em um sistema.
+@sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def home_page_criar_processo():
+    """
+    Rota para criar um processo no banco.
 
-#     - / (POST) - Rota para conceder acesso a um usuário em um sistema.
+    - / (POST) - Rota para criar um processo no banco.
 
-#     Returns:
-#         redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
-#     """
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
+    """
 
-#     # Busca os dados da requisição
-#     cpf = request.form.get("cpf")
-#     sistema_id = request.form.get("sistema")
-#     nivel_acesso_id = request.form.get("nivel_acesso")
+    # Busca os dados da requisição
+    data_autuacao = request.form.get("data_novo_processo")
+    assunto_id = request.form.get("assunto_novo_processo")
+    numero_processo = request.form.get("numero_novo_processo")
+    cpf = request.form.get("cpf_novo_processo")
+    servidor_externo = int(request.form.get("servidor_externo_novo_processo", 0))
+    observacao = request.form.get("observacao_novo_processo")
 
-#     # Verifica se os dados foram informados
-#     if not cpf or not sistema_id or not nivel_acesso_id:
-#         flash("Preencha todos os campos.", "error")
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
-    
-#     # Formata o CPF
-#     cpf = formatar_cpf(cpf)
+    # Verifica se os dados foram informados
+    if not data_autuacao or not assunto_id or not numero_processo:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
 
-#     # Concede o acesso ao usuário
-#     result = conceder_acesso_to_usuario(cpf, sistema_id, nivel_acesso_id)
+    try:
 
-#     # Exibe modal com resultado e prossegue para a página de solicitações
-#     flash(result["message"], result["status"])
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/create_processo", json={"data_autuacao": data_autuacao, "assunto_id": assunto_id, "numero_processo": numero_processo, "cpf": cpf, "servidor_externo": servidor_externo, "observacao": observacao,})
+        json = response.json()
 
-#     # Redireciona para a página inicial
-#     return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
+        # Verifica se a requisição foi bem sucedida
+        if json["status"] == "error":
+            logging.error(f"Erro ao buscar o processo seletivo: {json['message']} - {json['traceback']}")
 
+        # Registra o log
+        registrar_log("info", "Criou um processo no Sistema de Criação de processos.")
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/remover_acesso", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_remover_acesso():
-#     """
-#     Rota para remover o acesso de um usuário em um sistema.
+        # Exibe a mensagem de status e redireciona para a página inicial
+        flash(json["message"], json["status"])
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        
+    except Exception as e:
 
-#     - / (POST) - Rota para remover o acesso de um usuário em um sistema.
-
-#     Returns:
-#         redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
-#     """
-
-#     # Busca os dados da requisição
-#     acesso_id = request.form.get("remocao_acesso_id")
-
-#     # Verifica se o id foi informado
-#     if not acesso_id:
-#         flash("ID do acesso não informado.", "error")
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
-
-#     # Concede o acesso ao usuário
-#     result = remove_acesso_from_usuario(acesso_id)
-
-#     # Exibe modal com resultado e prossegue para a página de solicitações
-#     flash(result["message"], result["status"])
-
-#     # Redireciona para a página inicial
-#     return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
-
-
-# @sistema_de_cadastro_de_processos_blueprint.route("/buscar_usuarios", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_criar_acessos_opcoes_api():
-#     """
-#     Rota para buscar os usuários por CPF ou nome.
-
-#     - / (POST) - Rota para buscar os usuários por CPF ou nome.
-
-#     Returns:
-#         jsonify: Lista de usuários.
-#     """
-
-#     # Busca os dados da requisição
-#     cpf = request.json.get("cpf")
-
-#     # Busca os usuários
-#     result = get_usuarios_by_cpf_or_nome(cpf)
-
-#     # Retorna a lista de usuários
-#     return result
+        # Volta para a página de criar solicitações e exibe mensagem de erro
+        flash("Erro ao criar processo.", "error")
+        logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))

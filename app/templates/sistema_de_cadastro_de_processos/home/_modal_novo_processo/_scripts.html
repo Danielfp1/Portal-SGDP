@@ -1,76 +1,37 @@
 <script>
     /**
-    * Mostra as opções dos CPFs encontrados de usuários cadastrados ao digitar no campo de CPF.
+    * Valida as entradas do campo CPF.
+    * 
+    * @returns {void}
     */
-    document.getElementById('cpf').addEventListener('input', async function () {
-        const cpfValor = this.value.trim();
-
-        if (cpfValor.length >= 3) {
-            // Envia requisição de busca para o servidor
-            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page') }}", {
-                method: 'POST',
-                body: JSON.stringify({ cpf: cpfValor }),
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-
-            // Verifica se a requisição foi bem sucedida
-            if (!response.ok) 
-            {
-                throw new Error('Erro ao enviar dados');
-            }
-
-            // Converte a resposta em JSON
-            const data = await response.json();
-
-            // Pega o elemento de resultados
-            const resultadoDiv = document.getElementById('resultado-pessoas');
-
-            // Limpa o elemento de resultados
-            resultadoDiv.innerHTML = '';
-
-            // Verifica se existem resultados
-            if (data.length > 0)
-            {
-                // Adiciona as opções para cada resultado encontrdao
-                data.forEach(pessoa => {
-                    const item = document.createElement('a');
-                    item.href = "#";
-                    item.className = 'list-group-item list-group-item-action';
-                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
-                    item.addEventListener('click', () => {
-                        document.getElementById('cpf').value = pessoa.cpf;
-                        resultadoDiv.style.display = 'none';
-                    });
-                    resultadoDiv.appendChild(item);
-                });
-
-                // Exibe o elemento de resultados
-                resultadoDiv.style.display = 'block';
-            }
-            else
-            {
-                // Esconde o elemento de resultados
-                resultadoDiv.style.display = 'none';
-            }
+    document.getElementById("cpf_novo_processo").addEventListener("input", function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("cpf_novo_processo").value;
+    
+        // Remove todos os caracteres não numéricos
+        cpf = cpf.replace(/\D/g, '');
+    
+        // Limita o tamanho do CPF
+        if (cpf.length > 11) 
+        {
+            cpf = cpf.slice(0, 11);
         }
-    });
-
-    /*
-    * Esconde o dropdown de resultados ao clicar fora do campo de CPF.
-    */
-    document.addEventListener('click', function (e) {
-
-        // Pega o campo de CPF e o dropdown de resultados
-        const cpfInput = document.getElementById('cpf');
-        const resultadoDiv = document.getElementById('resultado-pessoas');
-
-        // Verifica se o clique foi fora do campo de CPF e do dropdown de resultados
-        if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
-
-            // Esconde o dropdown de resultados
-            resultadoDiv.style.display = 'none';
+    
+        // Formata o CPF no formato 000.000.000-00
+        if (cpf.length > 3 && cpf.length <= 6) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+        } 
+        else if (cpf.length > 6 && cpf.length <= 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+        } 
+        else if (cpf.length > 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
         }
+    
+        // Atualiza o campo CPF
+        document.getElementById("cpf_novo_processo").value = cpf;
     });
 </script>
