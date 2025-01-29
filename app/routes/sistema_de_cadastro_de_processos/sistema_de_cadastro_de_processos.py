@@ -49,7 +49,7 @@ def home_page():
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_home_page_data", 
                                          json={"query": query, 
                                                "page": page, 
-                                               "per_page": 10,
+                                               "per_page": 15,
                                                "servidor_id": session["servidor"]["id"]})
         json = response.json()
 
