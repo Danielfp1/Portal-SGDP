@@ -8,10 +8,10 @@
             <div class="modal-body">
                 Tem certeza que deseja remover esse acesso?
             </div>
-            <form class="modal-footer" action="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" method="POST">
-                <input type="text" class="d-none" id="remocao_acesso_id" name="remocao_acesso_id">
+            <form class="modal-footer" action="{{ url_for('sistema_de_cadastro_de_processos.home_page_marcar_processo_como_excluido') }}" method="POST">
+                <input type="text" class="d-none" id="processo_id_remocao" name="processo_id_remocao">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                <button type="submit" class="btn btn-danger" onclick="removerAcesso()">Excluir</button>
+                <button type="submit" class="btn btn-danger">Excluir</button>
             </form>
         </div>
     </div>

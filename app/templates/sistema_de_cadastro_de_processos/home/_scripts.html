@@ -1,34 +1,6 @@
 <script>
     /* Função para setar o ID do agendamento selecionado */
     function setDeleteItem(id) {
-        document.getElementById('remocao_acesso_id').value = id;
-    }
-
-    /* Função para setar os valores do modal de novo acesso para atualização */
-    function setUpdateItem(cpf, sistema_id, nivel_acesso_id) {
-        // Preenche os campos com os valores atuais
-        document.getElementById('cpf').value = cpf;
-        document.getElementById('sistema').value = sistema_id;
-        document.getElementById('nivel_acesso').value = nivel_acesso_id;
-
-        // Deixa os campos que não podem ser alterados como somente leitura
-        document.getElementById('cpf').readOnly = true;
-        [...document.getElementById('sistema').getElementsByTagName('option')].forEach(option => {
-            if (option.value != sistema_id) {
-                option.disabled = true;
-            }
-        });
-    }
-
-    /* Função para limpar o modal de novo acesso */
-    function setCreateItem() {
-        // Habilita os campos que podem ser alterados
-        document.getElementById('cpf').readOnly = false;
-        [...document.getElementById('sistema').getElementsByTagName('option')].forEach(option => option.disabled = false);
-
-        // Limpa os campos
-        document.getElementById('cpf').value = '';
-        document.getElementById('sistema').value = '';
-        document.getElementById('nivel_acesso').value = '';
+        document.getElementById('processo_id_remocao').value = id;
     }
 </script>

@@ -109,12 +109,9 @@ def home_page_criar_processo():
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/create_processo", json={"data_autuacao": data_autuacao, "assunto_id": assunto_id, "numero_processo": numero_processo, "cpf": cpf, "servidor_externo": servidor_externo, "observacao": observacao,})
         json = response.json()
 
-        # Verifica se a requisição foi bem sucedida
-        if json["status"] == "error":
-            logging.error(f"Erro ao buscar o processo seletivo: {json['message']} - {json['traceback']}")
-
-        # Registra o log
-        registrar_log("info", "Criou um processo no Sistema de Criação de processos.")
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", "Criou um processo no Sistema de Criação de processos.")
 
         # Exibe a mensagem de status e redireciona para a página inicial
         flash(json["message"], json["status"])
@@ -125,4 +122,47 @@ def home_page_criar_processo():
         # Volta para a página de criar solicitações e exibe mensagem de erro
         flash("Erro ao criar processo.", "error")
         logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def home_page_marcar_processo_como_excluido():
+    """
+    Rota para marcar um processo como excluído no banco.
+
+    - / (POST) - Rota para marcar um processo como excluído no banco.
+
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
+    """
+
+    # Busca os dados da requisição
+    processo_id = request.form.get("processo_id_remocao")
+
+    # Verifica se os dados foram informados
+    if not processo_id:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
+
+    try:
+
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/marcar_como_excluido", json={"processo_id": processo_id})
+        json = response.json()
+
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", f"Excluiu o processo {processo_id} no Sistema de Cadastro de Processos.")
+        
+        # Exibe a mensagem de status e redireciona para a página inicial
+        flash(json["message"], json["status"])
+        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        
+    except Exception as e:
+
+        # Volta para a página de criar solicitações e exibe mensagem de erro
+        flash("Erro ao excluir processo.", "error")
+        logging.error('Erro ao excluir a solicitação: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
