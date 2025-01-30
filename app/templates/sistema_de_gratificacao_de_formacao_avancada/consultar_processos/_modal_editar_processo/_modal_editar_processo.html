@@ -1,0 +1,73 @@
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalEditarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalEditarProcessoFormacaoAvancada" aria-hidden="true">
+    <div class="modal-dialog modal-xl p-3">
+        <div class="modal-content">
+            <div class="modal-header bg-custom-green-6 text-white">
+                <h1 class="text-center fw-bold my-3">EDITAR PROCESSO</h1>
+            </div>
+            <div class="modal-body">
+                <form class="mt-2 mb-2 ps-3 pe-3">
+                    <h4 class="form-label mt-2">Dados Servidor</h4>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-2">
+                            <label for="editCpf" class="form-label fw-bold">CPF</label>
+                            <input type="text" class="form-control" id="editCpf">
+                        </div>
+                        <div class="col-md-10">
+                            <label for="editNome" class="form-label fw-bold">Nome</label>
+                            <input type="text" class="form-control" id="editNome">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="editVinculo" class="form-label fw-bold">Vinculo(s)</label>
+                            <input type="text" class="form-control" id="editVinculo">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="editCargo" class="form-label fw-bold">Cargo</label>
+                            <input type="text" class="form-control" id="editCargo">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="editFuncao" class="form-label fw-bold">Função</label>
+                            <input type="text" class="form-control" id="editFuncao">
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label for="editLotacao" class="form-label fw-bold">Lotação</label>
+                            <input type="text" class="form-control" id="editLotacao">
+                        </div>
+                    </div>
+
+
+                    <h4 class="form-label mt-2">Dados Processo</h4>
+                    <div class="row g-3 mt-2 gap-3">
+                        <div class="col-2">
+                            <label for="editProcesso" class="form-label fw-bold">Processo</label>
+                            <input type="text" class="form-control" id="editProcesso">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="editEventoReqeurimento" class="form-label fw-bold">N° Evento Req</label>
+                            <input type="text" class="form-control" id="editEventoReqeurimento">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="editDocConcessao" class="form-label fw-bold">N° Doc. Concessão</label>
+                            <input type="text" class="form-control" id="editDocConcessao">
+                        </div>
+                        <div class="col-md-1">
+                            <label for="inputEventoReqeurimento" class="form-label fw-bold">Porcentagem</label>
+                            <input type="text" class="form-control" id="inputEventoReqeurimento">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label for="editObservacao" class="form-label fw-bold">Histórico RHNet</label>
+                            <textarea class="form-control" id="editObservacao" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
+                <button type="button" id="btnCadastrarProcesso" class="btn btn-success mt-3">EDITAR</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_cadastrar_processo/_scripts.html' %}

@@ -43,8 +43,10 @@ def consultar_processos_page():
     """
     Página de cadastrar processos.
     """
-
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html")
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', headers={"Content-Type": "application/json"})
+    data = response.json()
+    
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", processos = response.json())
 
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
