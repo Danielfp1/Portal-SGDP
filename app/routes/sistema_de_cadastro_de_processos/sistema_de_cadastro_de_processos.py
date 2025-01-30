@@ -95,6 +95,7 @@ def home_page_criar_processo():
     assunto_id = request.form.get("assunto_novo_processo")
     numero_processo = request.form.get("numero_novo_processo")
     cpf = request.form.get("cpf_novo_processo")
+    vinculo_id = request.form.get("vinculo_novo_processo")
     servidor_externo = int(request.form.get("servidor_externo_novo_processo", 0))
     observacao = request.form.get("observacao_novo_processo")
 
@@ -106,7 +107,7 @@ def home_page_criar_processo():
     try:
 
         # Envia a requisição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/create_processo", json={"data_autuacao": data_autuacao, "assunto_id": assunto_id, "numero_processo": numero_processo, "cpf": cpf, "servidor_externo": servidor_externo, "observacao": observacao,})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/create_processo", json={"data_autuacao": data_autuacao, "assunto_id": assunto_id, "numero_processo": numero_processo, "cpf": cpf, "servidor_externo": servidor_externo, "observacao": observacao, "vinculo_id": vinculo_id})
         json = response.json()
 
         # Registra o log quando a requisição é bem sucedida
@@ -123,6 +124,46 @@ def home_page_criar_processo():
         flash("Erro ao criar processo.", "error")
         logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def home_page_criar_processo_buscar_vinculos():
+    """
+    Rota para buscar os vínculos de um servidor.
+
+    - / (POST) - Rota para buscar os vínculos de um servidor.
+
+    Returns:
+        jsonify: JSON com os vínculos do servidor.
+    """
+
+    # Busca os dados da requisição
+    cpf = request.get_json().get("cpf")
+
+    # Verifica se os dados foram informados
+    if not cpf:
+        return {"status": "error", "message": "Preencha todos os campos.", "traceback": None}, 400
+
+    try:
+
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_vinculos_by_cpf", json={"cpf": cpf})
+        json = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if json["status"] == "error":
+            return json, 500
+
+        # Retorna os vínculos
+        return json, 200
+        
+    except Exception as e:
+
+        # Retorna mensagem de erro
+        return {"status": "error", "message": "Erro ao buscar os vínculos do servidor.", "traceback": str(e) + '\n' + traceback.format_exc()}, 500
 
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
