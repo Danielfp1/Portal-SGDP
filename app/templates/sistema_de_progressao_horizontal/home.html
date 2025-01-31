@@ -8,6 +8,11 @@
         "label": "Criar Planilha Inicial",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_progressao_horizontal.baixar_planilha_inicial', **request.args),
+    },
+    {
+        "label": "Criar Portaria",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_progressao_horizontal.criar_portaria_sei_word', **request.args),
     }
 ] %}
 
@@ -29,6 +34,6 @@
     </div>
 
     {# Modais #}
-    {% include 'sistema_do_processo_seletivo_simplificado/analisar_entrevistados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
 
 {% endblock %}

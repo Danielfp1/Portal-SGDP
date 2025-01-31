@@ -10,7 +10,8 @@ from flask import Blueprint, flash, jsonify, redirect, request, send_from_direct
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
-from app.scripts.sistema_de_progressao_horizontal.criar_planilha_inicial import criar_planilha_inicial
+from app.services.sistema_de_progressao_horizontal.criar_planilha_inicial import criar_planilha_inicial
+from app.services.sistema_de_progressao_horizontal.criar_portaria import criar_portaria
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
@@ -41,7 +42,18 @@ def baixar_planilha_inicial():
         criar_planilha_inicial()
         flash("Planilha criada com sucesso!", "success")
     except:
-        flash("Erro ao criar planilha", "error")
+        flash("Erro ao criar planilha.", "error")
     
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
+    return redirect(url_for('sistema_de_progressao_horizontal.home'))
+
+@sistema_de_progressao_horizontal_blueprint.route("/criar_portaria")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def criar_portaria_sei_word():
+    try:
+        criar_portaria('202500006017260')
+        flash("Portaria criada com sucesso!", "success")
+    except:
+        flash("Erro ao criar portaria.", "error")
+    
     return redirect(url_for('sistema_de_progressao_horizontal.home'))

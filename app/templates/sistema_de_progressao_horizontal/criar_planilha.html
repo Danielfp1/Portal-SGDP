@@ -1,0 +1,46 @@
+{% extends 'base/template/template.html' %}
+{% block content %}
+
+<ul class="list-group">
+    <li class="list-group-item">
+      <input class="form-check-input me-1" type="checkbox" value="" id="funcao1Check">
+      <label class="form-check-label stretched-link" for="funcao1Check">Cargo: Professor - I</label>
+    </li>
+    <li class="list-group-item">
+      <input class="form-check-input me-1" type="checkbox" value="" id="funcao2Check">
+      <label class="form-check-label stretched-link" for="funcao2Check">Cargo: Professor - II</label>
+    </li>
+    <li class="list-group-item">
+      <input class="form-check-input me-1" type="checkbox" value="" id="funcao3Check">
+      <label class="form-check-label stretched-link" for="funcao3Check">Cargo: Professor - III</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao4Check">
+        <label class="form-check-label stretched-link" for="funcao4Check">Cargo: Professor - IV</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao5Check">
+        <label class="form-check-label stretched-link" for="funcao5Check">Cargo: Professor Assistente A</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao6Check">
+        <label class="form-check-label stretched-link" for="funcao6Check">Cargo: Professor Assistente B</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao7Check">
+        <label class="form-check-label stretched-link" for="funcao7Check">Cargo: Professor Assistente C</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao8Check">
+        <label class="form-check-label stretched-link" for="funcao8Check">Cargo: Professor Assistente D</label>
+    </li>
+    <li class="list-group-item">
+        <input class="form-check-input me-1" type="checkbox" value="" id="funcao9Check">
+        <label class="form-check-label stretched-link" for="funcao9Check">Cargo: Agente Administrativo Educacional Técnico</label>
+    </li>
+  </ul>
+
+{# Modais #}
+{% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
+
+{% endblock %}
