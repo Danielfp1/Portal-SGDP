@@ -19,10 +19,10 @@
             return;
         }
 
-        // Verifica se a data é maior que a data atual
+        // Verifica se a data é maior que a data atual ou se a data é invalida
         const dataAtual = new Date();
         const dataProcesso = new Date(data);
-        if (dataProcesso > dataAtual) {
+        if (dataProcesso > dataAtual || isNaN(dataProcesso.getTime())) {
             btn.classList.add('disabled');
             return;
         }
