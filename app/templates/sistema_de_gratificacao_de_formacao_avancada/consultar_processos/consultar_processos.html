@@ -46,22 +46,22 @@
                     {% else %}
                         {# Loop para exibir todos os inscricoess #}
                         {% for processo in processos %}
-                                <tr>
-                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['processo'] }}</td>
-                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['nome'] }}</td>
-                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['cpf'] }}</td>
-                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['vinculos'] }}</td>
-                                    <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ processo['porcentagem'] }}</td>
-                                    <td class="align-middle text-nowrap py-0 text-uppercase">{{ processo['status'] }}</td>
-                                    <td class="align-middle text-nowrap py-0 text-center px-3">
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarProcessoFormacaoAvancada">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
-                                        </button>
-                                        <button href="#" class="text-decoration-none btn btn-danger px-3 py-0">
-                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
-                                        </button>
-                                    </td>
-                                </tr>
+                            <tr id="processoId-{{ processo['id'] }}">
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo['processo'] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo['nome'] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo['cpf'] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo['vinculos'] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ processo['porcentagem'] }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ processo['status'] }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center px-3">
+                                    <button href="#" id="editarProcesso" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarProcessoFormacaoAvancada" id-processo= "{{ processo['id'] }}" onclick="editarProcesso(this)">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0">
+                                        <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
                         {% endfor %}
                     {% endif %}
                 </tbody>

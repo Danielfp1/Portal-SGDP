@@ -1,3 +1,67 @@
 <script>
-    
+    async function editarProcesso(button){
+        // Pega o valor de ID pelo atributo do input
+        id = button.getAttribute('id-processo');
+        
+        // Faz a requisição para a API
+        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "sucess"){
+            document.getElementById("editNome").value = data['data']['nome']
+            document.getElementById("editCpf").value = data['data']['cpf']
+            document.getElementById("editVinculos").value = data['data']['vinculos']
+            document.getElementById("editProcesso").value = data['data']['processo']
+            document.getElementById("editEventoReqeurimento").value = data['data']['eventoRequerimento']
+            document.getElementById("editDocConcessao").value = data['data']['eventoConcessao']
+            document.getElementById("editPorcentagem").value = data['data']['porcentagem']
+            document.getElementById("editObservacao").value = data['data']['observacao']
+        }else{
+            alert(data['data']['message']);
+            location.reload();
+        }
+    }
+
+    document.getElementById("btnEditarProcessoModal").addEventListener('click', async function() {
+        let id = document.getElementById("editIdProcesso");
+
+        let nEventoRequerimento = document.getElementById("editEventoReqeurimento").value;
+        let nEventoConcessao = document.getElementById("editDocConcessao").value;
+        let txtObservacao = document.getElementById("editObservacao").value;
+
+        data = {
+            "eventoRequerimento": nEventoRequerimento,
+            "eventoConcessao": nEventoConcessao,
+            "observacao": txtObservacao
+        };
+
+        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/editar_processo`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const responseData = await response.json();
+
+        if(responseData['status'] == "sucess"){
+            alert("Processo alterado com sucesso!");
+            location.reload();
+        }else{
+            debugger;
+            alert(responseData['message']);
+        }
+    })
 </script>
