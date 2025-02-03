@@ -11,6 +11,7 @@ from flask import Blueprint, render_template, jsonify, request
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.log_utils import registrar_log
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -93,7 +94,27 @@ def editar_processo():
     """
     Edita os dados de um processo
     """
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/editar_processo', headers={"Content-Type": "application/json"}, json=request.json)
+    dados = request.json
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/editar_processo', headers={"Content-Type": "application/json"}, json=dados)
     data = response.json()
+
+    if(data['status'] == "success"):
+        registrar_log("info", f'Fez a alteração no processo de Id: {dados['id']}.')
+
+    return data
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/excluir_processo", methods=['DELETE'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def excluir_processo():
+    """
+    Exclui um processo e registra o log
+    """
+    dados = request.json
+    response = requests_session.delete(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/excluir_processo', headers={"Content-Type": "application/json"}, json=dados)
+    data = response.json()
+
+    if(data['status'] == "success"):
+        registrar_log("info", f'Fez a exclusão de um processo com número: {dados['processo']}.')
 
     return data

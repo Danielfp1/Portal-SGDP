@@ -14,7 +14,7 @@
         // Pega os dados da resposta
         const data = await response.json();
 
-        if(data['status'] == "sucess"){
+        if(data['status'] == "success"){
             document.getElementById("editNome").value = data['data']['nome']
             document.getElementById("editCpf").value = data['data']['cpf']
             document.getElementById("editVinculos").value = data['data']['vinculos']
@@ -23,20 +23,21 @@
             document.getElementById("editDocConcessao").value = data['data']['eventoConcessao']
             document.getElementById("editPorcentagem").value = data['data']['porcentagem']
             document.getElementById("editObservacao").value = data['data']['observacao']
+            document.getElementById("editIdProcesso").value = id
         }else{
-            alert(data['data']['message']);
+            alert(data['message']);
             location.reload();
         }
     }
 
     document.getElementById("btnEditarProcessoModal").addEventListener('click', async function() {
-        let id = document.getElementById("editIdProcesso");
-
+        let id = document.getElementById("editIdProcesso").value;
         let nEventoRequerimento = document.getElementById("editEventoReqeurimento").value;
         let nEventoConcessao = document.getElementById("editDocConcessao").value;
         let txtObservacao = document.getElementById("editObservacao").value;
 
         data = {
+            "id" : id,
             "eventoRequerimento": nEventoRequerimento,
             "eventoConcessao": nEventoConcessao,
             "observacao": txtObservacao
@@ -56,11 +57,10 @@
 
         const responseData = await response.json();
 
-        if(responseData['status'] == "sucess"){
+        if(responseData['status'] == "success"){
             alert("Processo alterado com sucesso!");
             location.reload();
         }else{
-            debugger;
             alert(responseData['message']);
         }
     })

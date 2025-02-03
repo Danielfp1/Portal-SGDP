@@ -36,6 +36,15 @@
        document.getElementById("inputCpf").value = cpf;
     });
 
+    document.getElementById("inputProcesso").addEventListener("input", function() {
+
+        // Limita o tamanho do número do processo a 15 caracteres
+        if (document.getElementById("inputProcesso").value.length > 15) {
+            document.getElementById("inputProcesso").value = document.getElementById("inputProcesso").value.slice(0, 15);
+        }
+
+    });
+
     document.getElementById("inputCpf").addEventListener("blur", async function() {
         // Pega o valor do campo CPF
         var cpf = document.getElementById("inputCpf").value;
@@ -87,8 +96,10 @@
     });
 
     document.getElementById('selectVinculo').addEventListener('change', function() {
+        // Pega o vinculo selecionado pelo usuário
         let vinculoId = document.getElementById('selectVinculo').value;
         
+        // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
         servidorData['data']['vinculos'].forEach(vinculo => {
             if(vinculo['id'] == vinculoId){
                 document.getElementById("inputCargo").value = vinculo['cargo'];
@@ -99,15 +110,23 @@
     });
 
     document.getElementById('btnCadastrarProcesso').addEventListener('click', async function() {
+        // Verifica se existe algum campo a ser preenchido.
+        if(verificaCampos() == true){
+            return
+        }
+
+        // Coloca em variáveis os valores digitados no formulário
         let processo = document.getElementById('inputProcesso').value;
         let eventoRequerimento = document.getElementById('inputEventoReqeurimento').value;
         let porcentagem = document.getElementById('option5').checked ? '40%' :
-                          document.getElementById('option6').checked ? '50%' : '10%';     
+                          document.getElementById('option6').checked ? '50%' : '10%';
         let observacao = document.getElementById('txtareaObservacao').value;
 
+        // Pega os vínculos selecionados
         let selectVinculo = document.getElementById('selectVinculo');
-        let selectedVinculos = Array.from(selectVinculo.selectedOptions).map(option => option.value);
-
+        let selectedVinculos = Array.from(selectVinculo.selectedOptions).map(option => option.value); // Transforma em vetor os vinculos selecionados
+        
+        // Cria um dicionário para mandar os dados
         let data = {
             'processo': processo,
             'eventoRequerimento': eventoRequerimento,
@@ -115,7 +134,8 @@
             'observacao': observacao,
             'vinculosId': selectedVinculos
         };
-    
+        
+        // Faz a requisição para a API
         let response = await fetch('/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', {
             method: 'POST',
             headers: {
@@ -124,12 +144,15 @@
             body: JSON.stringify(data)
         });
 
+        // Verifica se conseguiu fazer a requisição
         if(!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
+        // Armazena em uma variável a resposta da API
         const responseData = await response.json();
 
+        // Verifica a resposta da API
         if(responseData['status'] === 'success') {
             alert('Processo cadastrado com sucesso');
             location.reload();
@@ -144,5 +167,28 @@
         document.getElementById("inputCargo").value = "";
         document.getElementById("inputFuncao").value = "";
         document.getElementById("inputLotacao").value = "";
+    }
+
+    function verificaCampos(){
+        processo = document.getElementById("inputProcesso");
+        cpf = document.getElementById("inputCpf");
+        requerimento = document.getElementById("inputEventoReqeurimento");
+        observacao = document.getElementById("txtareaObservacao");
+
+        if(cpf.value == ""){
+            alert("Preencha o campo CPF!")
+            return true
+        }else if(processo.value == ""){
+            alert("Preencha o campo PROCESSO!")
+            return true
+        }else if(requerimento.value == ""){
+            alert("Preencha o campo EVENTO REQUERIMENTO!")
+            return true
+        }else if(observacao.value == ""){
+            alert("Preencha o campo HISTÓRICO RHNET!")
+            return true
+        }else{
+            return false
+        }
     }
 </script>

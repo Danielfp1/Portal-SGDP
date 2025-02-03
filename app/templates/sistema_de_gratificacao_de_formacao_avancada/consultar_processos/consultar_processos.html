@@ -57,7 +57,7 @@
                                     <button href="#" id="editarProcesso" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarProcessoFormacaoAvancada" id-processo= "{{ processo['id'] }}" onclick="editarProcesso(this)">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                                     </button>
-                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0">
+                                    <button href="#" id="excluirProcesso" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalExluirProcessoFormacaoAvancada" id-processo= "{{ processo['id'] }}" onclick="abrirModalExcluirProcesso(this)">
                                         <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
@@ -86,5 +86,6 @@
     {# Modais #}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_cadastrar_processo/_modal_cadastrar_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_editar_processo/_modal_editar_processo.html' %}
-    
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_excluir_processo/_modal_excluir_processo.html' %}
+
 {% endblock %}
