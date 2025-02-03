@@ -1,0 +1,18 @@
+<div class="modal fade" id="modalRemoverProcesso" tabindex="-1" aria-labelledby="modalRemoverProcessoLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modalRemoverProcessoLabel">Cancelamento</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Tem certeza que deseja remover esse acesso?
+            </div>
+            <form class="modal-footer" action="{{ url_for('sistema_de_cadastro_de_processos.home_page_marcar_processo_como_excluido') }}" method="POST">
+                <input type="text" class="d-none" id="processo_id_remocao" name="processo_id_remocao">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="submit" class="btn btn-danger">Excluir</button>
+            </form>
+        </div>
+    </div>
+</div>

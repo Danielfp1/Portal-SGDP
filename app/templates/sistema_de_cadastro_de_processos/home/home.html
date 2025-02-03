@@ -1,0 +1,95 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">SISTEMA DE CADASTRO DE PROCESSOS</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_cadastro_de_processos.home_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Pesquisar por processo ou servidor" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de processos #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Autuação/Recebimento</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
+                </tr>
+            </thead>    
+
+            <tbody>
+                {# Verifica se existem processos #}
+                {% if processos|length == 0 %}
+                    <tr>
+                        <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
+                    </tr>
+                {% else %}
+                    {# Loop para exibir todos os processos #}
+                    {% for processo in processos %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ processo.descricao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ processo.cpf_servidor }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ processo.observacao }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ processo.processo_id }}')" title="Remover processo" data-bs-toggle="modal" data-bs-target="#modalRemoverProcesso">
+                                        <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoProcesso">
+            <span>Novo processo</span>
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-right.svg') }}" alt="Novo processo" height="20" class="mt-1">
+        </button>
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_cadastro_de_processos/home/_scripts.html' %}
+
+    {# Modal para criar um novo processo #}
+    {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_modal_novo_processo.html' %}
+    {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_scripts.html' %}
+
+    {# Modal para remover um processo #}
+    {% include 'sistema_de_cadastro_de_processos/home/_modal_remover_processo/_modal_remover_processo.html' %}
+{% endblock %}
