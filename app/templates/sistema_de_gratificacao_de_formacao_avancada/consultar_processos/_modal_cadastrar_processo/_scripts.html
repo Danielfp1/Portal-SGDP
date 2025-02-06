@@ -120,7 +120,10 @@
         let eventoRequerimento = document.getElementById('inputEventoReqeurimento').value;
         let porcentagem = document.getElementById('option5').checked ? '40%' :
                           document.getElementById('option6').checked ? '50%' : '10%';
-        let observacao = document.getElementById('txtareaObservacao').value;
+        
+        // Pega o valor selecionado no select
+        let selectTipoDocumento = document.getElementById('selectTipoDiploma');
+        let tipo_diploma = selectTipoDocumento.value;
 
         // Pega os vínculos selecionados
         let selectVinculo = document.getElementById('selectVinculo');
@@ -131,7 +134,7 @@
             'processo': processo,
             'eventoRequerimento': eventoRequerimento,
             'porcentagem': porcentagem,
-            'observacao': observacao,
+            'tipo_diploma': tipo_diploma,
             'vinculosId': selectedVinculos
         };
         
@@ -173,7 +176,7 @@
         processo = document.getElementById("inputProcesso");
         cpf = document.getElementById("inputCpf");
         requerimento = document.getElementById("inputEventoReqeurimento");
-        observacao = document.getElementById("txtareaObservacao");
+        tipo_diploma = document.getElementById("selectTipoDiploma");
 
         if(cpf.value == ""){
             alert("Preencha o campo CPF!")
@@ -184,8 +187,8 @@
         }else if(requerimento.value == ""){
             alert("Preencha o campo EVENTO REQUERIMENTO!")
             return true
-        }else if(observacao.value == ""){
-            alert("Preencha o campo HISTÓRICO RHNET!")
+        }else if(tipo_diploma.value == ""){
+            alert("Selecione um tipo de DIPLOMA!")
             return true
         }else{
             return false

@@ -92,7 +92,7 @@ def cadastrar_processo():
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def editar_processo():
     """
-    Edita os dados de um processo
+    Edita os dados de um processo e registra o log.
     """
     dados = request.json
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/editar_processo', headers={"Content-Type": "application/json"}, json=dados)
@@ -116,5 +116,45 @@ def excluir_processo():
 
     if(data['status'] == "success"):
         registrar_log("info", f'Fez a exclusão de um processo com número: {dados['processo']}.')
+
+    return data
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processos")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def analisar_processos_page():
+    """
+    Renderiza a página onde faz a análise dos processos cadastrados pela GEVAN
+    """
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_analise', headers={"Content-Type": "application/json"})
+    data = response.json()
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data)
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def automatizar_gevan_page():
+    """
+    Renderiza a página de automação dos usuários da GEVAN
+    """
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_gevan', headers={"Content-Type": "application/json"})
+    data = response.json()
+    
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data)
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def enviar_processo():
+    """
+    Altera o status do processo para "enviado para análise"
+    """
+    dados = request.json
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo', headers={"Content-Type": "application/json"}, json=dados)
+    data = response.json()
+
+    if(data['status'] == "success"):
+        registrar_log("info", f'O processo de ID {dados['id']} foi encaminhado para análise.')
 
     return data

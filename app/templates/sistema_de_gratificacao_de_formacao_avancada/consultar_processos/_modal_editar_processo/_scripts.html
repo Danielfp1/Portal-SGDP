@@ -23,6 +23,7 @@
             document.getElementById("editDocConcessao").value = data['data']['eventoConcessao']
             document.getElementById("editPorcentagem").value = data['data']['porcentagem']
             document.getElementById("editObservacao").value = data['data']['observacao']
+            document.getElementById("editTipoDiploma").value = data['data']['tipo_diploma']
             document.getElementById("editIdProcesso").value = id
         }else{
             alert(data['message']);
@@ -35,12 +36,17 @@
         let nEventoRequerimento = document.getElementById("editEventoReqeurimento").value;
         let nEventoConcessao = document.getElementById("editDocConcessao").value;
         let txtObservacao = document.getElementById("editObservacao").value;
-
+    
+         // Pega o valor selecionado no select
+         let selectTipoDocumento = document.getElementById('editTipoDiploma');
+         let tipo_diploma = selectTipoDocumento.value;
+        
         data = {
             "id" : id,
             "eventoRequerimento": nEventoRequerimento,
             "eventoConcessao": nEventoConcessao,
-            "observacao": txtObservacao
+            "observacao": txtObservacao,
+            "tipo_diploma": tipo_diploma
         };
 
         response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/editar_processo`, {

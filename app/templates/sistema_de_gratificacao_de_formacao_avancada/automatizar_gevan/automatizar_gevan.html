@@ -1,0 +1,73 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">AUTOMAÇÃO DOCUMENTOS SEI</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">
+                    <Button id="btnSelecionarTodos" class="btn btn-outline-dark" style="--bs-btn-padding-y: .10rem; --bs-btn-padding-x: .1rem; --bs-btn-font-size: .35rem;">
+                        <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/select_all.svg') }}" alt="Selecionar todos" style="width: 20px; height: 20px;">
+                    </Button>
+                </th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 4%;">ID</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PROCESSO</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">VINCULO(S)</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PORCENTAGEM</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">TIPO DIPLOMA</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">AÇÕES</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if processos|length == 0%}
+                <tr>
+                    <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
+                </tr>
+            {% else %}
+                {% for processo in processos %}
+                    <tr>
+                        <td class="text-center align-middle text-nowrap py-2"><input class="form-check-input" type="checkbox" value="" id="marcado"></td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['id'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['processo'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['cpf'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['vinculos'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['porcentagem'] }}</td>
+                        <td class="text-center align-middle text-nowrap text-uppercase">{{ processo['tipo_diploma'] }}</td>
+                        <td class="text-center align-middle text-nowrap">
+                            <Button class="btn btn-primary" style="width: 50px; height: 30px;">Parecer</Button>
+                            <Button class="btn btn-primary" style="width: 50px; height: 30px;">Concessão</Button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+    
+    <div class="d-flex align-items-center">
+        <div class="mb-3 d-flex align-items-center gap-3">
+            <button class="btn btn-secondary" style="width: 120px; height: 40px;" id="btnParecerSelecionados">PARECER</button>
+            <button class="btn btn-secondary" style="width: 120px; height: 40px;" id="btnConcessaoSelecionados">CONCESSÃO</button>
+        </div>
+    </div>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {# Script #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/_scripts.html' %}
+
+{% endblock %}

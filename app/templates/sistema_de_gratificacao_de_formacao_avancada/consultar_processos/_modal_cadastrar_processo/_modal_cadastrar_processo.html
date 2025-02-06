@@ -19,8 +19,7 @@
                         
                         <div class="col-md-2">
                             <label for="selectVinculo" class="form-label fw-bold">Vinculo</label>
-                            <select class="form-select" multiple size="2" id="selectVinculo">
-                            </select>
+                            <select class="form-select" multiple size="2" id="selectVinculo"></select>
                         </div>
                         <div class="col-md-5">
                             <label for="inputCargo" class="form-label fw-bold">Cargo</label>
@@ -57,9 +56,13 @@
                                 <label class="btn btn-outline-primary" for="option7">10%</label>
                             </div>
                         </div>
-                        <div class="col-md-7 mb-3 ps-5">
-                            <label for="txtareaObservacao" class="form-label fw-bold">Histórico RHNet</label>
-                            <textarea class="form-control" id="txtareaObservacao" rows="3"></textarea>
+                        <div class="col-md-3 mb-3 ps-5">
+                            <label for="selectTipoDiploma" class="form-label fw-bold">Tipo diplioma</label>
+                            <select class="form-select" id="selectTipoDiploma">
+                                <option value="">Selecione</option>
+                                <option value="nacional">Nacional</option>
+                                <option value="estrangeiro">Estrangeiro</option>
+                            </select>
                         </div>
                     </div>
                 </form>
