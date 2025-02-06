@@ -36,7 +36,11 @@
     {# Footer #}
     <footer class="bg-custom-green-1 fw-bold text-white text-center text-nowrap mt-auto">
         {% block footer %}
-            Portal SGDP - {{ config['VERSION'] }}
+            {% if not session.sistema_atual %}
+                Portal SGDP - {{ config['VERSION'] }}
+            {% else %}
+                {{ session.sistema_atual.nome }} - {{ session.sistema_atual.versao }}
+            {% endif %}
         {% endblock %}
     </footer>
 
