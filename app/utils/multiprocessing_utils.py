@@ -46,7 +46,7 @@ def _split_list_into_chunks(list, num_chunks):
     return chunks
 
 
-def criar_threads(func, list, num_threads, args=None):
+def criar_threads(func, list, num_threads, args={}) -> list:
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo.
 
@@ -85,7 +85,7 @@ def criar_threads(func, list, num_threads, args=None):
     return list
 
 
-def criar_processos(func: callable, lista: list, num_processos: int, args: dict = None):
+def criar_processos(func: callable, lista: list, num_processos: int, args: dict = {}) -> list:
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo usando processos.
 
