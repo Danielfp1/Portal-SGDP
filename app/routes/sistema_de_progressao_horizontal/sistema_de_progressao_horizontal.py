@@ -45,11 +45,11 @@ def menu_planilha_inicial():
     ("Cargo: Professor - IV", 4), ("Cargo: Professor Assistente A", 5), ("Cargo: Professor Assistente B" , 6),
     ("Cargo: Professor Assistente C", 7), ("Cargo: Professor Assistente D", 8), ("Cargo: Agente Administrativo Educacional Técnico", 9), 
     ("Cargo: Agente Administrativo Educacional Apoio", 10)]
-
+    voltar_href = url_for('sistema_de_progressao_horizontal.home')
     # Busca o nível de acesso do usuário para esse sistema
     nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-    return render_template("sistema_de_progressao_horizontal/criar_planilha.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos)
+    return render_template("sistema_de_progressao_horizontal/criar_planilha.html", nivel_acesso=nivel_acesso, lista_cargos = cargos_extensos, voltar_href=voltar_href)
 
 @sistema_de_progressao_horizontal_blueprint.route("/planilha_inicial", methods=["POST"])
 @login_requerido()
@@ -57,20 +57,38 @@ def menu_planilha_inicial():
 def baixar_planilha_inicial():
     funcoes_selecionadas = request.form.getlist('funcoes')  
     funcoes_selecionadas = list(map(int, funcoes_selecionadas))# Captura os índices selecionados
+    data_analise_str = request.form.get("data_analise") 
+    if not funcoes_selecionadas or not data_analise_str:
+        flash("É preciso selecionar ao menos um cargo e digitar a data para análise.", "error")
+        return redirect(url_for('sistema_de_progressao_horizontal.menu_planilha_inicial'))
     try:
-        criar_planilha_inicial(funcoes_selecionadas)
+        criar_planilha_inicial(funcoes_selecionadas, data_analise_str)
         flash("Planilha criada com sucesso!", "success")
     except:
         flash("Erro ao criar planilha.", "error")
     
     return redirect(url_for('sistema_de_progressao_horizontal.home'))
+@sistema_de_progressao_horizontal_blueprint.route("/menu_portaria")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def menu_portaria():
+    voltar_href = url_for('sistema_de_progressao_horizontal.home')
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
 
-@sistema_de_progressao_horizontal_blueprint.route("/criar_portaria")
+    return render_template("sistema_de_progressao_horizontal/criar_portaria.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+
+@sistema_de_progressao_horizontal_blueprint.route("/criar_portaria", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def criar_portaria_sei_word():
+    sei = request.form.get("numSEI") 
+    portaria = request.form.get("numPort")
+    if not sei or not portaria:
+        flash("É preciso inserir o processo do SEI e o número da portaria.", "error")
+        return redirect(url_for('sistema_de_progressao_horizontal.menu_portaria')) 
     try:
-        criar_portaria('202500006020036', '0659')
+        criar_portaria(sei, portaria)
         flash("Portaria criada com sucesso!", "success")
     except:
         flash("Erro ao criar portaria.", "error")

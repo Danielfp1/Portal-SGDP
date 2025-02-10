@@ -2,11 +2,11 @@ import os
 from app.config.requests import requests_session
 from flask import render_template
 import pandas as pd
-
-def criar_planilha_inicial (funcoes):
+from datetime import datetime
+def criar_planilha_inicial (funcoes, data):
 
     try:
-        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_horizontal/buscar_progressoes_mensais")
+        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_horizontal/buscar_progressoes_mensais/{data}")
         response.raise_for_status()
         json = response.json()
     except:
@@ -16,6 +16,7 @@ def criar_planilha_inicial (funcoes):
     df_estendido = pd.DataFrame(professores)
     df_estendido = df_estendido[df_estendido['tipo_prof'].isin(funcoes)]
     df_estendido = df_estendido[['id', 'cpf', 'nome', 'vinculo', 'data_inicio', 'data_ultima_progressao', 'tipo_prof', 'referencia']]
+    df_estendido['data_analise'] = datetime.strftime(datetime.strptime(data, "%Y-%m-%d"), "%d/%m/%Y")
     try:
         caminho_arquivo = os.path.expanduser(r'~/Desktop/RelatorioEstendidoPH.xlsx')
         df_estendido.to_excel(caminho_arquivo, index=False)
