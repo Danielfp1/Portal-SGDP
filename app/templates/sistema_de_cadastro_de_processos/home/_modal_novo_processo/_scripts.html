@@ -1,0 +1,162 @@
+<script>
+    /* Validação do número do processo para habilitar o botão de adicionar */
+    function validarFormulario() {
+        const assunto = document.getElementById('assunto_novo_processo').value;
+        const cpf = document.getElementById('cpf_novo_processo').value;
+        const numero = document.getElementById('numero_novo_processo').value;
+        const btn = document.getElementById('botao_submit');
+        const data = document.getElementById('data_novo_processo').value;
+
+        // Verifica se o assunto foi selecionado
+        if (assunto === "") {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica o tamanho do número do processo
+        if (numero.length !== 15) {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica se a data é maior que a data atual ou se a data é invalida
+        const dataAtual = new Date();
+        const dataProcesso = new Date(data);
+        if (dataProcesso > dataAtual || isNaN(dataProcesso.getTime())) {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica se o CPF é válido
+        if (cpf.length !== 14) {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Habilita o botão de adicionar
+        btn.classList.remove('disabled');
+    }
+
+    /**
+    * Valida as entradas do campo CPF.
+    * 
+    * @returns {void}
+    */
+    document.getElementById("cpf_novo_processo").addEventListener("input", async function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("cpf_novo_processo").value;
+    
+        // Remove todos os caracteres não numéricos
+        cpf = cpf.replace(/\D/g, '');
+    
+        // Limita o tamanho do CPF
+        if (cpf.length > 11) 
+        {
+            cpf = cpf.slice(0, 11);
+        }
+    
+        // Formata o CPF no formato 000.000.000-00
+        if (cpf.length > 3 && cpf.length <= 6) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+        } 
+        else if (cpf.length > 6 && cpf.length <= 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+        } 
+        else if (cpf.length > 9) 
+        {
+            cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+        }
+    
+        // Atualiza o campo CPF
+        document.getElementById("cpf_novo_processo").value = cpf;
+
+        // Valida o formulário
+        validarFormulario();
+
+        // Busca os vínculos quando o CPF é preenchido
+        if (cpf.length === 14) 
+        {
+
+            // Busca a próxima inscrição
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}",
+                {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({"cpf": cpf,})
+                });
+            const data = await response.json();
+
+            // Verifica se os vínculos foram encontrados
+            if (data.status === 'error' || data.length === 0) 
+            {
+                return;
+            }
+
+            // Recria os itens do select
+            const vinculo = document.getElementById("vinculo_novo_processo");
+            vinculo.innerHTML = "<option value='' selected>Selecione um vínculo</option>";
+            data.vinculos.forEach((item) => {
+                const option = document.createElement("option");
+                option.value = item.id;
+                if (item.data_fim) 
+                {
+                    option.text = `${item.data_inicio} a ${item.data_fim} - ${item.cargo.descricao} [${item.vinculo}]`;
+                } else 
+                {
+                    option.text = `${item.data_inicio} - ${item.cargo.descricao} [${item.vinculo}]`;
+                }
+                vinculo.appendChild(option);
+            });
+        } else 
+        {
+            // Limpa o select de vínculos
+            const vinculo = document.getElementById("vinculo_novo_processo");
+            vinculo.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
+        }
+    });
+
+    /**
+    * Valida as entradas do campo número do processo.
+    *
+    * @returns {void}
+    */
+    document.getElementById("numero_novo_processo").addEventListener("input", function() {
+
+        // Limita o tamanho do número do processo a 15 caracteres
+        if (document.getElementById("numero_novo_processo").value.length > 15) {
+            document.getElementById("numero_novo_processo").value = document.getElementById("numero_novo_processo").value.slice(0, 15);
+        }
+
+        // Valida o formulário
+        validarFormulario();
+    });
+
+    /**
+    * Chama o validador para a data do processo.
+    *
+    * @returns {void}
+    */
+    document.getElementById("data_novo_processo").addEventListener("input", function() {
+
+        // Não permite datas futuras
+        const dataAtual = new Date();
+        const dataProcesso = new Date(document.getElementById("data_novo_processo").value);
+        if (dataProcesso > dataAtual) {
+            document.getElementById("data_novo_processo").value = "";
+        }
+
+        // Valida o formulário
+        validarFormulario();
+    });
+
+    /**
+    * Valida o formulário ao selecionar um assunto.
+    *
+    * @returns {void}
+    */
+    document.getElementById("assunto_novo_processo").addEventListener("input", function() {
+        validarFormulario();
+    });
+</script>

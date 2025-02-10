@@ -30,6 +30,7 @@ from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_se
 from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizontal import sistema_de_progressao_horizontal_blueprint
 # from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
+from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -67,7 +68,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
     # app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     # app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
-    
+    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
+
 
 def configure_dotenv() -> dict:
     """
