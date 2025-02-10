@@ -29,31 +29,19 @@ def home_default():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Registro de Admissão TCE", descricao_nivel_minimo="Desenvolvedor")
 def home(filtro):
-    if filtro == 1:
-        strfiltro = 'Todos'
-    elif filtro == 2:
-        strfiltro = 'Fichas enviadas'
-    elif filtro == 3:  
-        strfiltro = 'Vínculos inseridos'
-    elif filtro == 4:
-        strfiltro = 'Documetos anexados'
-    elif filtro == 5:
-        strfiltro = 'Documentos buscados'
-    elif filtro == 6:
-        strfiltro = 'Iniciar Processo'
-    elif filtro == 7:
-        strfiltro = 'Falha ao buscar documento'
-    elif filtro == 8:
-        strfiltro = 'Falha ao anexar documento'
-    elif filtro == 9:
-        strfiltro = 'Falha ao inserir vínculos'
+    filtros = {
+        1: "Todos", 2: "Fichas enviadas", 3:"Vínculos inseridos",
+        4: "Documetos anexados", 5: "Documentos buscados", 6:"Iniciar processo",
+        7: "Falha ao buscar documento", 8: "Falha ao anexar documento", 9:"Falha ao inserir vínculos"
+    }
+
 
     page = request.args.get('page', 1, type=int)  # Número da página
     pesquisa = request.args.get('pesquisa', None)
     per_page = 15  # Itens por página
 
     try:
-        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/crud/RegistroAdmissaoTCE")
+        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/crud/RegistroAdmissaoTCE/")
         response.raise_for_status()
         data = response.json()
     except:

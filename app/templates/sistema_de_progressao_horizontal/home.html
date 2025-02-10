@@ -7,12 +7,22 @@
     {
         "label": "Criar Planilha Inicial",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_progressao_horizontal.baixar_planilha_inicial', **request.args),
+        "url": url_for('sistema_de_progressao_horizontal.menu_planilha_inicial', **request.args),
     },
     {
         "label": "Criar Portaria",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_progressao_horizontal.criar_portaria_sei_word', **request.args),
+    },
+    {
+        "label": "Enviar Portaria SEI",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_progressao_horizontal.enviar_portaria_sei', **request.args),
+    },
+    {
+        "label": "Criar Planilha SEAD",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_progressao_horizontal.criar_planilha_formatada_sead', **request.args),
     }
 ] %}
 

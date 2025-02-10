@@ -3,17 +3,18 @@ from app.config.requests import requests_session
 from flask import render_template
 import pandas as pd
 
-def criar_planilha_inicial ():
+def criar_planilha_inicial (funcoes):
+
     try:
         response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_de_progressao_horizontal/buscar_progressoes_mensais")
         response.raise_for_status()
         json = response.json()
     except:
         return render_template('ERRO: Falha no processamento de dados.') 
-    
+
     professores = json['data']['professores']
     df_estendido = pd.DataFrame(professores)
-    #df_estendido = df_estendido[df_estendido['tipo_prof'] == 9]
+    df_estendido = df_estendido[df_estendido['tipo_prof'].isin(funcoes)]
     df_estendido = df_estendido[['id', 'cpf', 'nome', 'vinculo', 'data_inicio', 'data_ultima_progressao', 'tipo_prof', 'referencia']]
     try:
         caminho_arquivo = os.path.expanduser(r'~/Desktop/RelatorioEstendidoPH.xlsx')
@@ -27,14 +28,14 @@ def criar_planilha_inicial ():
     tipo_prof_map = {
     1: "P-I",  2: "P-II", 3: "P-III",  
     4: "P-IV", 5: "PA-A", 6: "PA-B",  
-    7: "PA-C", 8: "PA-D", 9: "AAE-T"
+    7: "PA-C", 8: "PA-D", 9: "AAE-T",
+    10: "AAE-A",
     }
     # Aplicar mapeamento da coluna 'tipo_prof'
     df_padronizado['cargo'] = df_estendido['tipo_prof'].map(tipo_prof_map)
 
     # Criar a coluna 'id' usando enumerate
     df_padronizado['id'] = range(1, len(df_padronizado) + 1)
-
 
     df_padronizado['referencia_atual'] = df_estendido['referencia']
 
