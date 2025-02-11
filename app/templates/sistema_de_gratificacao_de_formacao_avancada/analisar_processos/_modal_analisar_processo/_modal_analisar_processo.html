@@ -1,0 +1,27 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalAnalisarProcessoFormacaoAvancada" aria-labelledby="modalAnalisarProcessoFormacaoAvancada" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="labelProcessoAnalisar"></h5>
+      </div>
+      <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.analisar_processo') }}" method="POST">
+        <div class="modal-body">
+          <div class="row g-3 mt-2">
+            <label for="txtResposta" class="form-label fw-bold" id="labelResposta"></label>
+            <textarea class="form-control" id="txtResposta" name="txtResposta"  rows="4" required></textarea>
+            <input type="text" class="form-control" id="inputProcessoAnalisar" name="inputProcessoAnalisar" hidden>
+            <input type="text" class="form-control" id="inputAcao" name="inputAcao" hidden>
+            <input type="text" class="form-control" id="inputIdProcessoAnalisar" name="inputIdProcessoAnalisar" hidden>  
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-danger" id="btnAnalisarProcessoModal">CONFIRMAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_analisar_processo/_scripts.html' %}

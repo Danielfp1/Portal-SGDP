@@ -1,14 +1,16 @@
-<div class="modal" data-bs-backdrop="static" id="modalEnviarProcessoFormacaoAvancada" aria-labelledby="modalEnviarProcessoFormacaoAvancada" tabindex="-1" aria-hidden="true">
+  <div class="modal fade" data-bs-backdrop="static" id="modalEnviarProcessoFormacaoAvancada" aria-labelledby="modalEnviarProcessoFormacaoAvancada" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="labelProcessoEnviar"></h5>
         </div>
         <div class="modal-footer">
-          <input type="text" class="form-control" id="inputProcessoEnviar" hidden>
-          <input type="text" class="form-control" id="inputIdProcessoEnviar" hidden>
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
-          <button type="button" class="btn btn-danger" id="btnEnviarProcessoModal">ENVIAR</button>
+          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.enviar_processo') }}" method="POST">
+            <input type="text" class="form-control" id="inputProcessoEnviar" name="inputProcessoEnviar" hidden>
+            <input type="text" class="form-control" id="inputIdProcessoEnviar" name="inputIdProcessoEnviar" hidden>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+            <button type="submit" class="btn btn-primary" id="btnEnviarProcessoModal">ENVIAR</button>
+          </form>
         </div>
       </div>
     </div>

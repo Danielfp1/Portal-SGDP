@@ -1,0 +1,71 @@
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalVisualizarProcessoFormacaoAvancada" tabindex="-1" aria-labelledby="modalVisualizarProcessoFormacaoAvancada" aria-hidden="true">
+    <div class="modal-dialog modal-xl p-3">
+        <div class="modal-content">
+            <div class="modal-header bg-custom-green-6 text-white">
+                <h1 class="text-center fw-bold my-3">VISUALIZAR PROCESSO</h1>
+            </div>
+            <div class="modal-body">
+                <form class="mt-2 mb-2 ps-3 pe-3">
+                    <h4 class="form-label mt-2">Dados Processo</h4>
+                    <div class="row g-3 mt-2 gap-3">
+                        <div class="col-2">
+                            <label for="visuProcesso" class="form-label fw-bold">Processo</label>
+                            <input type="text" class="form-control" id="visuProcesso" disabled>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="visuEventoRequerimento" class="form-label fw-bold">N° Evento Req</label>
+                            <input type="text" class="form-control" id="visuEventoRequerimento" disabled>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="visuDocConcessao" class="form-label fw-bold">N° Doc. Concessão</label>
+                            <input type="text" class="form-control" id="visuDocConcessao" disabled>
+                        </div>
+                        <div class="col-md-1">
+                            <label for="visuPorcentagem" class="form-label fw-bold">Porcentagem</label>
+                            <input type="text" class="form-control" id="visuPorcentagem" disabled>
+                            <input type="text" class="form-control" id="visuIdProcesso" hidden>
+                        </div>
+                    </div>
+
+                    <h4 class="form-label mt-3">Dados Formação</h4>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label for="visuCurso" class="form-label fw-bold">Curso</label>
+                            <input type="text" class="form-control" id="visuCurso" name="visuCurso" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="visuInstituicao" class="form-label fw-bold">Instituição</label>
+                            <input type="text" class="form-control" id="visuInstituicao" name="visuInstituicao" disabled>
+                        </div>
+                        <div class="col-md-7">
+                            <label for="visuProgramaPos" class="form-label fw-bold">Programa Pós Graduação</label>
+                            <input type="text" class="form-control" id="visuProgramaPos" name="visuProgramaPos" disabled>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="visuAreaConhecimento" class="form-label fw-bold">Area de Conhecimento</label>
+                            <input type="text" class="form-control" id="visuAreaConhecimento" name="visuAreaConhecimento" disabled>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="visuDataConclusao" class="form-label fw-bold">Data Conclusão</label>
+                            <input type="date" class="form-control" id="visuDataConclusao" name="visuDataConclusao" disabled>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label for="visuTipoDiploma" class="form-label fw-bold">Tipo diplioma</label>
+                            <select class="form-select" id="visuTipoDiploma" name="visuTipoDiploma" disabled>
+                                <option value="nacional">Nacional</option>
+                                <option value="estrangeiro">Estrangeiro</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">FECHAR</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_visualizar_processo/_scripts.html' %}

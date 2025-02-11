@@ -5,24 +5,7 @@
                 <h1 class="text-center fw-bold my-3">EDITAR PROCESSO</h1>
             </div>
             <div class="modal-body">
-                <form class="mt-2 mb-2 ps-3 pe-3">
-                    <h4 class="form-label mt-2">Dados Servidor</h4>
-                    <div class="row g-3 mt-2">
-                        <div class="col-md-2">
-                            <label for="editCpf" class="form-label fw-bold">CPF</label>
-                            <input type="text" class="form-control" id="editCpf" disabled>
-                        </div>
-                        <div class="col-md-8">
-                            <label for="editNome" class="form-label fw-bold">Nome</label>
-                            <input type="text" class="form-control" id="editNome" disabled>
-                        </div>
-                        <div class="col-md-2">
-                            <label for="editVinculos" class="form-label fw-bold">Vinculo(s)</label>
-                            <input type="text" class="form-control" id="editVinculos" disabled>
-                        </div>
-                    </div>
-
-
+                <form class="mt-2 mb-2 ps-3 pe-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.editar_processo') }}" method="POST">
                     <h4 class="form-label mt-2">Dados Processo</h4>
                     <div class="row g-3 mt-2 gap-3">
                         <div class="col-2">
@@ -30,36 +13,65 @@
                             <input type="text" class="form-control" id="editProcesso" disabled>
                         </div>
                         <div class="col-md-2">
-                            <label for="editEventoReqeurimento" class="form-label fw-bold">N° Evento Req</label>
-                            <input type="text" class="form-control" id="editEventoReqeurimento">
+                            <label for="editEventoRequerimento" class="form-label fw-bold">N° Evento Req</label>
+                            <input type="text" class="form-control" id="editEventoRequerimento" name="editEventoRequerimento">
                         </div>
                         <div class="col-md-2">
-                            <label for="editDocConcessao" class="form-label fw-bold">N° Doc. Concessão</label>
-                            <input type="text" class="form-control" id="editDocConcessao">
+                            <label for="editEventoConcessao" class="form-label fw-bold">N° Evento Concessão</label>
+                            <input type="text" class="form-control" id="editEventoConcessao" name="editEventoConcessao">
                         </div>
                         <div class="col-md-1">
                             <label for="editPorcentagem" class="form-label fw-bold">Porcentagem</label>
                             <input type="text" class="form-control" id="editPorcentagem" disabled>
-                            <input type="text" class="form-control" id="editIdProcesso" hidden>
+                            <input type="text" class="form-control" name="editIdProcesso" id="editIdProcesso" hidden>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-12">
+                            <label for="editObservacao" class="form-label fw-bold">Histórico RHNet</label>
+                            <textarea class="form-control" name="editObservacao" id="editObservacao" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="editStatus" class="form-label fw-bold">Status</label>
+                            <textarea class="form-control" id="editStatus" rows="1" disabled></textarea>
+                        </div>
+                    </div>
+                    
+                    <h4 class="form-label mt-3">Dados Formação</h4>
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <label for="editCurso" class="form-label fw-bold">Curso</label>
+                            <input type="text" class="form-control" id="editCurso" name="editCurso">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editInstituicao" class="form-label fw-bold">Instituição</label>
+                            <input type="text" class="form-control" id="editInstituicao" name="editInstituicao">
+                        </div>
+                        <div class="col-md-7">
+                            <label for="editProgramaPos" class="form-label fw-bold">Programa Pós Graduação</label>
+                            <input type="text" class="form-control" id="editProgramaPos" name="editProgramaPos">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="editAreaConhecimento" class="form-label fw-bold">Area de Conhecimento</label>
+                            <input type="text" class="form-control" id="editAreaConhecimento" name="editAreaConhecimento">
+                            <input type="text" class="form-control" name="editIdProcesso" id="editIdProcesso" hidden>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="editDataConclusao" class="form-label fw-bold">Data Conclusão</label>
+                            <input type="date" class="form-control" id="editDataConclusao" name="editDataConclusao">
+                        </div>
+                        <div class="col-md-3 mb-3">
                             <label for="editTipoDiploma" class="form-label fw-bold">Tipo diplioma</label>
-                            <select class="form-select" id="editTipoDiploma">
+                            <select class="form-select" id="editTipoDiploma" name="editTipoDiploma">
                                 <option value="nacional">Nacional</option>
                                 <option value="estrangeiro">Estrangeiro</option>
                             </select>
                         </div>
-                        <div class="col-md-12 mb-3">
-                            <label for="editObservacao" class="form-label fw-bold">Histórico RHNet</label>
-                            <textarea class="form-control" id="editObservacao" rows="2"></textarea>
-                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
+                        <button type="submit" id="btnEditarProcessoModal" class="btn btn-success mt-3">EDITAR</button>
                     </div>
                 </form>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary mt-3" data-bs-dismiss="modal">CANCELAR</button>
-                <button type="button" id="btnEditarProcessoModal" class="btn btn-success mt-3">EDITAR</button>
             </div>
         </div>
     </div>

@@ -1,0 +1,146 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="text-center fw-bold mb-4">CADASTRAR PROCESSO</h1>
+
+    <div class="card shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Servidor</div>
+        <div class="card-body">
+            <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.cadastrar_processo') }}" method="POST">
+                <div class="row g-3">
+                    <div class="col-md-2">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" name="inputCpf" id="inputCpf" placeholder="CPF" required>
+                            <label for="inputCpf">CPF</label>
+                        </div>
+                    </div>
+                    <div class="col-md-10">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="inputNome" placeholder="Nome">
+                            <label for="inputNome">Nome</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <select class="form-select" multiple size="2" name="selectVinculo" id="selectVinculo" required></select>
+                    </div>
+
+                    <div class="col-md-5">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="inputCargo" placeholder="Cargo">
+                            <label for="inputCargo">Cargo</label>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="inputFuncao" placeholder="Função">
+                            <label for="inputFuncao">Função</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="inputLotacao" placeholder="Lotação">
+                            <label for="inputLotacao">Lotação</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4 shadow-sm rounded-4">
+                    <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Processo</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" name="inputProcesso" id="inputProcesso" placeholder="Processo" required>
+                                    <label for="inputProcesso">Processo</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" name="inputEventoRequerimento" id="inputEventoRequerimento" placeholder="Evento Req" required>
+                                    <label for="inputEventoRequerimento">Nº Evento Req</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="btn-group btn-group" role="group">
+                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" autocomplete="off" checked>
+                                    <label class="btn btn-outline-success" for="option5">40%</label>
+
+                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option6" autocomplete="off">
+                                    <label class="btn btn-outline-success" for="option6">50%</label>
+
+                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="10%" id="option7" autocomplete="off">
+                                    <label class="btn btn-outline-success" for="option7">10%</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4 shadow-sm rounded-4">
+                    <div class="card-header bg-custom-green-1 text-white fw-bold">Dados da Formação</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="inputCurso" name="inputCurso" placeholder="Curso" required>
+                                    <label for="inputCurso">Curso</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="inputInstituicao" name="inputInstituicao" placeholder="Instituição" required>
+                                    <label for="inputInstituicao">Instituição</label>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="inputProgramaPos" name="inputProgramaPos" placeholder="Programa Pós-Graduação" required>
+                                    <label for="inputProgramaPos">Programa Pós-Graduação</label>
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="inputAreaConhecimento"  name="inputAreaConhecimento" placeholder="Área de Conhecimento" required>
+                                    <label for="inputAreaConhecimento">Área de Conhecimento</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="inputDataConclusao" name="inputDataConclusao" placeholder="Data de Conclusão" required>
+                                    <label for="inputDataConclusao">Data de Conclusão</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating">
+                                    <select class="form-select" name="selectTipoDiploma" id="selectTipoDiploma" required>
+                                        <option value="">Selecione o tipo do diploma</option>
+                                        <option value="nacional">Nacional</option>
+                                        <option value="estrangeiro">Estrangeiro</option>
+                                    </select>
+                                    <label for="selectTipoDiploma">Tipo diplioma</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <a href="/sistema_de_gratificacao_de_formacao_avancada/consultar_processos" type="button" class="btn btn-outline-secondary px-4 me-2">Fechar</a>
+                    <button type="submit" class="btn btn-success px-4">Cadastrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('btn-voltar').remove()
+    })
+</script>
+
+{% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/cadastrar_processo/_scripts.html' %}
+
+{% endblock %}

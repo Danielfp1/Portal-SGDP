@@ -1,64 +1,7 @@
 <script>
-    async function abrirModalEnviarProcesso(button){
-        // Pega o valor de ID pelo atributo do input
-        id = button.getAttribute('id-processo');
-
-        // Faz a requisição para a API
-        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
-
-        // Verifica se a requisição foi bem sucedida
-        if(!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        // Pega os dados da resposta
-        const data = await response.json();
-
-        // Verifica a resposta da API
-        if(data['status'] == "success"){
-            // Define os valores dos elementos
-            document.getElementById("labelProcessoEnviar").innerText = "Tem certeza que deseja enviar para análise o processo: " + data['data']['processo'] + "?";
-            document.getElementById("inputProcessoEnviar").value = data['data']['processo'];
+    async function abrirModalEnviarProcesso(id, processo){
+            document.getElementById("labelProcessoEnviar").innerText = "Tem certeza que deseja enviar o processo " + processo + " para análise ?";
+            document.getElementById("inputProcessoEnviar").value = processo;
             document.getElementById("inputIdProcessoEnviar").value = id;
-        }else{
-            // Aparece uma mensagem indicando o erro
-            alert(data['message']);
-            location.reload();
-        }
     }
-
-    document.getElementById("btnEnviarProcessoModal").addEventListener("click", async function enviarProcesso(){
-        // Armazena o ID do processo
-        id = document.getElementById("inputIdProcessoEnviar").value;
-        processo = document.getElementById("inputProcessoEnviar").value;
-
-        // Cria um dicionario com os dados que serão enviados pela requisição
-        data = {
-            "id": id,
-            "processo": processo
-        }
-
-        // Faz requisição para a API
-        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/enviar_processo`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        });
-
-        // Verifica se a requisição foi bem sucedida
-        if(!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        // Armazena os dados em uma constante
-        const responseData = await response.json();
-
-        // Aparece uma mensagem informando o usuário
-        alert(responseData['message']);
-
-        // Recarrega a página
-        location.reload();
-    });
 </script>

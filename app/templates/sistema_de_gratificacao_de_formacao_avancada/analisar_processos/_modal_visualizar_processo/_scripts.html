@@ -1,0 +1,31 @@
+<script>
+    async function visualizarProcesso(id){
+        // Faz a requisição para a API
+        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            document.getElementById("visuProcesso").value = data['data']['processo']
+            document.getElementById("visuEventoRequerimento").value = data['data']['eventoRequerimento']
+            document.getElementById("visuDocConcessao").value = data['data']['eventoConcessao']
+            document.getElementById("visuPorcentagem").value = data['data']['porcentagem']
+            document.getElementById("visuTipoDiploma").value = data['data']['tipo_diploma']
+            document.getElementById("visuIdProcesso").value = id
+            document.getElementById("visuCurso").value = data['data']['curso']
+            document.getElementById("visuInstituicao").value = data['data']['instituicao']
+            document.getElementById("visuProgramaPos").value = data['data']['programaPos']
+            document.getElementById("visuAreaConhecimento").value = data['data']['areaConhecimento']
+            document.getElementById("visuDataConclusao").value = data['data']['dataConclusao']
+        }else{
+            alert(data['message']);
+            location.reload();
+        }
+    }
+</script>

@@ -5,8 +5,10 @@
 # Imports padrões
 
 # Imports de terceiros
+import logging
 import os
-from flask import Blueprint, render_template, jsonify, request
+import traceback
+from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for
 
 # Imports locais
 from app.config.requests import requests_session
@@ -36,19 +38,18 @@ def menu():
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/menu/menu.html", nivel_acesso=nivel_acesso)
 
-
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/consultar_processos")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def consultar_processos_page():
     """
-    Página de cadastrar processos.
+    Página de consultar processos, onde permite realizar diversas outrar operações.
+    
     """
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', headers={"Content-Type": "application/json"})
     data = response.json()
     
     return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", processos = response.json())
-
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
 @login_requerido()
@@ -74,19 +75,73 @@ def buscar_dados_processo(id):
 
     return data
 
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def cadastrar_processo_page():
+    """
+    Página de cadastrar processos.
+    
+    """
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/cadastrar_processo/cadastrar_processo.html")
 
-@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo", methods=['POST'])
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo/new", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def cadastrar_processo():
     """
     Cadastra um processo.
+
     """
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json=request.json)
-    data = response.json()
+    processo = request.form.get("inputProcesso")
+    eventoRequerimento = request.form.get("inputEventoRequerimento")
+    porcentagem = request.form.get("radioPorcentagem")
+    tipoDiploma = request.form.get("selectTipoDiploma")
+    vinculos = request.form.getlist("selectVinculo")
+    curso = request.form.get("inputCurso")
+    instituicao = request.form.get("inputInstituicao")
+    areaConhecimento = request.form.get("inputAreaConhecimento")
+    dataConclusao = request.form.get("inputDataConclusao")
+    programaPosGraduacao = request.form.get("inputProgramaPos")
 
-    return data 
+    try:
+        # Faz a requisição POST para a API 
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json={
+            "processo": processo,
+            "eventoRequerimento": eventoRequerimento,
+            "porcentagem": porcentagem,
+            "tipoDiploma": tipoDiploma,
+            "vinculosId": vinculos,
+            "curso": curso,
+            "instituicao": instituicao,
+            "areaConhecimento": areaConhecimento,
+            "dataConclusao": dataConclusao,
+            "programaPosGraduacao": programaPosGraduacao
+        })
+        
+        # Traz o resultado da requisição
+        data = response.json()
 
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+        # Registra log
+        registrar_log("info", f'Fez o cadastro processo: {processo}.')
+
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+
+        # Redireciona para a página de solicitações
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+    
+    except Exception as e: 
+        flash("Erro ao cadastrar processo.", "error")
+        logging.error('Erro ao cadastrar processo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+    
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/editar_processo", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
@@ -94,30 +149,96 @@ def editar_processo():
     """
     Edita os dados de um processo e registra o log.
     """
-    dados = request.json
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/editar_processo', headers={"Content-Type": "application/json"}, json=dados)
-    data = response.json()
+    eventoConcessao = request.form.get("editEventoConcessao")
+    tipoDiploma = request.form.get("editTipoDiploma")
+    historicoRhnet = request.form.get("editObservacao")
+    eventoRequerimento = request.form.get("editEventoRequerimento")
+    curso = request.form.get("editCurso")
+    instituicao = request.form.get("editInstituicao")
+    programaPos = request.form.get("editProgramaPos")
+    areaConhecimento = request.form.get("editAreaConhecimento")
+    dataConclusao = request.form.get("editDataConclusao")
+    id = request.form.get("editIdProcesso")
 
-    if(data['status'] == "success"):
-        registrar_log("info", f'Fez a alteração no processo de Id: {dados['id']}.')
+    try:
 
-    return data
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/editar_processo', headers={"Content-Type": "application/json"}, json={
+            "tipoDiploma": tipoDiploma,
+             "eventoConcessao": eventoConcessao,
+             "eventoRequerimento": eventoRequerimento,
+             "observacao": historicoRhnet,
+             "id": id,
+             "curso": curso,
+             "instituicao": instituicao,
+             "programaPos": programaPos,
+             "areaConhecimento": areaConhecimento,
+             "dataConclusao": dataConclusao
+        })
 
-@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/excluir_processo", methods=['DELETE'])
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+        # Registra log
+        registrar_log("info", f'Fez a alteração no processo de Id: {id}.')
+
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+
+        # Redireciona para a página de solicitações
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao editar processo.", "error")
+        logging.error('Erro ao editar processo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/excluir_processo", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def excluir_processo():
     """
     Exclui um processo e registra o log
+    
     """
-    dados = request.json
-    response = requests_session.delete(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/excluir_processo', headers={"Content-Type": "application/json"}, json=dados)
-    data = response.json()
+    id = request.form.get("inputIdProcessoExcluir")
+    processo = request.form.get("inputProcessoExcluir")
 
-    if(data['status'] == "success"):
-        registrar_log("info", f'Fez a exclusão de um processo com número: {dados['processo']}.')
+    try:
+        # Faz a requisição pra API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/excluir_processo', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "processo": processo
+        })
+        
+        # Armazena a resposta da API
+        data = response.json()
 
-    return data
+        # Verifica a resposta
+        if(data['status'] == "error"):
+            logging.error(f'{data["message"]} - {data['traceback']}')    
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args))
+        
+        # Registra a ação do usuário
+        registrar_log("info", f'Fez a exclusão do processo {processo} que possui o ID {id}.')
+
+        # Retorna o feedback ao usuário
+        flash(data['message'], data['status'])
+        
+        # Renderiza a página
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args))
+
+    except Exception as e:
+        flash("Erro ao excluir processo.", "error")
+        logging.error('Erro ao excluir processo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processos")
 @login_requerido()
@@ -125,6 +246,7 @@ def excluir_processo():
 def analisar_processos_page():
     """
     Renderiza a página onde faz a análise dos processos cadastrados pela GEVAN
+
     """
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_analise', headers={"Content-Type": "application/json"})
     data = response.json()
@@ -149,12 +271,122 @@ def automatizar_gevan_page():
 def enviar_processo():
     """
     Altera o status do processo para "enviado para análise"
+
     """
-    dados = request.json
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo', headers={"Content-Type": "application/json"}, json=dados)
-    data = response.json()
+    id = request.form.get("inputIdProcessoEnviar")
+    processo = request.form.get("inputProcessoEnviar")
 
-    if(data['status'] == "success"):
-        registrar_log("info", f'O processo de ID {dados['id']} foi encaminhado para análise.')
+    try:
+        # Faz a requisição para a API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "processo": processo
+        })
 
-    return data
+        # Busca a resposta da API
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+        # Registra o log sobre a ação realizada
+        registrar_log("info", f'O processo de ID {id} foi encaminhado para análise.')
+
+         # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+
+        # Redireciona para a página de solicitações
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+    
+    except Exception as e: 
+
+        # Exibe mensagem de erro
+        flash("Erro ao enviar processo para análise.", "error")
+        logging.error('Erro ao enviar processo para análise: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def analisar_processo():
+    """
+    Encaminha a resposta da análise para a API
+
+    """
+    id = request.form.get("inputIdProcessoAnalisar")
+    processo = request.form.get("inputProcessoAnalisar")
+    resposta = request.form.get("txtResposta")
+    acao = request.form.get("inputAcao")
+
+    try:
+        # Faz a requisição para a API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/analisar_processo', headers={"Content-Type": "application/json"}, json={
+            "acao": acao,
+            "resposta": resposta,
+            "id": id
+        })
+
+        # Armazena a resposta da API
+        data = response.json()
+
+        # Verifica a resposta
+        if(data['status'] == "error"):
+            logging.error(f'{data["message"]} - {data["traceback"]}')
+            flash(data['message'], data['status'])
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
+
+        # Registra a ação feita pelo usuário
+        registrar_log("info", f'O processo de ID {id} foi análisado pela SGDP.')
+
+        # Retorna o feedback ao usuário
+        flash(data['message'], data['status'])
+
+        # Renderiza a página de analise
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
+
+    except Exception as e:
+        flash("Erro ao analisar processo.", "error")
+        logging.error('Erro ao analisar processo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
+        
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/assinar_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def assinar_processo():
+    """
+    Informa que o processo já foi assinado e encaminha devolta para SGDP
+
+    """
+    id = request.form.get("inputIdProcessoAssinar")
+    processo = request.form.get("inputProcessoAssinar")
+
+    try:
+        # A requisição para a API    
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/assinar_processo', headers={"Content-Type": "application/json"}, json={
+            "id": id
+        })
+        
+        # Busca a resposta da API
+        data = response.json()
+
+        # Verifica a resposta
+        if(data['status'] == "error"):
+            logging.error(f'{data['message']} - {data['traceback']}')
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args))
+
+        # Registra um log da ação que o usuário fez
+        registrar_log("info", f'O processo {processo} de ID {id} foi assinado.')
+
+        # Retorna um feedback ao usuário
+        flash(data['message'], data['status'])
+
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args))
+           
+    except Exception as e:
+        flash("Erro ao assinar processo.", "error")
+        logging.error('Erro ao assinar processo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))

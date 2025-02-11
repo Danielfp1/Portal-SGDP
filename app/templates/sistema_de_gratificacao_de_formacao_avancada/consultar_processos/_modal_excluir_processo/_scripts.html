@@ -1,64 +1,7 @@
 <script>
-    async function abrirModalExcluirProcesso(button){
-        // Pega o valor de ID pelo atributo do input
-        id = button.getAttribute('id-processo');
-
-        // Faz a requisição para a API
-        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
-
-        // Verifica se a requisição foi bem sucedida
-        if(!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        // Pega os dados da resposta
-        const data = await response.json();
-
-        // Verifica a resposta da API
-        if(data['status'] == "success"){
-            // Define os valores dos elementos
-            document.getElementById("labelProcessoExcluir").innerText = "Tem certeza que deseja excluir o processo: " + data['data']['processo'] + "?";
-            document.getElementById("inputProcessoExcluir").value = data['data']['processo'];
-            document.getElementById("inputIdProcessoExcluir").value = id;
-        }else{
-            // Aparece uma mensagem indicando o erro
-            alert(data['message']);
-            location.reload();
-        }
+    function abrirModalExcluirProcesso(id, processo){
+        document.getElementById("labelProcessoExcluir").innerText = "Tem certeza que deseja excluir o processo: " + processo + "?";
+        document.getElementById("inputProcessoExcluir").value = processo;
+        document.getElementById("inputIdProcessoExcluir").value = id;
     }
-
-    document.getElementById("btnExcluirProcessoModal").addEventListener("click", async function excluirProcesso(){
-        // Armazena o ID do processo
-        id = document.getElementById("inputIdProcessoExcluir").value;
-        processo = document.getElementById("inputProcessoExcluir").value;
-
-        // Cria um dicionario com os dados que serão enviados pela requisição
-        data = {
-            "id": id,
-            "processo": processo
-        }
-
-        // Faz requisição para a API
-        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/excluir_processo`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        });
-
-        // Verifica se a requisição foi bem sucedida
-        if(!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        // Armazena os dados em uma constante
-        const responseData = await response.json();
-
-        // Aparece uma mensagem informando o usuário
-        alert(data['message']);
-
-        // Recarrega a página
-        location.reload();
-    });
 </script>
