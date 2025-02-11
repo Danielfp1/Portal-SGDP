@@ -68,6 +68,7 @@ def baixar_planilha_inicial():
         flash("Erro ao criar planilha.", "error")
     
     return redirect(url_for('sistema_de_progressao_horizontal.home'))
+
 @sistema_de_progressao_horizontal_blueprint.route("/menu_portaria")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
@@ -95,12 +96,26 @@ def criar_portaria_sei_word():
     
     return redirect(url_for('sistema_de_progressao_horizontal.home'))
 
+@sistema_de_progressao_horizontal_blueprint.route("/menu_envio_portaria")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def menu_envio_portaria():
+    voltar_href = url_for('sistema_de_progressao_horizontal.home')
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
+
+    return render_template("sistema_de_progressao_horizontal/enviar_portaria.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+
 @sistema_de_progressao_horizontal_blueprint.route("/enviar_portaria")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def enviar_portaria_sei():
+    sei = request.form.get("numSEI") 
+    portaria = request.form.get("numPort")
+    if not sei or not portaria:
+        flash("É preciso inserir o processo do SEI e o número da portaria.", "error")
     try:
-        enviar_portaria('202500006023134', '0722')
+        enviar_portaria(sei, portaria)
         flash("Portaria enviada com sucesso!", "success")
     except:
         flash("Erro ao enviar portaria.", "error")

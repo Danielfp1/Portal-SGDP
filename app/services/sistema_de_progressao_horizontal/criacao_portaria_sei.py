@@ -19,6 +19,8 @@ def enviar_portaria (processoSEI, numeroPortaria):
     with open(caminho_arquivo, "r", encoding="utf-8") as file:
         html_content = file.read()
 
+    html_content = html_content.replace("<br><p style='text-align: center'>ESTADO DE GOIÁS</p>    <p style='text-align: center'>SECRETARIA DE ESTADO DA EDUCAÇÃO</p><br>    <p style='text-align: center'>PORTARIA Nº 0659, de 10 de fevereiro de 2025</p><br>", "")
+
     browser = webdriver.Chrome()
     browser.implicitly_wait(10)   
     browser.get('https://sei.go.gov.br')
@@ -73,7 +75,9 @@ def enviar_portaria (processoSEI, numeroPortaria):
 #    browser.execute_script("arguments[0].click();", iframe)
     browser.switch_to.frame(iframe)
     html_certo = json.dumps(html_content)
+
     browser.execute_script(f"document.body.innerHTML = {html_certo};")
+
     time.sleep(1)
     browser.switch_to.default_content()
     
