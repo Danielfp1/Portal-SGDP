@@ -45,18 +45,15 @@ def home_page():
 
     try:
 
-        # TODO: Implementar a busca dos processos da SUPONTO.
-        json = {"processos": {"items": [], "pages": 0, "total": 0}, "assuntos": []}
+        # Busca os processos
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/get_home_page_data", json={"query": query, "page": page, "per_page": 15})
+        json = response.json()
 
-        # # Busca os processos
-        # response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_home_page_data", json={"query": query, "page": page, "per_page": 15,"servidor_id": session["servidor"]["id"]})
-        # json = response.json()
-
-        # # Verifica se a requisição foi bem sucedida
-        # if json["status"] == "error":
-        #     logging.error(f"Erro ao buscar o processo seletivo: {json['message']} - {json['traceback']}")
-        #     flash(json["message"], json["status"])
-        #     return redirect(url_for("home_page.home", **request.args))
+        # Verifica se a requisição foi bem sucedida
+        if json["status"] == "error":
+            logging.error(f"Erro ao buscar o processo seletivo: {json['message']} - {json['traceback']}")
+            flash(json["message"], json["status"])
+            return redirect(url_for("home_page.home", **request.args))
 
     except Exception as e:
 
@@ -66,143 +63,99 @@ def home_page():
         return redirect(url_for("home_page.home", **request.args))
     
     # Renderiza a página
-    return render_template("sistema_de_declaracoes_da_suponto/home/home.html", 
-        processos=json["processos"]["items"],
+    return render_template("sistema_de_declaracoes_da_suponto/home/home.html",
         hide_btn_voltar=True,
         page=page,
         query=query,
-        pages=json["processos"]["pages"],
-        total=json["processos"]["total"],
-        assuntos=json["assuntos"])
+        declaracoes=json["declaracoes"]["items"],
+        pages=json["declaracoes"]["pages"],
+        total=json["declaracoes"]["total"])
 
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_criar_processo():
-#     """
-#     Rota para criar um processo no banco.
+@sistema_de_declaracoes_da_suponto_blueprint.route("/criar_declaracao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_criar_declaracao():
+    """
+    Rota para criar uma declaração.
 
-#     - / (POST) - Rota para criar um processo no banco.
+    - / (POST) - Rota para criar uma declaração.
 
-#     Returns:
-#         redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
-#     """
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
+    """
 
-#     # Busca os dados da requisição
-#     data_autuacao = request.form.get("data_novo_processo")
-#     assunto_id = request.form.get("assunto_novo_processo")
-#     numero_processo = request.form.get("numero_novo_processo")
-#     cpf = request.form.get("cpf_novo_processo")
-#     vinculo_id = request.form.get("vinculo_novo_processo")
-#     servidor_externo = int(request.form.get("servidor_externo_novo_processo", 0))
-#     observacao = request.form.get("observacao_novo_processo")
+    # Busca os dados da requisição
+    data_autuacao = request.form.get("data_nova_declaracao")
+    numero_processo = request.form.get("numero_nova_declaracao")
+    cpf = request.form.get("cpf_nova_declaracao")
+    email = request.form.get("email_nova_declaracao")
 
-#     # Verifica se os dados foram informados
-#     if not data_autuacao or not assunto_id or not numero_processo:
-#         flash("Preencha todos os campos.", "error")
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
+    # Verifica se os dados foram informados
+    if not data_autuacao or not numero_processo or not cpf or not email or not cpf:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page"))
 
-#     try:
+    try:
 
-#         # Envia a requisição
-#         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/create_processo", json={"data_autuacao": data_autuacao, "assunto_id": assunto_id, "numero_processo": numero_processo, "cpf": cpf, "servidor_externo": servidor_externo, "observacao": observacao, "vinculo_id": vinculo_id})
-#         json = response.json()
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/criar_declaracao", json={"data_autuacao": data_autuacao, "numero_processo": numero_processo, "cpf": cpf, "email": email})
+        json = response.json()
 
-#         # Registra o log quando a requisição é bem sucedida
-#         if json["status"] == "success":
-#             registrar_log("info", "Criou um processo no Sistema de Criação de processos.")
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", "Criou uma declaração no Sistema de Declarações da SUPONTO.")
 
-#         # Exibe a mensagem de status e redireciona para a página inicial
-#         flash(json["message"], json["status"])
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        # Exibe a mensagem de status e redireciona para a página inicial
+        flash(json["message"], json["status"])
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
         
-#     except Exception as e:
+    except Exception as e:
 
-#         # Volta para a página de criar solicitações e exibe mensagem de erro
-#         flash("Erro ao criar processo.", "error")
-#         logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        # Volta para a página de criar solicitações e exibe mensagem de erro
+        flash("Erro ao criar declaração.", "error")
+        logging.error('Erro ao criar a declaração: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
 
 
+@sistema_de_declaracoes_da_suponto_blueprint.route("/marcar_declaracao_como_excluido", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_marcar_declaracao_como_excluido():
+    """
+    Rota para marcar uma declaração como excluída no banco.
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_criar_processo_buscar_vinculos():
-#     """
-#     Rota para buscar os vínculos de um servidor.
+    - / (POST) - Rota para marcar uma declaração como excluída no banco.
 
-#     - / (POST) - Rota para buscar os vínculos de um servidor.
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
+    """
 
-#     Returns:
-#         jsonify: JSON com os vínculos do servidor.
-#     """
+    # Busca os dados da requisição
+    declaracao_id = request.form.get("declaracao_id_remocao")
 
-#     # Busca os dados da requisição
-#     cpf = request.get_json().get("cpf")
+    # Verifica se os dados foram informados
+    if not declaracao_id:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page"))
 
-#     # Verifica se os dados foram informados
-#     if not cpf:
-#         return {"status": "error", "message": "Preencha todos os campos.", "traceback": None}, 400
+    try:
 
-#     try:
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/marcar_como_excluido", json={"declaracao_id": declaracao_id})
+        json = response.json()
 
-#         # Envia a requisição
-#         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_vinculos_by_cpf", json={"cpf": cpf})
-#         json = response.json()
-
-#         # Verifica se a requisição foi bem sucedida
-#         if json["status"] == "error":
-#             return json, 500
-
-#         # Retorna os vínculos
-#         return json, 200
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", f"Excluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
         
-#     except Exception as e:
-
-#         # Retorna mensagem de erro
-#         return {"status": "error", "message": "Erro ao buscar os vínculos do servidor.", "traceback": str(e) + '\n' + traceback.format_exc()}, 500
-
-
-# @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def home_page_marcar_processo_como_excluido():
-#     """
-#     Rota para marcar um processo como excluído no banco.
-
-#     - / (POST) - Rota para marcar um processo como excluído no banco.
-
-#     Returns:
-#         redirect: Redireciona para a página inicial do Sistema de Cadastro de Processos.
-#     """
-
-#     # Busca os dados da requisição
-#     processo_id = request.form.get("processo_id_remocao")
-
-#     # Verifica se os dados foram informados
-#     if not processo_id:
-#         flash("Preencha todos os campos.", "error")
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
-
-#     try:
-
-#         # Envia a requisição
-#         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/marcar_como_excluido", json={"processo_id": processo_id})
-#         json = response.json()
-
-#         # Registra o log quando a requisição é bem sucedida
-#         if json["status"] == "success":
-#             registrar_log("info", f"Excluiu o processo {processo_id} no Sistema de Cadastro de Processos.")
+        # Exibe a mensagem de status e redireciona para a página inicial
+        flash(json["message"], json["status"])
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
         
-#         # Exibe a mensagem de status e redireciona para a página inicial
-#         flash(json["message"], json["status"])
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
-        
-#     except Exception as e:
+    except Exception as e:
 
-#         # Volta para a página de criar solicitações e exibe mensagem de erro
-#         flash("Erro ao excluir processo.", "error")
-#         logging.error('Erro ao excluir a solicitação: ' + str(e) + '\n' + traceback.format_exc())
-#         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        # Volta para a página de criar declarações e exibe mensagem de erro
+        flash("Erro ao excluir a declaração.", "error")
+        logging.error('Erro ao excluir a declaração: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))

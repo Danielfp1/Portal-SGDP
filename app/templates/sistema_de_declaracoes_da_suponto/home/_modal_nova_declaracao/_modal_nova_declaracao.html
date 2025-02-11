@@ -1,0 +1,30 @@
+<div class="modal fade" id="modalNovaDeclaracao" tabindex="-1" aria-labelledby="modalNovaDeclaracao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_declaracoes_da_suponto.home_page_criar_declaracao') }}" method="POST" id="modalNovaDeclaracaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovaDeclaracao">Novo processo</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="numero_nova_declaracao" class="form-label">Informe o número do processo.</label>
+                    <input type="text" class="form-control mb-4" id="numero_nova_declaracao" name="numero_nova_declaracao" placeholder="Informe o número do processo" required>
+
+                    <label for="data_nova_declaracao" class="form-label">Informe a data de autuação/recebimento.</label>
+                    <input type="date" class="form-control mb-4" id="data_nova_declaracao" name="data_nova_declaracao" placeholder="Informe a data de autuação/recebimento" required>
+
+                    <label for="cpf_nova_declaracao" class="form-label">CPF do interessado, se houver.</label>
+                    <input type="text" class="form-control mb-4" id="cpf_nova_declaracao" name="cpf_nova_declaracao" placeholder="CPF do interessado" required>
+
+                    <label for="email_nova_declaracao" class="form-label">Email do interessado, se houver.</label>
+                    <input type="email" class="form-control mb-4" id="email_nova_declaracao" name="email_nova_declaracao" placeholder="Email do interessado" required>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" id="botao_submit" class="btn btn-primary border-0 login-button-hover disabled">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
