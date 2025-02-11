@@ -31,6 +31,7 @@ from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admis
 from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizontal import sistema_de_progressao_horizontal_blueprint
 # from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
+from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -71,6 +72,7 @@ def configure_blueprints(app) -> None:
     # app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
     app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
+    app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
 
 
 def configure_dotenv() -> dict:

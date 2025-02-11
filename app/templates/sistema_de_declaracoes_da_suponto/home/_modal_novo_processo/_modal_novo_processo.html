@@ -1,0 +1,52 @@
+<div class="modal fade" id="modalNovoProcesso" tabindex="-1" aria-labelledby="modalNovoProcesso" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="" method="POST" id="modalNovoProcessoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovoProcesso">Novo processo</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    <label for="assunto_novo_processo" class="form-label">Selecione o assunto.</label>
+                    <select class="form-select mb-4" id="assunto_novo_processo" name="assunto_novo_processo" required>
+                        <option value="" selected>Selecione o assunto.</option>
+                        {% for assunto in assuntos %}
+                            <option value="{{ assunto.id }}">{{ assunto.sub_unidade + " - " + assunto.descricao }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="numero_novo_processo" class="form-label">Informe o número do processo.</label>
+                    <input type="text" class="form-control mb-4" id="numero_novo_processo" name="numero_novo_processo" placeholder="Informe o número do processo" required>
+
+                    <label for="data_novo_processo" class="form-label">Informe a data de autuação/recebimento.</label>
+                    <input type="date" class="form-control mb-4" id="data_novo_processo" name="data_novo_processo" placeholder="Informe a data de autuação/recebimento" required>
+
+                    <label for="cpf_novo_processo" class="form-label">CPF do interessado, se houver.</label>
+                    <input type="text" class="form-control" id="cpf_novo_processo" name="cpf_novo_processo" placeholder="CPF do interessado, se houver">
+                    <div class="position-relative mb-4">
+                        <div id="resultado-pessoas" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                    </div>
+
+                    <label for="vinculo_novo_processo" class="form-label">Vínculo do interessado, se houver.</label>
+                    <select class="form-select mb-4" id="vinculo_novo_processo" name="vinculo_novo_processo" required>
+                        <option value="" selected>Preencha o CPF para buscar os vínculos</option>
+                    </select>
+
+                    <input class="form-check-input" type="checkbox" value=1 id="servidor_externo_novo_processo" name="servidor_externo_novo_processo">
+                    <label class="form-check-label mb-4" for="servidor_externo_novo_processo">
+                      Servidor externo
+                    </label><br>
+
+                    <label for="observacao_novo_processo" class="form-label">Observação, se houver.</label>
+                    <textarea class="form-control" id="observacao_novo_processo" name="observacao_novo_processo" rows="3"></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" id="botao_submit" class="btn btn-primary border-0 login-button-hover disabled">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
