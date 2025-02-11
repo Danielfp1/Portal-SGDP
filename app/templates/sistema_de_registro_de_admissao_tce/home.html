@@ -15,7 +15,7 @@
       <option value="8" {% if filtro == 8 %} selected {% endif %}>Falha ao anexar documento</option>
       <option value="9" {% if filtro == 9 %} selected {% endif %}>Falha ao inserir vínculos</option>
       </select>
-        <form method="GET" action="{{ url_for('sistema_de_registro_de_admissao.home_default')}}" class="d-flex justify-content-center">
+        <form method="GET" action="{{ url_for('sistema_de_registro_de_admissao_tce.home_default')}}" class="d-flex justify-content-center">
           <input id="Pesquisa" name="pesquisa" type="text" class="form-control me-3" placeholder="Inserir nome, CPF ou processo" aria-label="InsertPesquisa" aria-describedby="button-addon2" value="{{ pesquisa if pesquisa else '' }}" style="width: 250px;">
           <button class="btn btn-outline-secondary" type="submit" id="btnBuscar">Buscar</button>
         </form>
