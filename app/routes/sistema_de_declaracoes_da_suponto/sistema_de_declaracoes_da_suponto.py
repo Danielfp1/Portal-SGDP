@@ -15,6 +15,7 @@ from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
+from app.services.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import inserir_declaracao_service, buscar_periodos_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -159,3 +160,59 @@ def home_page_marcar_declaracao_como_excluido():
         flash("Erro ao excluir a declaração.", "error")
         logging.error('Erro ao excluir a declaração: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
+    
+
+@sistema_de_declaracoes_da_suponto_blueprint.route("/inserir_declaracao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_inserir_declaracao():
+    """
+    Rota para inserir uma declaração.
+
+    - / (POST) - Rota para inserir uma declaração.
+
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
+    """
+
+    # Busca os dados da requisição
+    numero_processo = request.json.get("numero_processo")
+    cpf_servidor = request.json.get("cpf_servidor")
+    email = request.json.get("email")
+
+    # Verifica se os dados foram informados
+    if not numero_processo or not cpf_servidor or not email:
+        return jsonify({"status": "error", "message": "Preencha todos os campos."})
+
+    try:
+
+        # Envia a requisição
+        return inserir_declaracao_service(numero_processo, cpf_servidor, email)
+
+    except Exception as e:
+        
+        # Exibe a mensagem de status e redireciona para a página inicial
+        logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
+    
+
+@sistema_de_declaracoes_da_suponto_blueprint.route("/buscar_periodos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_buscar_periodos():
+    """
+    Rota para buscar os períodos de uma declaração.
+
+    - / (POST) - Rota para buscar os períodos de uma declaração.
+
+    Returns:
+        jsonify: Retorna os períodos de uma declaração.
+    """
+    
+    # Busca os dados da requisição
+    cpf_servidor = request.json.get("cpf_servidor")
+    if not cpf_servidor:
+        return jsonify({"status": "error", "message": "Preencha todos os campos."})
+
+    # Chama o serviço para buscar os períodos
+    return buscar_periodos_service(cpf_servidor)

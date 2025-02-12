@@ -45,9 +45,12 @@
                                     <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ declaracao.id }}')" title="Remover declaração" data-bs-toggle="modal" data-bs-target="#modalRemoverDeclaracao">
                                         <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ declaracao.id }}')" title="Remover declaração" data-bs-toggle="modal" data-bs-target="#modalRemoverDeclaracao">
-                                        <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-primary" title="Inserir declaração" data-bs-toggle="modal" data-bs-target="#modalPeriodosDeclaracao" onclick="procurarPeriodos('{{ declaracao.cpf_servidor if declaracao.cpf_servidor else declaracao.cpf_servidor_externo }}')">
+                                        <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/cloud.svg') }}" alt="Inserir declaração" style="width: 16px; height: 16px;">
                                     </button>
+                                    <!-- <button href="#" class="text-decoration-none btn px-3 py-0 btn-primary" onclick="insertDeclaracao(this, '{{ declaracao.numero_processo }}', '{{ declaracao.cpf_servidor if declaracao.cpf_servidor else declaracao.cpf_servidor_externo }}', '{{ declaracao.email }}')" title="Inserir declaração">
+                                        <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/cloud.svg') }}" alt="Inserir declaração" style="width: 16px; height: 16px;">
+                                    </button> -->
                                 </td>
                             </tr>
                     {% endfor %}
@@ -91,6 +94,8 @@
     {# Modal para criar uma nova declaração #}
     {% include 'sistema_de_declaracoes_da_suponto/home/_modal_nova_declaracao/_modal_nova_declaracao.html' %}
     {% include 'sistema_de_declaracoes_da_suponto/home/_modal_nova_declaracao/_scripts.html' %}
+    {% include 'sistema_de_declaracoes_da_suponto/home/_modal_periodos_declaracao/_modal_periodos_declaracao.html' %}
+    {% include 'sistema_de_declaracoes_da_suponto/home/_modal_periodos_declaracao/_scripts.html' %}
 
     {# Modal para remover uma declaração #}
     {% include 'sistema_de_declaracoes_da_suponto/home/_modal_remover_declaracao/_modal_remover_declaracao.html' %}

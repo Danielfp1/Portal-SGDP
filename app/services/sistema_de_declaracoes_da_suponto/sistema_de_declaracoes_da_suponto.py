@@ -30,3 +30,10 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email):
     print("email: ", email)
 
     return {"status": "success", "message": "Declaração inserida com sucesso."}
+
+def buscar_periodos_service(cpf_servidor):
+    """
+    Serviço para buscar os períodos de uma declaração.
+    """
+    
+    return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": [{"vinculo": "Vínculo 1", "cargo": "Cargo 1", "data_inicio": "2024-01-01", "data_fim": "2024-01-01"}, {"vinculo": "Vínculo 2", "cargo": "Cargo 2", "data_inicio": "2024-01-01", "data_fim": "2024-01-01"}]}

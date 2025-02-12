@@ -3,4 +3,94 @@
     function setDeleteItem(id) {
         document.getElementById('declaracao_id_remocao').value = id;
     }
+
+    async function insertDeclaracao(btn, numero_processo, cpf_servidor, email) {
+
+        try
+        {
+            // Trava a página para evitar cliques múltiplos
+            travarPagina();
+
+            // Atualiza o botão
+            innerHtml = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+            btn.disabled = true;
+
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('Expresso'))
+            {
+                return;
+            }
+
+            // Envia os dados para o servidor inserir a declaração
+            const response = await fetch("{{ url_for('sistema_de_declaracoes_da_suponto.home_page_inserir_declaracao') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    numero_processo: numero_processo,
+                    cpf_servidor: cpf_servidor,
+                    email: email
+                })
+            });
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Exibe a mensagem de sucesso
+            if (data['status'] == 'success') 
+            {
+                modalAviso(data.status, 'Sucesso', data['message']);
+            }
+            else
+            {
+                modalAviso(data.status, 'Erro', data['message']);
+            }
+
+        }
+        catch (error)
+        {
+            // Exibe o erro
+            console.error(error);
+        }
+        finally
+        {
+
+            // Atualiza o botão
+            btn.innerHTML = innerHtml;
+            btn.disabled = false;
+
+            // Libera a página
+            destravarPagina();
+        }
+    }
+
+    async function procurarPeriodos(cpf_servidor) {
+        
+        // Limpa os periodos existentes no modal
+        const periodos = document.querySelectorAll('.date-row');
+        periodos.forEach(periodo => {
+            periodo.remove();
+        });
+
+        // Envia os dados para o servidor buscar os periodos
+        const response = await fetch("{{ url_for('sistema_de_declaracoes_da_suponto.home_page_buscar_periodos') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                cpf_servidor: cpf_servidor
+            })
+        });
+
+        // Converte a resposta em JSON
+        const data = await response.json(); 
+
+        // Exibe os periodos
+        data.periodos.forEach(periodo => {
+            adicionarPeriodoDeclaracao(periodo.vinculo, periodo.cargo, periodo.data_inicio, periodo.data_fim);
+        });
+    }
 </script>
