@@ -122,6 +122,16 @@ def enviar_portaria_sei():
     
     return redirect(url_for('sistema_de_progressao_horizontal.home'))
 
+@sistema_de_progressao_horizontal_blueprint.route("/menu_planilha_sead")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def menu_planilha_sead():
+    voltar_href = url_for('sistema_de_progressao_horizontal.home')
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Progressão Horizontal")
+
+    return render_template("sistema_de_progressao_horizontal/criar_planilha_sead.html", nivel_acesso=nivel_acesso, voltar_href=voltar_href)
+
 @sistema_de_progressao_horizontal_blueprint.route("/criar_planilha_sead")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")

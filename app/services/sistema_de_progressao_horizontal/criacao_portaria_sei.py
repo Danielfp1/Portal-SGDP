@@ -1,14 +1,8 @@
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from dotenv import load_dotenv
 import os
-from sqlalchemy import create_engine, text
 import time
 import json
-
-load_dotenv()
-connection_string = os.getenv('DATABASE_URI')
-engine = create_engine(connection_string)
 
 def enviar_portaria (processoSEI, numeroPortaria):
 
