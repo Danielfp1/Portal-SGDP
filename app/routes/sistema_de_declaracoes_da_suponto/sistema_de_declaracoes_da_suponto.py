@@ -179,15 +179,17 @@ def home_page_inserir_declaracao():
     numero_processo = request.json.get("numero_processo")
     cpf_servidor = request.json.get("cpf_servidor")
     email = request.json.get("email")
+    nao_possui_vinculos_temporarios_com_seduc = request.json.get("nao_possui_vinculos_temporarios_com_seduc")
+    periodos = request.json.get("periodos")
 
     # Verifica se os dados foram informados
-    if not numero_processo or not cpf_servidor or not email:
+    if not numero_processo or not cpf_servidor or not email or not periodos or nao_possui_vinculos_temporarios_com_seduc is None:
         return jsonify({"status": "error", "message": "Preencha todos os campos."})
 
     try:
 
         # Envia a requisição
-        return inserir_declaracao_service(numero_processo, cpf_servidor, email)
+        return inserir_declaracao_service(numero_processo, cpf_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos)
 
     except Exception as e:
         

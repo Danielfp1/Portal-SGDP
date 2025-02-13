@@ -146,8 +146,8 @@ def save_user_data():
     encoded_content = ""
     for key in keys:
         if "usuario_" + key in os.environ:
-            encoded_content = encoded_content + (f"usuario_{key}={os.getenv('usuario_Expresso')}\n")
-            encoded_content = encoded_content + (f"senha_{key}={os.getenv('senha_Expresso')}\n")
+            encoded_content = encoded_content + (f"usuario_{key}={os.getenv(f'usuario_{key}')}\n")
+            encoded_content = encoded_content + (f"senha_{key}={os.getenv(f'senha_{key}')}\n")
 
     # Codfica o conteúdo
     encoded_content = encode_string(encoded_content, "tmp/.user")

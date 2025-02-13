@@ -21,16 +21,40 @@ from app.utils.formatacoes_utils import formatar_cpf
 # Serviços
 ################################################################################################################################################################################################
 
-def inserir_declaracao_service(numero_processo, cpf_servidor, email):
+def inserir_declaracao_service(numero_processo, cpf_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos):
     """
     Serviço para inserir uma declaração.
     """
 
-    print("numero_processo: ", numero_processo)
-    print("cpf_servidor: ", cpf_servidor)
-    print("email: ", email)
+    with sync_playwright() as playwright:
 
-    return {"status": "success", "message": "Declaração inserida com sucesso."}
+        # Configura o navegador
+        browser = playwright.chromium.launch(headless=False)
+        context = browser.new_context()
+        page = context.new_page()
+
+        # Configura o listener de diálogo
+        dialog_listener = None
+        def dont_ignore_dialog(dialog):
+            nonlocal dialog_listener
+            dialog_listener = dialog
+        page.on("dialog", dont_ignore_dialog)
+
+        # Faz login no SEI
+        page.goto("https://sei.go.gov.br/sei/modulos/goias/login-sei/MdGoiasLoginSEI.php?acao=md_goias_login_SEI&sigla_orgao_sistema=GOVERNADORIA&sigla_sistema=SEI&infra_url=L3NlaS8=")
+        page.get_by_role("textbox", name="Usuário").fill(os.getenv("usuario_SEI"))
+        page.get_by_role("textbox", name="Senha").fill(os.getenv("senha_SEI"))
+        page.locator("#selOrgao").select_option("6")
+        page.get_by_role("button", name="ACESSAR").click()
+
+        # Muda de unidade
+        page.locator("#divInfraAreaTabela").click()
+        page.get_by_role("link", name="SEDUC/GEFOP-").click()
+
+        # Abre uma declaração no processo
+        page.get_by_role("textbox", name="Pesquisar...").fill("202400006077131")
+        page.get_by_role("img", name="Pesquisa Rápida").click()
+        
 
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
