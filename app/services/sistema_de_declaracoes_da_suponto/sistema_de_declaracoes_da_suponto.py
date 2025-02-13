@@ -7,15 +7,16 @@ import logging
 import os
 import traceback
 from datetime import datetime
+import time
+import shutil
+
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
+
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
-from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.config.requests import requests_session
-from app.utils.log_utils import registrar_log
-from app.utils.formatacoes_utils import formatar_cpf
+
 ################################################################################################################################################################################################
 # Serviços
 ################################################################################################################################################################################################
@@ -57,13 +58,11 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
         page.get_by_role("textbox", name="Senha").fill(os.getenv("senha_Expresso"))
         page.get_by_role("button", name=" Entrar").click()
         page.get_by_role("button", name="Pular").click()
-
-        # Acessa a página de consulta de ocorrências
         page.get_by_role("link", name=" RHNet Sistema de Recursos").click()
+                
+        # Navega para a página de consulta de ocorrências
         page.locator("frame[name=\"menu\"]").content_frame.get_by_text("Cadastro").click()
         page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Consulta Ocorrências").click()
-
-        # Preenche o CPF e consulta
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox").fill(formatar_cpf(cpf))
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar CPF").click()
         page.wait_for_load_state("networkidle")
@@ -112,6 +111,32 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").strftime("%Y-%m-%d")
             data_fim = datetime.strptime(data_fim, "%d/%m/%Y").strftime("%Y-%m-%d") if data_fim else None
             vinculos.append({"vinculo": vinculo, "cargo": cargo, "data_inicio": data_inicio, "data_fim": data_fim})
+
+        # Busca a ficha financeira
+        page.locator("frame[name=\"menu\"]").content_frame.get_by_text("Processamento").click()
+        page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Consultar Ficha Financeira").click()
+        page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Ficha Financeira Anual Completa").click()
+        page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").click()
+        while page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").input_value() != "1900":
+            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").clear()
+            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").fill("1900")
+        page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="CPF:").fill(formatar_cpf(cpf))
+        page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar CPF").click()
+        page.locator("frame[name=\"principal\"]").content_frame.locator("tbody[id=\"frCadastro:tbpessoasFisicas_data\"] tr").click()
+        with page.expect_download() as download_info:
+            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Gerar Relatório").click()
+        page.wait_for_load_state("networkidle")
+        
+        # Limpa o diretório e escreve o novo arquivo no diretório especificado
+        save_dir = os.path.join("tmp", session["sistema_atual"]["nome"])
+        if os.path.exists(save_dir):
+            shutil.rmtree(save_dir)  # Remove todos os arquivos e subpastas
+        os.makedirs(save_dir, exist_ok=True)  # Recria o diretório limpo
+        with open(download_info.value.path(), 'rb') as source_file:
+            file_content = source_file.read()
+        save_path = os.path.join(save_dir, download_info.value.suggested_filename)
+        with open(save_path, 'wb') as dest_file:
+            dest_file.write(file_content)
 
         # Retorna a lista de vinculos
         return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": vinculos}
