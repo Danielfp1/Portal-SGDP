@@ -31,7 +31,7 @@
             });
 
             // Para a execução se as credenciais não estiverem setadas
-            if (!await getCredentials('Expresso'))
+            if (!await getCredentials('SEI'))
             {
                 return;
             }
@@ -75,8 +75,9 @@
             // Libera a página
             destravarPagina();
 
-            // Esconde o modal
-            const modal = document.getElementById('modalPeriodosDeclaracao');
+            // Esconde o modal de períodos
+            const myModalEl = document.getElementById('modalPeriodosDeclaracao');
+            const modal = bootstrap.Modal.getOrCreateInstance(myModalEl);
             modal.hide();
         }
     }
@@ -90,9 +91,15 @@
             // Para a execução se as credenciais não estiverem setadas
             if (!await getCredentials('Expresso'))
             {
-                const modal = document.getElementById('modalPeriodosDeclaracao');
-                modal.hide();
+
+                // Espera o modal abrir para fecha-lo
+                const myModalEl = document.getElementById('modalPeriodosDeclaracao');
+                myModalEl.addEventListener('shown.bs.modal', () => {
+                    const modal = bootstrap.Modal.getOrCreateInstance(myModalEl);
+                    modal.hide();
+                }, { once: true });
                 return;
+
             }
             
             // Define os valores dos inputs do modal de períodos
