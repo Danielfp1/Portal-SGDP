@@ -91,16 +91,17 @@ def home_page_criar_declaracao():
     numero_processo = request.form.get("numero_nova_declaracao")
     cpf = request.form.get("cpf_nova_declaracao")
     email = request.form.get("email_nova_declaracao")
+    nome_servidor = request.form.get("nome_nova_declaracao")
 
     # Verifica se os dados foram informados
-    if not data_autuacao or not numero_processo or not cpf or not email or not cpf:
+    if not data_autuacao or not numero_processo or not cpf or not email or not nome_servidor:
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page"))
 
     try:
 
         # Envia a requisição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/criar_declaracao", json={"data_autuacao": data_autuacao, "numero_processo": numero_processo, "cpf": cpf, "email": email})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/criar_declaracao", json={"data_autuacao": data_autuacao, "numero_processo": numero_processo, "cpf": cpf, "email": email, "nome_servidor": nome_servidor})
         json = response.json()
 
         # Registra o log quando a requisição é bem sucedida
@@ -178,18 +179,19 @@ def home_page_inserir_declaracao():
     # Busca os dados da requisição
     numero_processo = request.json.get("numero_processo")
     cpf_servidor = request.json.get("cpf_servidor")
+    nome_servidor = request.json.get("nome_servidor")
     email = request.json.get("email")
     nao_possui_vinculos_temporarios_com_seduc = request.json.get("nao_possui_vinculos_temporarios_com_seduc")
     periodos = request.json.get("periodos")
 
     # Verifica se os dados foram informados
-    if not numero_processo or not cpf_servidor or not email or not periodos or nao_possui_vinculos_temporarios_com_seduc is None:
+    if not numero_processo or not cpf_servidor or not email or not periodos or nao_possui_vinculos_temporarios_com_seduc is None or not nome_servidor:
         return jsonify({"status": "error", "message": "Preencha todos os campos."})
 
     try:
 
         # Envia a requisição
-        return inserir_declaracao_service(numero_processo, cpf_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos)
+        return inserir_declaracao_service(numero_processo, cpf_servidor, nome_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos)
 
     except Exception as e:
         

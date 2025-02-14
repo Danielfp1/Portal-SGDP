@@ -21,7 +21,7 @@ from app.utils.formatacoes_utils import formatar_cpf
 # Serviços
 ################################################################################################################################################################################################
 
-def inserir_declaracao_service(numero_processo, cpf_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos):
+def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos):
     """
     Serviço para inserir uma declaração.
     """
@@ -47,14 +47,88 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nao_possui_
         page.locator("#selOrgao").select_option("6")
         page.get_by_role("button", name="ACESSAR").click()
 
-        # Muda de unidade
-        page.locator("#divInfraAreaTabela").click()
-        page.get_by_role("link", name="SEDUC/GEFOP-").click()
+        # Aguarda o login
+        expect(page.get_by_role("textbox", name="Pesquisar...")).to_have_count(1)
 
+        # Verifica se há uma janela de aviso
+        if page.locator("iframe[name=\"modal-frame\"]").is_visible():
+            page.get_by_role("img", name="Fechar janela (ESC)").click()
+
+        # TODO: Alterar unidade de teste
+        # Muda de unidade
+        if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/SUPLIC-12479":
+            page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
+            page.locator("#divInfraAreaTabela").get_by_text("SEDUC/SUPLIC-12479").click()
+
+        # TODO: Alterar processo de teste
         # Abre uma declaração no processo
-        page.get_by_role("textbox", name="Pesquisar...").fill("202400006077131")
+        page.get_by_role("textbox", name="Pesquisar...").fill("202400006118075")
         page.get_by_role("img", name="Pesquisa Rápida").click()
         
+        # Inclui um documento
+        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_role("link", name="Incluir Documento").click()
+        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_role("link", name="Declaração", exact=True).click()
+        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_text("Documento Modelo").click()
+        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.locator("#txtProtocoloDocumentoTextoBase").fill("65890704")
+        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_text("Público").click()
+        with page.expect_popup() as page1_info:
+            page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.locator("#divInfraBarraComandosInferior").get_by_role("button", name="Salvar").click()
+        page1 = page1_info.value
+
+        # Substitui alguns valores na página
+        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/ISAIANA QUEIROZ DE SOUZA/g, "{nome_servidor}");""")
+        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/022.861.941-65/g, "{cpf_servidor}");""")
+        contratos = ""
+        for periodo in periodos:
+            if not periodo["data_fim"]:
+                contratos = contratos + f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>• {periodo["cargo"]} - {periodo["data_inicio"]}.</p>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {periodo["data_inicio"]}, vínculo [{periodo["vinculo"]}].</p>"""
+            else:
+                contratos = contratos + f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>{periodo["cargo"]} ["{periodo["vinculo"]}"] - {periodo["data_inicio"]} a {periodo["data_fim"]}.</p>"""
+        contratos = contratos.replace("'", "\'")
+        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/CONTRATOS/g, "{contratos}");""")
+        page1.evaluate(f"""
+            var paragraphs = document.querySelectorAll('p.Texto_Justificado_Recuo_Primeira_Linha');
+            paragraphs.forEach(function(p) {{
+                var text = p.textContent.trim();
+                if (text === '• C.Temporário - Professor Nível Médio - SEDUC, período de: 24/02/2012 a 31/01/2013, vínculo [7454112-2];') {{
+                    p.insertAdjacentHTML('beforebegin', "{contratos}");
+                }}
+            }});""")
+        page1.evaluate("""
+            var paragraphs = document.querySelectorAll('p.Texto_Justificado_Recuo_Primeira_Linha');
+            paragraphs.forEach(function(p) {
+                var text = p.textContent.trim();
+                if (text === '• C.Temporário - Professor Nível Médio - SEDUC, período de: 24/02/2012 a 31/01/2013, vínculo [7454112-2];' ||
+                    text === '• C.Temporário - Prof. Nível Superior - SEDUC, período de: 24/02/2013 a 31/12/2014, vínculo [255853];' ||
+                    text === '• C.Temporário - Prof. Nível Superior - SEDUC, período de: 20/01/2015 a 01/01/2016, vínculo [281277];' ||
+                    text === '• C.Temporário - Professor Nível Superior - SEDUC, período de: 02/08/2017 a 01/02/2020, vínculo [458603];' ||
+                    text.includes('Estando ativa no cargo de')) {
+                    p.remove();
+                }
+            });""")
+        
+        # Espera para salvar corretamente
+        time.sleep(2)
+
+        # Salva a declaração
+        page1.get_by_role("button", name="Salvar").click()
+
+        # Busca o número do documento no título da página
+        numero_documento =  page1.title().split(" - ")[1]
+
+        # Assina o documento
+        page1.get_by_role("button", name="Assinar").click()
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").click()
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").fill("")
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").press("CapsLock")
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").fill("TANIA CRISTIN")
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("link", name="TANIA CRISTINA ARAUJO DA SILVA SOUZA (taniacristina)").click()
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_label("Cargo / Função:").select_option("Gerente")
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Senha").click()
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Senha").fill("●●●●●6")
+        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("button", name="Assinar").click()
+        page1.wait_for_event("close")
 
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
@@ -96,6 +170,9 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             message = dialog_listener.message
             dialog_listener.dismiss()
             return {"status": "success", "message": message, "periodos": []}
+        
+        # Pega o nome do servidor
+        nome_servidor = page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="nome").get_attribute("value")
 
         # Busca as opções de vínculo
         options = page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"] option")
@@ -163,4 +240,4 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             dest_file.write(file_content)
 
         # Retorna a lista de vinculos
-        return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": vinculos}
+        return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": vinculos, "nome": nome_servidor}
