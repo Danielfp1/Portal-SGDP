@@ -1,0 +1,18 @@
+<div class="modal fade" id="modalRemoverDeclaracao" tabindex="-1" aria-labelledby="modalRemoverDeclaracaoLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modalRemoverDeclaracaoLabel">Cancelamento</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Tem certeza que deseja remover essa declaração?
+            </div>
+            <form class="modal-footer" action="{{ url_for('sistema_de_declaracoes_da_suponto.home_page_marcar_declaracao_como_excluido') }}" method="POST">
+                <input type="text" class="d-none" id="declaracao_id_remocao" name="declaracao_id_remocao">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="submit" class="btn btn-danger">Excluir</button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+{% extends 'base/template/template.html' %}
+
+{% block content%}
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">ANALISE DOS PROCESSOS</h1>
+
+    <table class="table">
+        <thead>
+            <tr class="row-cols-auto">
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PROCESSO</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">NOME</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">VINCULO(S)</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PORCENTAGEM</th>
+                <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">AÇÕES</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if processos|length == 0%}
+                <tr>
+                    <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
+                </tr>
+            {% else %}
+                {% for processo in processos %}
+                    <tr>
+                        <td class="text-center align-middle text-nowrap py-1">{{ processo['id'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['processo'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['nome'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['cpf'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['vinculos'] }}</td>
+                        <td class="text-center align-middle text-nowrap">{{ processo['porcentagem'] }}</td>
+                        <td class="text-center align-middle text-nowrap">
+                            <button href="#" id="btnVisualizarProcesso" class="btn btn-primary px-2 py-1 align-middle" data-bs-toggle="modal" data-bs-target="#modalVisualizarProcessoFormacaoAvancada" onclick="visualizarProcesso('{{ processo.id }}')">
+                                <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/analisar_processos/eye.svg') }}" alt="Visualizar" style="width: 20px; height: 20px;">
+                            </button>
+                            <button href="#" id="btnIndeferirProcesso" class="btn btn-danger px-2 py-1" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'indeferir')">
+                                <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/analisar_processos/cancel.svg') }}" alt="Indeferir" style="width: 20px; height: 20px;">
+                            </button>
+                            <button href="#" id="btnDeferirProcesso" class="btn btn-success px-2 py-1" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'deferir')">
+                                <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/analisar_processos/confirm.svg') }}" alt="Deferir" style="width: 20px; height: 20px;">
+                            </button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_visualizar_processo/_modal_visualizar_processo.html' %}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_analisar_processo/_modal_analisar_processo.html' %}
+
+{% endblock%}

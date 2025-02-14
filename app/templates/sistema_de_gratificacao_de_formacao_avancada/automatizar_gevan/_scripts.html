@@ -1,0 +1,18 @@
+<script>
+    document.getElementById("btnSelecionarTodos").addEventListener("click", function selecionarCheckboxes(){
+        let checkboxes = document.querySelectorAll('.form-check-input');
+        let todosMarcados = Array.from(checkboxes).every(checkbox => checkbox.checked);
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = !todosMarcados; // Alterna o estado
+        });
+    });
+
+    document.getElementById("btnParecerSelecionados").addEventListener("click", async function(){
+        alert("Funcionalidade ainda será implementada")
+    });
+
+    document.getElementById("btnConcessaoSelecionados").addEventListener("click", async function(){
+        alert("Funcionalidade ainda será implementada")
+    });
+</script>

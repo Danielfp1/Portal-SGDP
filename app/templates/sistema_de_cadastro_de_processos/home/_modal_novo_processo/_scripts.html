@@ -33,6 +33,14 @@
             return;
         }
 
+        // Verifica se o vínculo foi selecionado quando a flag de servidor externo não está marcada
+        if (!document.getElementById('servidor_externo_novo_processo').checked) {
+            if (document.getElementById('vinculo_novo_processo').value === '') {
+                btn.classList.add('disabled');
+                return;
+            }
+        }
+
         // Habilita o botão de adicionar
         btn.classList.remove('disabled');
     }
@@ -157,6 +165,26 @@
     * @returns {void}
     */
     document.getElementById("assunto_novo_processo").addEventListener("input", function() {
+        validarFormulario();
+    });
+
+
+    /**
+    * Valida o formulário ao selecionar a flag de servidor externo.
+    *
+    * @returns {void}
+    */
+    document.getElementById("servidor_externo_novo_processo").addEventListener("change", function() {
+        validarFormulario();
+    });
+
+
+    /**
+    * Valida o formulário ao selecionar um vínculo.
+    *
+    * @returns {void}
+    */
+    document.getElementById("vinculo_novo_processo").addEventListener("change", function() {
         validarFormulario();
     });
 </script>
