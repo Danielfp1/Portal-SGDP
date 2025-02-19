@@ -54,15 +54,13 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         if page.locator("iframe[name=\"modal-frame\"]").is_visible():
             page.get_by_role("img", name="Fechar janela (ESC)").click()
 
-        # TODO: Alterar unidade de teste
         # Muda de unidade
-        if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/SUPLIC-12479":
+        if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
             page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
-            page.locator("#divInfraAreaTabela").get_by_text("SEDUC/SUPLIC-12479").click()
+            page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
 
-        # TODO: Alterar processo de teste
         # Abre uma declaração no processo
-        page.get_by_role("textbox", name="Pesquisar...").fill("202400006118075")
+        page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
         page.get_by_role("img", name="Pesquisa Rápida").click()
         
         # Inclui um documento
@@ -172,7 +170,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             return {"status": "success", "message": message, "periodos": []}
         
         # Pega o nome do servidor
-        nome_servidor = page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="nome").get_attribute("value")
+        nome_servidor = page.locator("frame[name=\"principal\"]").content_frame.locator("input[name=\"nome\"]").input_value()
 
         # Busca as opções de vínculo
         options = page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"] option")

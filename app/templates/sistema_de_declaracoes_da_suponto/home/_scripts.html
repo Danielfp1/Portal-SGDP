@@ -19,6 +19,7 @@
             const numero_processo = document.getElementById('numero_processo_modal_periodos_declaracao').value;
             const cpf_servidor = document.getElementById('cpf_servidor_modal_periodos_declaracao').value;
             const email = document.getElementById('email_servidor_modal_periodos_declaracao').value;
+            const nome_servidor = document.getElementById('nome_servidor_modal_periodos_declaracao').value;
             const periodos = [];
             const periodos_container = document.getElementById('periodos-container');
             periodos_container.querySelectorAll('.date-row').forEach(periodo => {
@@ -46,6 +47,7 @@
                     numero_processo: numero_processo,
                     cpf_servidor: cpf_servidor,
                     email: email,
+                    nome_servidor: nome_servidor,
                     periodos: periodos,
                     nao_possui_vinculos_temporarios_com_seduc: nao_possui_vinculos_temporarios_com_seduc
                 })
@@ -82,7 +84,7 @@
         }
     }
 
-    async function procurarPeriodos(numero_processo, cpf_servidor, email) {
+    async function procurarPeriodos(numero_processo, cpf_servidor, email, nome_servidor) {
         try
         {
             // Trava a página para evitar cliques múltiplos
@@ -106,6 +108,7 @@
             document.getElementById('numero_processo_modal_periodos_declaracao').value = numero_processo;
             document.getElementById('cpf_servidor_modal_periodos_declaracao').value = cpf_servidor;
             document.getElementById('email_servidor_modal_periodos_declaracao').value = email;
+            document.getElementById('nome_servidor_modal_periodos_declaracao').value = nome_servidor;
                     
             // Limpa os periodos existentes no modal
             const periodos = document.querySelectorAll('.date-row');
