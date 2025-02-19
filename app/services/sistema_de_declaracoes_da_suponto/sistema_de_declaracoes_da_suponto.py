@@ -148,6 +148,24 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             dialog_listener = dialog
         page.on("dialog", dont_ignore_dialog)
 
+        pending_request = None
+        def on_request(request):
+            nonlocal pending_request
+            if request.url == "https://srh.go.gov.br/srh/servlet/control?cmd=ConsOcorrencia":
+                pending_request = True
+        def on_response(response):
+            nonlocal pending_request
+            if pending_request:
+                pending_request = False
+        def on_request_finished(request):
+            nonlocal pending_request
+            if pending_request:
+                pending_request = False
+        page.on("request", on_request)
+        page.on("response", on_response)
+        page.on("requestfinished", on_request_finished)
+        page.on("requestfailed", on_request_finished)
+
         # Faz login no portal
         page.goto("https://portal.go.gov.br/cas/login?TARGET=https%3A%2F%2Fportal.go.gov.br%2Fpas-acesso-app%2Fapp%2F#/apps")
         page.get_by_role("textbox", name="Usuário ou CPF").fill(os.getenv("usuario_Expresso"))
@@ -199,6 +217,8 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"]").select_option(vinculo)
             page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
             page.wait_for_load_state("networkidle")
+            if pending_request is None or pending_request:
+                time.sleep(1)
         
             # Busca a data de término do vínculo na tabela de ocorrências. Não é preciso se preocupar com ocorrências de exclusão de funções comissionadas, pois se trata de contratos temporários.
             tabelaOcorrencias = page.locator("frame[name=\"principal\"]").content_frame.locator("[class=\"gridRh\"] tbody")\

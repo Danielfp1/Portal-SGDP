@@ -191,7 +191,7 @@ def home_page_inserir_declaracao():
     try:
 
         # Envia a requisição
-        return inserir_declaracao_service(numero_processo, cpf_servidor, nome_servidor, email, nao_possui_vinculos_temporarios_com_seduc, periodos)
+        return inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
 
     except Exception as e:
         
