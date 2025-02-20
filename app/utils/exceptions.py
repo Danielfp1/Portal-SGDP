@@ -1,0 +1,34 @@
+class ErroBuscarProcessoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao buscar o processo no SEI."):
+        super().__init__(mensagem)
+
+class ErroRealizarLoginSei(Exception):
+    """Usado para erros ao tentar logar no SEI"""
+    def __init__(self, mensagem="Erro ao realizar login no sistema SEI."):
+        super().__init__(mensagem)
+
+class ErroTrocarUnidadeSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao trocar de unidade no SEI."):
+        super().__init__(mensagem)
+
+class ErroReabrirProcessoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao reabrir o processo."):
+        super().__init__(mensagem)
+
+class ErroIncluirDocumentoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao incluir documento no processo."):
+        super().__init__(mensagem)
+
+class ErroSalvarDocumentoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao salvar documento."):
+        super().__init__(mensagem)
+
+class ErroLinkDocumentoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao buscar link de documento na arvore."):
+        super().__init__(mensagem)        

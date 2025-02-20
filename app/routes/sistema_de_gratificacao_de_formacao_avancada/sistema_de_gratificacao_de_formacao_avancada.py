@@ -14,6 +14,8 @@ from flask import Blueprint, flash, redirect, render_template, jsonify, request,
 from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer import gerar_parecer
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao import gerar_concessao
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -103,7 +105,8 @@ def cadastrar_processo():
     areaConhecimento = request.form.get("inputAreaConhecimento")
     dataConclusao = request.form.get("inputDataConclusao")
     programaPosGraduacao = request.form.get("inputProgramaPos")
-
+    dataReconhecimento = request.form.get("inputDataReconhecimento")
+    respostaComissao = request.form.get("selectRespostaComissao")
     try:
         # Faz a requisição POST para a API 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json={
@@ -116,7 +119,9 @@ def cadastrar_processo():
             "instituicao": instituicao,
             "areaConhecimento": areaConhecimento,
             "dataConclusao": dataConclusao,
-            "programaPosGraduacao": programaPosGraduacao
+            "programaPosGraduacao": programaPosGraduacao,
+            "dataReconhecimento": dataReconhecimento,
+            "respostaComissao": respostaComissao
         })
         
         # Traz o resultado da requisição
@@ -129,7 +134,7 @@ def cadastrar_processo():
             return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
 
         # Registra log
-        registrar_log("info", f'Fez o cadastro processo: {processo}.')
+        registrar_log("info", f'Fez o cadastro do processo {processo}.')
 
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
@@ -293,7 +298,7 @@ def enviar_processo():
             return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
 
         # Registra o log sobre a ação realizada
-        registrar_log("info", f'O processo de ID {id} foi encaminhado para análise.')
+        registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
 
          # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
@@ -339,7 +344,7 @@ def analisar_processo():
             return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
 
         # Registra a ação feita pelo usuário
-        registrar_log("info", f'O processo de ID {id} foi análisado pela SGDP.')
+        registrar_log("info", f'O processo {processo} de ID {id} foi análisado pela SGDP.')
 
         # Retorna o feedback ao usuário
         flash(data['message'], data['status'])
@@ -390,3 +395,51 @@ def assinar_processo():
         flash("Erro ao assinar processo.", "error")
         logging.error('Erro ao assinar processo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
+    
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def automatizar_gevan():
+    # Busca os ids seleionados pelo usuário
+    ids = request.form.getlist("ids")
+    action = request.form.get("action")
+
+    # Verifica se algum foi selecionado
+    if not ids:
+        flash('Deve ser selecionado ao menos um processo a ser automatizado', 'error')
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+
+    try:
+        # A requisição para a API    
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/dados_automatizar', headers={"Content-Type": "application/json"}, json={
+            "ids": ids
+        })
+        
+        # Busca a resposta da API
+        data = response.json()
+        
+        # Verifica a resposta
+        if(data['status'] == "error"):
+            logging.error(f'{data['message']} - {data['traceback']}')
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+
+        # Verifica qual a ação desejada
+        if action == "parecer":
+           # Inicia a automacão
+           resposta = gerar_parecer(data)
+        elif action == "concessao":
+           # Inicia a automação
+           resposta = gerar_concessao(data)
+
+        # Retorna um feedback ao usuário
+        flash(resposta['message'], resposta['status'])
+
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+           
+    except Exception as e:
+        flash(str(e), "error")
+        logging.error('Erro ao automatizar o(s) processo(s): ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
+
+

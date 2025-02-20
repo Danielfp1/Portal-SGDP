@@ -116,4 +116,16 @@
         document.getElementById("inputFuncao").value = "";
         document.getElementById("inputLotacao").value = "";
     }
+
+    document.getElementById("selectTipoDiploma").addEventListener("change", function(){
+        // Busca o elemento que será manipulado
+        let dataReconhecimento = document.getElementById("divDataReconhecimento");
+        
+        // Verifica o valor escolhido
+        if (this.value == "estrangeiro"){
+            dataReconhecimento.removeAttribute("hidden")
+        }else{
+            dataReconhecimento.setAttribute("hidden", true)
+        }
+    });
 </script>

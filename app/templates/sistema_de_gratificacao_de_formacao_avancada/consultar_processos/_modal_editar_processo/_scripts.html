@@ -24,7 +24,7 @@
             document.getElementById("editInstituicao").value = data['data']['instituicao']
             document.getElementById("editProgramaPos").value = data['data']['programaPos']
             document.getElementById("editAreaConhecimento").value = data['data']['areaConhecimento']
-            document.getElementById("editDataConclusao").value = data['data']['dataConclusao']
+            document.getElementById("editDataConclusao").value = new Date(data['data']['dataConclusao']).toISOString().split("T")[0];
         }else{
             modalAviso("error", "Erro ao editar processo", data['message']);
             location.reload();
