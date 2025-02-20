@@ -9,6 +9,7 @@ import traceback
 from datetime import datetime
 import time
 import shutil
+import json
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
@@ -47,21 +48,39 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         page.locator("#selOrgao").select_option("6")
         page.get_by_role("button", name="ACESSAR").click()
 
-        # Aguarda o login
-        expect(page.get_by_role("textbox", name="Pesquisar...")).to_have_count(1)
+        try:
 
-        # Verifica se há uma janela de aviso
-        if page.locator("iframe[name=\"modal-frame\"]").is_visible():
-            page.get_by_role("img", name="Fechar janela (ESC)").click()
+            # Aguarda o login
+            expect(page.get_by_role("textbox", name="Pesquisar...")).to_have_count(1)
 
-        # Muda de unidade
-        if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
-            page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
-            page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
+            # Tenta fechar a janela de aviso, se houver
+            if page.locator("iframe[name=\"modal-frame\"]").is_visible():
+                page.get_by_role("img", name="Fechar janela (ESC)").click()
 
-        # Abre uma declaração no processo
-        page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
-        page.get_by_role("img", name="Pesquisa Rápida").click()
+            # Muda de unidade
+            if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
+                page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
+                page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
+
+            # Abre uma declaração no processo
+            page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
+            page.get_by_role("img", name="Pesquisa Rápida").click()
+
+        except:
+
+            # Tenta fechar a janela de aviso, se houver
+            if page.locator("iframe[name=\"modal-frame\"]").is_visible():
+                page.get_by_role("img", name="Fechar janela (ESC)").click()
+
+            # Muda de unidade
+            if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
+                page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
+                page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
+
+            # Abre uma declaração no processo
+            page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
+            page.get_by_role("img", name="Pesquisa Rápida").click()
+
         
         # Inclui um documento
         page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_role("link", name="Incluir Documento").click()
@@ -74,38 +93,32 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         page1 = page1_info.value
 
         # Substitui alguns valores na página
-        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/ISAIANA QUEIROZ DE SOUZA/g, "{nome_servidor}");""")
-        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/022.861.941-65/g, "{cpf_servidor}");""")
-        contratos = ""
+        html = """<body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr cke_show_borders" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;"><style>p {margin-bottom: 0; margin-top: 0;} table {width: 100%; border-collapse: collapse; margin-left: auto; margin-right: auto;} td {width: 33%; padding: 3px 3px 3px 3px; border: 1px solid black;} body {font-family: Calibri; font-size: 11pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}</style><br>
+                    <p style="text-indent: 50px;">Declaramos para os devidos fins que, %NOME%, inscrito(a) no CPF sob nº %CPF%, prestou serviços nesta Pasta, em regime Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente revogada pela Lei nº 20.918, de 21 de dezembro de 2020, pelo período compreendido:</p>
+                    %PERIODOS%
+                    <br><br>
+                    <br>
+                    <p style="text-align: center;"><b>TÂNIA CRISTINA ARAÚJO DA SILVA SOUZA</b></p>
+                    <p style="text-align: center;">Gerente da Folha de Pagamento e Registros Funcionais</p>
+                    <br>
+                    <p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>
+                </body>
+        """
+        html = html.replace("%NOME%", nome_servidor)
+        html = html.replace("%CPF%", cpf_servidor)
+        contratos = "<ul>"
         for periodo in periodos:
+            data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+            data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
             if not periodo["data_fim"]:
-                contratos = contratos + f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>• {periodo["cargo"]} - {periodo["data_inicio"]}.</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {periodo["data_inicio"]}, vínculo [{periodo["vinculo"]}].</p>"""
+                contratos = contratos + f"""<p>• {periodo["cargo"]} - {data_inicio}.</p>
+                <p>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {data_inicio}.</p>"""
             else:
-                contratos = contratos + f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>{periodo["cargo"]} ["{periodo["vinculo"]}"] - {periodo["data_inicio"]} a {periodo["data_fim"]}.</p>"""
-        contratos = contratos.replace("'", "\'")
-        page1.evaluate(f"""document.body.innerHTML = document.body.innerHTML.replace(/CONTRATOS/g, "{contratos}");""")
-        page1.evaluate(f"""
-            var paragraphs = document.querySelectorAll('p.Texto_Justificado_Recuo_Primeira_Linha');
-            paragraphs.forEach(function(p) {{
-                var text = p.textContent.trim();
-                if (text === '• C.Temporário - Professor Nível Médio - SEDUC, período de: 24/02/2012 a 31/01/2013, vínculo [7454112-2];') {{
-                    p.insertAdjacentHTML('beforebegin', "{contratos}");
-                }}
-            }});""")
-        page1.evaluate("""
-            var paragraphs = document.querySelectorAll('p.Texto_Justificado_Recuo_Primeira_Linha');
-            paragraphs.forEach(function(p) {
-                var text = p.textContent.trim();
-                if (text === '• C.Temporário - Professor Nível Médio - SEDUC, período de: 24/02/2012 a 31/01/2013, vínculo [7454112-2];' ||
-                    text === '• C.Temporário - Prof. Nível Superior - SEDUC, período de: 24/02/2013 a 31/12/2014, vínculo [255853];' ||
-                    text === '• C.Temporário - Prof. Nível Superior - SEDUC, período de: 20/01/2015 a 01/01/2016, vínculo [281277];' ||
-                    text === '• C.Temporário - Professor Nível Superior - SEDUC, período de: 02/08/2017 a 01/02/2020, vínculo [458603];' ||
-                    text.includes('Estando ativa no cargo de')) {
-                    p.remove();
-                }
-            });""")
-        
+                contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio} a {data_fim}.</li>"""
+        html = html.replace("%PERIODOS%", contratos + "</ul>")
+        element = page1.locator('[title="Corpo do Texto"]')
+        element.evaluate(f"element => element.setAttribute('srcdoc', {json.dumps(html)})")
+
         # Espera para salvar corretamente
         time.sleep(2)
 
