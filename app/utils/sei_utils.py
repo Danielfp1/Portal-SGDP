@@ -160,6 +160,10 @@ def reabrir_processo(driver: webdriver, exception: bool = True, socket: bool = T
     # Retorna um booleano dizendo se está em um iframe
     dentro_do_frame = driver.execute_script("return window.self !== window.top;")
     
+    # Verifica se está dentro do Iframe esteja volta para o conteúdo padrão
+    if dentro_do_frame:
+        driver.switch_to.default_content()
+
     # Verifica se está dentro do Iframe caso não esteja entra no frame desejado
     if not dentro_do_frame:
         driver.switch_to.frame("ifrVisualizacao")

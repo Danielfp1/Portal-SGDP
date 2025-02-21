@@ -17,130 +17,21 @@ from playwright.sync_api import sync_playwright, expect
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
+from app.utils.selenium_utils import iniciar_chrome
 
 ################################################################################################################################################################################################
 # Serviços
 ################################################################################################################################################################################################
+
 
 def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos):
     """
     Serviço para inserir uma declaração.
     """
 
-    with sync_playwright() as playwright:
-
-        # Configura o navegador
-        browser = playwright.chromium.launch(headless=False)
-        context = browser.new_context()
-        page = context.new_page()
-
-        # Configura o listener de diálogo
-        dialog_listener = None
-        def dont_ignore_dialog(dialog):
-            nonlocal dialog_listener
-            dialog_listener = dialog
-        page.on("dialog", dont_ignore_dialog)
-
-        # Faz login no SEI
-        page.goto("https://sei.go.gov.br/sei/modulos/goias/login-sei/MdGoiasLoginSEI.php?acao=md_goias_login_SEI&sigla_orgao_sistema=GOVERNADORIA&sigla_sistema=SEI&infra_url=L3NlaS8=")
-        page.get_by_role("textbox", name="Usuário").fill(os.getenv("usuario_SEI"))
-        page.get_by_role("textbox", name="Senha").fill(os.getenv("senha_SEI"))
-        page.locator("#selOrgao").select_option("6")
-        page.get_by_role("button", name="ACESSAR").click()
-
-        try:
-
-            # Aguarda o login
-            expect(page.get_by_role("textbox", name="Pesquisar...")).to_have_count(1)
-
-            # Tenta fechar a janela de aviso, se houver
-            if page.locator("iframe[name=\"modal-frame\"]").is_visible():
-                page.get_by_role("img", name="Fechar janela (ESC)").click()
-
-            # Muda de unidade
-            if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
-                page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
-                page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
-
-            # Abre uma declaração no processo
-            page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
-            page.get_by_role("img", name="Pesquisa Rápida").click()
-
-        except:
-
-            # Tenta fechar a janela de aviso, se houver
-            if page.locator("iframe[name=\"modal-frame\"]").is_visible():
-                page.get_by_role("img", name="Fechar janela (ESC)").click()
-
-            # Muda de unidade
-            if page.locator("#lnkInfraUnidade").first.text_content() != "SEDUC/GEFOP-11159":
-                page.evaluate("""document.querySelector("#lnkInfraUnidade").click();""")
-                page.locator("#divInfraAreaTabela").get_by_text("SEDUC/GEFOP-11159").click()
-
-            # Abre uma declaração no processo
-            page.get_by_role("textbox", name="Pesquisar...").fill(numero_processo)
-            page.get_by_role("img", name="Pesquisa Rápida").click()
-
-        
-        # Inclui um documento
-        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_role("link", name="Incluir Documento").click()
-        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_role("link", name="Declaração", exact=True).click()
-        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_text("Documento Modelo").click()
-        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.locator("#txtProtocoloDocumentoTextoBase").fill("65890704")
-        page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.get_by_text("Público").click()
-        with page.expect_popup() as page1_info:
-            page.locator("iframe[name=\"ifrVisualizacao\"]").content_frame.locator("#divInfraBarraComandosInferior").get_by_role("button", name="Salvar").click()
-        page1 = page1_info.value
-
-        # Substitui alguns valores na página
-        html = """<body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr cke_show_borders" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;"><style>p {margin-bottom: 0; margin-top: 0;} table {width: 100%; border-collapse: collapse; margin-left: auto; margin-right: auto;} td {width: 33%; padding: 3px 3px 3px 3px; border: 1px solid black;} body {font-family: Calibri; font-size: 11pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}</style><br>
-                    <p style="text-indent: 50px;">Declaramos para os devidos fins que, %NOME%, inscrito(a) no CPF sob nº %CPF%, prestou serviços nesta Pasta, em regime Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente revogada pela Lei nº 20.918, de 21 de dezembro de 2020, pelo período compreendido:</p>
-                    %PERIODOS%
-                    <br><br>
-                    <br>
-                    <p style="text-align: center;"><b>TÂNIA CRISTINA ARAÚJO DA SILVA SOUZA</b></p>
-                    <p style="text-align: center;">Gerente da Folha de Pagamento e Registros Funcionais</p>
-                    <br>
-                    <p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>
-                </body>
-        """
-        html = html.replace("%NOME%", nome_servidor)
-        html = html.replace("%CPF%", cpf_servidor)
-        contratos = "<ul>"
-        for periodo in periodos:
-            data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
-            data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
-            if not periodo["data_fim"]:
-                contratos = contratos + f"""<p>• {periodo["cargo"]} - {data_inicio}.</p>
-                <p>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {data_inicio}.</p>"""
-            else:
-                contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio} a {data_fim}.</li>"""
-        html = html.replace("%PERIODOS%", contratos + "</ul>")
-        element = page1.locator('[title="Corpo do Texto"]')
-        element.evaluate(f"element => element.setAttribute('srcdoc', {json.dumps(html)})")
-
-        # Espera para salvar corretamente
-        time.sleep(2)
-
-        # Salva a declaração
-        page1.get_by_role("button", name="Salvar").click()
-
-        # Busca o número do documento no título da página
-        numero_documento =  page1.title().split(" - ")[1]
-
-        # Assina o documento
-        page1.get_by_role("button", name="Assinar").click()
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").click()
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").fill("")
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").press("CapsLock")
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Assinante:").fill("TANIA CRISTIN")
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("link", name="TANIA CRISTINA ARAUJO DA SILVA SOUZA (taniacristina)").click()
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_label("Cargo / Função:").select_option("Gerente")
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Senha").click()
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("textbox", name="Senha").fill("●●●●●6")
-        page1.locator("iframe[name=\"modal-frame\"]").content_frame.get_by_role("button", name="Assinar").click()
-        page1.wait_for_event("close")
-
+    driver = iniciar_chrome()
+    driver.get("https://sei.go.gov.br/sei/modulos/goias/login-sei/MdGoiasLoginSEI.php?acao=md_goias_login_SEI&sigla_orgao_sistema=GOVERNADORIA&sigla_sistema=SEI&infra_url=L3NlaS8=")
+    
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
     """
