@@ -36,11 +36,11 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Envia o usuário
     clear(driver, (By.ID, "txtUsuario"))
-    send_keys(driver, (By.ID, "txtUsuario"), "06343161171")
+    send_keys(driver, (By.ID, "txtUsuario"), os.getenv("usuario_SEI"))
 
     # Envia a senha
     clear(driver, (By.ID, "pwdSenha"))
-    driver.find_element(By.ID, "pwdSenha").send_keys("1072697ass")
+    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("senha_SEI"))
 
     # Seleciona opção 
     select_option(driver, (By.ID, "selOrgao"), "SEDUC")
@@ -103,10 +103,6 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True, s
     if len(driver.find_elements(By.ID, "ifrVisualizacao")) == 1:
         return True
 
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro na busca do processo.'})
-
     # Se o login falhou, lança exceção
     if exception:
         raise ErroBuscarProcessoSei()
@@ -127,6 +123,11 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, sock
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
+
+    # Checa se já está na unidade desejada
+    if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
+        return True
+
     # Clica em unidades
     click(driver, (By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a"))
 
@@ -136,10 +137,6 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, sock
     # Verifica se a troca foi bem sucedida
     if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
         return True
-
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro na troca de unidade.'})
 
     # Se a troca de unidade falhou, lança exceção
     if exception:
@@ -172,10 +169,6 @@ def reabrir_processo(driver: webdriver, exception: bool = True, socket: bool = T
 
     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Incluir Documento']")) == 1:
         return True
-
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro na reabertura do processo.'})
 
     # Se a troca de unidade falhou, lança exceção
     if exception:
