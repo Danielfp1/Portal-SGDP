@@ -7,22 +7,38 @@ import logging
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Imports de terceiro
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+
 
 def gerar_concessao(data):
     """
     Função para gerar pareceres técnicos com base nos dados fornecidos.
     """
     try:
+        # Variável do dia atual
+        hoje = datetime.now()
+        mes = hoje.month
+        ano = hoje.year
+        dia = hoje.day
+        
+        # Se dia for maior que 24 leva em conta referência do prox mês
+        if dia >= 24:
+            if mes == 12:
+                # Tratativa para aumentar o ano
+                mes = 1
+                ano += 1
+            
+            mes += 1
+
         # Inicia a instânia do driver
         with iniciar_chrome() as driver:
-            
             # Realiza o login no sei
             realizar_login(driver)
 
@@ -31,6 +47,9 @@ def gerar_concessao(data):
                 trocar_unidade(driver, "SEDUC/SUPVF-12482")
 
             for processo in data["data"]:
+                # Inicia a variável
+                dateObjReconhecimento = None
+                
                 try:
                     # Caso já tenha feito passa para o próximo
                     if processo.get('respostaConcessao') and "sucesso" in processo['respostaConcessao']:
@@ -47,12 +66,29 @@ def gerar_concessao(data):
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
                         titulo = 'Mestre'
-                        titulo2 = 'Mestrado'
+                        titulo2 = 'MESTRADO'
                         porcentagem = "40%(quarenta porcento)"
                     else:
                         titulo = 'Doutor'
-                        titulo2 = 'Doutorado'
+                        titulo2 = 'DOUTORADO'
                         porcentagem = "50%(cinquenta porcento)"
+                    
+                    # Verifica se o tem mais de um vínculo
+                    if len(processo['vinculos']) > 1:
+                        # Verifica se tem cargos diferentes e define o valor cargo
+                        if processo['vinculos'][0]['cargo'] == processo['vinculos'][1]['cargo']:
+                            cargo = processo['vinculos'][0]['cargo']
+                        else:
+                            cargo = processo['vinculos'][0]['cargo'] + " e " + processo['vinculos'][1]['cargo']
+
+                        # Deifine o valor vinculo
+                        vinculo = str(processo['vinculos'][0]['vinculo']) + " e " +  str(processo['vinculos'][1]['vinculo'])
+                    else:
+                        vinculo = processo['vinculos'][0]['vinculo']
+                        cargo = processo['vinculos'][0]['cargo']
+
+                    # Busca a referência da folha
+                    datetime
 
                     # Faz a busca do processo
                     buscar_processo(driver, "202400006072759")
@@ -61,10 +97,14 @@ def gerar_concessao(data):
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
-                    link_documento(driver, "62932103")
-
+                    # Busca o link do documento na arvore do processo
+                    link_requerimento = link_documento(driver, "62932103")
+                    
+                    # Cria o elemento link
+                    linkDocumento = f'<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei{link_requerimento}"class="ancora_sei" style="text-indent:0px;">{processo['documentoRequerimento']}</a></span>'
+                                    
                     # Faz a inclusão do documento
-                    incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_DE_FORMACAO_AVANCADA")
+                    incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
                     
                     # Troca para a janela de edição do documento
                     driver.switch_to.window(driver.window_handles[-1])
@@ -72,56 +112,27 @@ def gerar_concessao(data):
                     # Alteração do primeiro frame - Assunto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
                     
-                    # Retira o "Assunto" que se encontra repetido
-                    html_script = f"""
-                    var htmlContent = document.body.innerHTML;
-                    htmlContent = htmlContent.replace(/Assunto:/g, 'Assunto: Gratificação de Formação Avançada');
-                    document.body.innerHTML = htmlContent;
-                    """
-                    # Executa o script
-                    driver.execute_script(html_script)
+                    # Atualiza o corpo do assunto
+                    atualizar_cabecalho(driver, processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
 
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
 
                     # Alteração do frame principal - Corpo do texto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
-
-                    if not estrangeiro:
-                        # Precisa remover o espaço que permanece no texto
-                        target_element = driver.find_element(By.XPATH, "//span[contains(text(), 'Registra-se ainda que a data da conclusão do curso de pós-graduação')]")
-                        
-                        # Script para remover o ultimo "&nbsp;" encontrado no elemento passado
-                        html_script = """
-                            let el = arguments[0];
-                            el.innerHTML = el.innerHTML.replace(/&nbsp;(?!.*&nbsp;)/, '');
-                        """
-                        driver.execute_script(html_script, target_element)
-
-                        # Retira as informações do modelo estrangeiro
-                        html_script ="""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/e o reconhecimento no Brasil em/g, '');
-                        htmlContent = htmlContent.replace(/@data_reconhecimento@/g, '');
-                        document.body.innerHTML = htmlContent;
-                        """
-                        # Executa a o scipt
-                        driver.execute_script(html_script)
                 
                     # Troca as informações do documento
                     html_script = f"""
                         var htmlContent = document.body.innerHTML;
                         htmlContent = htmlContent.replace(/@nome@/g, '{processo['nome']}');
-                        htmlContent = htmlContent.replace(/@CPF@/g, '{processo['cpf']}');
+                        htmlContent = htmlContent.replace(/@cpf@/g, '{processo['cpf']}');
+                        htmlContent = htmlContent.replace(/@vinculo@/g, '{vinculo}');
                         htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
-                        htmlContent = htmlContent.replace(/@nome_curso@/g, '{processo['curso']}');
-                        htmlContent = htmlContent.replace(/@programa_pos@/g, '{processo['programaPos']}');
-                        htmlContent = htmlContent.replace(/@titulo2@/g, '{titulo2}');
-                        htmlContent = htmlContent.replace(/@instituicao@/g, '{processo['instituicao']}');
-                        htmlContent = htmlContent.replace(/@area_conhecimento@/g, '{processo['areaConhecimento']}');
-                        htmlContent = htmlContent.replace(/@data_conclusao@/g, '{dateObjConclusao.strftime('%d/%m/%Y')}');
+                        htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
+                        htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
                         htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@data_reconhecimento@/g, ' {dateObjReconhecimento.strftime('%d/%m/%Y') if dateObjReconhecimento else ''}');
+                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes}');
+                        htmlContent = htmlContent.replace(/@ano_ref@/g, '{ano}');
                         document.body.innerHTML = htmlContent;
                     """
                     # Executa a troca
@@ -135,14 +146,27 @@ def gerar_concessao(data):
 
                     # Remove a linha de parágrafo em que contém a data (repetida)
                     html_script = """
-                        var element = document.querySelector('p.Texto_Justificado_Recuo_Primeira_Linha');
+                        var element = document.querySelector('p.Texto_Justificado_Recuo_Primeira_Linha_Esp_Simples');
                         if (element) {
                             element.remove();
                         }
                     """
                     # Executa a remoção
                     driver.execute_script(html_script)
+                    
+                    # Volta para o conteúdo default
+                    driver.switch_to.default_content()
 
+                    # Alteração do primeiro frame - Assunto
+                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
+                    
+                    # Remove a linha de parágrafo em que contém a data (repetida)
+                    html_script = f"""
+                            document.querySelectorAll('.Tabela_Texto_Centralizado').forEach(el => el.remove());
+                    """
+                     # Executa a remoção
+                    driver.execute_script(html_script)
+                    
                     # Salva o documento
                     salvar_documento(driver)
 
@@ -174,6 +198,13 @@ def gerar_concessao(data):
 
                     # Continua para o próximo registro
                     continue
+
+                except ErroLinkDocumentoSei as e:
+                    # Atualiza o registro informando o erro ocorrido
+                    atualizar_registro(processo['id'], processo['processo'], str(e))
+
+                    # Continua para o próximo registro
+                    continue
                 
                 except ErroIncluirDocumentoSei as e:
                     # Atualiza o registro informando o erro ocorrido
@@ -198,6 +229,12 @@ def gerar_concessao(data):
                     # Continua para o próximo registro
                     continue
 
+                except Exception as e:
+                    print(str(e))
+
+                    # Atualiza o registro informando o erro ocorrido
+                    atualizar_registro(processo['id'], processo['processo'], str(e))
+
         # Devolve a resposta para o back
         return {"status": "success", "message": "Automação concluida com sucesso!"}
     
@@ -209,13 +246,13 @@ def gerar_concessao(data):
         # Devolve a mensagem de erro para o back
         return {"status": "error", "message": str(e)}
 
-def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
+def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
-            "resposta_sei": resposta_sei_parecer,
-            "automacao": "parecer"
+            "resposta_sei": resposta_sei_concessao,
+            "automacao": "concessao"
         })
 
         # Pega a resposta da requisição
@@ -232,5 +269,77 @@ def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
         return True
             
     except Exception as e:
-        pass
+        return False
+
+def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclusao, dateObjReconhecimento = None):
+    """
+    Constroi o copro do assunto baseado n
+    """
+    # Busca o elemento do corpo
+    corpo_assunto = driver.find_element(By.XPATH,"/html/body")
     
+    # Clica no frame (Endereçamento - Assunto)
+    corpo_assunto.click()
+
+    # Seleciona todo o conteúdo do corpo
+    corpo_assunto.send_keys(Keys.CONTROL, "a")
+
+    # Apaga o texto selecionado
+    corpo_assunto.send_keys(Keys.BACK_SPACE)
+
+    # Preenche o assunto
+    corpo_assunto.send_keys("ASSUNTO: GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA")
+
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+
+    # Preenche o CPF
+    corpo_assunto.send_keys(f"CPF: {processo['cpf']}")
+
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+
+    # Preenche o cargo do primeiro vínculo
+    corpo_assunto.send_keys(f"CARGO: {processo['vinculos'][0]['cargo']} - {processo['vinculos'][0]['vinculo']}")
+    
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+    
+    # Preenche a lotacao do primeiro vinculo
+    corpo_assunto.send_keys(f"LOTAÇÃO: {processo['vinculos'][0]['unidade']} - SEI: {processo['vinculos'][0]['mdl']}")
+    
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+
+    # Verifica se tem necessidade de gerar informações do segundo vinculo
+    if len(processo['vinculos']) > 1:
+        # Preenche o segundo cargo 
+        corpo_assunto.send_keys(f"CARGO SECUNDÁRIO: {processo['vinculos'][1]['cargo']} - {processo['vinculos'][1]['vinculo']}")
+        
+        # Quebra de linha
+        corpo_assunto.send_keys(Keys.ENTER)
+
+        # Preenche a lotação do segundo cargo
+        corpo_assunto.send_keys(f"LOTAÇÃO SECUNDÁRIA: {processo['vinculos'][1]['unidade']} - SEI: {processo['vinculos'][1]['mdl']}")
+
+        # Quebra de linha
+        corpo_assunto.send_keys(Keys.ENTER)
+
+    # Preenche o campo da instituição
+    corpo_assunto.send_keys(f"{titulo2}: {processo['curso'].upper()}")
+
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+
+    # Preenche a data de conclusão do curso
+    corpo_assunto.send_keys(f"DATA DA CONCLUSÃO: {dateObjConclusao.strftime('%d/%m/%Y')}")
+
+    # Quebra de linha
+    corpo_assunto.send_keys(Keys.ENTER)
+
+    if dateObjReconhecimento:
+        # Preenche a data de conclusão do curso
+        corpo_assunto.send_keys(f"DATA DA VALIDAÇÃO: {dateObjReconhecimento.strftime('%d/%m/%Y')}")
+
+        # Quebra de linha
+        corpo_assunto.send_keys(Keys.ENTER)

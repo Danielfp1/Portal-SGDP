@@ -4,6 +4,7 @@
 
 # Imports padrões
 import time
+import re
 
 # Imports de terceiros
 import os
@@ -11,6 +12,9 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import NoSuchElementException
+
+
 
 # Imports locais
 from app.config.socketio import socketio
@@ -36,11 +40,11 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Envia o usuário
     clear(driver, (By.ID, "txtUsuario"))
-    send_keys(driver, (By.ID, "txtUsuario"), os.getenv("usuario_SEI"))
+    send_keys(driver, (By.ID, "txtUsuario"), "06343161171")
 
     # Envia a senha
     clear(driver, (By.ID, "pwdSenha"))
-    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("senha_SEI"))
+    driver.find_element(By.ID, "pwdSenha").send_keys("1072697ass")
 
     # Seleciona opção 
     select_option(driver, (By.ID, "selOrgao"), "SEDUC")
@@ -123,7 +127,6 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, sock
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
-
     # Checa se já está na unidade desejada
     if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
         return True
@@ -164,9 +167,8 @@ def reabrir_processo(driver: webdriver, exception: bool = True, socket: bool = T
     if dentro_do_frame:
         driver.switch_to.default_content()
 
-    # Verifica se está dentro do Iframe caso não esteja entra no frame desejado
-    if not dentro_do_frame:
-        driver.switch_to.frame("ifrVisualizacao")
+    # Muda para o frame desejado
+    driver.switch_to.frame("ifrVisualizacao")
 
     # Verifica se a troca foi bem sucedida
     click(driver,(By.CSS_SELECTOR, "[title='Reabrir Processo']"))
@@ -270,10 +272,6 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
     if len(janelas) > 1:
         return True
     
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro na inclusão de documento.'})
-
     # Se a troca de unidade falhou, lança exceção
     if exception:
         raise ErroIncluirDocumentoSei()
@@ -282,7 +280,17 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
     return False
 
 def salvar_documento(driver: webdriver, exception: bool = True, socket: bool = True):
-    
+    """
+    Salva a edição de um documento.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o documento foi salvo com sucesso.
+    """
     # Retorna um booleano dizendo se está em um iframe
     dentro_do_frame = driver.execute_script("return window.self !== window.top;")
     
@@ -313,10 +321,6 @@ def salvar_documento(driver: webdriver, exception: bool = True, socket: bool = T
     if botaoSalvar.get_attribute("aria-disabled") == "true":
         return True
     
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro ao salvar documento.'})
-
     # Se a troca de unidade falhou, lança exceção
     if exception:
         raise ErroSalvarDocumentoSei()
@@ -325,15 +329,52 @@ def salvar_documento(driver: webdriver, exception: bool = True, socket: bool = T
     return False
 
 def link_documento(driver: webdriver, nome: str, exception: bool = True, socket: bool = True):
-    
-    
-    # Envia mensagem de erro para o frontend de acordo com a flag socket
-    if socket:
-        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Erro ao salvar documento.'})
+    """
+    Busca na arvore o link do documento referenciado utilizando o texto em exibição.
 
-    # Se a troca de unidade falhou, lança exceção
-    if exception:
-        raise ErroLinkDocumentoSei()
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        nome (str): Parte do nome do documento aprarente na arvore
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o documento foi salvo com sucesso.
+    """
+    try:
+        # Retorna um booleano dizendo se está em um iframe
+        dentro_do_frame = driver.execute_script("return window.self !== window.top;")
+        
+        # Verifica se está dentro do Iframe esteja volta para o conteúdo padrão
+        if dentro_do_frame:
+            driver.switch_to.default_content()
+
+        # Muda para o frame desejado
+        driver.switch_to.frame("ifrArvore")
+
+        # Busca o elemento na arvore
+        id = driver.find_element(By.XPATH, "//span[contains(text(), '62932103')]").get_attribute("id")
+
+        # Separa o número do texto
+        id_sei = re.search(r'\d+', id).group()
+
+        # Volta para o frame padrão 
+        driver.switch_to.default_content()
+
+        return id_sei # Devolve o id do documento
     
-    # Retorna False se o a troca de unidade falhou
-    return False
+    except NoSuchElementException:
+        # Se a busca do documento falhou, lança exceção
+        if exception:
+            raise ErroLinkDocumentoSei("Verifique o número do Evento Requerimento, não foi possível encontrar na arvore do processo.")
+    
+        # Retorna False se o a troca de unidade falhou
+        return False
+    
+    except Exception as e:
+         # Se a busca do documento falhou, lança exceção
+        if exception:
+            raise ErroLinkDocumentoSei()
+        
+        # Retorna False se o a troca de unidade falhou
+        return False
