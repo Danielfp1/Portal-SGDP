@@ -40,11 +40,11 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Envia o usuário
     clear(driver, (By.ID, "txtUsuario"))
-    send_keys(driver, (By.ID, "txtUsuario"), "06343161171")
+    send_keys(driver, (By.ID, "txtUsuario"), os.getenv("usuario_SEI"))
 
     # Envia a senha
     clear(driver, (By.ID, "pwdSenha"))
-    driver.find_element(By.ID, "pwdSenha").send_keys("1072697ass")
+    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("senha_SEI"))
 
     # Seleciona opção 
     select_option(driver, (By.ID, "selOrgao"), "SEDUC")
@@ -74,7 +74,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     # Retorna False se o login falhou
     return False
 
-def buscar_processo(driver: webdriver, processo: str,  exception: bool = True, socket: bool = True):
+def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     """
     Faz a busca de um processo no sistema SEI.
 
@@ -82,7 +82,6 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True, s
         driver (WebDriver): Instância do WebDriver.
         processo (str): Número do processo a ser utilizado na busca.
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o login foi realizado com sucesso.
@@ -114,7 +113,7 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True, s
     # Retorna False se o login falhou
     return False
 
-def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, socket: bool = True):
+def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     """
     Faz a busca de um processo no sistema SEI.
 
@@ -122,7 +121,6 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, sock
         driver (WebDriver): Instância do WebDriver.
         processo (str): Número do processo a ser utilizado na busca.
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o login foi realizado com sucesso.
@@ -148,14 +146,13 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True, sock
     # Retorna False se o a troca de unidade falhou
     return False
 
-def reabrir_processo(driver: webdriver, exception: bool = True, socket: bool = True):
+def reabrir_processo(driver: webdriver, exception: bool = True):
     """
     Reabre o processo.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se a reabertura foi realizado com sucesso.
@@ -184,7 +181,7 @@ def reabrir_processo(driver: webdriver, exception: bool = True, socket: bool = T
     return False
 
 
-def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True, socket: bool = True):
+def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True):
     """
     Inclui um documento no processo desejado.
 
@@ -196,7 +193,6 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         textoPadrao (str): Caso deseja utilizar algum texto padrão cadastrado. <opcional>
         nomeDoc (str): nome do documento. <opcional>
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o login foi realizado com sucesso.
@@ -279,14 +275,13 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
     # Retorna False se o a troca de unidade falhou
     return False
 
-def salvar_documento(driver: webdriver, exception: bool = True, socket: bool = True):
+def salvar_documento(driver: webdriver, exception: bool = True):
     """
     Salva a edição de um documento.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o documento foi salvo com sucesso.
@@ -328,7 +323,7 @@ def salvar_documento(driver: webdriver, exception: bool = True, socket: bool = T
     # Retorna False se o a troca de unidade falhou
     return False
 
-def link_documento(driver: webdriver, nome: str, exception: bool = True, socket: bool = True):
+def link_documento(driver: webdriver, nome: str, exception: bool = True):
     """
     Busca na arvore o link do documento referenciado utilizando o texto em exibição.
 
@@ -336,7 +331,6 @@ def link_documento(driver: webdriver, nome: str, exception: bool = True, socket:
         driver (WebDriver): Instância do WebDriver.
         nome (str): Parte do nome do documento aprarente na arvore
         exception (bool): Se True, lança exceção em caso de erro.
-        socket (bool): Se True, envia mensagens de erro para o frontend.
 
     Returns:
         bool: Indica se o documento foi salvo com sucesso.
