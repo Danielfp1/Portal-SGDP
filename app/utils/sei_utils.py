@@ -279,14 +279,14 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         return False
 
 
-def alterar_documento(driver: webdriver, html: str):
+def alterar_documento(driver: webdriver, html: str, html_data: str = None):
     """
     Altera um documento no processo desejado.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         html (str): O html do documento a ser alterado.
-        keys (dict): Dicionário contendo os valores a serem alterados.
+        html_data (str): Se enviado, altera a data do documento.
     """
 
     # Muda para a janela do documento (Assume que a janela do documento já está aberta e é a última janela aberta)
@@ -301,6 +301,13 @@ def alterar_documento(driver: webdriver, html: str):
     driver.switch_to.frame(iframe)
     driver.execute_script(f"document.body.innerHTML = {html};")
 
+    # Altera a data automática
+    if html_data:
+        driver.switch_to.default_content()
+        iframe = driver.find_element(By.CSS_SELECTOR, "[title='Data']")
+        driver.switch_to.frame(iframe)
+        driver.execute_script(f"document.body.innerHTML = '{html_data}';")
+
     # Espera necessária para salvar corretamente após qualquer alteração
     time.sleep(2)
 
@@ -311,7 +318,6 @@ def verificar_por_aviso(driver: webdriver, fechar_aviso: bool = True):
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        exception (bool): Se True, lança exceção em caso de erro.
     """
 
     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Fechar janela (ESC)']")) != 0:
@@ -322,13 +328,12 @@ def verificar_por_aviso(driver: webdriver, fechar_aviso: bool = True):
     return False
 
 
-def salvar_documento(driver: webdriver, exception: bool = True):
+def salvar_documento(driver: webdriver):
     """
     Salva a edição de um documento.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        exception (bool): Se True, lança exceção em caso de erro.
 
     Returns:
         bool: Indica se o documento foi salvo com sucesso.
@@ -337,34 +342,16 @@ def salvar_documento(driver: webdriver, exception: bool = True):
     # Muda para a janela do documento (Assume que a janela do documento já está aberta e é a última janela aberta)
     driver.switch_to.window(driver.window_handles[-1])
     driver.switch_to.default_content()
-    
-    # Aguarda até que o botão esteja disponível para ser clicado
-    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']")))
-    
-    # Espera um momento
-    time.sleep(2)
 
-    # CLica em salvar
-    click(driver, (By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']"))
-    
-    # Espera enquanto o spinner está presente na tela
-    espera = driver.find_element(By.ID, "imgInfraAviso")
-    while espera.is_displayed():
-        pass
+    # Salva com o evento onclick do botão salvar
+    while driver.find_element(By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']").get_attribute("aria-disabled") == "false":
 
-    # Busca o elemento do botão salvar
-    botaoSalvar = driver.find_element(By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']")
-    
-    # Verifica se está desativado (significa que deu certo)
-    if botaoSalvar.get_attribute("aria-disabled") == "true":
-        return True
-    
-    # Se a troca de unidade falhou, lança exceção
-    if exception:
-        raise ErroSalvarDocumentoSei()
-    
-    # Retorna False se o a troca de unidade falhou
-    return False
+        # Evento onclick do botão salvar
+        driver.execute_script("CKEDITOR.tools.callFunction(4,this);return false;")
+
+        # Verifica carregamento pelo spinner
+        while driver.find_element(By.ID, "imgInfraAviso").is_displayed():
+            time.sleep(1)
 
 
 def link_documento(driver: webdriver, nome: str, exception: bool = True):
