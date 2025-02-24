@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import json
 import time
 import re
 
@@ -181,7 +182,7 @@ def reabrir_processo(driver: webdriver, exception: bool = True):
     return False
 
 
-def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True):
+def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True, retornar_numero_documento: bool = False):
     """
     Inclui um documento no processo desejado.
 
@@ -197,83 +198,129 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
-    # Retorna um booleano dizendo se está em um iframe
-    dentro_do_frame = driver.execute_script("return window.self !== window.top;")
-    
-    # Verifica se está dentro do Iframe caso não estja entra no frame desejado
-    if not dentro_do_frame:
+
+    try:
+        
+        # Entra no frame certo
+        driver.switch_to.default_content()
         driver.switch_to.frame("ifrVisualizacao")
 
-    # Clica em incluir documento
-    click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
+        # Clica em incluir documento
+        click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
 
-    # Seleciona o tipo de documento
-    click(driver, (By.XPATH, f"//*[text()='{tipoDoc}']"))
+        # Seleciona o tipo de documento
+        click(driver, (By.XPATH, f"//*[text()='{tipoDoc}']"))
 
-    if modeloDoc:
-        # Clica em texto padrão
-        click(driver, (By.XPATH, "//*[@id='divOptProtocoloDocumentoTextoBase']/div/label"))
+        if modeloDoc:
+            # Clica em texto padrão
+            click(driver, (By.XPATH, "//*[@id='divOptProtocoloDocumentoTextoBase']/div/label"))
 
-        # Insere o número do documento modelo a ser utilizado
-        send_keys(driver, (By.ID, "txtProtocoloDocumentoTextoBase"), modeloDoc)
+            # Insere o número do documento modelo a ser utilizado
+            send_keys(driver, (By.ID, "txtProtocoloDocumentoTextoBase"), modeloDoc)
 
-    elif textoPadrao:
-        # Clica em texto padrão
-        click(driver, (By.XPATH, "//*[@id='divOptTextoPadrao']/div/label"))
+        elif textoPadrao:
+            # Clica em texto padrão
+            click(driver, (By.XPATH, "//*[@id='divOptTextoPadrao']/div/label"))
 
-        # Insere o nome do texto padrão a ser utilizado
-        send_keys(driver, (By.ID, "txtTextoPadrao"), textoPadrao)
+            # Insere o nome do texto padrão a ser utilizado
+            send_keys(driver, (By.ID, "txtTextoPadrao"), textoPadrao)
 
-        WebDriverWait(driver, 10).until(
-                EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtTextoPadrao']"))
-                )
+            WebDriverWait(driver, 10).until( EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtTextoPadrao']")))
 
-        click(driver, (By.XPATH, "//*[@id='divInfraAjaxtxtTextoPadrao']"))
+            click(driver, (By.XPATH, "//*[@id='divInfraAjaxtxtTextoPadrao']"))
 
-    if nomeDoc:
-        send_keys(driver, (By.ID, "txtNomeArvore"), nomeDoc)
+        if nomeDoc:
+            send_keys(driver, (By.ID, "txtNomeArvore"), nomeDoc)
 
-    if acesso == "Público":
-        # Seleciona a opção público
-        click(driver, (By.ID, "divOptPublico"))
+        if acesso == "Público":
+            # Seleciona a opção público
+            click(driver, (By.ID, "divOptPublico"))
 
-    elif acesso == "Restrito":
-        # Seleciona a opção restrito
-        click(driver, (By.ID, "divOptRestrito"))
+        elif acesso == "Restrito":
+            # Seleciona a opção restrito
+            click(driver, (By.ID, "divOptRestrito"))
 
-        # Seleciona a hipótese legal
-        select_option(driver, (By.ID, "selHipoteseLegal"), hipoteseLegal)
-    else:
-        # Seleciona a opção sigiloso
-        click(driver, (By.ID, "divOptSigiloso"))
+            # Seleciona a hipótese legal
+            select_option(driver, (By.ID, "selHipoteseLegal"), hipoteseLegal)
+        else:
+            # Seleciona a opção sigiloso
+            click(driver, (By.ID, "divOptSigiloso"))
+            
+            # Seleciona o nível de sigilo
+            select_option(driver, (By.ID, "selGrauSigilo"), nivelSigilo)
+
+            # Seleciona a hipótese legal
+            select_option(driver, (By.ID, "selHipoteseLegal"), hipoteseLegal)
         
-        # Seleciona o nível de sigilo
-        select_option(driver, (By.ID, "selGrauSigilo"), nivelSigilo)
+        # Clica em salvar
+        click(driver, (By.ID, "btnSalvar"))
 
-        # Seleciona a hipótese legal
-        select_option(driver, (By.ID, "selHipoteseLegal"), hipoteseLegal)
-    
-    # Clica em salvar
-    click(driver, (By.ID, "btnSalvar"))
+        # Aguarda a nova janela abrir
+        while len(driver.window_handles) == 1:
+            time.sleep(1)
 
-    # Aguarda um tempo para a janela abrir
-    WebDriverWait(driver, 10).until(
-        EC.new_window_is_opened(driver.window_handles)
-    )
-
-    # Puxa a quantidade de janelas abertas
-    janelas = driver.window_handles
-
-    # Verifica se deu certo
-    if len(janelas) > 1:
+        # Retorna o número do documento
+        if retornar_numero_documento:
+            driver.switch_to.window(driver.window_handles[-1])
+            numero_documento = driver.title.split(" - ")[1]
+            driver.switch_to.window(driver.window_handles[0])
+            return numero_documento
+        
+        # Verifica se a inclusão do documento foi bem sucedida
         return True
     
-    # Se a troca de unidade falhou, lança exceção
-    if exception:
-        raise ErroIncluirDocumentoSei()
+    except Exception as e:
+
+        # Se a inclusão do documento falhou, lança exceção
+        if exception:
+            raise ErroIncluirDocumentoSei()
+        
+        # Retorna False se a inclusão do documento falhou
+        return False
+
+
+def alterar_documento(driver: webdriver, html: str):
+    """
+    Altera um documento no processo desejado.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        html (str): O html do documento a ser alterado.
+        keys (dict): Dicionário contendo os valores a serem alterados.
+    """
+
+    # Muda para a janela do documento (Assume que a janela do documento já está aberta e é a última janela aberta)
+    driver.switch_to.window(driver.window_handles[-1])
+    driver.switch_to.default_content()
+
+    # Evita erro de caractere inválido
+    html = json.dumps(html)
+
+    # Altera o corpo do documento
+    iframe = driver.find_element(By.CSS_SELECTOR, "[title='Corpo do Texto']")
+    driver.switch_to.frame(iframe)
+    driver.execute_script(f"document.body.innerHTML = {html};")
+
+    # Espera necessária para salvar corretamente após qualquer alteração
+    time.sleep(2)
+
+
+def verificar_por_aviso(driver: webdriver, fechar_aviso: bool = True):
+    """
+    Verifica se há um aviso na tela e fecha o aviso.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+    """
+
+    if len(driver.find_elements(By.CSS_SELECTOR, "[title='Fechar janela (ESC)']")) != 0:
+        if fechar_aviso:
+            click(driver, (By.CSS_SELECTOR, "[title='Fechar janela (ESC)']"))
+        return True
     
-    # Retorna False se o a troca de unidade falhou
     return False
+
 
 def salvar_documento(driver: webdriver, exception: bool = True):
     """
@@ -286,17 +333,13 @@ def salvar_documento(driver: webdriver, exception: bool = True):
     Returns:
         bool: Indica se o documento foi salvo com sucesso.
     """
-    # Retorna um booleano dizendo se está em um iframe
-    dentro_do_frame = driver.execute_script("return window.self !== window.top;")
-    
-    # Verifica se está dentro do Iframe caso esteja volta pro conteúdo padrão
-    if dentro_do_frame:
-        driver.switch_to.default_content()
+
+    # Muda para a janela do documento (Assume que a janela do documento já está aberta e é a última janela aberta)
+    driver.switch_to.window(driver.window_handles[-1])
+    driver.switch_to.default_content()
     
     # Aguarda até que o botão esteja disponível para ser clicado
-    WebDriverWait(driver, 10).until(
-        EC.element_to_be_clickable((By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']"))
-    )
+    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']")))
     
     # Espera um momento
     time.sleep(2)
@@ -322,6 +365,7 @@ def salvar_documento(driver: webdriver, exception: bool = True):
     
     # Retorna False se o a troca de unidade falhou
     return False
+
 
 def link_documento(driver: webdriver, nome: str, exception: bool = True):
     """
