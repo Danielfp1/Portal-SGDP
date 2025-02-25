@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime
 import json
 import time
 import re
@@ -14,12 +15,11 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
-
-
+from selenium.webdriver.common.keys import Keys
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, send_keys, clear, select_option
+from app.utils.selenium_utils import click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Relaiza o login no SEI 
@@ -147,6 +147,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     # Retorna False se o a troca de unidade falhou
     return False
 
+
 def reabrir_processo(driver: webdriver, exception: bool = True):
     """
     Reabre o processo.
@@ -182,7 +183,7 @@ def reabrir_processo(driver: webdriver, exception: bool = True):
     return False
 
 
-def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True, retornar_numero_documento: bool = False):
+def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigilo: str = None, hipoteseLegal: str = None, modeloDoc: str = None, textoPadrao: str = None, nomeDoc: str = None, exception: bool = True):
     """
     Inclui um documento no processo desejado.
 
@@ -260,14 +261,10 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
             time.sleep(1)
 
         # Retorna o número do documento
-        if retornar_numero_documento:
-            driver.switch_to.window(driver.window_handles[-1])
-            numero_documento = driver.title.split(" - ")[1]
-            driver.switch_to.window(driver.window_handles[0])
-            return numero_documento
-        
-        # Verifica se a inclusão do documento foi bem sucedida
-        return True
+        driver.switch_to.window(driver.window_handles[-1])
+        numero_documento = driver.title.split(" - ")[1]
+        driver.switch_to.window(driver.window_handles[0])
+        return numero_documento
     
     except Exception as e:
 
@@ -276,7 +273,7 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
             raise ErroIncluirDocumentoSei()
         
         # Retorna False se a inclusão do documento falhou
-        return False
+        return None
 
 
 def alterar_documento(driver: webdriver, html: str, html_data: str = None):
@@ -353,19 +350,116 @@ def salvar_documento(driver: webdriver):
         while driver.find_element(By.ID, "imgInfraAviso").is_displayed():
             time.sleep(1)
 
+        # Aguarda mais um tempo para garantir que o documento foi salvo
+        time.sleep(1)
 
-def link_documento(driver: webdriver, nome: str, exception: bool = True):
+
+def assinar_documento(driver, cargo, usuario, senha):
+    """
+    Assina um documento no SEI.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+
+    Returns:
+        bool: Indica se o documento foi salvo com sucesso.
+    """
+
+    # Abre a janela de assinatura
+    if len(driver.window_handles) > 1:
+
+        
+        driver.switch_to.window(driver.window_handles[-1])
+        driver.switch_to.default_content()
+        driver.execute_script("CKEDITOR.tools.callFunction(229,this);return false;")
+    
+    else:
+
+        driver.switch_to.window(driver.window_handles[0])
+        driver.switch_to.default_content()
+        driver.switch_to.frame("ifrVisualizacao")
+        click(driver, (By.CSS_SELECTOR, "[title='Assinar Documento']"))
+
+    # Muda para o frame do modal
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "modal-frame"))
+
+    # Envia caractere qualquer para verificação do recarregamento do modal
+    driver.find_element(By.ID, "pwdSenha").send_keys('a')
+
+    # Busca o usuário
+    driver.find_element(By.ID, "txtUsuario").clear()
+    driver.find_element(By.ID, "txtUsuario").send_keys(usuario)
+    while not driver.find_element(By.CLASS_NAME, 'infraAjaxAutoCompletar').is_displayed():
+        time.sleep(0.1)
+    driver.find_element(By.ID, "txtUsuario").send_keys(Keys.DOWN)
+    driver.find_element(By.ID, "txtUsuario").send_keys(Keys.ENTER)
+
+    # Aguarda o recarregamento do modal
+    try:
+
+        while driver.find_element(By.ID, "pwdSenha").get_attribute("value") != '':
+            time.sleep(0.1)
+
+    except Exception:
+
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "modal-frame"))
+
+    # Termina de preencher o modal e clica em assinar
+    select_option(driver, (By.ID, "selCargoFuncao"), cargo)
+    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_GERENTE_GEFOP"))
+    driver.execute_script("assinarSenha();")
+
+
+def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: str):
+    """
+    Anexa um documento externo no SEI.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        caminho_documento (str): Caminho do documento a ser anexado.
+        tipo_documento (str): Tipo do documento a ser anexado.
+
+    Returns:
+        str: Número do documento anexado.
+    """
+
+    # Entra no frame certo
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrVisualizacao")
+
+    # Clica em incluir documento
+    click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
+
+    # Seleciona as opções e anexa o documento
+    click(driver, (By.XPATH, "//*[text()=' Externo']"))
+    select_option(driver, (By.ID, "selSerie"), option_text=tipo_documento)
+    send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
+    click(driver, (By.ID, "divOptNato"))
+    click(driver, (By.ID, "divOptPublico"))
+    driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)
+    click(driver, (By.ID, "btnSalvar"))
+
+    # Retorna o número do documento
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrArvore")
+    return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split('(')[1].split(')')[0]
+
+
+def link_documento(driver: webdriver, numero_evento: str, exception: bool = True):
     """
     Busca na arvore o link do documento referenciado utilizando o texto em exibição.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        nome (str): Parte do nome do documento aprarente na arvore
+        numero_evento (str): Parte do nome do documento aprarente na arvore
         exception (bool): Se True, lança exceção em caso de erro.
 
     Returns:
         bool: Indica se o documento foi salvo com sucesso.
     """
+
     try:
         # Retorna um booleano dizendo se está em um iframe
         dentro_do_frame = driver.execute_script("return window.self !== window.top;")
@@ -377,8 +471,9 @@ def link_documento(driver: webdriver, nome: str, exception: bool = True):
         # Muda para o frame desejado
         driver.switch_to.frame("ifrArvore")
 
+        # FIXME: Busca em processos com múltiplas pastas
         # Busca o elemento na arvore
-        id = driver.find_element(By.XPATH, "//span[contains(text(), '62932103')]").get_attribute("id")
+        id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
 
         # Separa o número do texto
         id_sei = re.search(r'\d+', id).group()
@@ -386,9 +481,11 @@ def link_documento(driver: webdriver, nome: str, exception: bool = True):
         # Volta para o frame padrão 
         driver.switch_to.default_content()
 
-        return id_sei # Devolve o id do documento
+        # Devolve o id do documento
+        return id_sei 
     
     except NoSuchElementException:
+
         # Se a busca do documento falhou, lança exceção
         if exception:
             raise ErroLinkDocumentoSei("Verifique o número do Evento Requerimento, não foi possível encontrar na arvore do processo.")
@@ -397,6 +494,7 @@ def link_documento(driver: webdriver, nome: str, exception: bool = True):
         return False
     
     except Exception as e:
+
          # Se a busca do documento falhou, lança exceção
         if exception:
             raise ErroLinkDocumentoSei()

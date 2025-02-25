@@ -14,10 +14,13 @@ import json
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
 from playwright.sync_api import sync_playwright, expect
+from selenium.webdriver.common.by import By
+from selenium.common.exceptions import ElementClickInterceptedException
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.selenium_utils import iniciar_chrome
+from app.utils.sei_utils import alterar_documento, anexar_documento, assinar_documento, buscar_processo, incluir_documento, reabrir_processo, realizar_login, salvar_documento, trocar_unidade, verificar_por_aviso
 
 ################################################################################################################################################################################################
 # Serviços
@@ -29,9 +32,63 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
     Serviço para inserir uma declaração.
     """
 
-    driver = iniciar_chrome()
-    driver.get("https://sei.go.gov.br/sei/modulos/goias/login-sei/MdGoiasLoginSEI.php?acao=md_goias_login_SEI&sigla_orgao_sistema=GOVERNADORIA&sigla_sistema=SEI&infra_url=L3NlaS8=")
-    
+    with iniciar_chrome() as driver:
+
+        realizar_login(driver)
+
+        try:
+
+            trocar_unidade(driver, "SEDUC/GEFOP-11159")
+            buscar_processo(driver, numero_processo)
+
+        except ElementClickInterceptedException:
+
+            # Fecha o aviso e tenta novamente
+            verificar_por_aviso(driver)
+            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/GEFOP-11159":
+                trocar_unidade(driver, "SEDUC/GEFOP-11159")
+            buscar_processo(driver, numero_processo)
+
+        # Abertura do processo na unidade
+        if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
+            reabrir_processo(driver)
+
+        numero_documento = incluir_documento(driver, "Declaração", "Público", retornar_numero_documento=True)
+
+        # Alteração do documento
+        html = """<body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr cke_show_borders" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;"><style>p {margin-bottom: 0; margin-top: 0;} table {width: 100%; border-collapse: collapse; margin-left: auto; margin-right: auto;} td {width: 33%; padding: 3px 3px 3px 3px; border: 1px solid black;} body {font-family: Calibri; font-size: 11pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}</style><br>
+                    <p style="text-indent: 50px;">Declaramos para os devidos fins que, %NOME%, inscrito(a) no CPF sob nº %CPF%, prestou serviços nesta Pasta, em regime Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente revogada pela Lei nº 20.918, de 21 de dezembro de 2020, pelo período compreendido:</p>
+                    %PERIODOS%
+                    <br><br>
+                    <br>
+                    <p style="text-align: center;"><b>TÂNIA CRISTINA ARAÚJO DA SILVA SOUZA</b></p>
+                    <p style="text-align: center;">Gerente da Folha de Pagamento e Registros Funcionais</p>
+                    <br>
+                </body>
+        """
+        html = html.replace("%NOME%", nome_servidor)
+        html = html.replace("%CPF%", cpf_servidor)
+        contratos = "<ul>"
+        for periodo in periodos:
+            data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+            data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
+            if not periodo["data_fim"]:
+                contratos = contratos + f"""<p>• {periodo["cargo"]} - {data_inicio}.</p>
+                <p>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {data_inicio}.</p>"""
+            else:
+                contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio} a {data_fim}.</li>"""
+        html = html.replace("%PERIODOS%", contratos + "</ul>")
+        html_data = """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>"""
+        alterar_documento(driver, html, html_data)
+        salvar_documento(driver)
+        # assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
+        
+        driver.close()
+        driver.switch_to.window(driver.window_handles[0])
+
+        caminho_documento = os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf"))
+        anexar_documento(driver, caminho_documento, "Ficha Financeira")
+
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
     """
@@ -157,7 +214,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
         os.makedirs(save_dir, exist_ok=True)  # Recria o diretório limpo
         with open(download_info.value.path(), 'rb') as source_file:
             file_content = source_file.read()
-        save_path = os.path.join(save_dir, download_info.value.suggested_filename)
+        save_path = os.path.join(save_dir, f"ficha_financeira_{cpf}.pdf")
         with open(save_path, 'wb') as dest_file:
             dest_file.write(file_content)
 
