@@ -389,8 +389,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     driver.find_element(By.ID, "pwdSenha").send_keys('a')
 
     # Busca o usuário
-    driver.find_element(By.ID, "txtUsuario").clear()
-    driver.find_element(By.ID, "txtUsuario").send_keys(usuario)
+    send_keys(driver, (By.ID, "txtUsuario"), usuario)
     while not driver.find_element(By.CLASS_NAME, 'infraAjaxAutoCompletar').is_displayed():
         time.sleep(0.1)
     driver.find_element(By.ID, "txtUsuario").send_keys(Keys.DOWN)
