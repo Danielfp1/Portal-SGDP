@@ -223,7 +223,8 @@ def gerar_html_declaracao(nome_servidor: str, cpf_servidor: str, periodos: list[
         data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
         data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
         if not periodo["data_fim"]:
-            contratos = contratos + f"""<p>• {periodo["cargo"]} - {data_inicio}.</p>
+            contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio}.</li>
+            <br>
             <p>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {data_inicio}.</p>"""
         else:
             contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio} a {data_fim}.</li>"""
