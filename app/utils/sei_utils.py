@@ -129,7 +129,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
 
     # Muda para o frame desejado
     driver.switch_to.default_content()
-    
+
     # Checa se já está na unidade desejada
     if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
         return True
@@ -514,7 +514,7 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     driver.switch_to.alert.accept()
 
     # Aguarda o envio do e-mail
-    while len(driver.window_handles) > 1:
+    while len(driver.window_handles) == 1:
         time.sleep(1)
 
     # Retorna o número do documento
@@ -568,7 +568,7 @@ def verificar_se_processo_esta_aberto(driver: webdriver, flag_buscar_processo: b
     # Entra na página inicial do processo
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.ID, "ifrArvore"))
-    driver.find_element(By.CSS_SELECTOR, "[title='Solicitação']").click()
+    driver.find_element(By.XPATH, "/html/body/div[1]/div/a[2]").click()
 
     # Verifica em quais unidades o processo está aberto
     driver.switch_to.default_content()
