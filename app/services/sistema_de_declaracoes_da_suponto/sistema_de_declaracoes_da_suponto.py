@@ -50,8 +50,6 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         
         reabrir_processo(driver)
         numero_documento = incluir_documento(driver, "Declaração", "Público")
-
-        # Alteração do documento
         html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)
         alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
         salvar_documento(driver)
@@ -61,8 +59,7 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         concluir_processo(driver)
         if "SEDUC/SUPONTO-22416" in verificar_se_processo_esta_aberto(driver):
             concluir_processo(driver, True, "SEDUC/SUPONTO-22416", numero_processo)
-
-        time.sleep(1)
+            
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
     """

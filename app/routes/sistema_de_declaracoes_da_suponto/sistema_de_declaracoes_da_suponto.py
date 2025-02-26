@@ -177,6 +177,7 @@ def home_page_inserir_declaracao():
     """
 
     # Busca os dados da requisição
+    declaracao_id = request.json.get("declaracao_id")
     numero_processo = request.json.get("numero_processo")
     cpf_servidor = request.json.get("cpf_servidor")
     nome_servidor = request.json.get("nome_servidor")
@@ -190,8 +191,15 @@ def home_page_inserir_declaracao():
 
     try:
 
-        # Envia a requisição
-        return inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
+        inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/marcar_como_concluido", json={"declaracao_id": declaracao_id})
+        json = response.json()
+
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", f"Excluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+
+        return jsonify({"status": json["status"], "message": json["message"]})
 
     except Exception as e:
         
