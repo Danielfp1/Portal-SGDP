@@ -8,7 +8,7 @@ import time
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei
 
@@ -27,6 +27,12 @@ def gerar_parecer(data):
             
             # Realiza o login no sei
             realizar_login(driver)
+
+             # Aguarda um momento
+            time.sleep(2)
+            
+            # Fecha o aviso e tenta novamente
+            verificar_por_aviso(driver)
 
             # Verifica a unidade e se necessário faz a troca
             if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":

@@ -62,16 +62,17 @@
 
             // Mostra a mensagem de retorno e recarrega a página
             if(data && data['status'] == "success") {
-                modalAviso(data['status'], "Sucesso", data['message']).then(() => {
-                    location.reload();
-                })
+                modalAviso(data['status'], "Sucesso", data['message'])
             }else {
-                modalAviso(data['status'] || "error", "Erro", data['message'] || "Ocorreu um erro inesperado").then(() => {
-                    location.reload();
-                })
+                modalAviso(data['status'] || "error", "Erro", data['message'] || "Ocorreu um erro inesperado")
             }
+
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload() // Recarrega a página assim que o modal fecha
+            });
         }
     };
+
 
     
     function salvarCheckboxesMarcados(){
