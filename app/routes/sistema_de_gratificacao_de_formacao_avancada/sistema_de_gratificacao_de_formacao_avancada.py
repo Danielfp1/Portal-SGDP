@@ -400,19 +400,21 @@ def assinar_processo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
 def automatizar_gevan():
-    # Busca os ids seleionados pelo usuário
-    ids = request.form.getlist("ids")
-    action = request.form.get("action")
+    # # Busca os ids seleionados pelo usuário
+    # ids = request.form.getlist("ids")
+    # action = request.form.get("action")
 
-    # Verifica se algum foi selecionado
-    if not ids:
-        flash('Deve ser selecionado ao menos um processo a ser automatizado', 'error')
-        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+    # # Verifica se algum foi selecionado
+    # if not ids:
+    #     flash('Deve ser selecionado ao menos um processo a ser automatizado', 'error')
+    #     return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+
+    dados = request.json
 
     try:
         # A requisição para a API    
         response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/dados_automatizar', headers={"Content-Type": "application/json"}, json={
-            "ids": ids
+            "ids": dados['ids']
         })
         
         # Busca a resposta da API
@@ -425,21 +427,23 @@ def automatizar_gevan():
             return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
 
         # Verifica qual a ação desejada
-        if action == "parecer":
+        if dados['documento'] == "parecer":
            # Inicia a automacão
            resposta = gerar_parecer(data)
-        elif action == "concessao":
+
+        elif dados['documento'] == "concessao":
            # Inicia a automação
            resposta = gerar_concessao(data)
 
-        # Retorna um feedback ao usuário
-        flash(resposta['message'], resposta['status'])
+        # # Retorna um feedback ao usuário
+        # flash(resposta['message'], resposta['status'])
 
-        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
-           
+        # return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+        return resposta
+      
     except Exception as e:
-        flash(str(e), "error")
+        # flash(str(e), "error")
         logging.error('Erro ao automatizar o(s) processo(s): ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
-
+        # return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
+        return {"status": "error", "message": "Erro ao automatizar processos."}
 

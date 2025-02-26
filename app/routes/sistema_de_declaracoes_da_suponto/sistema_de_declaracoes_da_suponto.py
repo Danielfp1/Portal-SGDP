@@ -175,7 +175,6 @@ def home_page_inserir_declaracao():
     Returns:
         redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
     """
-
     # Busca os dados da requisição
     numero_processo = request.json.get("numero_processo")
     cpf_servidor = request.json.get("cpf_servidor")

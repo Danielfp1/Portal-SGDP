@@ -12,17 +12,17 @@
         const data = await response.json();
 
         if(data['status'] == "success"){
-            document.getElementById("visuProcesso").value = data['data']['processo']
-            document.getElementById("visuEventoRequerimento").value = data['data']['eventoRequerimento']
-            document.getElementById("visuDocConcessao").value = data['data']['eventoConcessao']
-            document.getElementById("visuPorcentagem").value = data['data']['porcentagem']
-            document.getElementById("visuTipoDiploma").value = data['data']['tipo_diploma']
-            document.getElementById("visuIdProcesso").value = id
-            document.getElementById("visuCurso").value = data['data']['curso']
-            document.getElementById("visuInstituicao").value = data['data']['instituicao']
-            document.getElementById("visuProgramaPos").value = data['data']['programaPos']
-            document.getElementById("visuAreaConhecimento").value = data['data']['areaConhecimento']
-            document.getElementById("visuDataConclusao").value = data['data']['dataConclusao']
+            document.getElementById("visuProcesso").value = data['data']['processo'];
+            document.getElementById("visuEventoRequerimento").value = data['data']['eventoRequerimento'];
+            document.getElementById("visuDocConcessao").value = data['data']['eventoConcessao'];
+            document.getElementById("visuPorcentagem").value = data['data']['porcentagem'];
+            document.getElementById("visuTipoDiploma").value = data['data']['tipo_diploma'];
+            document.getElementById("visuIdProcesso").value = id;
+            document.getElementById("visuCurso").value = data['data']['curso'];
+            document.getElementById("visuInstituicao").value = data['data']['instituicao'];
+            document.getElementById("visuProgramaPos").value = data['data']['programaPos'];
+            document.getElementById("visuAreaConhecimento").value = data['data']['areaConhecimento'];
+            document.getElementById("visuDataConclusao").value = new Date(data['data']['dataConclusao']).toISOString().split("T")[0];
         }else{
             alert(data['message']);
             location.reload();

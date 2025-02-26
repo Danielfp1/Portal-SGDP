@@ -71,7 +71,11 @@ def gerar_concessao(data):
                     else:
                         titulo = 'Doutor'
                         titulo2 = 'DOUTORADO'
-                        porcentagem = "50%(cinquenta porcento)"
+
+                        if processo['porcentagem'] == '10%':
+                            porcentagem = "10%(dez porcento)"
+                        else:
+                            porcentagem = "50%(cinquenta porcento)"
                     
                     # Verifica se o tem mais de um vínculo
                     if len(processo['vinculos']) > 1:
@@ -87,9 +91,6 @@ def gerar_concessao(data):
                         vinculo = processo['vinculos'][0]['vinculo']
                         cargo = processo['vinculos'][0]['cargo']
 
-                    # Busca a referência da folha
-                    datetime
-
                     # Faz a busca do processo
                     buscar_processo(driver, "202400006072759")
 
@@ -104,7 +105,7 @@ def gerar_concessao(data):
                     linkDocumento = f'<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei{link_requerimento}"class="ancora_sei" style="text-indent:0px;">{processo['documentoRequerimento']}</a></span>'
                                     
                     # Faz a inclusão do documento
-                    incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
+                    documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
                     
                     # Troca para a janela de edição do documento
                     driver.switch_to.window(driver.window_handles[-1])
@@ -120,7 +121,7 @@ def gerar_concessao(data):
 
                     # Alteração do frame principal - Corpo do texto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
-                
+                    
                     # Troca as informações do documento
                     html_script = f"""
                         var htmlContent = document.body.innerHTML;
@@ -131,12 +132,31 @@ def gerar_concessao(data):
                         htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
                         htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
                         htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes}');
+                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes:02}');
                         htmlContent = htmlContent.replace(/@ano_ref@/g, '{ano}');
                         document.body.innerHTML = htmlContent;
                     """
                     # Executa a troca
                     driver.execute_script(html_script)
+
+                    # Troca a frase contida no documento
+                    if processo['porcentagem'] == "10%":
+                        # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, 'uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    else:
+                         # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, '');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    # Executa a troca
+                    driver.execute_script(html_script)
+
 
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
@@ -180,7 +200,7 @@ def gerar_concessao(data):
                     driver.switch_to.default_content()
                     
                     # Atualiza o registro com o status de sucesso
-                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
+                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso", documentoConcessao)
 
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
@@ -230,10 +250,8 @@ def gerar_concessao(data):
                     continue
 
                 except Exception as e:
-                    print(str(e))
-
                     # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
+                    atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
 
         # Devolve a resposta para o back
         return {"status": "success", "message": "Automação concluida com sucesso!"}
@@ -246,13 +264,14 @@ def gerar_concessao(data):
         # Devolve a mensagem de erro para o back
         return {"status": "error", "message": str(e)}
 
-def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
+def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str, documentoConcessao: str = None):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "resposta_sei": resposta_sei_concessao,
-            "automacao": "concessao"
+            "automacao": "concessao",
+            "documentoConcessao": documentoConcessao
         })
 
         # Pega a resposta da requisição
@@ -264,7 +283,8 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
             return False
         
         # Registra o log 
-        registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+        if "sucesso" in resposta_sei_concessao:
+            registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
 
         return True
             
