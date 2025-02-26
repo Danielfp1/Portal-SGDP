@@ -9,7 +9,8 @@ import traceback
 from datetime import datetime
 import time
 import shutil
-import json
+import json       
+import webbrowser
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
@@ -188,6 +189,9 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
         save_path = os.path.join(save_dir, f"ficha_financeira_{cpf}.pdf")
         with open(save_path, 'wb') as dest_file:
             dest_file.write(file_content)
+
+        # Abre o PDF
+        webbrowser.open(save_path)
 
         # Retorna a lista de vinculos
         return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": vinculos, "nome": nome_servidor}
