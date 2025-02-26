@@ -433,11 +433,9 @@ def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: 
 
     # Seleciona o tipo de documento
     click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-    try:
-        click(driver, (By.XPATH, "//*[text()=' Externo']"))
-    except NoSuchElementException:
+    if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
         click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-        click(driver, (By.XPATH, "//*[text()=' Externo']"))
+    click(driver, (By.XPATH, "//*[text()=' Externo']"))
 
     # Preenche os campos
     select_option(driver, (By.ID, "selSerie"), option_text=tipo_documento)

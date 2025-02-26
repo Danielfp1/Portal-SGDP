@@ -147,8 +147,11 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             cargo = text.split(" - ", 1)[1]
 
             # Seleciona a opção de vínculo
-            page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"]").select_option(vinculo)
-            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
+            try:
+                page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"]").select_option(vinculo, timeout=5000)
+                page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
+            except:
+                pass
             page.wait_for_load_state("networkidle")
             if pending_request is None or pending_request:
                 time.sleep(1)
