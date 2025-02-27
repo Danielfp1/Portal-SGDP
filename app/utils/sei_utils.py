@@ -468,6 +468,11 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
         str: Número do documento enviado
     """
 
+    # Vai para a página inicial do processo para evitar conflitos
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.ID, "ifrArvore"))
+    driver.find_element(By.XPATH, "/html/body/div[1]/div/a[2]").click()
+
     # Entra no frame certo
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrVisualizacao")
@@ -479,7 +484,6 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     driver.switch_to.window(driver.window_handles[-1])
 
     # Seleciona o destinatário
-    clear(driver, (By.ID, "s2id_autogen1"))
     send_keys(driver, (By.ID, "s2id_autogen1"), email)
     while True:
         

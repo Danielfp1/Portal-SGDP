@@ -44,17 +44,14 @@
                                 <td class="text-center align-middle text-nowrap py-0">{{ declaracao.email }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ declaracao.situacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ declaracao.id }}')" title="Remover declaração" data-bs-toggle="modal" data-bs-target="#modalRemoverDeclaracao">
+                                        <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
                                     {% if declaracao.situacao == "Concluído" %}
-                                        <button href="#" class="text-decoration-none btn px-3 py-0 btn-secondary" disabled>
-                                            <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                        </button>
                                         <button href="#" class="text-decoration-none btn px-3 py-0 btn-secondary" title="Inserir declaração" disabled>
                                             <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/cloud.svg') }}" alt="Inserir declaração" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ declaracao.id }}')" title="Remover declaração" data-bs-toggle="modal" data-bs-target="#modalRemoverDeclaracao">
-                                            <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                        </button>
                                         <button href="#" class="text-decoration-none btn px-3 py-0 btn-primary" title="Inserir declaração" data-bs-toggle="modal" data-bs-target="#modalPeriodosDeclaracao" onclick="procurarPeriodos('{{ declaracao.declaracao_id }}', '{{ declaracao.numero_processo }}', '{{ declaracao.cpf_servidor if declaracao.cpf_servidor else declaracao.cpf_servidor_externo }}', '{{ declaracao.email }}', '{{ declaracao.nome_servidor if declaracao.nome_servidor else declaracao.nome_servidor_externo }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_declaracoes_da_suponto/home/cloud.svg') }}" alt="Inserir declaração" style="width: 16px; height: 16px;">
                                         </button>
