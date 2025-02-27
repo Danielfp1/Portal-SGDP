@@ -19,7 +19,7 @@ from selenium.webdriver.common.keys import Keys
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Relaiza o login no SEI 
@@ -512,6 +512,8 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
 
     # Clica em enviar
     driver.execute_script("submeterFormulario();")
+    while not alert_is_present(driver):
+        time.sleep(1)
     driver.switch_to.alert.accept()
 
     # Aguarda o envio do e-mail
