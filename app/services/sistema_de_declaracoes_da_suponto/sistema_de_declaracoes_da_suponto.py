@@ -43,18 +43,23 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
             trocar_unidade(driver, "SEDUC/GEFOP-11159")
             buscar_processo(driver, numero_processo)
         reabrir_processo(driver)
-        numero_ficha_financeira = anexar_pdf(driver, os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf")), "Ficha Financeira")
-        numero_documento = incluir_documento(driver, "Declaração", "Público")
-        html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)
-        alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
-        salvar_documento(driver)
-        assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
-        enviar_email(driver, email, "Declaração", "Segue os documentos, conforme solicitado.", f"{numero_documento},{numero_ficha_financeira}")
+
+        if nao_possui_vinculos_temporarios_com_seduc:
+            enviar_email(driver, email, "Declaração", "Não possui vínculo temporário com a SEDUC.")
+        else:
+            numero_ficha_financeira = anexar_pdf(driver, os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf")), "Ficha Financeira")
+            numero_documento = incluir_documento(driver, "Declaração", "Público")
+            html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)
+            alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
+            salvar_documento(driver)
+            assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
+            enviar_email(driver, email, "Declaração", "Segue os documentos, conforme solicitado.", f"{numero_documento},{numero_ficha_financeira}")
+
         concluir_processo(driver)
         if "SEDUC/SUPONTO-22416" in verificar_se_processo_esta_aberto(driver):
             concluir_processo(driver, True, "SEDUC/SUPONTO-22416", numero_processo)
         time.sleep(5)
-            
+
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
     """
