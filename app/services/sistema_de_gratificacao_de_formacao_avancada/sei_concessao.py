@@ -1,34 +1,39 @@
 # Imports padrão
 import os
+import logging
+import calendar
+import locale
+import time
 from datetime import datetime, timezone
 from dateutil import parser
-import logging
-
-# Imports locais
-from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento
-from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Imports de terceiro
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
+# Imports locais
+from app.config.requests import requests_session
+from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso
+from app.utils.log_utils import registrar_log
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 def gerar_concessao(data):
     """
     Função para gerar pareceres técnicos com base nos dados fornecidos.
     """
     try:
+        # Define a localidade para português do Brasil
+        locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
+
         # Variável do dia atual
         hoje = datetime.now()
         mes = hoje.month
         ano = hoje.year
         dia = hoje.day
         
-        # Se dia for maior que 24 leva em conta referência do prox mês
+        # Se dia for maior que 24 leva em consideração a referência do prox mês
         if dia >= 24:
             if mes == 12:
                 # Tratativa para aumentar o ano
@@ -37,11 +42,25 @@ def gerar_concessao(data):
             
             mes += 1
 
+        # Define o nome do mês 
+        mes = calendar.month_name[mes]
+
         # Inicia a instânia do driver
         with iniciar_chrome() as driver:
+            
             # Realiza o login no sei
             realizar_login(driver)
 
+            # Aguarda um momento
+            time.sleep(2)
+            
+            # Fecha o aviso e tenta novamente
+            verificar_por_aviso(driver)
+
+            # Verifica a unidade e se necessário faz a troca
+            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
+                trocar_unidade(driver, "SEDUC/SUPVF-12482")
+            
             # Verifica a unidade e se necessário faz a troca
             if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
                 trocar_unidade(driver, "SEDUC/SUPVF-12482")
@@ -65,13 +84,17 @@ def gerar_concessao(data):
 
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
-                        titulo = 'Mestre'
+                        titulo = 'mestrado'
                         titulo2 = 'MESTRADO'
-                        porcentagem = "40%(quarenta porcento)"
+                        porcentagem = "40% (quarenta por cento)"
                     else:
-                        titulo = 'Doutor'
+                        titulo = 'Doutorado'
                         titulo2 = 'DOUTORADO'
-                        porcentagem = "50%(cinquenta porcento)"
+
+                        if processo['porcentagem'] == '10%':
+                            porcentagem = "10% (dez por cento)"
+                        else:
+                            porcentagem = "50% (cinquenta por cento)"
                     
                     # Verifica se o tem mais de um vínculo
                     if len(processo['vinculos']) > 1:
@@ -87,24 +110,21 @@ def gerar_concessao(data):
                         vinculo = processo['vinculos'][0]['vinculo']
                         cargo = processo['vinculos'][0]['cargo']
 
-                    # Busca a referência da folha
-                    datetime
-
                     # Faz a busca do processo
-                    buscar_processo(driver, "202400006072759")
+                    buscar_processo(driver, processo['processo'])
 
                     # Verifica se o processo está concluido
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
                     # Busca o link do documento na arvore do processo
-                    link_requerimento = link_documento(driver, "62932103")
+                    link_requerimento = link_documento(driver, processo['documentoRequerimento'])
                     
                     # Cria o elemento link
                     linkDocumento = f'<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei{link_requerimento}"class="ancora_sei" style="text-indent:0px;">{processo['documentoRequerimento']}</a></span>'
                                     
                     # Faz a inclusão do documento
-                    incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
+                    documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
                     
                     # Troca para a janela de edição do documento
                     driver.switch_to.window(driver.window_handles[-1])
@@ -120,7 +140,7 @@ def gerar_concessao(data):
 
                     # Alteração do frame principal - Corpo do texto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
-                
+                    
                     # Troca as informações do documento
                     html_script = f"""
                         var htmlContent = document.body.innerHTML;
@@ -131,12 +151,31 @@ def gerar_concessao(data):
                         htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
                         htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
                         htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes}');
+                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes.encode('latin1').decode('utf-8')}');
                         htmlContent = htmlContent.replace(/@ano_ref@/g, '{ano}');
                         document.body.innerHTML = htmlContent;
                     """
                     # Executa a troca
                     driver.execute_script(html_script)
+
+                    # Troca a frase contida no documento
+                    if processo['porcentagem'] == "10%":
+                        # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, 'uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    else:
+                         # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, '');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    # Executa a troca
+                    driver.execute_script(html_script)
+
 
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
@@ -180,7 +219,7 @@ def gerar_concessao(data):
                     driver.switch_to.default_content()
                     
                     # Atualiza o registro com o status de sucesso
-                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
+                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso", documentoConcessao)
 
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
@@ -230,10 +269,8 @@ def gerar_concessao(data):
                     continue
 
                 except Exception as e:
-                    print(str(e))
-
                     # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
+                    atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
 
         # Devolve a resposta para o back
         return {"status": "success", "message": "Automação concluida com sucesso!"}
@@ -245,14 +282,17 @@ def gerar_concessao(data):
     except ErroTrocarUnidadeSei as e:
         # Devolve a mensagem de erro para o back
         return {"status": "error", "message": str(e)}
+    
 
-def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
+
+def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str, documentoConcessao: str = None):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "resposta_sei": resposta_sei_concessao,
-            "automacao": "concessao"
+            "automacao": "concessao",
+            "documentoConcessao": documentoConcessao
         })
 
         # Pega a resposta da requisição
@@ -264,7 +304,8 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
             return False
         
         # Registra o log 
-        registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+        if "sucesso" in resposta_sei_concessao:
+            registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
 
         return True
             

@@ -3,11 +3,12 @@ import os
 from datetime import datetime, timezone
 from dateutil import parser
 import logging
+import time
 
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei
 
@@ -26,6 +27,12 @@ def gerar_parecer(data):
             
             # Realiza o login no sei
             realizar_login(driver)
+
+             # Aguarda um momento
+            time.sleep(2)
+            
+            # Fecha o aviso e tenta novamente
+            verificar_por_aviso(driver)
 
             # Verifica a unidade e se necessário faz a troca
             if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
@@ -63,7 +70,10 @@ def gerar_parecer(data):
                     else:
                         titulo = 'Doutor'
                         titulo2 = 'Doutorado'
-                        porcentagem = "50%(cinquenta porcento)"
+                        if processo['porcentagem'] == "10%":
+                            porcentagem = "10%(dez porcento)"
+                        else:
+                            porcentagem = "50%(cinquenta porcento)"
                     
                     # Verifica a decisão para definir valores
                     if processo['decisao'] == "favoravel":
@@ -74,7 +84,7 @@ def gerar_parecer(data):
                         simnao = "não"
 
                     # Faz a busca do processo
-                    buscar_processo(driver, "202400006072759")
+                    buscar_processo(driver, processo['processo'])
 
                     # Verifica se o processo está concluido
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
@@ -153,6 +163,24 @@ def gerar_parecer(data):
                     # Executa a troca
                     driver.execute_script(html_script)
 
+                    # Troca a frase contida no documento
+                    if processo['porcentagem'] == "10%":
+                        # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, ' Uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento).');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    else:
+                         # Troca as informações do documento
+                        html_script = """
+                            var htmlContent = document.body.innerHTML;
+                            htmlContent = htmlContent.replace(/@/g, '');
+                            document.body.innerHTML = htmlContent;
+                        """
+                    # Executa a troca
+                    driver.execute_script(html_script)
+
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
 
@@ -168,6 +196,9 @@ def gerar_parecer(data):
                     """
                     # Executa a remoção
                     driver.execute_script(html_script)
+                    
+                    # Aguarda um momento para salvar documento
+                    time.sleep(2)
 
                     # Salva o documento
                     salvar_documento(driver)
@@ -211,7 +242,12 @@ def gerar_parecer(data):
                 except ErroSalvarDocumentoSei as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
+                
+                except Exception:
+                    # Atualiza o registro informando o erro ocorrido
+                    atualizar_registro(processo['id'], processo['processo'], "Ocorreu um erro ao gerar documento. Verifique o processo e caso necessário tente novamente.")
+
+                    #
                     # Puxa a quantidade de janelas abertas
                     janelas = driver.window_handles
 
@@ -235,6 +271,10 @@ def gerar_parecer(data):
         # Devolve a mensagem de erro para o back
         return {"status": "error", "message": str(e)}
     
+    except Exception:
+        # Devolve a mensagem de erro para o back
+        return {"status": "error", "message": "Erro ao iniciar automação, tente novamente..."}
+    
 
 def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
     try:
@@ -254,7 +294,8 @@ def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
             return False
         
         # Registra o log 
-        registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+        if "sucesso" in resposta_sei_parecer:
+            registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
 
         return True
             
