@@ -53,6 +53,7 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         concluir_processo(driver)
         if "SEDUC/SUPONTO-22416" in verificar_se_processo_esta_aberto(driver):
             concluir_processo(driver, True, "SEDUC/SUPONTO-22416", numero_processo)
+        time.sleep(5)
             
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
@@ -127,7 +128,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             text = option.inner_text()
 
             # Verifica se o cargo é de acerto
-            if "ACERTO" in text or "84" in text:
+            if "ACERTO" in text or " 84 " in text:
                 continue
 
             # Verifica se o cargo é temporário

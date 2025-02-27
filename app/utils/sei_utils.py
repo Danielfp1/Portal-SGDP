@@ -481,23 +481,17 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
 
     # Clica no ícone de email
-    click(driver, (By.CSS_SELECTOR, "[title='Enviar Documento por Correio Eletrônico']"))
+    click(driver, (By.CSS_SELECTOR, "[title='Enviar Correspondência Eletrônica']"))
 
     # Muda para a página do e-mail
     driver.switch_to.window(driver.window_handles[-1])
 
-    # status 0 results are available, use up and down arrow keys to navigate.
     # Seleciona o destinatário
     send_keys(driver, (By.ID, "s2id_autogen1"), email)
-    while True:
-        
-        try:
-            time.sleep(0.1)
-            driver.find_element(By.ID, "select2-drop").find_elements(By.TAG_NAME, "li")[0].click()
-            break
-
-        except:
-            pass
+    while driver.find_element(By.CLASS_NAME, "select2-hidden-accessible").text == '0 results are available, use up and down arrow keys to navigate.':
+        time.sleep(0.1)
+    while driver.find_element(By.CLASS_NAME, "select2-hidden-accessible").text != '0 results are available, use up and down arrow keys to navigate.':
+        driver.find_element(By.ID, "s2id_autogen1").send_keys(Keys.ENTER)
 
     # Insere o assunto e a mensagem
     send_keys(driver, (By.ID, "txtAssunto"), assunto)
@@ -521,7 +515,7 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     driver.switch_to.alert.accept()
 
     # Aguarda o envio do e-mail
-    while len(driver.window_handles) == 1:
+    while len(driver.window_handles) != 1:
         time.sleep(1)
 
     # Retorna o número do documento
