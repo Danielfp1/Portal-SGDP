@@ -21,7 +21,7 @@ from selenium.common.exceptions import ElementClickInterceptedException
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.sei_utils import alterar_documento, anexar_documento, assinar_documento, buscar_processo, concluir_processo, enviar_email, incluir_documento, reabrir_processo, realizar_login, salvar_documento, trocar_unidade, verificar_por_aviso, verificar_se_processo_esta_aberto
+from app.utils.sei_utils import alterar_documento, anexar_pdf, assinar_documento, buscar_processo, concluir_processo, enviar_email, incluir_documento, reabrir_processo, realizar_login, salvar_documento, trocar_unidade, verificar_por_aviso, verificar_se_processo_esta_aberto
 
 ################################################################################################################################################################################################
 # Serviços
@@ -43,12 +43,12 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
             trocar_unidade(driver, "SEDUC/GEFOP-11159")
             buscar_processo(driver, numero_processo)
         reabrir_processo(driver)
+        numero_ficha_financeira = anexar_pdf(driver, os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf")), "Ficha Financeira")
         numero_documento = incluir_documento(driver, "Declaração", "Público")
         html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)
         alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
         salvar_documento(driver)
         assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
-        numero_ficha_financeira = anexar_documento(driver, os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf")), "Ficha Financeira")
         enviar_email(driver, email, "Declaração", "Segue os documentos, conforme solicitado.", f"{numero_documento},{numero_ficha_financeira}")
         concluir_processo(driver)
         if "SEDUC/SUPONTO-22416" in verificar_se_processo_esta_aberto(driver):

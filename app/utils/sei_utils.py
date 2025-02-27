@@ -264,7 +264,6 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         # Retorna o número do documento
         driver.switch_to.window(driver.window_handles[-1])
         numero_documento = driver.title.split(" - ")[1]
-        driver.switch_to.window(driver.window_handles[0])
         return numero_documento
     
     except Exception as e:
@@ -413,9 +412,9 @@ def assinar_documento(driver, cargo, usuario, senha):
     driver.switch_to.window(driver.window_handles[0])
 
 
-def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: str):
+def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
     """
-    Anexa um documento externo no SEI.
+    Anexa um documento PDF no SEI.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
@@ -447,6 +446,10 @@ def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: 
     driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)
     click(driver, (By.ID, "btnSalvar"))
 
+    # Aguarda o documento carregar
+    while len(driver.window_handles) == 1:
+        time.sleep(1)
+
     # Retorna o número do documento
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
@@ -471,11 +474,11 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     # Vai para a página inicial do processo para evitar conflitos
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.ID, "ifrArvore"))
-    driver.find_element(By.XPATH, "/html/body/div[1]/div/a[2]").click()
+    click(driver, (By.XPATH, "/html/body/div[1]/div/a[2]"))
 
     # Entra no frame certo
     driver.switch_to.default_content()
-    driver.switch_to.frame("ifrVisualizacao")
+    switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
 
     # Clica no ícone de email
     click(driver, (By.CSS_SELECTOR, "[title='Enviar Documento por Correio Eletrônico']"))
@@ -483,6 +486,7 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     # Muda para a página do e-mail
     driver.switch_to.window(driver.window_handles[-1])
 
+    # status 0 results are available, use up and down arrow keys to navigate.
     # Seleciona o destinatário
     send_keys(driver, (By.ID, "s2id_autogen1"), email)
     while True:
