@@ -34,21 +34,14 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
     """
 
     with iniciar_chrome() as driver:
-
         realizar_login(driver)
-
         try:
-
             trocar_unidade(driver, "SEDUC/GEFOP-11159")
             buscar_processo(driver, numero_processo)
-
         except ElementClickInterceptedException:
-
-            # Fecha o aviso e tenta novamente
             verificar_por_aviso(driver)
             trocar_unidade(driver, "SEDUC/GEFOP-11159")
             buscar_processo(driver, numero_processo)
-        
         reabrir_processo(driver)
         numero_documento = incluir_documento(driver, "Declaração", "Público")
         html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)

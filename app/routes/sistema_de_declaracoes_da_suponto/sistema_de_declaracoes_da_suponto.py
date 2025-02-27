@@ -191,14 +191,16 @@ def home_page_inserir_declaracao():
 
     try:
 
+        # Envia a requisição
         inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/marcar_como_concluido", json={"declaracao_id": declaracao_id})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
         json = response.json()
 
         # Registra o log quando a requisição é bem sucedida
         if json["status"] == "success":
-            registrar_log("info", f"Excluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
-
+            registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+            
+        # Exibe a mensagem de status e redireciona para a página inicial
         return jsonify({"status": json["status"], "message": json["message"]})
 
     except Exception as e:
@@ -206,6 +208,47 @@ def home_page_inserir_declaracao():
         # Exibe a mensagem de status e redireciona para a página inicial
         logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
+    
+
+
+@sistema_de_declaracoes_da_suponto_blueprint.route("/concluir_declaracao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_concluir_declaracao():
+    """
+    Rota para concluir uma declaração.
+
+    - / (POST) - Rota para concluir uma declaração.
+
+    Returns:
+        redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
+    """
+
+    # Busca os dados da requisição
+    declaracao_id = request.form.get("declaracao_id_conclusao")
+
+    # Verifica se os dados foram informados
+    if not declaracao_id:
+        return jsonify({"status": "error", "message": "Preencha todos os campos."})
+
+    try:
+
+        # Envia a requisição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
+        json = response.json()
+
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+            
+        # Exibe a mensagem de status e redireciona para a página inicial
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
+
+    except Exception as e:
+        
+        # Exibe a mensagem de status e redireciona para a página inicial
+        logging.error('Erro ao concluir a declaração: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_declaracoes_da_suponto.home_page", **request.args))
     
 
 @sistema_de_declaracoes_da_suponto_blueprint.route("/buscar_periodos", methods=["POST"])
