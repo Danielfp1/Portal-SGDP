@@ -471,17 +471,20 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
         str: Número do documento enviado
     """
 
-    # Vai para a página inicial do processo para evitar conflitos
-    driver.switch_to.default_content()
-    switch_to_frame(driver, (By.ID, "ifrArvore"))
-    click(driver, (By.XPATH, "/html/body/div[1]/div/a[2]"))
+    for i in range(5):
 
-    # Entra no frame certo
-    driver.switch_to.default_content()
-    switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
+        # Vai para a página inicial do processo para evitar conflitos
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.ID, "ifrArvore"))
+        click(driver, (By.XPATH, "/html/body/div[1]/div/a[2]"))
 
-    # Clica no ícone de email
-    click(driver, (By.CSS_SELECTOR, "[title='Enviar Correspondência Eletrônica']"))
+        # Entra no frame certo
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
+
+        # Clica no ícone de email
+        if click(driver, (By.CSS_SELECTOR, "[title='Enviar Correspondência Eletrônica']"), exception=False, retries=1):
+            break
 
     # Muda para a página do e-mail
     driver.switch_to.window(driver.window_handles[-1])
