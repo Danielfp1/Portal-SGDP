@@ -1,4 +1,10 @@
 <script>
+
+    /* Função para setar o ID da declaração selecionada */
+    function setItem(id) {
+        document.getElementById('declaracao_id_conclusao').value = id;
+    }
+
     /* Função para setar o ID da declaração selecionada */
     function setDeleteItem(id) {
         document.getElementById('declaracao_id_remocao').value = id;
@@ -15,10 +21,12 @@
             travarPagina();
 
             // Pega os dados do formulário
+            const declaracao_id = document.getElementById('declaracao_id_modal_periodos_declaracao').value;
             const nao_possui_vinculos_temporarios_com_seduc = document.getElementById('checkbox_nao_possui_vinculos_temporarios_com_seduc').checked;
             const numero_processo = document.getElementById('numero_processo_modal_periodos_declaracao').value;
             const cpf_servidor = document.getElementById('cpf_servidor_modal_periodos_declaracao').value;
             const email = document.getElementById('email_servidor_modal_periodos_declaracao').value;
+            const nome_servidor = document.getElementById('nome_servidor_modal_periodos_declaracao').value;
             const periodos = [];
             const periodos_container = document.getElementById('periodos-container');
             periodos_container.querySelectorAll('.date-row').forEach(periodo => {
@@ -43,9 +51,11 @@
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
+                    declaracao_id: declaracao_id,
                     numero_processo: numero_processo,
                     cpf_servidor: cpf_servidor,
                     email: email,
+                    nome_servidor: nome_servidor,
                     periodos: periodos,
                     nao_possui_vinculos_temporarios_com_seduc: nao_possui_vinculos_temporarios_com_seduc
                 })
@@ -63,6 +73,10 @@
             {
                 modalAviso(data.status, 'Erro', data['message']);
             }
+
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload()
+            });
 
         }
         catch (error)
@@ -82,7 +96,7 @@
         }
     }
 
-    async function procurarPeriodos(numero_processo, cpf_servidor, email) {
+    async function procurarPeriodos(declaracao_id, numero_processo, cpf_servidor, email, nome_servidor) {
         try
         {
             // Trava a página para evitar cliques múltiplos
@@ -103,9 +117,11 @@
             }
             
             // Define os valores dos inputs do modal de períodos
+            document.getElementById('declaracao_id_modal_periodos_declaracao').value = declaracao_id;
             document.getElementById('numero_processo_modal_periodos_declaracao').value = numero_processo;
             document.getElementById('cpf_servidor_modal_periodos_declaracao').value = cpf_servidor;
             document.getElementById('email_servidor_modal_periodos_declaracao').value = email;
+            document.getElementById('nome_servidor_modal_periodos_declaracao').value = nome_servidor;
                     
             // Limpa os periodos existentes no modal
             const periodos = document.querySelectorAll('.date-row');
