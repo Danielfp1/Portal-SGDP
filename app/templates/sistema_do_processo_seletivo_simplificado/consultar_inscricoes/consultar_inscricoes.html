@@ -55,6 +55,9 @@
                                     <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
+                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" onclick="modalDeclaracao('{{ inscricao.nome }}', '{{ inscricao.cpf }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                    </button>
                                 </td>
                             </tr>
                     {% endfor %}
@@ -78,11 +81,12 @@
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
-
+    
     {# Inclui o botão de voltar. Não foi possível verificar porque o botão da base não está aparecendo. #}
     {% include 'base/template/_voltar/_voltar.html' %}
 
     {# Modais #}
+    {% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_incluir_declaracao/_modal_incluir_declaracao.html' %}
     {% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_editar_inscricoes/_modal_editar_inscricoes.html' %}
     
 {% endblock %}

@@ -414,7 +414,7 @@ def consultar_inscricoes_page():
         municipios = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -970,3 +970,38 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Erro ao concluir solicitação.", "error")
         logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+    
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_declaracao", methods=['GET','POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def upload_file():
+    # Definindo os arquivos permitidos
+    ARQUIVOS_PERMITIDOS={'application/pdf', 'image/png', 'image/jpeg'}
+    
+    # Busca os dados do servidor para salvar o arquivo
+    nome = request.form.get("txtNome")
+    cpf = request.form.get("txtCpf")
+
+    # Verifica se o arquivo está sendo enviado
+    if "inputDeclaracao" not in request.files:
+        return {"status": "error", "message": "Não foi enviado nenhum arquivo."}
+    
+    # Busca o arquivo enviado
+    arquivo = request.files["inputDeclaracao"]
+
+    # Verifica se o arquivo foi enviado
+    if arquivo.filename == "":
+        return {"status": "error", "message": "Não foi enviado nenhum arquivo."}
+    
+    # Verifica se o arquivo é um PDF
+    if arquivo.mimetype not in ARQUIVOS_PERMITIDOS:
+        return {"status": "error", "message": "O arquivo deve ser PDF ou imagem(png/jpeg)."}
+
+    # Salva o arquivo em um diretório
+    arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{nome}_{cpf}.pdf"))
+
+    # Registra no log
+    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} no sistema do processo seletivo simplificado.")
+
+    return {"status": "success", "message": "Arquivo enviado com sucesso."}
+        
