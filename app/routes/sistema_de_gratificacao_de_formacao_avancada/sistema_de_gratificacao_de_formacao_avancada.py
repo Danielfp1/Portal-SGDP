@@ -16,6 +16,8 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer import gerar_parecer
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao import gerar_concessao
+from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final import gerar_despacho_sei
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -446,4 +448,66 @@ def automatizar_gevan():
         logging.error('Erro ao automatizar o(s) processo(s): ' + str(e) + '\n' + traceback.format_exc())
         # return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
         return {"status": "error", "message": "Erro ao automatizar processos."}
+    
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def automatizar_sgdp_page():
+    """
+    Renderiza a página de automação dos usuários da SGDP
+    """
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_sgdp', headers={"Content-Type": "application/json"})
+    data = response.json()
+    
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data)
 
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+def automatizar_sgdp():
+    # # Busca os ids seleionados pelo usuário
+    # ids = request.form.getlist("ids")
+    # action = request.form.get("action")
+
+    # # Verifica se algum foi selecionado
+    # if not ids:
+    #     flash('Deve ser selecionado ao menos um processo a ser automatizado', 'error')
+    #     return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+
+    dados = request.json
+
+    try:
+        # A requisição para a API    
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/dados_automatizar', headers={"Content-Type": "application/json"}, json={
+            "ids": dados['ids']
+        })
+        
+        # Busca a resposta da API
+        data = response.json()
+        
+        # Verifica a resposta
+        if(data['status'] == "error"):
+            logging.error(f'{data['message']} - {data['traceback']}')
+            flash(data['message'], data['status'])
+            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_sgdp_page', **request.args))
+
+        # Verifica qual a ação desejada
+        if dados['documento'] == "rhnet":
+           # Inicia a automacão
+           resposta = incluir_rhnet(data)
+
+        elif dados['documento'] == "sei":
+           # Inicia a automação
+           resposta = gerar_despacho_sei(data)
+
+        # # Retorna um feedback ao usuário
+        # flash(resposta['message'], resposta['status'])
+
+        # return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
+        return resposta
+      
+    except Exception as e:
+        # flash(str(e), "error")
+        logging.error('Erro ao automatizar o(s) processo(s): ' + str(e) + '\n' + traceback.format_exc())
+        # return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
+        return {"status": "error", "message": "Erro ao automatizar processos."}

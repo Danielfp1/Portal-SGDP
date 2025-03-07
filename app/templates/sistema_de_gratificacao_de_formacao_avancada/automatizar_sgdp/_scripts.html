@@ -1,0 +1,85 @@
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Transforma os string JSON em array e caso não tenha retorna um array vazio
+        let idsMarcados = JSON.parse(localStorage.getItem('checkboxesMarcados')) || [];
+
+        idsMarcados.forEach(value => {
+            let checkbox = document.querySelector(`[type="checkbox"][name="ids"][value="${value}"]`)
+            if(checkbox){
+                checkbox.checked = true;
+            }
+        })
+    })
+
+    document.getElementById("btnSelecionarTodos").addEventListener("click", function selecionarCheckboxes(){
+        let checkboxes = document.querySelectorAll('.form-check-input'); // Busca todos os elementos que são um checkbox
+        let todosMarcados = Array.from(checkboxes).every(checkbox => checkbox.checked); 
+
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = !todosMarcados;
+        });
+    });
+
+    async function automatizarSei(documento){
+        temCredenciais = await getCredentials('SEI') // Busca as credenciais
+        let checkboxes = document.querySelectorAll('input[type="checkbox"][name="ids"]:checked'); // Busca os ids selecionados
+
+        if(!temCredenciais){
+            return; // Interompe a execução
+        }
+
+        if(checkboxes.length == 0){
+            modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
+            return; // Interompe a execução
+        }
+
+        try{
+            travarPagina() // Trava a página para cliques multiplos
+
+            // Cria um array contendo os IDs desses checkboxes
+            const ids = Array.from(checkboxes).map(checkbox => checkbox.value);
+
+            // Faz a requisição para a rota desejada
+            response = await fetch("{{ url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_sgdp') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    ids: ids,
+                    documento: documento
+                })
+            });
+
+            // Busca os dados 
+            data = await response.json()
+
+        } catch(error){
+            console.log(error) // Mostra o erro no console
+        }finally{
+            destravarPagina() // Libera a página para uso
+            salvarCheckboxesMarcados()
+
+            // Mostra a mensagem de retorno e recarrega a página
+            if(data && data['status'] == "success") {
+                modalAviso(data['status'], "Sucesso", data['message'])
+            }else {
+                modalAviso(data['status'] || "error", "Erro", data['message'] || "Ocorreu um erro inesperado")
+            }
+
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload() // Recarrega a página assim que o modal fecha
+            });
+        }
+    };
+
+
+    
+    function salvarCheckboxesMarcados(){
+        let checkboxesMarcados = document.querySelectorAll('input[type="checkbox"][name="ids"]:checked'); // Busca somente os elementos que estão marcados
+        let idsMarcados = Array.from(checkboxesMarcados).map(checkbox => checkbox.value); // Pega o id dos elementos guardados
+
+        // Salva os ids no localStorage
+        localStorage.setItem('checkboxesMarcados', JSON.stringify(idsMarcados));
+    }
+</script>
