@@ -18,6 +18,7 @@
             document.getElementById("editPorcentagem").value = data['data']['porcentagem']
             document.getElementById("editObservacao").value = data['data']['observacao']
             document.getElementById("editTipoDiploma").value = data['data']['tipo_diploma']
+            document.getElementById("editDecisao").value = data['data']['respostaComissao'] == 'favoravel' ? 'Favorável' : 'Contrária'
             document.getElementById("editIdProcesso").value = id
             document.getElementById("editStatus").value = data['data']['status']
             document.getElementById("editCurso").value = data['data']['curso']
