@@ -655,16 +655,16 @@ def lancar_convocacoes_page():
             flash("Ação inválida.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
-        # Valida os parâmetros de acordo com a ação
-        if request.form.get("action") == "lancar_convocacao" and (not request.form.get("solicitacao_id") or not request.form.get("inscricao_id")):
-            flash("Preencha todos os campos.", "error")
+        # Valida a inscrição
+        if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção." or request.form.get("inscricao") == "Erro ao selecionar inscrição.":
+            flash(request.form.get("inscricao"), "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-
+        
         try:
 
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao_id": request.form.get("inscricao_id")})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "processo_id": request.args.get('processo_id')})
                 data = response.json()
 
             # Registra log
@@ -800,8 +800,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+            return data, 404
         
         # Próxima inscrição
         proxima_inscricao = data["data"]

@@ -35,7 +35,7 @@
                 {# Verifica se existem agendamentos #}
                 {% if inscricoes|length == 0 %}
                     <tr>
-                        <td colspan="8" class="text-center">Nenhuma inscrição encontrada.</td>
+                        <td colspan="11" class="text-center">Nenhuma inscrição encontrada.</td>
                     </tr>
                 {% else %}
                     {# Loop para exibir todos os inscricoess #}
@@ -43,7 +43,7 @@
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_ampla_concorrencia }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_sistema_cotas }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.id }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.inscricao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inscricao.data_nascimento }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.disciplina }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.municipio }}</td>
