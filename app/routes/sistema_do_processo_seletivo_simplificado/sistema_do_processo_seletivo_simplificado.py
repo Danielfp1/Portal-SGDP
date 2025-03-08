@@ -426,6 +426,13 @@ def consultar_inscricoes_page():
         # Inscrições paginadas
         inscricoes_paginated = data["data"]
 
+        for inscricao in inscricoes_paginated["inscricoes"]:
+            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['nome']}_{inscricao['cpf']}.pdf")
+            
+            # Verificar se o arquivo do ususario existe
+            if os.path.exists(arquivo):
+                inscricao["declaracao"] = True
+                
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
                             processo=processo,
@@ -980,6 +987,8 @@ def upload_file():
     # Busca os dados do servidor para salvar o arquivo
     nome = request.form.get("txtNome")
     cpf = request.form.get("txtCpf")
+    id_inscricao = request.form.get("txtIdInscricao")
+    inscricao = request.form.get("txtInscricao")
 
     # Verifica se o arquivo está sendo enviado
     if "inputDeclaracao" not in request.files:
@@ -990,17 +999,20 @@ def upload_file():
 
     # Verifica se o arquivo foi enviado
     if arquivo.filename == "":
-        return {"status": "error", "message": "Não foi enviado nenhum arquivo."}
+        flash("Selecione um arquivo.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
     
     # Verifica se o arquivo é um PDF
     if arquivo.mimetype not in ARQUIVOS_PERMITIDOS:
-        return {"status": "error", "message": "O arquivo deve ser PDF ou imagem(png/jpeg)."}
+        flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
     # Salva o arquivo em um diretório
     arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{nome}_{cpf}.pdf"))
 
     # Registra no log
-    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} no sistema do processo seletivo simplificado.")
+    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
 
-    return {"status": "success", "message": "Arquivo enviado com sucesso."}
+    flash("Declaração anexada com sucesso.", "success")
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
         
