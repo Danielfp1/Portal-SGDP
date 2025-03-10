@@ -415,7 +415,7 @@ def consultar_inscricoes_page():
         municipios = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -427,6 +427,13 @@ def consultar_inscricoes_page():
         # Inscrições paginadas
         inscricoes_paginated = data["data"]
 
+        for inscricao in inscricoes_paginated["inscricoes"]:
+            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['nome']}_{inscricao['cpf']}.pdf")
+            
+            # Verificar se o arquivo do ususario existe
+            if os.path.exists(arquivo):
+                inscricao["declaracao"] = True
+                
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
                             processo=processo,
@@ -656,16 +663,16 @@ def lancar_convocacoes_page():
             flash("Ação inválida.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
-        # Valida os parâmetros de acordo com a ação
-        if request.form.get("action") == "lancar_convocacao" and (not request.form.get("solicitacao_id") or not request.form.get("inscricao_id")):
-            flash("Preencha todos os campos.", "error")
+        # Valida a inscrição
+        if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção." or request.form.get("inscricao") == "Erro ao selecionar inscrição.":
+            flash(request.form.get("inscricao"), "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-
+        
         try:
 
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao_id": request.form.get("inscricao_id")})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "processo_id": request.args.get('processo_id')})
                 data = response.json()
 
             # Registra log
@@ -801,8 +808,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+            return data, 404
         
         # Próxima inscrição
         proxima_inscricao = data["data"]
@@ -979,3 +985,43 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Erro ao concluir solicitação.", "error")
         logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+    
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_declaracao", methods=['GET','POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def upload_file():
+    # Definindo os arquivos permitidos
+    ARQUIVOS_PERMITIDOS={'application/pdf', 'image/png', 'image/jpeg'}
+    
+    # Busca os dados do servidor para salvar o arquivo
+    nome = request.form.get("txtNome")
+    cpf = request.form.get("txtCpf")
+    id_inscricao = request.form.get("txtIdInscricao")
+    inscricao = request.form.get("txtInscricao")
+
+    # Verifica se o arquivo está sendo enviado
+    if "inputDeclaracao" not in request.files:
+        return {"status": "error", "message": "Não foi enviado nenhum arquivo."}
+    
+    # Busca o arquivo enviado
+    arquivo = request.files["inputDeclaracao"]
+
+    # Verifica se o arquivo foi enviado
+    if arquivo.filename == "":
+        flash("Selecione um arquivo.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Verifica se o arquivo é um PDF
+    if arquivo.mimetype not in ARQUIVOS_PERMITIDOS:
+        flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    # Salva o arquivo em um diretório
+    arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{nome}_{cpf}.pdf"))
+
+    # Registra no log
+    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+
+    flash("Declaração anexada com sucesso.", "success")
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+        

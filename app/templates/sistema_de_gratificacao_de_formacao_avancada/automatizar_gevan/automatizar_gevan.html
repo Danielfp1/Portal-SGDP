@@ -21,6 +21,7 @@
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">VINCULO(S)</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">PORCENTAGEM</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">TIPO DIPLOMA</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">DECISÃO</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PARECER</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CONCESSÃO</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap"style="width: 1%;">AÇÕES</th>
@@ -29,7 +30,7 @@
                 <tbody>
                     {% if processos|length == 0%}
                         <tr>
-                            <td colspan="11" class="text-center">Nenhum processo encontrado.</td>
+                            <td colspan="12" class="text-center">Nenhum processo encontrado.</td>
                         </tr>
                     {% else %}
                         {% for processo in processos %}
@@ -42,6 +43,7 @@
                                 <td>{{ processo['vinculos'] }}</td>
                                 <td>{{ processo['porcentagem'] }}</td>
                                 <td class="text-uppercase">{{ processo['tipo_diploma'] }}</td>
+                                <td class="text-uppercase">{{ processo['resposta_comissao'] }}</td>
                                 <td class="fw-semibold {% if not processo.resposta_sei_parecer %}{% elif 'sucesso' in processo.resposta_sei_parecer %}text-success{% else %} text-danger {% endif %}">
                                     {% if processo.resposta_sei_parecer %}
                                         {{ processo.resposta_sei_parecer }}
