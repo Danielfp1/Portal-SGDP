@@ -15,6 +15,7 @@ from flask import Blueprint, flash, redirect, request, send_from_directory, sess
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
+from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -959,6 +960,14 @@ def entrevistar_convocados_page_concluir_convocacao():
 
         # Registra log
         registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a entrevista relacionada à solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
+        
+        # Confere o resultado para enviar para o SEI
+        if requests_session.get("conclusao_motivo"):
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_motivo"))
+        elif requests_session.get("conclusao_licenca"):
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_licenca"))
+        else:
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"))
 
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
