@@ -1,0 +1,30 @@
+<div class="modal fade" id="modalIncluirDeclaracao" tabindex="-1" aria-labelledby="modalIncluirDeclaracao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.upload_file', **request.args) }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalIncluirDeclaracaoLabel">Incluir Declaração</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" class="form-control" id="txtNome" name="txtNome" aria-label="Upload" hidden>
+                    <input type="text" class="form-control" id="txtCpf" name="txtCpf" aria-label="Upload" hidden>
+                    <input type="text" class="form-control" id="txtIdInscricao" name="txtIdInscricao" aria-label="Upload" hidden>
+                    <label for="txtInscricao" class="form-label">Inscrição</label>
+                    <input type="text" class="form-control mb-3" id="txtInscricao" name="txtInscricao" aria-label="Upload" readonly>
+                    
+                    <label for="inputDeclaracao" class="form-label">Inserir declaração</label>
+                    <div class="input-group">
+                        <input type="file" class="form-control" id="inputDeclaracao" name="inputDeclaracao" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" id="btnConfirmar" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_incluir_declaracao/_scripts.html' %}

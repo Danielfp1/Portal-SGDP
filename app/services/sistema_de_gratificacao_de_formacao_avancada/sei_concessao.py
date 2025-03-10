@@ -112,6 +112,9 @@ def gerar_concessao(data):
 
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
+                    
+                    # Muda de frame
+                    driver.switch_to.frame("ifrVisualizacao")
 
                     # Verifica se o processo está concluido
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
@@ -125,8 +128,8 @@ def gerar_concessao(data):
                                     
                     # Faz a inclusão do documento
                     documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
-                    
-                    # Troca para a janela de edição do documento
+
+                    # Retorna para a janela anterior
                     driver.switch_to.window(driver.window_handles[-1])
 
                     # Alteração do primeiro frame - Assunto

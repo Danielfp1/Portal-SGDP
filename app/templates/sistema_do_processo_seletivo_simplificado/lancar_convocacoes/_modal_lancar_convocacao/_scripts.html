@@ -9,11 +9,11 @@
         document.querySelector('input[name="municipio"]').value = '';
         document.querySelector('input[name="disciplina"]').value = '';
         document.querySelector('textarea[name="processo_sei"]').value = '';
-        document.querySelector('input[name="inscricao_id"]').value = '';
+        document.querySelector('input[name="inscricao"]').value = '';
         document.querySelector('input[name="posicao"]').value = '';
         document.querySelector('input[name="posicao_cotas"]').value = '';
-        document.querySelector('input[name="inscricao_id"]').readonly = true;
-        document.querySelector('input[name="inscricao_id"]').placeholder = '';
+        document.querySelector('input[name="inscricao"]').readonly = true;
+        document.querySelector('input[name="inscricao"]').placeholder = '';
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
@@ -39,20 +39,12 @@
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
         if (data.status === 'error') 
         {
-            document.querySelector('input[name="inscricao_id"]').placeholder = 'Erro ao buscar a próxima inscrição.';
-            return;
-        }
-
-        // Verifica se uma inscrição foi encontrada
-        if (data.inscricao === null) 
-        {
-            document.querySelector('input[name="inscricao_id"]').placeholder = 'Nenhuma inscrição restante para este município e disciplina.';
-            document.querySelector('input[name="inscricao_id"]').readonly = false;
+            document.querySelector('input[name="inscricao"]').value = data['message'];
             return;
         }
 
         // Atualiza os campos do modal com os dados da próxima inscrição
-        document.querySelector('input[name="inscricao_id"]').value = data.id;
+        document.querySelector('input[name="inscricao"]').value = data.inscricao;
         document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia;
         document.querySelector('input[name="posicao_cotas"]').value = data.posicao_sistema_cotas;
     }

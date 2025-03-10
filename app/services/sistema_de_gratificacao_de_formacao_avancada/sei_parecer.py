@@ -66,14 +66,14 @@ def gerar_parecer(data):
                     if processo['porcentagem'] == '40%':
                         titulo = 'Mestre'
                         titulo2 = 'Mestrado'
-                        porcentagem = "40%(quarenta porcento)"
+                        porcentagem = "40% (quarenta porcento)"
                     else:
                         titulo = 'Doutor'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
                             porcentagem = "10%(dez porcento)"
                         else:
-                            porcentagem = "50%(cinquenta porcento)"
+                            porcentagem = "50% (cinquenta porcento)"
                     
                     # Verifica a decisão para definir valores
                     if processo['decisao'] == "favoravel":
@@ -86,15 +86,15 @@ def gerar_parecer(data):
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
 
+                    # Muda de frame
+                    driver.switch_to.frame("ifrVisualizacao")
+
                     # Verifica se o processo está concluido
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
                     # Faz a inclusão do documento
                     incluir_documento(driver, "Parecer  Técnico", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_PARECER_GRATIFICACAO_DE_FORMACAO_AVANCADA")
-
-                    # Troca para a janela de edição do documento
-                    driver.switch_to.window(driver.window_handles[-1])
 
                     # Alteração do primeiro frame - Assunto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
