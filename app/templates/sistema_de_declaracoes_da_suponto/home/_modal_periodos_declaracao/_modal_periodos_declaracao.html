@@ -19,7 +19,7 @@
                                 <input type="date" class="form-control" id="data_inicio_periodo_declaracao" name="data_inicio_periodo_declaracao" placeholder="Informe a data de autuação/recebimento" required>
                             </div>
                             <div class="col-2">
-                                <input type="date" class="form-control" id="data_fim_periodo_declaracao" name="data_fim_periodo_declaracao" placeholder="Informe a data de autuação/recebimento" required>
+                                <input type="date" class="form-control" id="data_fim_periodo_declaracao" name="data_fim_periodo_declaracao" placeholder="Informe a data de autuação/recebimento">
                             </div>
                             <div class="col-2">
                                 <button type="button" class="btn btn-danger" onclick="removePeriodoDeclaracao(this)">Remover</button>
@@ -27,6 +27,7 @@
                         </div>
                     </div>
 
+                    <input type="text" class="d-none" id="declaracao_id_modal_periodos_declaracao" name="declaracao_id_modal_periodos_declaracao">
                     <input type="text" class="d-none" id="numero_processo_modal_periodos_declaracao" name="numero_processo_modal_periodos_declaracao">
                     <input type="text" class="d-none" id="cpf_servidor_modal_periodos_declaracao" name="cpf_servidor_modal_periodos_declaracao">
                     <input type="text" class="d-none" id="email_servidor_modal_periodos_declaracao" name="email_servidor_modal_periodos_declaracao">

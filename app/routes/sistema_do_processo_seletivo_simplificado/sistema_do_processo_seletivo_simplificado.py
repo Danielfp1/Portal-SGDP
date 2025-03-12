@@ -384,6 +384,11 @@ def consultar_inscricoes_page():
     if not processo_id:
         flash("Selecione um processo seletivo.", "warning")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+    
+    # Verifica o acesso à pasta Z:\SUPGDP\PSS_REGIONAIS
+    if not os.path.exists(r"Z:\SUPGDP\PSS_REGIONAIS"):
+        flash("Verifique o seu acesso à pasta Z.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
     try:
 
@@ -843,6 +848,11 @@ def entrevistar_convocados_page():
     processo_id = request.args.get('processo_id', default=None, type=str)
     query = request.args.get('query', default=None, type=str)
     page = request.args.get('page', default=1, type=int)
+
+    # Verifica o acesso à pasta Z:\SUPGDP\PSS_REGIONAIS
+    if not os.path.exists(r"Z:\SUPGDP\PSS_REGIONAIS"):
+        flash("Verifique o seu acesso à pasta Z.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
 
     try:
 

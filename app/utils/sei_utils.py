@@ -19,7 +19,7 @@ from selenium.webdriver.common.keys import Keys
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Relaiza o login no SEI 
@@ -126,6 +126,10 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     Returns:
         bool: Indica se o login foi realizado com sucesso.
     """
+
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+
     # Checa se já está na unidade desejada
     if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
         return True
@@ -159,19 +163,16 @@ def reabrir_processo(driver: webdriver, exception: bool = True):
     Returns:
         bool: Indica se a reabertura foi realizado com sucesso.
     """
-    # Retorna um booleano dizendo se está em um iframe
-    dentro_do_frame = driver.execute_script("return window.self !== window.top;")
-    
-    # Verifica se está dentro do Iframe esteja volta para o conteúdo padrão
-    if dentro_do_frame:
-        driver.switch_to.default_content()
 
     # Muda para o frame desejado
+    driver.switch_to.default_content()
     driver.switch_to.frame("ifrVisualizacao")
 
-    # Verifica se a troca foi bem sucedida
-    click(driver,(By.CSS_SELECTOR, "[title='Reabrir Processo']"))
+    # Tenta reabrir o processo
+    if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
+        click(driver,(By.CSS_SELECTOR, "[title='Reabrir Processo']"))
 
+    # Verifica se a reabertura foi bem sucedida
     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Incluir Documento']")) == 1:
         return True
 
@@ -263,7 +264,6 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         # Retorna o número do documento
         driver.switch_to.window(driver.window_handles[-1])
         numero_documento = driver.title.split(" - ")[1]
-        driver.switch_to.window(driver.window_handles[0])
         return numero_documento
     
     except Exception as e:
@@ -388,8 +388,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     driver.find_element(By.ID, "pwdSenha").send_keys('a')
 
     # Busca o usuário
-    driver.find_element(By.ID, "txtUsuario").clear()
-    driver.find_element(By.ID, "txtUsuario").send_keys(usuario)
+    send_keys(driver, (By.ID, "txtUsuario"), usuario)
     while not driver.find_element(By.CLASS_NAME, 'infraAjaxAutoCompletar').is_displayed():
         time.sleep(0.1)
     driver.find_element(By.ID, "txtUsuario").send_keys(Keys.DOWN)
@@ -410,11 +409,12 @@ def assinar_documento(driver, cargo, usuario, senha):
     select_option(driver, (By.ID, "selCargoFuncao"), cargo)
     driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_GERENTE_GEFOP"))
     driver.execute_script("assinarSenha();")
+    driver.switch_to.window(driver.window_handles[0])
 
 
-def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: str):
+def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
     """
-    Anexa um documento externo no SEI.
+    Anexa um documento PDF no SEI.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
@@ -429,22 +429,157 @@ def anexar_documento(driver: webdriver, caminho_documento: str, tipo_documento: 
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrVisualizacao")
 
-    # Clica em incluir documento
+    # Seleciona o tipo de documento
     click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-
-    # Seleciona as opções e anexa o documento
+    if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
+        click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
     click(driver, (By.XPATH, "//*[text()=' Externo']"))
+
+    # Preenche os campos
     select_option(driver, (By.ID, "selSerie"), option_text=tipo_documento)
+    send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
+    while driver.find_element(By.ID, "txtDataElaboracao").get_attribute("value") != '': # Aguarda recarregamento da página que limpa o campo
+        time.sleep(1)
     send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
     click(driver, (By.ID, "divOptNato"))
     click(driver, (By.ID, "divOptPublico"))
     driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)
     click(driver, (By.ID, "btnSalvar"))
 
+    # Aguarda o documento carregar
+    while len(driver.window_handles) == 1:
+        time.sleep(1)
+
     # Retorna o número do documento
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
     return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split('(')[1].split(')')[0]
+
+
+def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, anexos: str = None):
+    """
+    Envia um e-mail pelo SEI.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        email (str): E-mail do destinatário.
+        assunto (str): Assunto do e-mail.
+        mensagem (str): Corpo do e-mail.
+        anexos (list): Lista de número dos documentos a serem anexados.
+
+    Returns:
+        str: Número do documento enviado
+    """
+
+    for i in range(5):
+
+        # Vai para a página inicial do processo para evitar conflitos
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.ID, "ifrArvore"))
+        click(driver, (By.XPATH, "/html/body/div[1]/div/a[2]"))
+
+        # Entra no frame certo
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
+
+        # Clica no ícone de email
+        if click(driver, (By.CSS_SELECTOR, "[title='Enviar Correspondência Eletrônica']"), exception=False, retries=1):
+            break
+
+    # Muda para a página do e-mail
+    driver.switch_to.window(driver.window_handles[-1])
+
+    # Seleciona o destinatário
+    send_keys(driver, (By.ID, "s2id_autogen1"), email)
+    while driver.find_element(By.CLASS_NAME, "select2-hidden-accessible").text == '0 results are available, use up and down arrow keys to navigate.':
+        time.sleep(0.1)
+    while driver.find_element(By.CLASS_NAME, "select2-hidden-accessible").text != '0 results are available, use up and down arrow keys to navigate.':
+        driver.find_element(By.ID, "s2id_autogen1").send_keys(Keys.ENTER)
+
+    # Insere o assunto e a mensagem
+    send_keys(driver, (By.ID, "txtAssunto"), assunto)
+    send_keys(driver, (By.ID, "txaMensagem"), mensagem)
+
+    # Insere os anexos, se houver
+    if anexos:
+        click(driver, (By.ID, "imgLupaDocumentos"))
+        switch_to_frame(driver, (By.NAME, "modal-frame"))
+        send_keys(driver, (By.ID, "txtProtocolo"), anexos)
+        click(driver, (By.ID, "btnPesquisar"))
+        click(driver, (By.CSS_SELECTOR, "[title='Selecionar Tudo']"))
+        click(driver, (By.ID, "btnTransportarSelecao"))
+        driver.switch_to.default_content()
+        click(driver, (By.CSS_SELECTOR, "[title='Fechar janela (ESC)']"))
+
+    # Clica em enviar
+    driver.execute_script("submeterFormulario();")
+    while not alert_is_present(driver):
+        time.sleep(1)
+    driver.switch_to.alert.accept()
+
+    # Aguarda o envio do e-mail
+    while len(driver.window_handles) != 1:
+        time.sleep(1)
+
+    # Retorna o número do documento
+    driver.switch_to.window(driver.window_handles[0])
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrArvore")
+    return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split(" ")[1]
+
+
+def concluir_processo(driver: webdriver, flag_buscar_processo: bool = False, unidade: str = None, processo: str = None):
+    """
+    Conclui um processo no SEI.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        unidade (str): Unidade do processo.
+        processo (str): Número do processo.
+    """
+
+    # Busca o processo, se necessário
+    if flag_buscar_processo:
+        trocar_unidade(driver, unidade)
+        buscar_processo(driver, processo)
+
+    # Entra no frame certo
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrVisualizacao")
+
+    # Conclui o processo
+    click(driver, (By.CSS_SELECTOR, "[title='Concluir Processo']"))
+
+
+def verificar_se_processo_esta_aberto(driver: webdriver, flag_buscar_processo: bool = False, unidade: str = None, processo: str = None):
+    """
+    Verifica se um processo está aberto.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        unidade (str): Unidade do processo.
+        processo (str): Número do processo.
+
+    Returns:
+        list: Lista com as unidades em que o processo está aberto.
+    """
+
+    # Busca o processo, se necessário
+    if flag_buscar_processo:
+        trocar_unidade(driver, unidade)
+        buscar_processo(driver, processo)
+
+    # Entra na página inicial do processo
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.ID, "ifrArvore"))
+    driver.find_element(By.XPATH, "/html/body/div[1]/div/a[2]").click()
+
+    # Verifica em quais unidades o processo está aberto
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.ID, "ifrVisualizacao"))
+    unidades = [a.text for a in driver.find_element(By.ID, "divArvoreInformacao").find_elements(By.TAG_NAME, "a")]
+
+    return unidades
 
 
 def link_documento(driver: webdriver, numero_evento: str, exception: bool = True):
