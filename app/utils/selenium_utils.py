@@ -473,8 +473,8 @@ def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: f
             # Busca a tabela
             table = driver.find_element(*locator)
 
-            # Extrai os dados da tabela
-            table_data = [[cell.text for cell in row.find_elements(By.TAG_NAME, "td")] for row in table.find_elements(By.TAG_NAME, "tr")]
+            # Extrai os dados da tabela. Equivalente a table_data = [[cell.text for cell in row.find_elements(By.TAG_NAME, "td")] for row in table.find_elements(By.TAG_NAME, "tr")], mas mais eficiente
+            table_data = driver.execute_script("return Array.from(arguments[0].querySelectorAll('tr')).map(row => Array.from(row.querySelectorAll('td')).map(cell => cell.innerText))", table)
 
             # Retorna os dados da tabela
             return table_data
