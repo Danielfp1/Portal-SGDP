@@ -22,7 +22,7 @@
                     <select class="form-select mb-4" id="municipio" name="municipio" required>
                         <option value="" selected>Selecione o município.</option>
                         {% for municipio in municipios %}
-                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                            <option value="{{ municipio.id }}">{{ municipio.regiao }}</option>
                         {% endfor %}
                     </select>
 
@@ -38,17 +38,11 @@
                     {# Processo da solicitação #}
                     <label for="processo" class="form-label">Informe o processo da solicitação.</label>
                     <input type="text" class="form-control" id="processo" name="processo" required>
-
-                    {# Contador de caracteres para o processo #}
-                    <div class="d-flex justify-content-end mb-4">
-                        <span class="text-muted"><span id="processoLength">0</span>/255</span>
-                    </div>
-
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover disabled" id="botao_submit">Confirmar</button>
                 </div>
 
             </form>
