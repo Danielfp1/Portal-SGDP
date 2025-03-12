@@ -384,12 +384,12 @@ def consultar_inscricoes_page():
     # Verifica se um processo foi selecionado
     if not processo_id:
         flash("Selecione um processo seletivo.", "warning")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
     
     # Verifica o acesso à pasta Z:\SUPGDP\PSS_REGIONAIS
     if not os.path.exists(r"Z:\SUPGDP\PSS_REGIONAIS"):
         flash("Verifique o seu acesso à pasta Z.", "error")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     try:
 
@@ -445,7 +445,8 @@ def consultar_inscricoes_page():
                             municipios=municipios, 
                             inscricoes=inscricoes_paginated["inscricoes"], 
                             pages=inscricoes_paginated["pages"], 
-                            page=inscricoes_paginated["page"], 
+                            page=inscricoes_paginated["page"],
+                            query=query,
                             voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
     
     except Exception as e:
@@ -979,11 +980,11 @@ def entrevistar_convocados_page_concluir_convocacao():
         
         # Confere o resultado para enviar para o SEI
         if requests_session.get("conclusao_motivo"):
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_motivo"))
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_motivo"))
         elif requests_session.get("conclusao_licenca"):
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_licenca"))
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_licenca"))
         else:
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"))
+            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"))
 
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])

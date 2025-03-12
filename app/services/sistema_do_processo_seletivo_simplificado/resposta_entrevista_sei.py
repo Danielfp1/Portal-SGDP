@@ -8,7 +8,7 @@ from app.config.requests import requests_session
 from flask import render_template
 
 
-def despacho_entrevista_sei (id_processo, id_solicitacao, resultado_entrevista, motivo: str = None):
+def despacho_entrevista_sei (id_processo, processo_sei, id_solicitacao, resultado_entrevista, motivo: str = None):
     """
     Despacha a o resultado da entrevista para o SEI 
 
@@ -20,20 +20,20 @@ def despacho_entrevista_sei (id_processo, id_solicitacao, resultado_entrevista, 
         - texto do despacho para encaminhamento no email
     """
     try:
-        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_do_processo_seletivo_simplificado_consultas_api/inscricoes_by_processo_id_and_query", params={"processo_id": id_processo})
+        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_do_processo_seletivo_simplificado_consultas_api/solicitacoes_by_processo_id_and_query", params={"processo_id": id_processo})
         response.raise_for_status()
         json = response.json()
     except:
         return render_template('ERRO: Falha no processamento de dados.') 
 
     Candidatos = json['data']['inscricoes']
-    #TODO: Filtrar pelo id da solicitação
+    #TODO: Filtrar pelo id da solicitação -> pegar ultima solicitacao da convocação
 
     html = criar_html_entrevista_sei(Candidato, resultado_entrevista, motivo)
     browser = iniciar_chrome()  
     realizar_login (browser)
     trocar_unidade (browser, "SEDUC/SGDP-15916")
-    buscar_processo (browser, processo = Candidato['processo_sei'])
+    buscar_processo (browser, processo = processo_sei)
     incluir_documento (browser, tipoDoc = "Despacho", acesso = "Restrito", hipoteseLegal = "Outras Hipóteses (Art. 55, III da Instrução Normativa nº 008/2017)", nomeDoc = "Parecer da entrevista")
     preencher_html(browser, html[0])
     salvar_documento(browser)
@@ -55,7 +55,8 @@ def criar_html_entrevista_sei (Candidato, resultado_entrevista, motivo: str = No
 
     nomeCandidato = Candidato['nome']
     inscricaoCandidato = Candidato['inscricao']
-    dataEntrevista = Candidato['data_entrevista']
+    #TODO: Adicionar campo data da entrevista no modal
+    dataEntrevista = data_entrevista
     html = """<body contenteditable='true' class='cke_editable cke_editable_themed cke_contents_ltr' spellcheck='true' style='height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;'>
     <style>p {margin-bottom: 0; margin-top: 0;} table {width: 85%; border-collapse: collapse; margin-left: auto; margin-right: auto;font-family: Arial; font-size: 8pt;} td {width: 33%; padding: 3px 3px 3px 3px;} body {font-family: Arial; font-size: 8pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}th:nth-child(1), td:nth-child(1) { width: 2%; }th:nth-child(2), td:nth-child(2) { width: 15%; }th:nth-child(3), td:nth-child(3){ width: 10%; }th:nth-child(4), td:nth-child(4) { width: 38%; }th:nth-child(5), td:nth-child(5) { width: 9%; }th:nth-child(6), td:nth-child(6) { width: 8%; }th:nth-child(7), td:nth-child(7) { width: 8%; }@media print {thead { display: table-row-group; }table { page-break-inside: auto; }tbody { page-break-before: auto; }}</style><br>
     """
