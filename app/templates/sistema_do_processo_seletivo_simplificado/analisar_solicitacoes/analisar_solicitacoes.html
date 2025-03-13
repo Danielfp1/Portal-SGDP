@@ -54,7 +54,8 @@
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Analisar solicitação">
+                                    {% set regiao = solicitacao.regiao.regiao | replace("'", "") %} {# Remove aspas simples da região Posse d' Abadia e outras para não inteferir no setupdate #}
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Analisar solicitação">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% endif %}
