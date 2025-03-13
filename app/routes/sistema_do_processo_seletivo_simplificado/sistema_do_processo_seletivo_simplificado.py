@@ -488,7 +488,7 @@ def analisar_solicitacoes_page():
         try:
 
             # Requisição para buscar a solicitação
-            response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/Solicitacao/{request.form.get('id')}")
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("id")})
             data = response.json()
 
             # Verifica se a requisição foi bem sucedida
@@ -498,7 +498,7 @@ def analisar_solicitacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
             
             # Solicitação
-            solicitacao = data["record"]
+            solicitacao = data["data"]
 
             # Verifica se a solicitação já foi analisada
             if solicitacao["status"]["status"] != "Em análise":
@@ -797,16 +797,16 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
 
     # Busca os argumentos da requisição
-    data = request.get_json()
+    json = request.get_json()
 
     # Verifica se os parâmetros são válidos
-    if not data["processo_seletivo_id"] or not data["municipio"] or not data["disciplina"]:
+    if not json["processo_seletivo_id"] or not json["municipio"] or not json["disciplina"]:
         return {"message": "Parâmetros inválidos.", "status": "error"}, 400
 
     try:
 
         # Busca a próxima inscrição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": data["processo_seletivo_id"], "municipio_id": data["municipio"], "disciplina": data["disciplina"]})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": json["processo_seletivo_id"], "regiao": json["municipio"], "disciplina": json["disciplina"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
