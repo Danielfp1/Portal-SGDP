@@ -580,7 +580,7 @@ def analisar_solicitacoes_page():
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -746,7 +746,7 @@ def lancar_convocacoes_page():
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -885,7 +885,7 @@ def entrevistar_convocados_page():
         status_list = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
