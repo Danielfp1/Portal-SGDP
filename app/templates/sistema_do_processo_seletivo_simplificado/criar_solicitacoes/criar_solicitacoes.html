@@ -55,7 +55,7 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
                                         </button>
                                     {% elif solicitacao.status.status == 'Candidato aprovado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setConcluirItem('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Concluir solicitação">
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setConcluirItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Concluir solicitação">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/ok.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}

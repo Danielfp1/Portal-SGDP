@@ -17,14 +17,10 @@
         <table class="table table-striped table-bordered">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição Ampla</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição Cota</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Posição</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Nascimento</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Formação</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Concorrência</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Pontuação Total</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -41,14 +37,11 @@
                     {# Loop para exibir todos os inscricoess #}
                     {% for inscricao in inscricoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_ampla_concorrencia }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.posicao_sistema_cotas }}</td>
+                                {% set posicao = inscricao.posicao_ampla_concorrencia if inscricao.posicao_ampla_concorrencia else inscricao.posicao_cota_pcds | string + " - PCD" if inscricao.posicao_cota_pcds else inscricao.posicao_cota_rf | string + " - RF" %}
+                                <td class="text-center align-middle text-nowrap py-0">{{ posicao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inscricao.inscricao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inscricao.data_nascimento }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.disciplina }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.municipio }}</td>
-                                <td class="align-middle py-0 text-uppercase text-nowrap">{{ inscricao.tipo_formacao }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.concorrencia }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.regiao.regiao }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.status }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center px-3">
