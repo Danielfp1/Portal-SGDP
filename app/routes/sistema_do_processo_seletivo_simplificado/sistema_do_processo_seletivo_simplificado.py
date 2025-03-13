@@ -324,7 +324,7 @@ def criar_solicitacoes_page_buscar_inscricao_convocacao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def consultar_inscricoes_page():
     """
     Rota para a página de consulta do processo seletivo.
@@ -416,7 +416,7 @@ def consultar_inscricoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
         # Municípios
-        municipios = data["data"]
+        regioes = data["data"]
 
         # Busca as solicitações do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
@@ -441,7 +441,9 @@ def consultar_inscricoes_page():
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
                             processo=processo,
-                            municipios=municipios, 
+                            regioes=regioes,
+                            query=query if query else "",
+                            nivel_acesso=get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado"),
                             inscricoes=inscricoes_paginated["inscricoes"], 
                             pages=inscricoes_paginated["pages"], 
                             page=inscricoes_paginated["page"], 

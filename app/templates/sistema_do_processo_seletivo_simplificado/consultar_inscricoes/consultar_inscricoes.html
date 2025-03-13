@@ -45,18 +45,23 @@
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.pontuacao_total }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.status }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center px-3">
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
-                                    </button>
-                                    {% if inscricao.declaracao %}
-                                    <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" disabled>
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
-                                    </button>
-                                    {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" onclick="modalDeclaracao('{{ inscricao.nome }}', '{{ inscricao.cpf }}', '{{ inscricao.id}}', '{{ inscricao.inscricao }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
-                                    </button>
+
+                                    {% if nivel_acesso >= 9 %}
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarInscricao" onclick="setUpdateInscricao('{{ inscricao.id }}', '{{ inscricao.municipio_id }}')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        </button>
                                     {% endif %}
+                                    
+                                    {% if inscricao.declaracao %}
+                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" disabled>
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" onclick="modalDeclaracao('{{ inscricao.nome }}', '{{ inscricao.cpf }}', '{{ inscricao.id}}', '{{ inscricao.inscricao }}')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
+
                                 </td>
                             </tr>
                     {% endfor %}
