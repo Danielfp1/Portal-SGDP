@@ -18,8 +18,8 @@
                     <label for="descricao" class="form-label">Selecione o município.</label>
                     <select class="form-select mb-4" id="municipio" name="municipio" required>
                         <option value="" selected>Selecione o município.</option>
-                        {% for municipio in municipios %}
-                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                        {% for regiao in regioes %}
+                            <option value="{{ regiao.id }}">{{ regiao.regiao }}</option>
                         {% endfor %}
                     </select>
 
