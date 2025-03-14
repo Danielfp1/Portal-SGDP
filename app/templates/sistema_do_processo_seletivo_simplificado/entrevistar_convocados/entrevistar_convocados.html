@@ -42,13 +42,13 @@
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if solicitacao.status.status == 'Candidato convocado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}')" title="Inserir documento">
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}')" title="Inserir documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}

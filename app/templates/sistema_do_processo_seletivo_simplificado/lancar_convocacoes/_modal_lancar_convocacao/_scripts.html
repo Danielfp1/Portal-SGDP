@@ -11,7 +11,6 @@
         document.querySelector('textarea[name="processo_sei"]').value = '';
         document.querySelector('input[name="inscricao"]').value = '';
         document.querySelector('input[name="posicao"]').value = '';
-        document.querySelector('input[name="posicao_cotas"]').value = '';
         document.querySelector('input[name="inscricao"]').readonly = true;
         document.querySelector('input[name="inscricao"]').placeholder = '';
 
@@ -45,7 +44,12 @@
 
         // Atualiza os campos do modal com os dados da próxima inscrição
         document.querySelector('input[name="inscricao"]').value = data.inscricao;
-        document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia;
-        document.querySelector('input[name="posicao_cotas"]').value = data.posicao_sistema_cotas;
+        if (data.posicao_ampla_concorrencia) {
+            document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
+        } else if (data.posicao_cota_pcds) {
+            document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds + ' - PCD'
+        } else {
+            document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf + ' - RF'
+        }
     }
 </script>

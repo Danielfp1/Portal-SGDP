@@ -325,7 +325,7 @@ def criar_solicitacoes_page_buscar_inscricao_convocacao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def consultar_inscricoes_page():
     """
     Rota para a página de consulta do processo seletivo.
@@ -417,7 +417,7 @@ def consultar_inscricoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
         # Municípios
-        municipios = data["data"]
+        regioes = data["data"]
 
         # Busca as solicitações do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
@@ -442,7 +442,9 @@ def consultar_inscricoes_page():
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
                             processo=processo,
-                            municipios=municipios, 
+                            regioes=regioes,
+                            query=query if query else "",
+                            nivel_acesso=get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado"),
                             inscricoes=inscricoes_paginated["inscricoes"], 
                             pages=inscricoes_paginated["pages"], 
                             page=inscricoes_paginated["page"],
@@ -490,7 +492,7 @@ def analisar_solicitacoes_page():
         try:
 
             # Requisição para buscar a solicitação
-            response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/Solicitacao/{request.form.get('id')}")
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("id")})
             data = response.json()
 
             # Verifica se a requisição foi bem sucedida
@@ -500,7 +502,7 @@ def analisar_solicitacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
             
             # Solicitação
-            solicitacao = data["record"]
+            solicitacao = data["data"]
 
             # Verifica se a solicitação já foi analisada
             if solicitacao["status"]["status"] != "Em análise":
@@ -580,7 +582,7 @@ def analisar_solicitacoes_page():
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -746,7 +748,7 @@ def lancar_convocacoes_page():
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -799,16 +801,16 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
 
     # Busca os argumentos da requisição
-    data = request.get_json()
+    json = request.get_json()
 
     # Verifica se os parâmetros são válidos
-    if not data["processo_seletivo_id"] or not data["municipio"] or not data["disciplina"]:
+    if not json["processo_seletivo_id"] or not json["municipio"] or not json["disciplina"]:
         return {"message": "Parâmetros inválidos.", "status": "error"}, 400
 
     try:
 
         # Busca a próxima inscrição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": data["processo_seletivo_id"], "municipio_id": data["municipio"], "disciplina": data["disciplina"]})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": json["processo_seletivo_id"], "regiao": json["municipio"], "disciplina": json["disciplina"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -885,7 +887,7 @@ def entrevistar_convocados_page():
         status_list = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida

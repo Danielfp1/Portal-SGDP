@@ -1,9 +1,33 @@
 <script>
-    /*
-    * Atualiza a quantidade de caracteres do campo processo.
+    /* Validação do número do processo para habilitar o botão de adicionar */
+    function validarFormulario() {
+        const processo = document.getElementById('processo').value;
+        const btn = document.getElementById('botao_submit');
+
+        // Verifica o tamanho do número do processo
+        if (processo.length !== 15) {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Habilita o botão de adicionar
+        btn.classList.remove('disabled');
+    }
+
+    /**
+    * Valida as entradas do campo número do processo.
+    *
+    * @returns {void}
     */
-    document.getElementById('processo').addEventListener('input', function() {
-        document.getElementById('processoLength').innerText = this.value.length;
+    document.getElementById("processo").addEventListener("input", function() {
+
+        // Limita o tamanho do número do processo a 15 caracteres
+        if (document.getElementById("processo").value.length > 15) {
+            document.getElementById("processo").value = document.getElementById("processo").value.slice(0, 15);
+        }
+
+        // Valida o formulário
+        validarFormulario();
     });
 
 
