@@ -26,6 +26,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -44,6 +45,7 @@
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.inscricao.inscricao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
@@ -54,6 +56,15 @@
                                     {% else %}
                                         <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
+                                    {% if solicitacao.declaracao %}
+                                        <button class="text-decoration-none btn btn-danger px-3 py-0" title="Visualizar documento" onclick="window.open('declaracao/{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '_blank')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button href="#" class="text-decoration-none btn btn-danger px-3 py-0 disabled">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
                                 </td>

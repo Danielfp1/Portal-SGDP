@@ -53,8 +53,8 @@
                                     {% endif %}
                                     
                                     {% if inscricao.declaracao %}
-                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" disabled>
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/file_pdf.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" onclick="window.open('declaracao/{{ inscricao.inscricao }}', '_blank')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/eye.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
                                         <button href="#" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIncluirDeclaracao" onclick="modalDeclaracao('{{ inscricao.nome }}', '{{ inscricao.cpf }}', '{{ inscricao.id}}', '{{ inscricao.inscricao }}')">
