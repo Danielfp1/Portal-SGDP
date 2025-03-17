@@ -48,7 +48,10 @@ def enviar_portaria (processoSEI, numeroPortaria):
 
     browser.find_element(By.ID, "btnSalvar").click()
     time.sleep(3)
-    browser.switch_to.window(browser.window_handles[-1])
+    if len(browser.window_handles) > 1:
+        browser.switch_to.window(browser.window_handles[-1])
+        browser.close()
+        browser.switch_to.window(browser.window_handles[0])
     #WebDriverWait(browser, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "[title='ementa']")))
 
     iframe = browser.find_element(By.CSS_SELECTOR, "[title='ementa']")
