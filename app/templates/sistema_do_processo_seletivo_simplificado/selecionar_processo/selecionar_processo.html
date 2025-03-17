@@ -7,7 +7,7 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_do_processo_seletivo_simplificado.home_page') }}" method="GET">
-        <select class="btn border p-2 form-control text-start" name="processo_id">
+        <select class="btn border p-2 form-control text-start" name="processo_id" required>
             <option value=""></option>
             {% for processo in processos %}
                 <option value="{{ processo['id'] }}">{{ processo['descricao'] + " - " + processo['status']}}</option> 

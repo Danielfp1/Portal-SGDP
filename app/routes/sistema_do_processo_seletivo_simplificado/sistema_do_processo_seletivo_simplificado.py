@@ -448,7 +448,6 @@ def consultar_inscricoes_page():
                             inscricoes=inscricoes_paginated["inscricoes"], 
                             pages=inscricoes_paginated["pages"], 
                             page=inscricoes_paginated["page"],
-                            query=query,
                             voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
     
     except Exception as e:
@@ -967,6 +966,19 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
+        # Confere o resultado para enviar para o SEI
+        if not request.form.get("conclusao_motivo") and not request.form.get("conclusao_licenca"):
+            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"))
+        elif not request.form.get("conclusao_licenca"):
+            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_motivo"))
+        else:
+            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_licenca"))
+
+        if not resposta_sei:
+            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+        
         # Requisição para concluir a convocação
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "conclusao_motivo": request.form.get("conclusao_motivo"), "termino_licenca": request.form.get("conclusao_licenca")})
         data = response.json()
@@ -980,14 +992,6 @@ def entrevistar_convocados_page_concluir_convocacao():
         # Registra log
         registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a entrevista relacionada à solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
         
-        # Confere o resultado para enviar para o SEI
-        if requests_session.get("conclusao_motivo"):
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_motivo"))
-        elif requests_session.get("conclusao_licenca"):
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"), requests_session.get("conclusao_licenca"))
-        else:
-            despacho_entrevista_sei(requests_session.get("conclusao_processo_id"), requests_session.get("conclusao_processo"), requests_session.get("conclusao_solicitacao_id"), requests_session.get("conclusao_status_convocacao"))
-
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
