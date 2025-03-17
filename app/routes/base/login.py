@@ -43,7 +43,7 @@ def login():
         return redirect(url_for('home_page.home'))
     
     # Limpa as variáveis de sessão
-    session["sistema_atual"] = None
+    session["sistema_atual"] = "Portal SGDP"
     session["nivel_acesso_atual"] = None
 
     # Verifica tipo de requisição
@@ -79,6 +79,8 @@ def login():
         session["usuario"] = data["usuario"]
         session["servidor"] = data["servidor"]
         session["acessos"] = data["acessos"]
+        session["modulacao"] = data["modulacao"]
+        session["versao_portal"] = data["versao_portal"]
         requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 
         # Redireciona para a página inicial protegida

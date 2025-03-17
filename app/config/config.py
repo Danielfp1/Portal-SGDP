@@ -51,11 +51,28 @@ def configure_flask(app) -> None:
     """
 
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
-    app.config['VERSION'] = '1.0.0'                                     # Versão da aplicação
-    app.config['VERSION_SISTEMA_DE_ATUALIZACAO_DO_BANCO'] = '0.1.0'     # Versão do sistema de banco de dados
     app.template_folder = r'app\templates'                              # Define o diretório de templates
     app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
-    
+
+    # Versão da aplicação
+    app.config['Portal SGDP'] = '1.0.0'                                     
+    app.config['Sistema de Atualização do Banco'] = '1.0.0'
+    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Agendamentos'] = '1.0.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '0.1.0'
+    app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '0.1.0'
+    app.config['Sistema de Contratos'] = '0.1.0'
+    app.config['Sistema de Acessos'] = '1.1.0'
+    app.config['Sistema de Frequência'] = '0.1.0'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '0.1.0'
+    app.config['Sistema de Dossiê'] = '0.1.0'
+    app.config['Sistema de Progressão Horizontal'] = '0.1.0'
+    app.config['Sistema de Cadastro de Processos'] = '0.1.0'
+    app.config['Sistema de Declarações'] = '0.1.0'
+    app.config['Sistema de Ressarcimentos'] = '0.1.0'
+
+
 
 def configure_blueprints(app) -> None:
     """
@@ -214,7 +231,7 @@ def start_app(app):
     server_thread.start()
 
     # Inicia o PyWebView
-    webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=True)
+    webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 
