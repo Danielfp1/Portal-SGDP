@@ -56,6 +56,11 @@ def login():
             flash("Preencha todos os campos.", "error")
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
 
+        # Verifica se o usuário possui acesso à pasta Z
+        if not os.path.exists(r"Z:\SUPGDP"):
+            flash("Verifique seu acesso à pasta Z.", "error")
+            return render_template("base/login/login.html")
+
         try:
 
             # Autentica o usuário

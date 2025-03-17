@@ -81,6 +81,11 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
         @wraps(f)
         def decorated_function(*args, **kwargs):
 
+            # Verifica se o usuário possui acesso à pasta Z
+            if not os.path.exists(r"Z:\SUPGDP"):
+                flash("Verifique seu acesso à pasta Z.", "error")
+                return redirect(url_for('home_page.home'))
+
             # Busca o nível de acesso mínimo no banco de dados
             try:
                 response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', json={"descricao": descricao_nivel_minimo})
