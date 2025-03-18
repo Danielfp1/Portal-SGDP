@@ -1,0 +1,35 @@
+{% with messages = get_flashed_messages(with_categories=true) %} 
+    {% if messages %}
+        {% for category, message in messages %}
+            {% if category == 'update' %}
+                <div class="modal fade" id="modalAtualizacao" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+                  <div class="modal-dialog">
+
+                      <div class="modal-content warning">
+
+                          {# Título do modal #}
+                          <div class="modal-header">
+                              <h1 class="modal-title fs-5" id="modalLabel">
+                                Atualização do Sistema
+                              </h1>
+                          </div>
+
+                          {# Mensagem do modal #}
+                          <div class="modal-body">
+                              O seu sistema está desatualizado. Por favor, atualize para a última versão.
+                          </div>
+
+                          {# Botão de fechar #}
+                          <div class="modal-footer">
+                              <button type="button" id="btnFecharModalAtualizacao" class="btn btn-secondary" onclick="atualizarSistema()">Atualizar</button>
+                          </div>
+
+                      </div>
+                  </div>
+                </div>
+
+                {% include 'base/template/_modais/_modal_atualizacao/_scripts.html' %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endwith %}

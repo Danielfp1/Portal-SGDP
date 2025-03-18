@@ -15,6 +15,7 @@ from flask import flash, redirect, session, url_for, current_app
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.encode_utils import encode_string
+from app.config.socketio import socketio
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -183,10 +184,4 @@ def atualizar_sistema():
     if current_app.config[sistema] != versao:
 
         # Busca o instalador de acordo com a modulação do usuário
-        flash(f"O sistema {sistema} será atualizado para a versão mais recente.", "warning")
-        if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] == "CENTRALIZADA":
-            subprocess.Popen([r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup.exe", "/SILENT", "/FORCECLOSEAPPLICATIONS"], shell=True)
-        elif 'CRE' in session["modulacao"]["unidade"]["coordenacao_regional"]["nome"]:
-            subprocess.Popen([r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe", "/SILENT", "/FORCECLOSEAPPLICATIONS"], shell=True)
-        else:
-            raise Exception("Erro ao atualizar sistema: Unidade não encontrada.")
+        flash("O seu sistema está desatualizado. Por favor, atualize para a última versão.", "update")

@@ -1,0 +1,17 @@
+<script>
+    /* Abre o instalador do sistema */
+    function atualizarSistema() {
+        fetch('/update', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        })
+    }
+
+    // Exibe o modal assim que a página é carregada
+    document.addEventListener("DOMContentLoaded", function () {
+        var updateModal = new bootstrap.Modal(document.getElementById("modalAtualizacao"));
+        updateModal.show();
+    });
+</script>
