@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import glob
 import logging
 import os
 import traceback
@@ -32,16 +33,21 @@ def update():
     
     try: 
 
-        if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] == "CENTRALIZADA":
-            os.startfile(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup.exe")
-        else:
-            os.startfile(r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe")
+        # Define o diretório base com base nas condições da sessão
+        base_dir = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL" if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] == "CENTRALIZADA" else r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL"
+        files = glob.glob(os.path.join(base_dir, "Portal*.exe"))
 
+        # Inicia o último instalador
+        if files:
+            latest_file = max(files, key=os.path.getmtime)
+            os.startfile(latest_file)
+        else:
+            logging.info("Nenhum arquivo executável encontrado no diretório.")
+            registrar_log("info", "Nenhum arquivo executável encontrado no diretório.")
         return {"status": "success", "message": "Instalador do sistema iniciado."}
 
     except Exception as e:
         
         logging.info(f"Erro ao iniciar o instalador do sistema: {traceback.format_exc()}")
         registrar_log("info", f"Erro ao iniciar o instalador do sistema: {traceback.format_exc()}")
-
         return {"status": "error", "message": "Erro ao iniciar o instalador do sistema."}
