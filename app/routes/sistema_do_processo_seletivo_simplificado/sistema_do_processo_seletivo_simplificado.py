@@ -1036,13 +1036,19 @@ def upload_file():
         flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
-    # Salva o arquivo em um diretório
-    arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao}.pdf"))
+    try:
 
-    # Registra no log
-    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+        # Salva o arquivo em um diretório e exibe mensagem de sucesso
+        arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao}.pdf"))
+        registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+        flash("Declaração anexada com sucesso.", "success")
 
-    flash("Declaração anexada com sucesso.", "success")
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao salvar a declaração.", "error")
+        logging.error('Erro ao salvar a declaração na pasta Z: ' + str(e) + '\n' + traceback.format_exc())
+
     return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
 
