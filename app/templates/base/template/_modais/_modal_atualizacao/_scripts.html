@@ -1,6 +1,14 @@
 <script>
     /* Abre o instalador do sistema */
     function atualizarSistema() {
+
+        // Altera o texto do botão para um spinner sem mudar a largura
+        var btn = document.getElementById('btnAtualizar');
+        var btnWidth = btn.offsetWidth;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        btn.style.width = btnWidth + 'px';
+
+        // Envia uma requisição GET para a rota /update
         fetch('/update', {
             method: 'GET',
             headers: {
