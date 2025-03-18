@@ -1045,9 +1045,11 @@ def upload_file():
     flash("Declaração anexada com sucesso.", "success")
     return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
+
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/declaracao/<inscricao>")
-@login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+# Não adicionar as verificações de acesso nessa rota.
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario") 
 def abrir_arquivo(inscricao):
     """
     Rota para abrir o arquivo de declaração.
