@@ -7,13 +7,15 @@ from functools import wraps
 import logging
 import os
 import traceback
+import subprocess
 
 # Imports de terceiros
-from flask import flash, redirect, session, url_for
+from flask import flash, redirect, session, url_for, current_app
 
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.encode_utils import encode_string
+from app.config.socketio import socketio
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -80,6 +82,11 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
         @wraps(f)
         def decorated_function(*args, **kwargs):
 
+            # Verifica se o usuário possui acesso à pasta Z
+            if not os.path.exists(r"Z:\SUPGDP"):
+                flash("Verifique seu acesso à pasta Z.", "error")
+                return redirect(url_for('home_page.home'))
+
             # Busca o nível de acesso mínimo no banco de dados
             try:
                 response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', json={"descricao": descricao_nivel_minimo})
@@ -94,13 +101,16 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
                 flash(f"Nível de acesso não encontrado: {descricao_nivel_minimo}.", "error")
                 return redirect(url_for('home_page.home'))
 
-            # Verifica se o usuário possui permissões suficientes para acessar o sistema
+            # Verifica se o usuário possui permissões suficientes para acessar o sistema e atualiza as variáveis de sessão
             for acesso in session["acessos"]:
                 if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso_id"] >= nivel["id"]:
 
                     # Seta o sistema que o usuário está acessando na sessão
                     session["sistema_atual"] = acesso["sistema"]
                     session["nivel_acesso_atual"] = acesso["nivel_acesso"]
+
+                    # Verifica se o sistema do usuário está atualizado
+                    atualizar_sistema()
 
                     # Retorna a função decorada
                     return f(*args, **kwargs)
@@ -151,3 +161,27 @@ def save_user_data():
 
     # Codfica o conteúdo
     encoded_content = encode_string(encoded_content, "tmp/.user")
+
+
+def atualizar_sistema():
+    """
+    Inicia o processo de atualização do sistema.
+    """
+
+    # Atualiza o sistema apenas em ambiente de produção
+    if os.environ.get("AMBIENTE_PRODUCAO") == "False":
+        return
+
+    # Busca os dados do sistema
+    if session["sistema_atual"] == "Portal SGDP":
+        sistema = "Portal SGDP"
+        versao = session["versao_portal"]
+    else:
+        sistema = session["sistema_atual"]["nome"]
+        versao = session["sistema_atual"]["versao"]
+
+    # Verifica se o sistema do usuário está atualizado
+    if current_app.config[sistema] != versao:
+
+        # Busca o instalador de acordo com a modulação do usuário
+        flash("O seu sistema está desatualizado. Por favor, atualize para a última versão.", "update")

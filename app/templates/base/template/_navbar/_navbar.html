@@ -7,10 +7,10 @@
         <img src="{{ url_for('static', filename='base/template/_navbar/logo_seduc.png') }}" alt="" height="80"
           class="d-none d-lg-block">
         <span class="text-white fs-4 me-2 fw-semibold">
-          {% if not session.sistema_atual %}
-              Portal SGDP
-          {% else %}
+          {% if session.sistema_atual != 'Portal SGDP' %}
               {{ session.sistema_atual.nome }}
+          {% else %}
+              Portal SGDP
           {% endif %}
         </span>
       </a>

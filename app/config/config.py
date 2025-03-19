@@ -33,6 +33,7 @@ from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizonta
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
+from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
 
@@ -51,11 +52,28 @@ def configure_flask(app) -> None:
     """
 
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
-    app.config['VERSION'] = '1.0.0'                                     # Versão da aplicação
-    app.config['VERSION_SISTEMA_DE_ATUALIZACAO_DO_BANCO'] = '0.1.0'     # Versão do sistema de banco de dados
     app.template_folder = r'app\templates'                              # Define o diretório de templates
     app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
-    
+
+    # Versão da aplicação
+    app.config['Portal SGDP'] = '1.0.0'                                     
+    app.config['Sistema de Atualização do Banco'] = '1.0.0'
+    app.config['Sistema de Férias'] = '0.1.0'
+    app.config['Sistema de Agendamentos'] = '1.0.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '0.1.0'
+    app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '0.1.1'
+    app.config['Sistema de Contratos'] = '0.1.0'
+    app.config['Sistema de Acessos'] = '1.1.0'
+    app.config['Sistema de Frequência'] = '0.1.0'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '0.1.0'
+    app.config['Sistema de Dossiê'] = '0.1.0'
+    app.config['Sistema de Progressão Horizontal'] = '0.1.0'
+    app.config['Sistema de Cadastro de Processos'] = '0.1.0'
+    app.config['Sistema de Declarações'] = '0.1.0'
+    app.config['Sistema de Ressarcimentos'] = '0.1.0'
+
+
 
 def configure_blueprints(app) -> None:
     """
@@ -65,6 +83,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(index_page)
     app.register_blueprint(login_page)
     app.register_blueprint(home_page)
+    app.register_blueprint(update_page)
     app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
@@ -214,7 +233,7 @@ def start_app(app):
     server_thread.start()
 
     # Inicia o PyWebView
-    webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=True)
+    webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 

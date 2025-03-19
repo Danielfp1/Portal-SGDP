@@ -227,7 +227,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
     Returns:
         redirect: Redireciona para a página de criar solicitações.
     """
-
+    
     # Valida a ação
     if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao", "concluir_solicitacao"]:
         flash("Ação inválida.", "error")
@@ -419,7 +419,7 @@ def consultar_inscricoes_page():
         # Municípios
         regioes = data["data"]
 
-        # Busca as solicitações do processo seletivo
+        # Busca as inscrições do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
         data = response.json()
 
@@ -433,7 +433,7 @@ def consultar_inscricoes_page():
         inscricoes_paginated = data["data"]
 
         for inscricao in inscricoes_paginated["inscricoes"]:
-            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['nome']}_{inscricao['cpf']}.pdf")
+            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['inscricao']}.pdf")
             
             # Verificar se o arquivo do ususario existe
             if os.path.exists(arquivo):
@@ -834,7 +834,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/entrevistar_convocados", methods=['GET'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def entrevistar_convocados_page():
     """
     Rota para a página de análise de entrevistados do processo seletivo.
@@ -902,6 +902,13 @@ def entrevistar_convocados_page():
         for solicitacao in solicitacoes_paginated["solicitacoes"]:
             solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
+        for solicitacao in solicitacoes_paginated["solicitacoes"]:
+            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")
+            
+            # Verificar se o arquivo do ususario existe
+            if os.path.exists(arquivo):
+                solicitacao["declaracao"] = True
+                
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/entrevistar_convocados/entrevistar_convocados.html", 
                             processo=processo, 
@@ -926,7 +933,7 @@ def entrevistar_convocados_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def entrevistar_convocados_page_concluir_convocacao():
     """
     Rota para concluir a convocação de uma inscrição.
@@ -1016,10 +1023,6 @@ def upload_file():
     id_inscricao = request.form.get("txtIdInscricao")
     inscricao = request.form.get("txtInscricao")
 
-    # Verifica se o arquivo está sendo enviado
-    if "inputDeclaracao" not in request.files:
-        return {"status": "error", "message": "Não foi enviado nenhum arquivo."}
-    
     # Busca o arquivo enviado
     arquivo = request.files["inputDeclaracao"]
 
@@ -1033,12 +1036,39 @@ def upload_file():
         flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
-    # Salva o arquivo em um diretório
-    arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{nome}_{cpf}.pdf"))
+    try:
 
-    # Registra no log
-    registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+        # Salva o arquivo em um diretório e exibe mensagem de sucesso
+        arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao}.pdf"))
+        registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+        flash("Declaração anexada com sucesso.", "success")
 
-    flash("Declaração anexada com sucesso.", "success")
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao salvar a declaração.", "error")
+        logging.error('Erro ao salvar a declaração na pasta Z: ' + str(e) + '\n' + traceback.format_exc())
+
     return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-        
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/declaracao/<inscricao>")
+# Não adicionar as verificações de acesso nessa rota.
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario") 
+def abrir_arquivo(inscricao):
+    """
+    Rota para abrir o arquivo de declaração.
+
+    - /declaracao/<inscricao> (GET) - Rota para abrir o arquivo de declaração.
+
+    Args:
+        inscricao (str): Inscrição do candidato.
+
+    Returns:
+        send_file: Arquivo de declaração.
+    """
+    diretorio = r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024"
+
+    # Abre o arquivo
+    return send_from_directory(diretorio, f'{inscricao}.pdf')

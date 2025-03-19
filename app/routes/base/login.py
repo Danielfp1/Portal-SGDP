@@ -43,7 +43,7 @@ def login():
         return redirect(url_for('home_page.home'))
     
     # Limpa as variáveis de sessão
-    session["sistema_atual"] = None
+    session["sistema_atual"] = "Portal SGDP"
     session["nivel_acesso_atual"] = None
 
     # Verifica tipo de requisição
@@ -55,6 +55,11 @@ def login():
         if not cpf or not senha:
             flash("Preencha todos os campos.", "error")
             return render_template("base/login/login.html", cpf=cpf) # Volta para a página de login com os campos preenchidos
+
+        # Verifica se o usuário possui acesso à pasta Z
+        if not os.path.exists(r"Z:\SUPGDP"):
+            flash("Verifique seu acesso à pasta Z.", "error")
+            return render_template("base/login/login.html")
 
         try:
 
@@ -79,6 +84,8 @@ def login():
         session["usuario"] = data["usuario"]
         session["servidor"] = data["servidor"]
         session["acessos"] = data["acessos"]
+        session["modulacao"] = data["modulacao"]
+        session["versao_portal"] = data["versao_portal"]
         requests_session.headers.update({"Authorization": f'Bearer {session["jwt"]}'})
 
         # Redireciona para a página inicial protegida
