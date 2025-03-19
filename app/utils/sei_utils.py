@@ -257,6 +257,11 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         # Clica em salvar
         click(driver, (By.ID, "btnSalvar"))
 
+        # Entra no editor do documento
+        driver.switch_to.default_content()
+        driver.switch_to.frame("ifrVisualizacao")
+        click(driver, (By.CSS_SELECTOR, "[title='Editar Conteúdo']"))
+        
         # Aguarda a nova janela abrir
         while len(driver.window_handles) == 1:
             time.sleep(1)
