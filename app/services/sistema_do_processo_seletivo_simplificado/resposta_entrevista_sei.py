@@ -6,7 +6,15 @@ import json
 import os
 from app.config.requests import requests_session
 from flask import render_template
-
+"""
+1 - Não compareceu - Item 10.2.2.3: Será considerado "Inapto" o candidato que não comparecer à entrevista agendada pela Secretaria de Estado da Educação.
+2 - Não compareceu CRE - Item 10.2.2.3: Será considerado "Inapto" o candidato que não comparecer à Coordenação Regional de Educação, não for aprovado na entrevista ou não comprovar, com documentação original, de acordo com solicitado neste Edital, os requisitos para a contratação.
+3 - Requisitos - Item 10.2.2.4: Será considerado “Inapto” o candidato que não atender aos requisitos do item 15.5.
+4 - Requisitos Contrato - Não ter atendido ao disposto no Item 4 - Dos Requisitos para Contratação Temporária.
+5 - Documentos inválidos - Na situação em restar comprovada, pela Seduc, a utilização de documentos comprobatórios falsos ou inválidos, utilizados pelo candidato para aprovação na Análise Curricular, assim como declaração falsa em qualquer documento, o candidato não será contratado ou terá o seu contrato rescindindo a qualquer tempo, sem prejuízo das demais sanções cabíveis. 
+6 - Não comprovou graduação - Item 13.1.5: Não comprovar o requisito previsto para a função temporária escolhida, conforme a tabela constante no subitem 11.9.5 do Edital n.º 020/2024.
+7 - Improbidade admnistrativa - Item 16.2: Enquadrar-se nos impedimentos previstos no Decreto Estadual nº 7.587/2012.
+"""
 
 def despacho_entrevista_sei (processo_sei, id_solicitacao, resultado_entrevista, motivo: str = None):
     """
@@ -21,27 +29,28 @@ def despacho_entrevista_sei (processo_sei, id_solicitacao, resultado_entrevista,
     """
     
     try:
-        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", params={"solicitacao_id": id_solicitacao})
+        response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": id_solicitacao})
         response.raise_for_status()
         json = response.json()
     except:
         return render_template('ERRO: Falha no processamento de dados.') 
 
-    Candidato = json['data']['convocacao']['inscricao']   
+    Candidato = json['data']['convocacao']['inscricao']  
+    Regiao = json['data']['regiao']['municipio']
 
-    html = criar_html_entrevista_sei(Candidato, resultado_entrevista, motivo)
+    html = criar_html_entrevista_sei(Candidato, Regiao, resultado_entrevista, motivo)
     browser = iniciar_chrome()  
     realizar_login (browser)
     trocar_unidade (browser, "SEDUC/SGDP-15916")
     buscar_processo (browser, processo = processo_sei)
-    incluir_documento (browser, tipoDoc = "Despacho", acesso = "Restrito", hipoteseLegal = "Outras Hipóteses (Art. 55, III da Instrução Normativa nº 008/2017)", nomeDoc = "Parecer da entrevista")
+    incluir_documento (browser, tipoDoc = "Declaração", acesso = "Restrito", hipoteseLegal = "Outras Hipóteses (Art. 55, III da Instrução Normativa nº 008/2017)", nomeDoc = "Parecer da entrevista")
     preencher_html(browser, html)
     salvar_documento(browser)
     browser.close()
     return True
     
 
-def criar_html_entrevista_sei (Candidato, resultado_entrevista, motivo: str = None) -> str:
+def criar_html_entrevista_sei (Candidato, Regiao, resultado_entrevista, motivo: str = None) -> str:
     """
     Cria o html com o resultado da entrevista para ser enviado por email
 
@@ -55,25 +64,20 @@ def criar_html_entrevista_sei (Candidato, resultado_entrevista, motivo: str = No
 
     nomeCandidato = Candidato['nome']
     inscricaoCandidato = Candidato['inscricao']
+    cre = Regiao['coordenacao_regional']
     html = """<body contenteditable='true' class='cke_editable cke_editable_themed cke_contents_ltr' spellcheck='true' style='height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;'>
     <style>p {margin-bottom: 0; margin-top: 0;} table {width: 85%; border-collapse: collapse; margin-left: auto; margin-right: auto;font-family: Arial; font-size: 13pt;} td {width: 33%; padding: 3px 3px 3px 3px;} body {font-family: Arial; font-size: 13pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}th:nth-child(1), td:nth-child(1) { width: 2%; }th:nth-child(2), td:nth-child(2) { width: 15%; }th:nth-child(3), td:nth-child(3){ width: 10%; }th:nth-child(4), td:nth-child(4) { width: 38%; }th:nth-child(5), td:nth-child(5) { width: 9%; }th:nth-child(6), td:nth-child(6) { width: 8%; }th:nth-child(7), td:nth-child(7) { width: 8%; }@media print {thead { display: table-row-group; }table { page-break-inside: auto; }tbody { page-break-before: auto; }}</style><br>
     """
     if resultado_entrevista == 'Aprovado na entrevista':
-        html += f"<p style='text-indent: 50px; text-align: justify;'>O presente parecer refere-se à entrevista realizada com o(a) candidato(a) {nomeCandidato}, inscrito(a) sob o número {inscricaoCandidato}, como parte do Processo Seletivo, Edital 020/2024 conduzido pela Secretaria de Estado de Educação (Seduc)</p>"
-        html += f"<p style='text-indent: 50px; text-align: justify;'>A entrevista, de caráter eliminatório, foi realizada em conformidade com o item 10.2.2 do edital do processo seletivo. O(a) candidato(a) foi considerado(a) apto(a) para prosseguir no processo seletivo e eventual contratação.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>A Secretaria de Estado da Educação, informa que, o(a) candidato(a) {nomeCandidato}, inscrição n.º  {inscricaoCandidato}, foi APROVADO no Processo Seletivo Simplificado n.º 020/2024, da Secretaria de Estado da Educação, estando APTO à contratação imediata.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>Sendo assim, requer que o candidato compareça imediatamente à Coordenação Regional de Educação de {cre}, para apresentação de documentação pertinentes à formalização da contratação com a Secretaria de Estado da Educação.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>Não havendo nada mais a declarar, encerra o expediente.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>Goiânia, data da assinatura eletrônica</p>"
     elif resultado_entrevista == 'Reprovado na entrevista':
-        html += f"<p style='text-indent: 50px; text-align: justify;'>O presente parecer refere-se à entrevista realizada com o(a) candidato(a) {nomeCandidato}, inscrito(a) sob o número {inscricaoCandidato}, como parte do Processo Seletivo, Edital 020/2024 conduzido pela Secretaria de Estado de Educação (Seduc)</p>"
-        html += f"<p style='text-indent: 50px; text-align: justify;'>A entrevista, de caráter eliminatório, foi realizada em conformidade com o item 10.2.2 do edital do processo seletivo. O(a) candidato(a) foi considerado(a) inapto(a) para prosseguir no processo seletivo e eventual contratação. {motivo}</p>"
-    elif resultado_entrevista == 'Desistência formal':
-        html += f"<p style='text-indent: 50px; text-align: justify;'>O presente parecer refere-se à entrevista realizada com o(a) candidato(a) {nomeCandidato}, inscrito(a) sob o número {inscricaoCandidato}, como parte do Processo Seletivo, Edital 020/2024 conduzido pela Secretaria de Estado de Educação (Seduc)</p>"
-        html += f"<p style='text-indent: 50px; text-align: justify;'>A entrevista, de caráter eliminatório, não foi realizada. O(a) candidato(a) foi considerado(a) inapto(a) para prosseguir no processo seletivo e eventual contratação devido sua desistência informal. {motivo}</p>"
-    elif resultado_entrevista == 'Desistência informal':
-        html += f"<p style='text-indent: 50px; text-align: justify;'>O presente parecer refere-se à entrevista realizada com o(a) candidato(a) {nomeCandidato}, inscrito(a) sob o número {inscricaoCandidato}, como parte do Processo Seletivo, Edital 020/2024 conduzido pela Secretaria de Estado de Educação (Seduc)</p>"
-        html += f"<p style='text-indent: 50px; text-align: justify;'>A entrevista, de caráter eliminatório, não foi realizada. O(a) candidato(a) foi considerado(a) inapto(a) para prosseguir no processo seletivo e eventual contratação devido sua desistência formal. {motivo}</p>"
-    elif resultado_entrevista == 'Licença médica, paternidade ou maternidade':
-        html += f"<p style='text-indent: 50px; text-align: justify;'>O presente parecer refere-se à entrevista realizada com o(a) candidato(a) {nomeCandidato}, inscrito(a) sob o número {inscricaoCandidato}, como parte do Processo Seletivo, Edital 020/2024 conduzido pela Secretaria de Estado de Educação (Seduc)</p>"
-        html += f"<p style='text-indent: 50px; text-align: justify;'>A entrevista, de caráter eliminatório, não foi realizada. O(a) candidato(a) se encontra em Licença e voltará para fila até {motivo}</p>"
-    html += "<br><p style='text-align: center;'>Equipe de Avaliação</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>A Secretaria de Estado da Educação, informa que, o(a) candidato(a) {nomeCandidato}, inscrição n.º  {inscricaoCandidato}, foi REPROVADO no Processo Seletivo Simplificado n.º 020/2024, da Secretaria de Estado da Educação, estando INAPTO à contratação, conforme o item abaixo:</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>- {motivo}.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>Não havendo nada mais a declarar, encerra o expediente.</p>"
+        html += f"<p style='text-indent: 50px; text-align: justify;'>Goiânia, data da assinatura eletrônica</p>"
     
     return html
 
