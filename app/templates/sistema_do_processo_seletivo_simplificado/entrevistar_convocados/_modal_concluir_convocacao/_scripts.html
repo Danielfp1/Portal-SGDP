@@ -8,6 +8,9 @@
             document.getElementById('conclusao_licenca').classList.remove('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.remove('d-none');
             document.getElementById('conclusao_licenca').required = true;
+            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento_comprobatorio_licenca').required = true;
 
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
@@ -24,6 +27,9 @@
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_documento_comprobatorio_licenca').required = false;
         } else {
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
@@ -34,6 +40,9 @@
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_documento_comprobatorio_licenca').required = false;
         }
     });
 
@@ -46,7 +55,9 @@
         document.querySelector('input[name="conclusao_disciplina"]').value = disciplina;
         document.querySelector('input[name="conclusao_municipio"]').value = municipio;
         document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
+        document.querySelector('input[name="conclusao_processo_sei"]').value = processo_sei;
         document.querySelector('input[name="conclusao_inscricao"]').value = inscricao_candidato;
+        document.querySelector('input[name="conclusao_inscricao_hidden"]').value = inscricao_candidato;
         document.querySelector('input[name="processo_sei"]').value = processo_sei;
 
         // Limpa os campos do modal
@@ -57,32 +68,8 @@
         document.querySelector('input[name="conclusao_licenca"]').value = '';
         document.getElementById('conclusao_licenca').classList.add('d-none');
         document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+        document.querySelector('input[name="conclusao_documento_comprobatorio_licenca"]').value = '';
+        document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
     }
-
-    /* 
-    *  Event listener para formatar automaticamente a data de término da licença
-    *  no formato dd/mm/aaaa.
-    */
-    document.getElementById("conclusao_licenca").addEventListener("input", function() {
-        // Pega o valor do campo de data
-        var date = document.getElementById("conclusao_licenca").value;
-    
-        // Remove todos os caracteres não numéricos
-        date = date.replace(/\D/g, '');
-    
-        // Limita o tamanho da data a 8 caracteres (ddmmyyyy)
-        if (date.length > 8) {
-            date = date.slice(0, 8);
-        }
-    
-        // Formata a data no formato dd/mm/yyyy
-        if (date.length > 2 && date.length <= 4) {
-            date = date.replace(/^(\d{2})(\d+)/, '$1/$2');
-        } else if (date.length > 4) {
-            date = date.replace(/^(\d{2})(\d{2})(\d+)/, '$1/$2/$3');
-        }
-    
-        // Atualiza o campo de data
-        document.getElementById("conclusao_licenca").value = date;
-    });
 </script>

@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalConcluirConvocacao" tabindex="-1" aria-labelledby="modalConcluirConvocacao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalConcluirConvocacao">Concluir convocação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -15,7 +15,10 @@
                     <input type="hidden" name="conclusao_solicitacao_id">
                     
                     {# Input para o ID da solicitação #}
-                    <input type="hidden" name="processo_sei">
+                    <input type="hidden" name="conclusao_processo_sei">
+
+                    {# Input para a inscrição do candidato #}
+                    <input type="hidden" name="conclusao_inscricao_hidden">
 
                     {# Município da solicitação #}
                     <label for="conclusao_municipio" class="form-label">Município</label>
@@ -50,7 +53,13 @@
 
                     {# Data de término da licença #}
                     <label for="conclusao_licenca" class="form-label d-none">Data de Término da Licença</label>
-                    <input type="text" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
+                    <input type="date" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
+                
+                    {# Documento comprobatório da licença #}
+                    <label for="conclusao_documento_comprobatorio_licenca" class="form-label d-none">Anexe o documento abaixo.</label>
+                    <div class="input-group mb-4">
+                        <input type="file" class="form-control d-none" id="conclusao_documento_comprobatorio_licenca" name="conclusao_documento_comprobatorio_licenca" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
+                    </div>
                 </div>
 
                 <div class="modal-footer">

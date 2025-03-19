@@ -905,16 +905,41 @@ def entrevistar_convocados_page_concluir_convocacao():
         redirect: Redireciona para a página de criar solicitações.
     """
 
+    # Busca os argumentos da requisição
+    processo_id = request.form.get('conclusao_processo_id')
+    solicitacao_id = request.form.get('conclusao_solicitacao_id')
+    processo_sei = request.form.get('conclusao_processo_sei')
+    inscricao = request.form.get('conclusao_inscricao_hidden')
+    status_convocacao = request.form.get('conclusao_status_convocacao')
+    motivo = request.form.get('conclusao_motivo')
+    termino_licenca = request.form.get('conclusao_licenca')
+    documento_comprobatorio_licenca = request.files.get("conclusao_documento_comprobatorio_licenca")
+
     # Valida os parâmetros
-    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+    if not solicitacao_id or not status_convocacao:
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not (request.form.get("conclusao_motivo") or request.form.get("conclusao_licenca")):
+    if status_convocacao != "Aprovado na entrevista" and not (motivo or termino_licenca):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
     try:
+
+        # Salva o documento comprobatória se for uma licença
+        if status_convocacao == "Licença médica, paternidade ou maternidade":
+
+            # Verifica se o arquivo é um PDF
+            if documento_comprobatorio_licenca.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+                flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+            # Salva o arquivo
+            base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\LICENÇAS_PSS_2024"
+            i = 1
+            while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+                i += 1
+            documento_comprobatorio_licenca.save(os.path.join(base_path, f"{inscricao}_{i}.pdf"))
 
         # Busca a lista de status de solicitação
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/convocacao_status_list")
@@ -930,17 +955,17 @@ def entrevistar_convocados_page_concluir_convocacao():
         status_list = data["data"]
 
         # Valida o status de convocação
-        if request.form.get("conclusao_status_convocacao") not in status_list:
+        if status_convocacao not in status_list:
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
         # Confere o resultado para enviar para o SEI
-        if not request.form.get("conclusao_motivo") and not request.form.get("conclusao_licenca"):
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"))
-        elif not request.form.get("conclusao_licenca"):
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_motivo"))
+        if not motivo and not termino_licenca:
+            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao)
+        elif not termino_licenca:
+            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo)
         else:
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_licenca"))
+            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, termino_licenca)
 
         if not resposta_sei:
             logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
@@ -948,7 +973,7 @@ def entrevistar_convocados_page_concluir_convocacao():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
         # Requisição para concluir a convocação
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "conclusao_motivo": request.form.get("conclusao_motivo"), "termino_licenca": request.form.get("conclusao_licenca")})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
