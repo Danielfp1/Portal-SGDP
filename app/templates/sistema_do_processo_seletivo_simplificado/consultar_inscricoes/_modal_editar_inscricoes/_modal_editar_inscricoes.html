@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalEditarInscricao" tabindex="-1" aria-labelledby="modalEditarInscricao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page', **request.args) }}" method="POST" id="modalEditarInscricaoForm">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.anexar_mudanca_municipio', **request.args) }}" method="POST" id="modalEditarInscricaoForm" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalEditarInscricao">Editar inscrição</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -12,16 +12,25 @@
                     <input type="hidden" name="processo_id" value="{{ request.args.get('processo_id') }}">
 
                     {# Input para o ID da inscrição #}
-                    <input type="hidden" name="id" value="">
+                    <input type="hidden" name="id_modal_editar_inscricao" value="">
+
+                    {# Número da inscrição #}
+                    <input type="hidden" id="inscricao_modal_editar_inscricao" name="inscricao_modal_editar_inscricao" aria-label="Upload" readonly>
 
                     {# Município #}
-                    <label for="descricao" class="form-label">Selecione o município.</label>
-                    <select class="form-select mb-4" id="municipio" name="municipio" required>
+                    <label for="municipio_modal_editar_inscricao" class="form-label">Selecione o município.</label>
+                    <select class="form-select mb-4" id="municipio_modal_editar_inscricao" name="municipio_modal_editar_inscricao" required>
                         <option value="" selected>Selecione o município.</option>
                         {% for regiao in regioes %}
                             <option value="{{ regiao.id }}">{{ regiao.regiao }}</option>
                         {% endfor %}
                     </select>
+
+                    {# Documento de mudança de município #}
+                    <label for="documento_modal_editar_inscricao" class="form-label">Anexe o documento abaixo.</label>
+                    <div class="input-group mb-4">
+                        <input type="file" class="form-control" id="documento_modal_editar_inscricao" name="documento_modal_editar_inscricao" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
+                    </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>

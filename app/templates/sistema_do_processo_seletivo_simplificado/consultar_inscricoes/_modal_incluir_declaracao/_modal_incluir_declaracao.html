@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalIncluirDeclaracao" tabindex="-1" aria-labelledby="modalIncluirDeclaracao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.upload_file', **request.args) }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.anexar_declaracao', **request.args) }}" method="POST" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalIncluirDeclaracaoLabel">Incluir Declaração</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -15,7 +15,7 @@
                     
                     <label for="inputDeclaracao" class="form-label">Anexe o arquivo abaixo.</label>
                     <div class="input-group">
-                        <input type="file" class="form-control" id="inputDeclaracao" name="inputDeclaracao" aria-describedby="inputGroupFileAddon04" aria-label="Upload">
+                        <input type="file" class="form-control" id="inputDeclaracao" name="inputDeclaracao" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
                     </div>
                 </div>
                 <div class="modal-footer">

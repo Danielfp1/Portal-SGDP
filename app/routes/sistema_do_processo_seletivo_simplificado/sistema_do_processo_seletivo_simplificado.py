@@ -323,7 +323,7 @@ def criar_solicitacoes_page_buscar_inscricao_convocacao():
         return {"message": "Erro ao buscar a inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
     
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def consultar_inscricoes_page():
@@ -336,45 +336,6 @@ def consultar_inscricoes_page():
     Returns:
         render_template: Template HTML da página de consulta do processo seletivo.
     """
-
-    # Requisição para editar uma inscrição
-    if request.method == "POST":
-
-        # Valida os parâmetros
-        if not request.form.get("id") or not request.form.get("municipio"):
-            flash("Preencha todos os campos.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-
-        try:
-
-            # Requisição para editar uma inscrição
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_inscricao", json={"inscricao_id": request.form.get("id"), "municipio_id": request.form.get("municipio")})
-            data = response.json()
-            
-            # Verifica se a requisição foi bem sucedida
-            if data["status"] == "error":
-                logging.error(f"Erro ao atualizar a inscrição: {data['message']} - {data['traceback']}")
-                flash(data["message"], data["status"])
-                return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-            
-            # Registra log
-            registrar_log("info", f"Usuário {session['servidor']['nome']} editou a inscrição {request.form.get('id')} no sistema do processo seletivo simplificado.")
-
-            # Exibe modal com resultado e prossegue para a página de consulta de inscrições
-            flash(data["message"], data["status"])
-
-            # Redireciona para a página de consulta de inscrições
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-
-        except Exception as e:
-
-            # Exibe mensagem de erro
-            flash("Erro ao atualizar a inscrição.", "error")
-
-            # Loga o erro
-            logging.error('Erro ao atualizar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
-
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
     # Busca os argumentos da URL
     processo_id = request.args.get('processo_id', default=None, type=str)
@@ -1013,17 +974,13 @@ def entrevistar_convocados_page_concluir_convocacao():
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_declaracao", methods=['GET','POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
-def upload_file():
-    # Definindo os arquivos permitidos
-    ARQUIVOS_PERMITIDOS={'application/pdf', 'image/png', 'image/jpeg'}
+def anexar_declaracao():
     
     # Busca os dados do servidor para salvar o arquivo
     nome = request.form.get("txtNome")
     cpf = request.form.get("txtCpf")
     id_inscricao = request.form.get("txtIdInscricao")
     inscricao = request.form.get("txtInscricao")
-
-    # Busca o arquivo enviado
     arquivo = request.files["inputDeclaracao"]
 
     # Verifica se o arquivo foi enviado
@@ -1032,8 +989,13 @@ def upload_file():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
     
     # Verifica se o arquivo é um PDF
-    if arquivo.mimetype not in ARQUIVOS_PERMITIDOS:
+    if arquivo.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
         flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Valida os parâmetros
+    if not nome or not cpf or not id_inscricao or not inscricao:
+        flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
     try:
@@ -1048,6 +1010,64 @@ def upload_file():
         # Exibe mensagem de erro
         flash("Erro ao salvar a declaração.", "error")
         logging.error('Erro ao salvar a declaração na pasta Z: ' + str(e) + '\n' + traceback.format_exc())
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_mudanca_municipio", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def anexar_mudanca_municipio():
+    
+    # Busca os dados do servidor para salvar o arquivo
+    id = request.form.get("id_modal_editar_inscricao")
+    inscricao = request.form.get("inscricao_modal_editar_inscricao")
+    municipio = request.form.get("municipio_modal_editar_inscricao")
+    documento_mudanca_municipio = request.files["documento_modal_editar_inscricao"]
+
+    # Verifica se o arquivo foi enviado
+    if documento_mudanca_municipio.filename == "":
+        flash("Selecione um arquivo.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Verifica se o arquivo é um PDF
+    if documento_mudanca_municipio.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+        flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    # Valida os parâmetros
+    if not id or not municipio:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    try:
+
+        # Salva o arquivo em um diretório e exibe mensagem de sucesso
+        base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\MUDANCA_MUNICIPIOS_PSS_2024"
+        i = 1
+        while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+            i += 1
+        documento_mudanca_municipio.save(os.path.join(base_path, f"{inscricao}_{i}.pdf"))
+
+        # Requisição para editar uma inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_inscricao", json={"inscricao_id": id, "regiao_id": municipio})
+        data = response.json()
+        
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao atualizar a inscrição: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+        
+        # Registra o log
+        flash("Declaração anexada com sucesso.", "success")
+        registrar_log("info", f"Usuário {session['servidor']['nome']} mudou o município da inscrição {inscricao} para {municipio} no sistema do processo seletivo simplificado.")
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao alterar o município.", "error")
+        logging.error('Erro ao alterar o município: ' + str(e) + '\n' + traceback.format_exc())
 
     return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
 
@@ -1068,7 +1088,6 @@ def abrir_arquivo(inscricao):
     Returns:
         send_file: Arquivo de declaração.
     """
-    diretorio = r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024"
 
     # Abre o arquivo
-    return send_from_directory(diretorio, f'{inscricao}.pdf')
+    return send_from_directory(r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024", f'{inscricao}.pdf')
