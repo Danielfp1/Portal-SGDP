@@ -32,3 +32,8 @@ class ErroLinkDocumentoSei(Exception):
     """Usado para erros ao buscar processos no SEI"""
     def __init__(self, mensagem="Erro ao buscar link de documento na arvore."):
         super().__init__(mensagem)        
+
+class ErroEncaminharEmail(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao encaminhar email."):
+        super().__init__(mensagem)
