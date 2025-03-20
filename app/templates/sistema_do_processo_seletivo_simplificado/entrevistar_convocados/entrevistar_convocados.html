@@ -63,7 +63,7 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn btn-danger px-3 py-0 disabled">
+                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Visualizar documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
@@ -82,10 +82,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

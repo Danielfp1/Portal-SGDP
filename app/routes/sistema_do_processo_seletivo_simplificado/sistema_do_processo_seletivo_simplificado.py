@@ -859,16 +859,15 @@ def entrevistar_convocados_page():
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
+        # Ajusta os dados recebidos da API
         for solicitacao in solicitacoes_paginated["solicitacoes"]:
+
+            # Formata a data da solicitação
             solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")
-            
-            # Verificar se o arquivo do ususario existe
-            if os.path.exists(arquivo):
-                solicitacao["declaracao"] = True
+            # Verifica se a solicitação possui uma declaração
+            if solicitacao.get("ultima_convocacao") and os.path.exists(os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")):
+                    solicitacao["declaracao"] = True
                 
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/entrevistar_convocados/entrevistar_convocados.html", 
