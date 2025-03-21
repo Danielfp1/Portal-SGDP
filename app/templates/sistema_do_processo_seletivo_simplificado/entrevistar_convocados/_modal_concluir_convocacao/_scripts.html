@@ -90,9 +90,9 @@
         document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
         document.getElementById('conclusao_motivo').value = '';
         document.getElementById('conclusao_status_convocacao').value = '';
-        document.querySelector('input[name="conclusao_documento_comprobatorio_licenca"]').value = '';
-        document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
-        document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
+        document.querySelector('input[name="conclusao_documento"]').value = '';
+        document.getElementById('conclusao_documento').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
 
         // Requisição para verificar por vínculos ativos
         const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.get_cargo_atual_servidor') }}", {
