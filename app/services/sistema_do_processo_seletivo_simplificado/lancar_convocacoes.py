@@ -132,7 +132,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
     """
     return html
 
-def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, data: datetime, materia: str, url: str, browser: webdriver.Chrome) -> str:
+def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, data: datetime, materia: str, url: str) -> str:
     """
     Publica uma convocação no WordPress.
 
@@ -143,21 +143,21 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         data (datetime): Data e hora da entrevista.
         materia (str): Matéria para a qual a convocação será publicada.
         url (str): URL base da região.
-        browser (webdriver.Chrome): Instância do navegador.
 
     Returns:
         str: URL da convocação publicada com sucesso, ou False em caso de falha.
     """
     try:
+        browser = faz_login_wp()
+        
         url_convocacao = get_link_page_convocacao(url, materia)
         
-        print("Acessando página de convocação...")
         browser.get(url_convocacao)
         
-        print("Tentando fechar popup de cookies.")
-        if fecha_popup_cookies(browser)==False: print("Não fechou os cookies") 
-        else: print("Fechou os cookie certinho")
+        if fecha_popup_cookies(browser):logging.info("Fechou os cookie certinho")
+        else:  logging.error("Não fechou os cookies") 
         
+        #recarrega a pág até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login
         while True:
             try:
                 resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=1, verbose=False)
@@ -166,7 +166,7 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
                     break
                 
             except Exception as e:
-                print(f"Erro ao clicar: {str(e)}")
+                logging.error(f"Erro ao clicar: {str(e)}")
             
             browser.refresh()
             time.sleep(1)
@@ -179,7 +179,6 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         dia = data.strftime("%d/%m/%Y")    # Formato "dd/mm/aaaa"
         hora = data.strftime("%H:%M")      # Formato 24h "hh:mm"
         
-        logging.info("Gerando HTML da convocação...")
         html_content = cria_html_convocacao(nome_convocado, nro_inscricao, classificacao, dia, hora)
     except Exception as e:
         logging.error(f"Falha ao gerar HTML: {str(e)}")
@@ -187,26 +186,20 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
 
     try:
         # Clica no botão de adicionar bloco
-        logging.info("Clicando no adicionador de blocos...")
         click(browser, (By.ID, ":r1:"), retries=2, delay=1)
 
         # Clica no bloco HTML personalizado
-        logging.info("Selecionando bloco HTML...")
         click(browser, (By.XPATH, "//button[contains(@class, 'editor-block-list-item-html')]"), retries=2, delay=1)
 
         # Localiza e clica na textarea
-        logging.info("Acessando editor HTML...")
         click(browser, (By.XPATH, f"//textarea[@placeholder='Escreva HTML…' and not(text())]"), retries=2, delay=1)
 
         # Preenche o conteúdo HTML
-        logging.info("Inserindo HTML gerado...")
         send_keys(browser, (By.XPATH, "//textarea[@placeholder='Escreva HTML…' and not(text())]"), html_content, retries=2, delay=1)
 
         # Publica a convocação
-        logging.info("Publicando convocação...")
         click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), retries=3, delay=1)
 
-        logging.info("Convocação publicada com sucesso!")
         return get_link_page_convocacao(url, materia) + "#" + nro_inscricao
 
     except Exception as e:
