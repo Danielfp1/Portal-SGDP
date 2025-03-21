@@ -9,7 +9,7 @@ from datetime import datetime
 import logging
 import traceback
 import os
-from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -1115,3 +1115,30 @@ def abrir_arquivo(inscricao):
 
     # Abre o arquivo
     return send_from_directory(r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024", f'{inscricao}.pdf')
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/get_cargo_atual_servidor", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def get_cargo_atual_servidor():
+    
+    # Busca os dados do servidor
+    cpf = request.json.get("cpf")
+
+    # Verifica se o cpf foi informado
+    if not cpf:
+        logging.error("CPF não informado na rota get_cargo_atual_servidor.")
+        return jsonify({"status": "error", "message": "CPF não informado."})
+
+    try:
+
+        # Busca o cargo atual do servidor
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_cargo_atual_servidor", json={"cpf": cpf})
+        return response.json()
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        logging.error('Erro ao buscar o cargo atual do servidor: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao buscar o cargo atual do servidor."})
+
