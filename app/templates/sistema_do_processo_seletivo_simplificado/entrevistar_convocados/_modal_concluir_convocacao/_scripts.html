@@ -4,45 +4,60 @@
     */
     document.getElementById('conclusao_status_convocacao').addEventListener('change', function() {
         if (this.value === 'Licença médica, paternidade ou maternidade') {
-            // Mostra o campo de data de término da licença
+            // Mostra o campo de data de término da licença e anexo documento
             document.getElementById('conclusao_licenca').classList.remove('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.remove('d-none');
             document.getElementById('conclusao_licenca').required = true;
-            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.remove('d-none');
-            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.remove('d-none');
-            document.getElementById('conclusao_documento_comprobatorio_licenca').required = true;
+            document.getElementById('conclusao_documento').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento').required = true;
 
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
             document.getElementById('conclusao_motivo').required = false;
         }
-        else if (this.value !== 'Aprovado na entrevista' && this.value !== '') {
+        else if (this.value === 'Desistência formal') {
+            // Mostra o campo de data de término da licença
+            document.getElementById('conclusao_documento').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento').required = true;
+
+            // Esconde o campo de motivo e data de término da licença
+            document.getElementById('conclusao_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_motivo').classList.add('d-none');
+            document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
+            document.getElementById('conclusao_motivo').required = false;
+        } 
+        else if (this.value == 'Reprovado na entrevista') {
             // Mostra o campo de motivo
             document.getElementById('conclusao_motivo').classList.remove('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.remove('d-none');
             document.getElementById('conclusao_motivo').required = true;
+            document.querySelector('select[name="conclusao_motivo"]').value = '';
 
-            // Esconde o campo de data de término da licença
+            // Esconde o campo de data de término da licença e anexo
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
-            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
-            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
-            document.getElementById('conclusao_documento_comprobatorio_licenca').required = false;
+            document.getElementById('conclusao_documento').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+            document.getElementById('conclusao_documento').required = false;
         } else {
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
             document.getElementById('conclusao_motivo').required = false;
 
-            // Esconde o campo de data de término da licença
+            // Esconde o campo de data de término da licença  e anexo
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
-            document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
-            document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');
-            document.getElementById('conclusao_documento_comprobatorio_licenca').required = false;
+            document.getElementById('conclusao_documento').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+            document.getElementById('conclusao_documento').required = false;
         }
     });
 
@@ -56,6 +71,7 @@
         document.querySelector('input[name="conclusao_municipio"]').value = municipio;
         document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
         document.querySelector('input[name="conclusao_processo_sei"]').value = processo_sei;
+        document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
         document.querySelector('input[name="conclusao_inscricao"]').value = inscricao_candidato;
         document.querySelector('input[name="conclusao_inscricao_hidden"]').value = inscricao_candidato;
         document.querySelector('input[name="conclusao_cpf"]').value = cpf_candidato;
@@ -64,12 +80,16 @@
 
         // Limpa os campos do modal
         document.querySelector('select[name="conclusao_status_convocacao"]').value = '';
-        document.querySelector('input[name="conclusao_motivo"]').value = '';
         document.getElementById('conclusao_motivo').classList.add('d-none');
         document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
         document.querySelector('input[name="conclusao_licenca"]').value = '';
         document.getElementById('conclusao_licenca').classList.add('d-none');
         document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+        document.querySelector('input[name="conclusao_documento"]').value = '';
+        document.getElementById('conclusao_documento').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+        document.getElementById('conclusao_motivo').value = '';
+        document.getElementById('conclusao_status_convocacao').value = '';
         document.querySelector('input[name="conclusao_documento_comprobatorio_licenca"]').value = '';
         document.getElementById('conclusao_documento_comprobatorio_licenca').classList.add('d-none');
         document.querySelector('label[for="conclusao_documento_comprobatorio_licenca"]').classList.add('d-none');

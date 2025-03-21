@@ -619,3 +619,55 @@ def select_option(driver: webdriver, locator: tuple, option_text: str = None, op
 
                 # Retorna False se a opção não foi selecionada com sucesso
                 return False
+            
+def switch_to_window(driver: webdriver, indice: int, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
+    """
+    Altera a janela.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        indice (int): indice da janela.
+        retries (int): Número de tentativas para alternar o foco.
+        delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
+
+    Returns:
+        bool: Indica se o foco foi alterado com sucesso.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Alterna a janela para a requerida
+            driver.switch_to.window(driver.window_handles[indice])
+
+            # Retorna True se a janela foi alterado com sucesso
+            return True
+        
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível alternar a janela para o índice {indice} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna False se o foco não foi alterado com sucesso
+                return False

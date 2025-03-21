@@ -57,22 +57,30 @@
                         <option value="Aprovado na entrevista">Aprovado na entrevista</option>
                         <option value="Reprovado na entrevista">Reprovado na entrevista</option>
                         <option value="Desistência formal">Desistência formal</option>
-                        <option value="Desistência informal">Desistência informal</option>
                         <option value="Licença médica, paternidade ou maternidade">Licença médica, paternidade ou maternidade</option>
                     </select>
 
                     {# Motivo #}
                     <label for="conclusao_motivo" class="form-label d-none">Motivo</label>
-                    <input type="text" class="form-control mb-4 d-none" id="conclusao_motivo" name="conclusao_motivo" required>
+                    <select class="form-select mb-4 d-none" id="conclusao_motivo" name="conclusao_motivo" required>
+                        <option value="" selected>Selecione o motivo da reprovação na entrevista.</option>
+                        <option value="Não compareceu" title="Item 10.2.2.3 do edital">Não compareceu</option>
+                        <option value="Não compareceu na CRE" title="Item 10.2.2.3 do edital">Não compareceu na CRE</option>
+                        <option value="Requisitos" title="Item 10.2.2.4 do edital">Requisitos</option>
+                        <option value="Requisitos Contrato" title="Item 4 - Dos Requisitos para Contratação Temporária">Requisitos Contrato</option>
+                        <option value="Documentos inválidos" title="Documentos comprobatórios falsos ou inválidos">Documentos inválidos</option>
+                        <option value="Não comprovou graduação" title="Item 13.1.5 do edital">Não comprovou graduação</option>
+                        <option value="Improbidade administrativa" title="Item 16.2 do edital">Improbidade administrativa</option>
+                    </select>
 
                     {# Data de término da licença #}
                     <label for="conclusao_licenca" class="form-label d-none">Data de Término da Licença</label>
                     <input type="date" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
                 
-                    {# Documento comprobatório da licença #}
-                    <label for="conclusao_documento_comprobatorio_licenca" class="form-label d-none">Anexe o documento abaixo.</label>
+                    {# Documento comprobatório da licença ou desistencia formal#}
+                    <label for="conclusao_documento" class="form-label d-none">Anexe o documento abaixo.</label>
                     <div class="input-group mb-4">
-                        <input type="file" class="form-control d-none" id="conclusao_documento_comprobatorio_licenca" name="conclusao_documento_comprobatorio_licenca" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
+                        <input type="file" class="form-control d-none" id="conclusao_documento" name="conclusao_documento" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
                     </div>
                 </div>
 

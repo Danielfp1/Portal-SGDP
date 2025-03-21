@@ -912,7 +912,7 @@ def entrevistar_convocados_page_concluir_convocacao():
     status_convocacao = request.form.get('conclusao_status_convocacao')
     motivo = request.form.get('conclusao_motivo')
     termino_licenca = request.form.get('conclusao_licenca')
-    documento_comprobatorio_licenca = request.files.get("conclusao_documento_comprobatorio_licenca")
+    documento_comprobatorio_licenca = request.files.get("conclusao_documento")
 
     # Valida os parâmetros
     if not solicitacao_id or not status_convocacao:
@@ -926,7 +926,7 @@ def entrevistar_convocados_page_concluir_convocacao():
     try:
 
         # Salva o documento comprobatória se for uma licença
-        if status_convocacao == "Licença médica, paternidade ou maternidade":
+        if status_convocacao == "Licença médica, paternidade ou maternidade" or status_convocacao == "Desistência formal":
 
             # Verifica se o arquivo é um PDF
             if documento_comprobatorio_licenca.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
@@ -934,7 +934,10 @@ def entrevistar_convocados_page_concluir_convocacao():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
             # Salva o arquivo
-            base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\LICENÇAS_PSS_2024"
+            if status_convocacao == "Licença médica, paternidade ou maternidade":
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\LICENÇAS_PSS_2024"
+            else:
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DESISTENCIAS_PSS_2024"
             i = 1
             while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
                 i += 1
@@ -957,15 +960,11 @@ def entrevistar_convocados_page_concluir_convocacao():
         if status_convocacao not in status_list:
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
-        
-        # Confere o resultado para enviar para o SEI
-        if not motivo and not termino_licenca:
-            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao)
-        elif not termino_licenca:
-            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo)
-        else:
-            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, termino_licenca)
 
+        # Confere o resultado para enviar para o SEI
+        if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
+            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
+        
         if not resposta_sei:
             logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
