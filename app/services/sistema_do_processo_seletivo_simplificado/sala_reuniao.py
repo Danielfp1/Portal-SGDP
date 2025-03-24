@@ -56,9 +56,7 @@ def criar_reuniao_zoom(token, dia, horaInicio, nomeCandidato):
 
     if response.status_code == 201:
         meeting_data = response.json()
-        print("Reunião criada com sucesso!")
-        print("ID da reunião:", meeting_data["id"])
-        links={"linkCandidato": meeting_data["join_url"], "linkEntrevistador": meeting_data["start_url"]}
+        links={"idReuniao": meeting_data["id"], "linkCandidato": meeting_data["join_url"], "linkEntrevistador": meeting_data["start_url"]}
         return links
     else:
         raise ErroCriarReuniao("Erro ao criar a reunião no Zoom")
@@ -114,12 +112,30 @@ def criar_reuniao_teams(access_token):
     else:
         print("Erro ao criar a reunião:", response.text)
 
+def excluir_reuniao_zoom(meeting_id):
+    token = gerar_token_zoom()
+
+    url = f"https://api.zoom.us/v2/meetings/{meeting_id}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    response = requests.delete(url, headers=headers)
+
+    if response.status_code == 204:
+        print("Reunião excluída com sucesso!")
+        return True
+    else:
+        print("Erro ao excluir a reunião:", response.text)
+        return False
+
 def agendar_entrevista_convocado(dia, horaInicio, nomeCandidato, participantes=None):
     try:
         token = gerar_token_zoom()
         linksReuniao = criar_reuniao_zoom(token, dia, horaInicio, nomeCandidato)
 
-        return {"status": "success", "message": f"Entrevista agendada com sucesso!", "linkCandidato": linksReuniao['linkCandidato'], "linkEntrevistador": linksReuniao['linkEntrevistador']}
+        return {"status": "success", "message": f"Entrevista agendada com sucesso!", "idReuniao": linksReuniao['idReuniao'], "linkCandidato": linksReuniao['linkCandidato'], "linkEntrevistador": linksReuniao['linkEntrevistador']}
     except Exception:
         
         raise Exception

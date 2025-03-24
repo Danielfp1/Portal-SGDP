@@ -17,8 +17,8 @@ from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao
-from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado
-
+from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.utils.exceptions import ErroEncaminharEmail
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -672,13 +672,32 @@ def lancar_convocacoes_page():
             # Redireciona para a página de solicitações
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
-        except Exception as e:
+        except ErroEncaminharEmail as e:
+
+            if(linksReuniao["id"]):
+                # Deleta a sala de reunião
+                excluir_reuniao_zoom(linksReuniao["id"])
 
             # Exibe mensagem de erro
-            flash("Erro ao criar a solicitação.", "error")
+            flash(e, "error")
 
             # Loga o erro
-            logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+
+            # Volta para a página de lançar convocações
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+        
+        except Exception as e:
+            
+            if(linksReuniao["id"]):
+                # Deleta a sala de reunião
+                excluir_reuniao_zoom(linksReuniao["id"])
+
+            # Exibe mensagem de erro
+            flash(f"Erro ao criar a solicitação.", "error")
+
+            # Loga o erro
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
 
             # Volta para a página de lançar convocações
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
