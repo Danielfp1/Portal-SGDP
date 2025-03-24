@@ -16,7 +16,9 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
-
+from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao
+from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.utils.exceptions import ErroEncaminharEmail
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -637,10 +639,28 @@ def lancar_convocacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         try:
+            # Busca os dados do candidato
+            dados_inscricao = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": request.args.get('page', default=1, type=int), "page_size": 15, "servidor_id": session["servidor"]["id"]})
+            dados_inscricao = dados_inscricao.json()
+
+            # Gera a sala de reunião
+            linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
+
+            # Encaminha o email com os dados necessários
+            encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                        request.form.get('inscricao'), 
+                                        dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                        dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                        dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                        dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                        f"{dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia']}° - AMPLA" if dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds']}° - PCDs" if dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf']}° - RECEM FORMADO",
+                                        request.form.get('diaReuniao'),
+                                        request.form.get('horaInicio'),
+                                        linksReuniao['linkCandidato'])
 
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "processo_id": request.args.get('processo_id')})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
                 data = response.json()
 
             # Registra log
@@ -652,13 +672,32 @@ def lancar_convocacoes_page():
             # Redireciona para a página de solicitações
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
-        except Exception as e:
+        except ErroEncaminharEmail as e:
+
+            if(linksReuniao["id"]):
+                # Deleta a sala de reunião
+                excluir_reuniao_zoom(linksReuniao["id"])
 
             # Exibe mensagem de erro
-            flash("Erro ao criar a solicitação.", "error")
+            flash(e, "error")
 
             # Loga o erro
-            logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+
+            # Volta para a página de lançar convocações
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+        
+        except Exception as e:
+            
+            if(linksReuniao["id"]):
+                # Deleta a sala de reunião
+                excluir_reuniao_zoom(linksReuniao["id"])
+
+            # Exibe mensagem de erro
+            flash(f"Erro ao criar a solicitação.", "error")
+
+            # Loga o erro
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
 
             # Volta para a página de lançar convocações
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
@@ -919,7 +958,7 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if status_convocacao != "Aprovado na entrevista" and not (motivo or termino_licenca):
+    if status_convocacao != "Aprovado na entrevista" and status_convocacao != "Desistência formal" and not (motivo or termino_licenca):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
@@ -961,12 +1000,13 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
+        resposta_sei = None
         # Confere o resultado para enviar para o SEI
         if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
             resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
         
-        if not resposta_sei:
-            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+        if not resposta_sei and (status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista"):
+            logging.error(f"Erro ao criar documento SEI: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         

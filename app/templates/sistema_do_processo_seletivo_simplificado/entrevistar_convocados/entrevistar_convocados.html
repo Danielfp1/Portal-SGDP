@@ -67,6 +67,9 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
+                                    <button class="text-decoration-none btn btn-info px-3 py-0" title="Abrir link de Reunião" onclick="window.open('{{ solicitacao.ultima_convocacao.link_entrevistador }}', '_blank')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                    </button>
                                 </td>
                             </tr>
                     {% endfor %}

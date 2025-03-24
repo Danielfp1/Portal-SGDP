@@ -1,0 +1,132 @@
+import smtplib
+from email.message import EmailMessage
+from datetime import datetime
+from app.utils.exceptions import ErroEncaminharEmail
+
+
+def encaminhar_email(destinatario, assunto, conteudo_original, anexos=None):
+
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
+    SMTP_PORT = 587  # Porta para TLS
+    EMAIL = 'pss.seduc.go@gmail.com'  # Seu email
+    SENHA = 'inod syot cdus xrhb'  # Sua senha
+
+    # Cria a mensagem de email
+    msg = EmailMessage()
+    msg['From'] = EMAIL
+    msg['To'] = destinatario
+    msg['Subject'] = f"Fwd: {assunto}"  # Prefixo indicando encaminhamento
+
+    # Corpo do email (inclui o conteúdo original como referência)
+    msg.set_content(f"""
+    Olá,
+
+    Estou encaminhando o seguinte email:
+
+    {conteudo_original}
+
+    Atenciosamente,
+    {EMAIL}
+    """)
+
+    # Anexar arquivos (se houver)
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            print(f"Email encaminhado com sucesso para {destinatario}!")
+
+    except Exception as e:
+
+        print(f"Erro ao enviar email: {e}")
+
+def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, dia, inicio, link, anexos=None):
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
+    SMTP_PORT = 587  # Porta para TLS
+    EMAIL = 'pss.seduc.go@gmail.com'  # Seu email
+    SENHA = 'inod syot cdus xrhb'  # Sua senha
+    edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
+    link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
+
+    # Cria a mensagem de email
+    msg = EmailMessage()
+    msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
+    msg['To'] = "samuel.marques@seduc.go.gov.br"
+    msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
+
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+
+    # Corpo do email em HTML
+    email_html = f'''
+    <html>
+    <body>
+        <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
+        <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
+        Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link <a href="{link}" target="_blank">{link}</a>, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
+        </p>
+        
+        <p>Você também pode visualizar sua <a href="{link_seduc}" target="_blank">convocação</a> no site oficial.</p>
+
+        <p>O candidato deverá acessar o link com 10 minutos de antecedência, com microfone e câmera ligados.</p>
+
+        <p>Em anexo, seguem dois documentos: um para formalizar a desistência do processo seletivo e outro para informar afastamento por licença médica. Caso opte por preencher um desses documentos, favor responder este email com o documento em anexo.</p>
+        
+        <p>Não havendo nada mais a informar, encerro o expediente.</p>
+
+        <p>Atenciosamente,</p>
+        <p><b>Superintendência de Gestão de Pessoas</b><br>
+        Secretaria de Estado da Educação de Goiás<br>
+        (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
+
+        <img src="cid:imagem_final" alt="Imagem Final" width="600">
+    </body>
+    </html>
+    '''
+
+    msg.add_alternative(email_html, subtype='html')
+
+    # Adicionar imagem embutida no corpo do email (se houver)
+    if imagem_path:
+        with open(imagem_path, 'rb') as img:
+            msg.get_payload()[0].add_related(
+                img.read(),
+                maintype='image',
+                subtype='jpeg',
+                cid='imagem_final'
+            )
+
+    # Anexar arquivos (se houver)
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            
+            return{"status": "success", "message": f"Email encaminhado com sucesso para {destinatario}!"}
+
+    except Exception as e:
+
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
