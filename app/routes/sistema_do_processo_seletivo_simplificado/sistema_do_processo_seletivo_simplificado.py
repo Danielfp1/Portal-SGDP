@@ -939,7 +939,7 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if status_convocacao != "Aprovado na entrevista" and not (motivo or termino_licenca):
+    if status_convocacao != "Aprovado na entrevista" and status_convocacao != "Desistência formal" and not (motivo or termino_licenca):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
@@ -981,12 +981,13 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
+        resposta_sei = None
         # Confere o resultado para enviar para o SEI
         if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
             resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
         
-        if not resposta_sei:
-            logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
+        if not resposta_sei and (status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista"):
+            logging.error(f"Erro ao criar documento SEI: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
