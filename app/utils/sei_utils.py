@@ -19,7 +19,7 @@ from selenium.webdriver.common.keys import Keys
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 # Relaiza o login no SEI 
@@ -257,17 +257,16 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         # Clica em salvar
         click(driver, (By.ID, "btnSalvar"))
 
-        # Entra no editor do documento
         driver.switch_to.default_content()
         driver.switch_to.frame("ifrVisualizacao")
         click(driver, (By.CSS_SELECTOR, "[title='Editar Conteúdo']"))
-        
-        # Aguarda a nova janela abrir
-        while len(driver.window_handles) == 1:
-            time.sleep(1)
 
+        while len(driver.window_handles) == 1:
+            time.sleep(1)   
+
+        switch_to_window(driver, -1)
+        
         # Retorna o número do documento
-        driver.switch_to.window(driver.window_handles[-1])
         numero_documento = driver.title.split(" - ")[1]
         return numero_documento
     

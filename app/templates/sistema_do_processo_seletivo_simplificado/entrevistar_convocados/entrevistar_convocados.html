@@ -50,7 +50,7 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if solicitacao.status.status == 'Candidato convocado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}')" title="Inserir documento">
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '{{ solicitacao.ultima_convocacao.inscricao.cpf }}', '{{ solicitacao.ultima_convocacao.inscricao.nome }}')" title="Inserir documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
@@ -63,7 +63,7 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn btn-danger px-3 py-0 disabled">
+                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Visualizar documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
@@ -82,10 +82,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

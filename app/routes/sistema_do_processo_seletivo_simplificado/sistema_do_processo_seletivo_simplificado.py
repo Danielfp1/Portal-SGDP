@@ -9,7 +9,7 @@ from datetime import datetime
 import logging
 import traceback
 import os
-from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -867,7 +867,7 @@ def entrevistar_convocados_page():
         status_list = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True, "usuario_id": session["usuario"]["id"]})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_com_convocacao_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -879,16 +879,15 @@ def entrevistar_convocados_page():
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
+        # Ajusta os dados recebidos da API
         for solicitacao in solicitacoes_paginated["solicitacoes"]:
+
+            # Formata a data da solicitação
             solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")
-            
-            # Verificar se o arquivo do ususario existe
-            if os.path.exists(arquivo):
-                solicitacao["declaracao"] = True
+            # Verifica se a solicitação possui uma declaração
+            if solicitacao.get("ultima_convocacao") and os.path.exists(os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")):
+                    solicitacao["declaracao"] = True
                 
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/entrevistar_convocados/entrevistar_convocados.html", 
@@ -925,16 +924,44 @@ def entrevistar_convocados_page_concluir_convocacao():
         redirect: Redireciona para a página de criar solicitações.
     """
 
+    # Busca os argumentos da requisição
+    processo_id = request.form.get('conclusao_processo_id')
+    solicitacao_id = request.form.get('conclusao_solicitacao_id')
+    processo_sei = request.form.get('conclusao_processo_sei')
+    inscricao = request.form.get('conclusao_inscricao_hidden')
+    status_convocacao = request.form.get('conclusao_status_convocacao')
+    motivo = request.form.get('conclusao_motivo')
+    termino_licenca = request.form.get('conclusao_licenca')
+    documento_comprobatorio_licenca = request.files.get("conclusao_documento")
+
     # Valida os parâmetros
-    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+    if not solicitacao_id or not status_convocacao:
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not (request.form.get("conclusao_motivo") or request.form.get("conclusao_licenca")):
+    if status_convocacao != "Aprovado na entrevista" and not (motivo or termino_licenca):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
     try:
+
+        # Salva o documento comprobatória se for uma licença
+        if status_convocacao == "Licença médica, paternidade ou maternidade" or status_convocacao == "Desistência formal":
+
+            # Verifica se o arquivo é um PDF
+            if documento_comprobatorio_licenca.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+                flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+            # Salva o arquivo
+            if status_convocacao == "Licença médica, paternidade ou maternidade":
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\LICENÇAS_PSS_2024"
+            else:
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DESISTENCIAS_PSS_2024"
+            i = 1
+            while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+                i += 1
+            documento_comprobatorio_licenca.save(os.path.join(base_path, f"{inscricao}_{i}.pdf"))
 
         # Busca a lista de status de solicitação
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/convocacao_status_list")
@@ -950,25 +977,21 @@ def entrevistar_convocados_page_concluir_convocacao():
         status_list = data["data"]
 
         # Valida o status de convocação
-        if request.form.get("conclusao_status_convocacao") not in status_list:
+        if status_convocacao not in status_list:
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
-        
-        # Confere o resultado para enviar para o SEI
-        if not request.form.get("conclusao_motivo") and not request.form.get("conclusao_licenca"):
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"))
-        elif not request.form.get("conclusao_licenca"):
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_motivo"))
-        else:
-            resposta_sei = despacho_entrevista_sei(request.form.get("processo_sei"), request.form.get("conclusao_solicitacao_id"), request.form.get("conclusao_status_convocacao"), request.form.get("conclusao_licenca"))
 
+        # Confere o resultado para enviar para o SEI
+        if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
+            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
+        
         if not resposta_sei:
             logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
         # Requisição para concluir a convocação
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "conclusao_motivo": request.form.get("conclusao_motivo"), "termino_licenca": request.form.get("conclusao_licenca")})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -1111,3 +1134,30 @@ def abrir_arquivo(inscricao):
 
     # Abre o arquivo
     return send_from_directory(r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024", f'{inscricao}.pdf')
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/get_cargo_atual_servidor", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def get_cargo_atual_servidor():
+    
+    # Busca os dados do servidor
+    cpf = request.json.get("cpf")
+
+    # Verifica se o cpf foi informado
+    if not cpf:
+        logging.error("CPF não informado na rota get_cargo_atual_servidor.")
+        return jsonify({"status": "error", "message": "CPF não informado."})
+
+    try:
+
+        # Busca o cargo atual do servidor
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_cargo_atual_servidor", json={"cpf": cpf})
+        return response.json()
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        logging.error('Erro ao buscar o cargo atual do servidor: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao buscar o cargo atual do servidor."})
+
