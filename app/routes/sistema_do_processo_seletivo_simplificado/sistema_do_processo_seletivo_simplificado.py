@@ -16,6 +16,8 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
+from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao
+from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -637,10 +639,28 @@ def lancar_convocacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         try:
+            # Busca os dados do candidato
+            dados_inscricao = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": request.args.get('page', default=1, type=int), "page_size": 15, "servidor_id": session["servidor"]["id"]})
+            dados_inscricao = dados_inscricao.json()
+
+            # Gera a sala de reunião
+            linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
+
+            # Encaminha o email com os dados necessários
+            encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                        request.form.get('inscricao'), 
+                                        dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                        dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                        dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                        dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                        f"{dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia']}° - AMPLA" if dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds']}° - PCDs" if dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf']}° - RECEM FORMADO",
+                                        request.form.get('diaReuniao'),
+                                        request.form.get('horaInicio'),
+                                        linksReuniao['linkCandidato'])
 
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "processo_id": request.args.get('processo_id')})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
                 data = response.json()
 
             # Registra log

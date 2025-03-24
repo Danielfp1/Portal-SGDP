@@ -37,3 +37,13 @@ class ErroEncaminharEmail(Exception):
     """Usado para erros ao encaminhar email"""
     def __init__(self, mensagem="Erro ao encaminhar email."):
         super().__init__(mensagem)
+
+class ErroLogarZoom(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao logar no zoom."):
+        super().__init__(mensagem)
+
+class ErroCriarReuniao(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao criar a sala de reunião."):
+        super().__init__(mensagem)

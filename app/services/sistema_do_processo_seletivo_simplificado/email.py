@@ -1,5 +1,7 @@
 import smtplib
 from email.message import EmailMessage
+from datetime import datetime
+from app.utils.exceptions import ErroEncaminharEmail
 
 
 def encaminhar_email(destinatario, assunto, conteudo_original, anexos=None):
@@ -49,40 +51,42 @@ def encaminhar_email(destinatario, assunto, conteudo_original, anexos=None):
 
         print(f"Erro ao enviar email: {e}")
 
-def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, classificacao, inicio, fim, anexos=None):
+def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, dia, inicio, link, anexos=None):
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
     SMTP_PORT = 587  # Porta para TLS
     EMAIL = 'pss.seduc.go@gmail.com'  # Seu email
     SENHA = 'inod syot cdus xrhb'  # Sua senha
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
-    link_seduc = "https://site.educacao.go.gov.br/"
+    link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
+
     # Cria a mensagem de email
     msg = EmailMessage()
     msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
-    msg['To'] = destinatario
-    msg['Subject'] = f"Convocação para Posse - PSS 020/2024"
+    msg['To'] = "samuel.marques@seduc.go.gov.br"
+    msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
+
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
 
     # Corpo do email em HTML
     email_html = f'''
     <html>
     <body>
-        <p>Prezado candidato habilitado (PSS Edital 020/2024 – SEAD/SEDUC):</p>
-        <p>Pelo presente, informamos que consta publicação no site da seduc, <a href="{link_seduc}">{link_seduc}</a>, {inicio}, sua convocação para assumir vaga de professor junto à Secretaria de Estado da Educação - Seduc, em regime de contrato temporário, consoante o que dispõe a Lei Estadual nº 20.918/2020.</p>
+        <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
+        <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
+        Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link <a href="{link}" target="_blank">{link}</a>, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
+        </p>
         
-        <p>Solicitamos que se atente a todas as informações prestadas no <a href="{edital_link}"><b>Edital 020/2024 - SEAD/SEDUC - RETIFICAÇÃO (Versão 003) DO PROCESSO SELETIVO SIMPLIFICADO - SECRETARIA DA EDUCACAO</b></a>, e compareça à CRE no prazo estipulado no Edital do Certame.</p>
+        <p>Você também pode visualizar sua <a href="{link_seduc}" target="_blank">convocação</a> no site oficial.</p>
+
+        <p>O candidato deverá acessar o link com 10 minutos de antecedência, com microfone e câmera ligados.</p>
+
+        <p>Em anexo, seguem dois documentos: um para formalizar a desistência do processo seletivo e outro para informar afastamento por licença médica. Caso opte por preencher um desses documentos, favor responder este email com o documento em anexo.</p>
         
-        <p><b>CANDIDATO:</b> {nome_candidato}<br>
-        <b>INSCRIÇÃO:</b> {inscricao}<br>
-        <b>COORDENAÇÃO:</b> {cre}<br>
-        <b>MUNICÍPIO/REGIÃO:</b> {municipio}<br>
-        <b>CLASSIFICAÇÃO:</b> {classificacao}<br>
-        <b>INICIO:</b> {inicio}<br>
-        <b>FIM:</b> {fim} 18:00:00</p>
-        
-        <p style="color: red; font-weight: bold;">GENTILEZA, NÃO RESPONDER ESTE EMAIL.</p>
-        
+        <p>Não havendo nada mais a informar, encerro o expediente.</p>
+
         <p>Atenciosamente,</p>
         <p><b>Superintendência de Gestão de Pessoas</b><br>
         Secretaria de Estado da Educação de Goiás<br>
@@ -125,15 +129,4 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
 
     except Exception as e:
 
-        return{"status": "error", "message": f"Erro ao encaminhar o email: {e}"}
-
-# # Encaminhamento teste
-# destinatario = "samuelcostta2306@gmail.com"
-# assunto = ""
-# conteudo_original = """
-# De: SEDUC
-# Para: Samuel
-# Assunto: Teste para encaminhamento de email
-# Como você pode ver está funcionando perfeito.
-# """
-# encaminhar_email(destinatario, assunto, conteudo_original)
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
