@@ -356,49 +356,26 @@ def consultar_inscricoes_page():
 
     try:
 
-        # Busca o processo seletivo
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/ProcessoSeletivo/{processo_id}")
+        # Busca os dados da página
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_consultar_inscricoes_page_data", json={"processo_id": processo_id, "servidor_id": session["servidor"]["id"], "query": query, "page": page, "page_size": 15})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
-            logging.error(f"Erro ao buscar o processo seletivo: {data['message']} - {data['traceback']}")
+            logging.error(f"{data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
-        # Processo seletivo
-        processo = data["record"]
+        # Busca os dados da página
+        processo = data["processo"]
+        regioes = data["regioes"]
+        inscricoes_paginated = data["inscricoes"]
+        pages = data["pages"]
+        page = data["page"]
 
-        # Busca os municípios do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar os municípios do processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-
-        # Municípios
-        regioes = data["data"]
-
-        # Busca as inscrições do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15, "servidor_id": session["servidor"]["id"]})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar as inscrições do processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Inscrições paginadas
-        inscricoes_paginated = data["data"]
-
-        for inscricao in inscricoes_paginated["inscricoes"]:
+        # Verificação de declaração de bom comportamento cadastrada para cada inscrição na pasta Z
+        for inscricao in inscricoes_paginated:
             arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['inscricao']}.pdf")
-            
-            # Verificar se o arquivo do ususario existe
             if os.path.exists(arquivo):
                 inscricao["declaracao"] = True
                 
@@ -408,20 +385,16 @@ def consultar_inscricoes_page():
                             regioes=regioes,
                             query=query if query else "",
                             nivel_acesso=get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado"),
-                            inscricoes=inscricoes_paginated["inscricoes"], 
-                            pages=inscricoes_paginated["pages"], 
-                            page=inscricoes_paginated["page"],
+                            inscricoes=inscricoes_paginated, 
+                            pages=pages, 
+                            page=page,
                             voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
     
     except Exception as e:
 
-        # Exibe mensagem de erro
+        # Exibe mensagem de erro e volta para a página inicial
         flash("Erro ao buscar os dados para a inscrição.", "error")
-
-        # Loga o erro
         logging.error('Erro ao buscar os dados para a inscrição: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página inicial
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
 
