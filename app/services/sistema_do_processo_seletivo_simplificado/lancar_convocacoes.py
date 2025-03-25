@@ -1,11 +1,13 @@
 from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 import logging
 import time
 import os
 from dotenv import load_dotenv
 from datetime import datetime
+import locale
 
 load_dotenv()
 
@@ -17,7 +19,7 @@ def faz_login_wp() -> webdriver.Chrome:
         webdriver.Chrome: Instância do navegador após o login.
     """
     try:        
-        browser = iniciar_chrome()
+        browser = iniciar_chrome(implicit_wait=2)
         browser.get("https://goias.gov.br/educacao/administrator")
         send_keys(browser, (By.ID, "user_login"), os.getenv('ACESSO_WORDPRESS_EDUCACAO'))
         send_keys(browser, (By.ID, "user_pass"), os.getenv('SENHA_WORDPRESS_EDUCACAO'))
@@ -94,7 +96,7 @@ def get_link_page_convocacao(url: str, materia: str) -> str:
     
     return url_limpa + sufixo
 
-def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, dia: str, hora: str) -> str:
+def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, dia: str, hora: str, dia_semana: str) -> str:
     """
     Gera o conteúdo HTML para a convocação.
 
@@ -113,16 +115,23 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
         <h3 id="{nro_inscricao}" align="center"><strong>CONVOCAÇÃO</strong></h3>
         <h4 align="center">2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</h4>
         <pre style="text-align: center">ENTREVISTA</pre>
-        <p style="text-align: justify">
-            A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <strong>{nome_convocado}</strong>, inscrição n.º <strong>{nro_inscricao}</strong>, classificado em <strong>{classificacao}ª colocação</strong>, visando cumprimento do item 10, do Edital n.º 020/2024.
+        <div style="text-align: justify">
+            <p style="text-indent: 50px">
+            A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, <b>CONVOCA</b> para a <b>2ª fase</b> do Processo Seletivo Simplificado, o candidato <b>{nome_convocado}</b>, inscrição n.º <b>{nro_inscricao}</b>, classificado em <b>{classificacao}ª colocação</b>, visando cumprimento do item 10, do Edital n.º 020/2024.
+            </p>
             <br>
-            Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link, que será disponibilizado pelo email do candidato cadastrado no portal do candidato, à época da realização da inscrição, a ser realizada no dia <strong>{dia}</strong>, às <strong>{hora}</strong>.
+            <p style="text-indent: 50px">
+            Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link, que será disponibilizada pelo email (verificar spam e lixo da caixa de entrada) cadastrado no portal do candidato, à época da realização da inscrição, a ser realizada na <b>{dia_semana}</b>, dia <b>{dia}</b>, às <b>{hora}</b> - Horário de Brasília.
+            </p>
             <br>
-            A presente convocação justifica-se por necessidade de substituição de servidor afastado, conforme disciplina o art. 208, da Lei n.º 13.909, de 25 de setembro de 2001 e possui prazo de 24 (vinte e quatro horas) , a contar da publicação desta convocação.
+            <p style="text-indent: 50px">
+            A presente convocação justifica-se por necessidade de substituição de servidor afastado, conforme disciplina o art. 208, da Lei n.º 13.909, de 25 de setembro de 2001 e possui prazo de <b>24 (vinte e quatro horas)</b>, a contar da publicação desta convocação.
+            </p>
             <br>
-            Não havendo nada mais a informar, encerro o expediente.
-
-        </p>
+            <p style="text-indent: 50px">
+            Não havendo nada mais a informar, encerra o expediente.
+            </p>
+        </div>
         <br>
         <p style="text-align: center; margin-top: 20px;">
             <strong>SEDUC/GO</strong><br>
@@ -132,7 +141,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
     """
     return html
 
-def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, data: datetime, materia: str, url: str) -> str:
+def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, data: str, hora: str, materia: str, url: str) -> str:
     """
     Publica uma convocação no WordPress.
 
@@ -158,28 +167,39 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         else:  logging.error("Não fechou os cookies") 
         
         #recarrega a pág até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login
-        while True:
-            try:
-                resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=1, verbose=False)
-                
+        try:
+            browser.implicitly_wait(0.25)
+            while True:
+                resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=1, verbose=False, exception=False)
+
                 if resultado:
                     break
-                
-            except Exception as e:
-                logging.error(f"Erro ao clicar: {str(e)}")
+                else:
+                    browser.refresh()
             
-            browser.refresh()
-            time.sleep(1)
+        except Exception as e:
+            logging.error(f"Erro ao clicar: {str(e)}")
+        
+        browser.implicitly_wait(2)
+            
     except Exception as e:
         logging.error(f"Falha ao acessar página: {str(e)}")
         return False
 
     try:
         #Formata a data aqui
-        dia = data.strftime("%d/%m/%Y")    # Formato "dd/mm/aaaa"
-        hora = data.strftime("%H:%M")      # Formato 24h "hh:mm"
         
-        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, classificacao, dia, hora)
+        locale.setlocale(locale.LC_TIME, 'pt_BR')  # Tenta "pt_BR" primeiro
+
+        data_datetime = datetime.strptime(data, "%Y-%m-%d")  # Parsing da data
+        data_formatada = data_datetime.strftime("%d/%m/%Y")  # Formato "dd/mm/aaaa"
+
+        hora_datetime = datetime.strptime(hora, "%H:%M")     # Parsing da hora
+        hora_formatada = hora_datetime.strftime("%H:%M")     # Formato 24h "hh:mm"
+
+        dia_semana = data_datetime.strftime('%A')           # Dia da semana (ex: "segunda-feira")
+        
+        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, classificacao, data_formatada, hora_formatada, dia_semana)
     except Exception as e:
         logging.error(f"Falha ao gerar HTML: {str(e)}")
         return False
@@ -191,15 +211,33 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         # Clica no bloco HTML personalizado
         click(browser, (By.XPATH, "//button[contains(@class, 'editor-block-list-item-html')]"), retries=2, delay=1)
 
-        # Localiza e clica na textarea
-        click(browser, (By.XPATH, f"//textarea[@placeholder='Escreva HTML…' and not(text())]"), retries=2, delay=1)
-
+        # Reduz o implicitly wait nessa parte pra ficar mais rápido
+        browser.implicitly_wait(0.25)
+        
         # Preenche o conteúdo HTML
-        send_keys(browser, (By.XPATH, "//textarea[@placeholder='Escreva HTML…' and not(text())]"), html_content, retries=2, delay=1)
-
-        # Publica a convocação
-        click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), retries=3, delay=1)
-
+        text_area = browser.find_elements(By.XPATH, "//textarea[@placeholder='Escreva HTML…']")[-1]
+        
+        while text_area.get_attribute("value") != html_content:
+            browser.execute_script("arguments[0].value = arguments[1];", text_area, html_content)
+        
+        text_area.send_keys(Keys.ENTER)
+        
+        # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
+        while len(browser.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
+            
+            # if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+            #     click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+                
+            # Publica a convocação
+            try:
+                click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"))
+            except:
+                # Tenta fechar a popup de autenticação
+                if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+                    click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+        
+        browser.quit()
+        
         return get_link_page_convocacao(url, materia) + "#" + nro_inscricao
 
     except Exception as e:
