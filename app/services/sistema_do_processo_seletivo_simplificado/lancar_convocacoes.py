@@ -96,7 +96,7 @@ def get_link_page_convocacao(url: str, materia: str) -> str:
     
     return url_limpa + sufixo
 
-def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, dia: str, hora: str, dia_semana: str) -> str:
+def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, dia: str, hora: str, dia_semana: str) -> str:
     """
     Gera o conteúdo HTML para a convocação.
 
@@ -110,6 +110,12 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
     Returns:
         str: Conteúdo HTML da convocação.
     """
+    # Formata certinho o nome da modalidade pra preencher no html
+    if modalidade == 'ac': modalidade = "Ampla Concorrência"
+    elif modalidade == 'pcd': modalidade = "Pessoa Com Deficiência"
+    elif modalidade == 'rf': modalidade = "Recém Formado"
+    else: raise ValueError(f"Modalidade inválida: {modalidade}")
+    
     html = f"""
     <div>
         <h3 id="{nro_inscricao}" align="center"><strong>CONVOCAÇÃO</strong></h3>
@@ -117,7 +123,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
         <pre style="text-align: center">ENTREVISTA</pre>
         <div style="text-align: justify">
             <p style="text-indent: 50px">
-            A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, <b>CONVOCA</b> para a <b>2ª fase</b> do Processo Seletivo Simplificado, o candidato <b>{nome_convocado}</b>, inscrição n.º <b>{nro_inscricao}</b>, classificado em <b>{classificacao}ª colocação</b>, visando cumprimento do item 10, do Edital n.º 020/2024.
+            A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, <b>CONVOCA</b> para a <b>2ª fase</b> do Processo Seletivo Simplificado, o candidato <b>{nome_convocado}</b>, inscrição n.º <b>{nro_inscricao}</b>, classificado em <b>{posicao}ª colocação</b> da modalidade <b>{modalidade}</b>, visando cumprimento do item 10, do Edital n.º 020/2024.
             </p>
             <br>
             <p style="text-indent: 50px">
@@ -141,7 +147,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, classificacao:
     """
     return html
 
-def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: str, data: str, hora: str, materia: str, url: str) -> str:
+def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str, posicao_pcd: str, posicao_rf: str, data: str, hora: str, materia: str, url: str) -> str:
     """
     Publica uma convocação no WordPress.
 
@@ -156,6 +162,7 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
     Returns:
         str: URL da convocação publicada com sucesso, ou False em caso de falha.
     """
+    #Bloco que faz login e acessa a página onde será lançada a convocação
     try:
         browser = faz_login_wp()
         
@@ -166,8 +173,9 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         if fecha_popup_cookies(browser):logging.info("Fechou os cookie certinho")
         else:  logging.error("Não fechou os cookies") 
         
-        #recarrega a pág até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login
+        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login
         try:
+            # Diminui o implicitly wait pra aumentar a velocidade de reload da página até funcionar
             browser.implicitly_wait(0.25)
             while True:
                 resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=1, verbose=False, exception=False)
@@ -186,24 +194,36 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         logging.error(f"Falha ao acessar página: {str(e)}")
         return False
 
+    # Bloco que gera o html
     try:
-        #Formata a data aqui
-        
-        locale.setlocale(locale.LC_TIME, 'pt_BR')  # Tenta "pt_BR" primeiro
-
+        # Formata a data
+        locale.setlocale(locale.LC_TIME, 'pt_BR')
         data_datetime = datetime.strptime(data, "%Y-%m-%d")  # Parsing da data
         data_formatada = data_datetime.strftime("%d/%m/%Y")  # Formato "dd/mm/aaaa"
-
         hora_datetime = datetime.strptime(hora, "%H:%M")     # Parsing da hora
         hora_formatada = hora_datetime.strftime("%H:%M")     # Formato 24h "hh:mm"
-
-        dia_semana = data_datetime.strftime('%A')           # Dia da semana (ex: "segunda-feira")
+        dia_semana = data_datetime.strftime('%A')            # Dia da semana (ex: "segunda-feira")
         
-        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, classificacao, data_formatada, hora_formatada, dia_semana)
+        # Define posição e modalidade
+        if not posicao_pcd and not posicao_rf:
+            posicao = posicao_ac
+            modalidade = 'ac'
+        elif not posicao_ac and not posicao_rf:
+            posicao = posicao_pcd
+            modalidade = 'pcd'
+        elif not posicao_ac and not posicao_pcd:
+            posicao = posicao_rf
+            modalidade = 'rf'
+        else:
+            raise  ValueError(f"Modalidade ou posição no processo seletivo inválida!")
+        
+        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
+        
     except Exception as e:
         logging.error(f"Falha ao gerar HTML: {str(e)}")
         return False
 
+    # Bloco que insere o html personalizado na página e "publica" a convocação 
     try:
         # Clica no botão de adicionar bloco
         click(browser, (By.ID, ":r1:"), retries=2, delay=1)
@@ -224,13 +244,10 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, classificacao: s
         
         # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
         while len(browser.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
-            
-            # if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
-            #     click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
                 
             # Publica a convocação
             try:
-                click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"))
+                click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
             except:
                 # Tenta fechar a popup de autenticação
                 if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:

@@ -18,6 +18,7 @@ from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao
 from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail
 ################################################################################################################################################################################################
 # Blueprint
@@ -658,6 +659,19 @@ def lancar_convocacoes_page():
                                         request.form.get('horaInicio'),
                                         linksReuniao['linkCandidato'])
 
+            """
+            url_page_convocacao = publica_convocacao(nome_convocado = dados_inscricao["data"]["inscricoes"][0]['nome'],
+                                                     nro_inscricao = dados_inscricao["data"]["inscricoes"][0]['inscricao'],
+                                                     posicao_ac = dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'],
+                                                     posicao_pcd = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'],
+                                                     posicao_rf = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf'],
+                                                     data = request.form.get('diaReuniao'),
+                                                     hora = request.form.get('horaInicio'),
+                                                     materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
+                                                     url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
+            
+            """
+            
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
