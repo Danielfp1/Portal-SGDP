@@ -1,3 +1,10 @@
+# Imports padrões
+import os
+import sys
+import time
+from multiprocessing import Queue, Process
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
+
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 import time
@@ -286,3 +293,5 @@ def alert_is_present(driver: webdriver) -> bool:
     except:
         # Retorna False se o alerta não estiver presente
         return False
+    
+buscar_rh_multiprocessamento()

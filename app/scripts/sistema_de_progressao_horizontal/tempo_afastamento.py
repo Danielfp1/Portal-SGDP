@@ -1,4 +1,3 @@
-import pyodbc
 import pandas as pd
 import os
 from datetime import datetime
@@ -25,7 +24,7 @@ def calculo_tempo_afastamento():
     data_zero = datetime.strptime("01/01/1900", "%d/%m/%Y")
     vinculo_query = f"SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos WHERE invalidado = #{data_zero}#"
     vinculos = pd.read_sql(vinculo_query, engine)
-    
+    dados_progressao = pd.read_excel("C:\\Users\\01780742177\\Desktop\\RelatorioEstendidoPH.xlsx", engine="openpyxl") 
     
     # dataframe onde vou armazenar os resultados
     df = pd.DataFrame()
@@ -66,7 +65,14 @@ def calculo_tempo_afastamento():
             fim = min(row.fim, data_fim)
             total_dias += (fim - inicio).days
         # Depois de calcular o total dias, devo tirar o total de dias que ele tem a mais que os 24 meses da ultima progressao
-        df_afastamentos = pd.concat([df_afastamentos, pd.DataFrame([[vinculo_valor, total_dias]], columns=["vinculo", "total_dias"])], ignore_index=True)
+        dados_servidor = dados_progressao[dados_progressao["vinculo"] == int(vinculo_valor)]
+        data_analise = dados_servidor["data_analise"].values[0]
+        data_ultima_prog = dados_servidor["data_ultima_progressao"].values[0]
+        data_ultima_prog = datetime.strptime(data_ultima_prog, "%d/%m/%Y") if not pd.isna(data_ultima_prog) else datetime.strptime("01/01/1900", "%d/%m/%Y")
+        data_planejada_prog = datetime.strftime(datetime(data_ultima_prog.year + 2, data_ultima_prog.month, data_ultima_prog.day), "%d/%m/%Y")
+        dias_a_mais = (datetime.strptime(data_analise, "%d/%m/%Y") - datetime.strptime(data_planejada_prog, "%d/%m/%Y")).days
+
+        df_afastamentos = pd.concat([df_afastamentos, pd.DataFrame([[vinculo_valor, total_dias, dias_a_mais, (total_dias - dias_a_mais)]], columns=["vinculo", "total_dias", "dias_a_mais", "diferenca"])], ignore_index=True)
         i += 1
         print(f"Vinculo {i} de {len(vinculos)} - {vinculo_valor} - {total_dias} dias")
 
@@ -76,5 +82,4 @@ def calculo_tempo_afastamento():
     except Exception as e:
         print(f"Error: {e}")
 
-    # Return the DataFrame
-    return df
+calculo_tempo_afastamento()

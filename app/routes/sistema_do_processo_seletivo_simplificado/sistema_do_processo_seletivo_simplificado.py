@@ -606,6 +606,7 @@ def lancar_convocacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         try:
+            linksReuniao = None
             # Testa a conexão para ver se o usuário está apto a encminhar o email
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('APP_KEY_EMAIL_PSS'))
 
@@ -627,7 +628,6 @@ def lancar_convocacoes_page():
                                                      hora = request.form.get('horaInicio'),
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
-
             # Gera a sala de reunião no Zoom
             linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
 
@@ -657,18 +657,18 @@ def lancar_convocacoes_page():
         except (ErroEncaminharEmail, ErroCriarReuniao) as e:
 
             # Deleta a sala de reunião caso ocorra algum erro
-            if(linksReuniao["idReuniao"]):
+            if linksReuniao and linksReuniao.get("idReuniao"):
                 excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
-            flash(e, "error")
+            flash(str(e), "error")
             logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         except Exception as e:
 
             # Deleta a sala de reunião caso ocorra algum erro
-            if(linksReuniao["idReuniao"]):
+            if linksReuniao and linksReuniao.get("idReuniao"):
                 excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
