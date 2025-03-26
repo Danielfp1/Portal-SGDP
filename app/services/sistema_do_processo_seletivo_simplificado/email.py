@@ -1,62 +1,14 @@
-import smtplib
+import smtplib, os
 from email.message import EmailMessage
 from datetime import datetime
 from app.utils.exceptions import ErroEncaminharEmail
-
-
-def encaminhar_email(destinatario, assunto, conteudo_original, anexos=None):
-
-    # Configurações do servidor SMTP
-    SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
-    SMTP_PORT = 587  # Porta para TLS
-    EMAIL = 'pss.seduc.go@gmail.com'  # Seu email
-    SENHA = 'inod syot cdus xrhb'  # Sua senha
-
-    # Cria a mensagem de email
-    msg = EmailMessage()
-    msg['From'] = EMAIL
-    msg['To'] = destinatario
-    msg['Subject'] = f"Fwd: {assunto}"  # Prefixo indicando encaminhamento
-
-    # Corpo do email (inclui o conteúdo original como referência)
-    msg.set_content(f"""
-    Olá,
-
-    Estou encaminhando o seguinte email:
-
-    {conteudo_original}
-
-    Atenciosamente,
-    {EMAIL}
-    """)
-
-    # Anexar arquivos (se houver)
-    if anexos:
-        for arquivo in anexos:
-            with open(arquivo, 'rb') as f:
-                file_data = f.read()
-                file_name = arquivo.split('/')[-1]
-                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
-
-    # Envia o email
-    try:
-
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
-            server.starttls()  # Ativa criptografia TLS
-            server.login(EMAIL, SENHA)
-            server.send_message(msg)
-            print(f"Email encaminhado com sucesso para {destinatario}!")
-
-    except Exception as e:
-
-        print(f"Erro ao enviar email: {e}")
 
 def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, dia, inicio, link, anexos=None):
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
     SMTP_PORT = 587  # Porta para TLS
-    EMAIL = 'pss.seduc.go@gmail.com'  # Seu email
-    SENHA = 'inod syot cdus xrhb'  # Sua senha
+    EMAIL=os.getenv("EMAIL_PSS")
+    SENHA=os.getenv("APP_KEY_EMAIL_PSS")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
@@ -130,3 +82,4 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     except Exception as e:
 
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
+   
