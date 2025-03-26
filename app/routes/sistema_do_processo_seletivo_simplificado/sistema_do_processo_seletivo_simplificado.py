@@ -18,6 +18,7 @@ from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao
 from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail
 ################################################################################################################################################################################################
 # Blueprint
@@ -162,10 +163,6 @@ def criar_solicitacoes_page():
         
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
-
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
         # Busca os municípios do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
@@ -529,10 +526,6 @@ def analisar_solicitacoes_page():
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
-
         # Busca os municípios do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
         data = response.json()
@@ -613,10 +606,14 @@ def lancar_convocacoes_page():
         
         try:
             # Busca os dados do candidato
-            dados_inscricao = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": request.args.get('page', default=1, type=int), "page_size": 15, "servidor_id": session["servidor"]["id"]})
-            dados_inscricao = dados_inscricao.json()
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": request.args.get('page', default=1, type=int), "page_size": 15, "servidor_id": session["servidor"]["id"]})
+            dados_inscricao = response.json()
+            
+            if dados_inscricao["status"] == "error":
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
-            # Gera a sala de reunião
+            #Gera a sala de reunião
             linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
 
             # Encaminha o email com os dados necessários
@@ -631,6 +628,17 @@ def lancar_convocacoes_page():
                                         request.form.get('horaInicio'),
                                         linksReuniao['linkCandidato'])
 
+
+            url_page_convocacao = publica_convocacao(nome_convocado = dados_inscricao["data"]["inscricoes"][0]['nome'],
+                                                     nro_inscricao = dados_inscricao["data"]["inscricoes"][0]['inscricao'],
+                                                     posicao_ac = dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'],
+                                                     posicao_pcd = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'],
+                                                     posicao_rf = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf'],
+                                                     data = request.form.get('diaReuniao'),
+                                                     hora = request.form.get('horaInicio'),
+                                                     materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
+                                                     url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
+            
             # Cria a solicitação de acordo com a ação
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
@@ -731,10 +739,6 @@ def lancar_convocacoes_page():
         
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
-
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar_convocacoes.html", 
