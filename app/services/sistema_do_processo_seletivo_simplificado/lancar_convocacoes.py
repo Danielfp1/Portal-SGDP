@@ -89,7 +89,7 @@ def get_link_page_convocacao(url: str, materia: str) -> str:
         url_limpa = url_limpa[:-1]
     
     # Busca o sufixo correspondente à matéria
-    sufixo = DICIONARIO_SUFIXOS.get(materia.upper())
+    sufixo = DICIONARIO_SUFIXOS.get(materia.strip().upper())
     
     if not sufixo:
         raise ValueError(f"Sufixo não encontrado para a matéria: {materia}")
@@ -192,7 +192,7 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str,
             
     except Exception as e:
         logging.error(f"Falha ao acessar página: {str(e)}")
-        return False
+        raise ValueError(f"Falha ao acessar página: {str(e)}")
 
     # Bloco que gera o html
     try:
