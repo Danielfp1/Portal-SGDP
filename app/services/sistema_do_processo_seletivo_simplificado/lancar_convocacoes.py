@@ -253,6 +253,8 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str,
                 if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
                     click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
         
+        time.sleep(2)
+        
         browser.quit()
         
         return get_link_page_convocacao(url, materia) + "#" + nro_inscricao
