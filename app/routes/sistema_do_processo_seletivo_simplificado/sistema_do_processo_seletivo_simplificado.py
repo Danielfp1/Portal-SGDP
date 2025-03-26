@@ -608,6 +608,7 @@ def lancar_convocacoes_page():
         try:
             linksReuniao = None
             # Testa a conexão para ver se o usuário está apto a encminhar o email
+            linksReuniao = None
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('APP_KEY_EMAIL_PSS'))
 
             # Busca os dados do candidato
@@ -629,6 +630,7 @@ def lancar_convocacoes_page():
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
             # Gera a sala de reunião no Zoom
+            linksReuniao = None
             linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
 
             # Encaminha o email para o candidato com os dados da convocação
@@ -647,33 +649,34 @@ def lancar_convocacoes_page():
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
                 data = response.json()
-
-            registrar_log("info", f"Usuário {session['servidor']['nome']} realizou a ação {request.form.get('action')} no sistema do processo seletivo simplificado.")
             
             # Exibe modal com resultado e prossegue para a página de solicitações
+            registrar_log("info", f"Usuário {session['servidor']['nome']} convocou o candidato {request.form.get('inscricao')} no processo seletivo {request.args.get('processo_id')}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         except (ErroEncaminharEmail, ErroCriarReuniao) as e:
 
             # Deleta a sala de reunião caso ocorra algum erro
-            if linksReuniao and linksReuniao.get("idReuniao"):
+            if(linksReuniao and linksReuniao.get("idReuniao")):
                 excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
             flash(str(e), "error")
             logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+            registrar_log("error", f"Usuário {session['servidor']['nome']} tentou convocar o candidato {request.form.get('inscricao')} mas houve um erro: {str(e)} - {traceback.format_exc()}")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         except Exception as e:
 
             # Deleta a sala de reunião caso ocorra algum erro
-            if linksReuniao and linksReuniao.get("idReuniao"):
+            if(linksReuniao and linksReuniao.get("idReuniao")):
                 excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
             flash(f"Erro ao criar a solicitação.", "error")
             logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+            registrar_log("error", f"Usuário {session['servidor']['nome']} tentou convocar o candidato {request.form.get('inscricao')} mas houve um erro: {str(e)} - {traceback.format_exc()}")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
     # Busca os argumentos da URL
@@ -726,6 +729,7 @@ def lancar_convocacoes_page():
         solicitacoes_paginated = data["data"]
 
         # Renderiza a página
+        registrar_log("info", f"Usuário {session['servidor']['nome']} acessou a página de lançamento de convocações do processo seletivo {processo_id}")
         return render_template("sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar_convocacoes.html", 
                             processo=processo,
                             solicitacoes=solicitacoes_paginated["solicitacoes"],
@@ -741,6 +745,7 @@ def lancar_convocacoes_page():
         # Exibe mensagem de erro e volta para a página de lançar convocações
         flash("Erro ao buscar os dados para a solicitação.", "error")
         logging.error('Erro ao buscar os dados para a solicitação: ' + str(e) + '\n' + traceback.format_exc())
+        registrar_log("error", f"Usuário {session['servidor']['nome']} tentou acessar a página de lançamento de convocações do processo seletivo {processo_id} mas houve um erro: {str(e)} - {traceback.format_exc()}")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
     
     
