@@ -257,8 +257,9 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str,
         
         browser.quit()
         
-        return get_link_page_convocacao(url, materia) + "#" + nro_inscricao
+        return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
 
     except Exception as e:
+        
         logging.error(f"Falha durante o processo de publicação: {str(e)}")
-        return False
+        raise ValueError(f"Falha durante o processo de publicação: {str(e)}")
