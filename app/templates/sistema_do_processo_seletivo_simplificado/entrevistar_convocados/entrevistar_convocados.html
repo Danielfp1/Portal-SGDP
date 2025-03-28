@@ -29,6 +29,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Entrevista</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
             </thead>
@@ -36,7 +37,7 @@
             <tbody>
                 {% if solicitacoes|length == 0 %}
                     <tr>
-                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                        <td colspan="9" class="text-center">Nenhuma solicitação encontrada.</td>
                     </tr>
                 {% else %}
                     {% for solicitacao in solicitacoes %}
@@ -48,13 +49,14 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.data_entrevista }} - {{ solicitacao.ultima_convocacao.horario_entrevista }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if solicitacao.status.status == 'Candidato convocado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '{{ solicitacao.ultima_convocacao.inscricao.cpf }}', '{{ solicitacao.ultima_convocacao.inscricao.nome }}')" title="Inserir documento">
+                                        <button class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '{{ solicitacao.ultima_convocacao.inscricao.cpf }}', '{{ solicitacao.ultima_convocacao.inscricao.nome }}')" title="Inserir documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
+                                        <button class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
@@ -63,13 +65,19 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Visualizar documento">
+                                        <button class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Visualizar documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
-                                    <button class="text-decoration-none btn btn-info px-3 py-0" title="Abrir link de Reunião" onclick="window.open('{{ solicitacao.ultima_convocacao.link_entrevistador }}', '_blank')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
-                                    </button>
+                                    {% if solicitacao.status.status == 'Candidato convocado' %}
+                                        <button class="text-decoration-none btn btn-info px-3 py-0" title="Abrir link de Reunião" onclick="window.open('{{ solicitacao.ultima_convocacao.link_entrevistador }}', '_blank')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button class="text-decoration-none btn btn-info px-3 py-0" title="Abrir link de Reunião" disabled>
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
                                 </td>
                             </tr>
                     {% endfor %}

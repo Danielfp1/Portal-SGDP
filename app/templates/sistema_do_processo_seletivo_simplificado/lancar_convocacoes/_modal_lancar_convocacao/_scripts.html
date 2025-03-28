@@ -52,4 +52,12 @@
             document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf + ' - RF'
         }
     }
+
+    document.getElementById("modalLancarConvocacao").addEventListener('submit', function (event) {
+        // Transforma o botão de confirmar em um spinner e trava a página
+        document.getElementById('btnConfirmar').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Aguarde...';
+        travarPagina()
+
+        this.submit();
+    });
 </script>

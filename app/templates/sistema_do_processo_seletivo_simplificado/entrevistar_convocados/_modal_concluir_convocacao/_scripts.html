@@ -109,4 +109,14 @@
                 `<option disabled value="${vinculo.data_inicio}">${vinculo.data_inicio} - ${vinculo.cargo.descricao}</option>`
             ).join('\n');
     }
+    
+    document.getElementById("modalConcluirConvocacaoForm").addEventListener('submit', function (event) {
+        // Transforma o botão de confirmar em um spinner e trava a página
+        document.getElementById('botao_confirmar').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Aguarde...';
+        document.getElementById('botao_confirmar').disabled = true;
+        document.getElementById('botao_fechar').disabled = true;
+        travarPagina()
+
+        this.submit();
+    });
 </script>
