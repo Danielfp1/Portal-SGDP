@@ -863,13 +863,7 @@ def entrevistar_convocados_page():
 
         # Ajusta os dados recebidos da API
         for solicitacao in solicitacoes_paginated["solicitacoes"]:
-
-            # Formata a data da solicitação e a data da entrevista
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
             
-            if solicitacao["ultima_convocacao"]["data_entrevista"]:
-                solicitacao["ultima_convocacao"]["data_entrevista"] = datetime.strptime(solicitacao["ultima_convocacao"]["data_entrevista"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
-
             # Verifica se a solicitação possui uma declaração
             if solicitacao.get("ultima_convocacao") and os.path.exists(os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")):
                     solicitacao["declaracao"] = True
