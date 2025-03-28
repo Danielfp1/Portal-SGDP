@@ -77,7 +77,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
     with sync_playwright() as playwright:
 
         # Configura o navegador
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=False, executable_path=f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright\chromium-1155\chrome-win\chrome.exe")
         context = browser.new_context()
         page = context.new_page()
 
