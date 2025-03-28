@@ -63,38 +63,16 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
         time.sleep(5)
 
 
-def check_chromium_installed() -> bool:
-    """Check if Chromium browser is installed via playwright."""
-    try:
-        result = subprocess.run(
-            ['playwright', 'browser-versions'],
-            capture_output=True,
-            text=True
-        )
-        return 'chromium' in result.stdout.lower()
-    except FileNotFoundError:
-        return False
-    
-    
-def install_chromium() -> None:
-    """Install Chromium browser via playwright."""
-    try:
-        subprocess.run(
-            ['playwright', 'install', 'chromium'],
-            check=True
-        )
-    except subprocess.CalledProcessError as e:
-        print(f'Error: {e}')
-        sys.exit(1)
-
-
 def buscar_periodos_service(cpf: str) -> list[dict]:
     """
     Serviço para buscar os períodos de vínculos temporários de um servidor.
     """
-    # Verifica se o chromium está instalado e instala se necessário
-    if not check_chromium_installed():
-        install_chromium()    
+    
+    # Verifica se o chromium está instalado e instala se necessário pelo caminho C:\Users\02379883130\AppData\Local\ms-playwright
+    if not os.path.exists(f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright"):
+        
+        # Copia de "Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\ms-playwright"
+        shutil.copytree(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\ms-playwright", f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright")
 
     with sync_playwright() as playwright:
 
