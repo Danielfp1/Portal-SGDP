@@ -29,7 +29,7 @@ sistema_de_declaracoes_da_suponto_blueprint = Blueprint('sistema_de_declaracoes_
 
 @sistema_de_declaracoes_da_suponto_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do Sistema de Declarações da SUPONTO.
