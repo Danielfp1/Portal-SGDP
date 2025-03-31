@@ -3,7 +3,7 @@ from email.message import EmailMessage
 from datetime import datetime
 from app.utils.exceptions import ErroEncaminharEmail
 
-def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, dia, inicio, link, anexos=None):
+def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link, anexos=None):
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
     SMTP_PORT = 587  # Porta para TLS
@@ -13,7 +13,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
-
+    modalidade = "AMPLA" if modalidade == "AC" else "RÉCEM FORMADO" if  modalidade == "RF" else "PCD"
     # Cria a mensagem de email
     msg = EmailMessage()
     msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
@@ -27,7 +27,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     <html>
     <body>
         <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
-        <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
+        <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao} - {modalidade}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
         Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link <a href="{link}" target="_blank">{link}</a>, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
         </p>
         

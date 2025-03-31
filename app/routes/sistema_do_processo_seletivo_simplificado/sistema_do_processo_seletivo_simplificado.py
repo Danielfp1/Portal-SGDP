@@ -16,7 +16,7 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
-from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao 
+from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao,  
 from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
@@ -639,11 +639,14 @@ def lancar_convocacoes_page():
                                         dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
                                         dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
                                         dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-                                        f"{dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia']}° - AMPLA" if dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds']}° - PCDs" if dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'] else f"{dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf']}° - RECEM FORMADO",
+                                        request.form.get('posicao'),
+                                        request.form.get('modalidade'),
                                         request.form.get('diaReuniao'),
                                         request.form.get('horaInicio'),
                                         linksReuniao['linkCandidato'])
-            
+
+            enc
+
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
@@ -669,8 +672,8 @@ def lancar_convocacoes_page():
         except Exception as e:
 
             # # Deleta a sala de reunião caso ocorra algum erro
-            # if(linksReuniao and linksReuniao.get("idReuniao")):
-            #     excluir_reuniao_zoom(linksReuniao["idReuniao"])
+            if(linksReuniao and linksReuniao.get("idReuniao")):
+                excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
             flash(f"Erro ao criar a solicitação.", "error")
