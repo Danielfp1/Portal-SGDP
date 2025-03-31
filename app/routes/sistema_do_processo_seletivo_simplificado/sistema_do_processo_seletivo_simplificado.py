@@ -606,7 +606,7 @@ def lancar_convocacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         try:
-            linksReuniao = None
+            
             # Testa a conexão para ver se o usuário está apto a encminhar o email
             linksReuniao = None
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('APP_KEY_EMAIL_PSS'))
@@ -622,9 +622,8 @@ def lancar_convocacoes_page():
             # Publica a convocação no site da SEDUC no WordPress
             url_page_convocacao = publica_convocacao(nome_convocado = dados_inscricao["data"]["inscricoes"][0]['nome'],
                                                      nro_inscricao = dados_inscricao["data"]["inscricoes"][0]['inscricao'],
-                                                     posicao_ac = dados_inscricao["data"]["inscricoes"][0]['posicao_ampla_concorrencia'],
-                                                     posicao_pcd = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_pcds'],
-                                                     posicao_rf = dados_inscricao["data"]["inscricoes"][0]['posicao_cota_rf'],
+                                                     posicao = str(request.form.get("posicao")),
+                                                     modalidade = request.form.get("modalidade"),
                                                      data = request.form.get('diaReuniao'),
                                                      hora = request.form.get('horaInicio'),
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
@@ -669,9 +668,9 @@ def lancar_convocacoes_page():
         
         except Exception as e:
 
-            # Deleta a sala de reunião caso ocorra algum erro
-            if(linksReuniao and linksReuniao.get("idReuniao")):
-                excluir_reuniao_zoom(linksReuniao["idReuniao"])
+            # # Deleta a sala de reunião caso ocorra algum erro
+            # if(linksReuniao and linksReuniao.get("idReuniao")):
+            #     excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
             flash(f"Erro ao criar a solicitação.", "error")

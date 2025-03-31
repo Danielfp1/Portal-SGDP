@@ -111,9 +111,9 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
         str: Conteúdo HTML da convocação.
     """
     # Formata certinho o nome da modalidade pra preencher no html
-    if modalidade == 'ac': modalidade = "Ampla Concorrência"
-    elif modalidade == 'pcd': modalidade = "Pessoa Com Deficiência"
-    elif modalidade == 'rf': modalidade = "Recém Formado"
+    if modalidade == 'AC': modalidade = "Ampla Concorrência"
+    elif modalidade == 'PCD': modalidade = "Pessoa Com Deficiência"
+    elif modalidade == 'RF': modalidade = "Recém Formado"
     else: raise ValueError(f"Modalidade inválida: {modalidade}")
     
     html = f"""
@@ -147,7 +147,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
     """
     return html
 
-def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str, posicao_pcd: str, posicao_rf: str, data: str, hora: str, materia: str, url: str) -> str:
+def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, data: str, hora: str, materia: str, url: str) -> str:
     """
     Publica uma convocação no WordPress.
 
@@ -203,19 +203,6 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao_ac: str,
         hora_datetime = datetime.strptime(hora, "%H:%M")     # Parsing da hora
         hora_formatada = hora_datetime.strftime("%H:%M")     # Formato 24h "hh:mm"
         dia_semana = data_datetime.strftime('%A')            # Dia da semana (ex: "segunda-feira")
-        
-        # Define posição e modalidade
-        if not posicao_pcd and not posicao_rf:
-            posicao = posicao_ac
-            modalidade = 'ac'
-        elif not posicao_ac and not posicao_rf:
-            posicao = posicao_pcd
-            modalidade = 'pcd'
-        elif not posicao_ac and not posicao_pcd:
-            posicao = posicao_rf
-            modalidade = 'rf'
-        else:
-            raise  ValueError(f"Modalidade ou posição no processo seletivo inválida!")
         
         html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
         
