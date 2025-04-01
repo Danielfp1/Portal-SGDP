@@ -50,10 +50,26 @@ def consultar_processos_page():
     Página de consultar processos, onde permite realizar diversas outrar operações.
     
     """
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', headers={"Content-Type": "application/json"})
-    data = response.json()
+    try:
+        status = request.args.get('status', default="Todos", type=str)
+        query = request.args.get('query', default=None, type=str)
+        page = request.args.get('page', default=1, type=int)
+
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
+        data = response.json()
+        
+        return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
+                               processos=data['processos'],
+                               status=status,
+                               query=query,
+                               page=page,
+                               pages=data['paginas_total'])
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", processos = response.json())
+    except Exception as e:
+        
+        flash(str(e), "error")
+        
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.menu', **request.args))
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
 @login_requerido()
@@ -258,7 +274,11 @@ def analisar_processos_page():
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_analise', headers={"Content-Type": "application/json"})
     data = response.json()
 
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan")
 @login_requerido()
@@ -270,7 +290,11 @@ def automatizar_gevan_page():
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_gevan', headers={"Content-Type": "application/json"})
     data = response.json()
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo", methods=['POST'])
 @login_requerido()
@@ -453,7 +477,11 @@ def automatizar_sgdp_page():
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_sgdp', headers={"Content-Type": "application/json"})
     data = response.json()
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp", methods=['POST'])
 @login_requerido()

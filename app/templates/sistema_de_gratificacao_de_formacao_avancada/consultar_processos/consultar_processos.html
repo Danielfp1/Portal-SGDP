@@ -1,16 +1,20 @@
 {% extends 'base/template/template.html' %}
+{% set status_list=['Todos','Aguardando criação dos documentos iniciais','Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha']%}
 
 {% block content %}
-
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">CONSULTAR PROCESSOS DE FORMAÇÃO AVANÇADA</h1>
 
     {# Barra de pesquisa #}
     <div class="row">
         <div class="mb-3 d-flex align-items-center gap-2">
-            <form class="input-group my-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page') }}" method="GET">
-                <input type="hidden" name="processo_id" value="">
-                <input type="text" class="form-control rounded-start" placeholder="Procurar por proceesso,  ou município" aria-label="Procurar" name="query" value="{{ query }}">
+            <form class="input-group my-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args) }}" method="GET">
+                <select class="btn border text-start" style="width: 200px;" name="status">
+                    {% for s in status_list %}
+                        <option {% if status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome ou CPF" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
                 <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
             </form>
             
@@ -78,6 +82,22 @@
             </div>
         </div>
     </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, query=query, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">
