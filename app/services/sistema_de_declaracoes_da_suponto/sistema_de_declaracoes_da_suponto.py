@@ -5,6 +5,8 @@
 # Imports padrões
 import logging
 import os
+import sys
+import subprocess
 import traceback
 from datetime import datetime
 import time
@@ -65,11 +67,17 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
     """
     Serviço para buscar os períodos de vínculos temporários de um servidor.
     """
+    
+    # Verifica se o chromium está instalado e instala se necessário pelo caminho C:\Users\02379883130\AppData\Local\ms-playwright
+    if not os.path.exists(f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright"):
+        
+        # Copia de "Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\ms-playwright"
+        shutil.copytree(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\ms-playwright", f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright")
 
     with sync_playwright() as playwright:
 
         # Configura o navegador
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=False, executable_path=f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright\chromium-1155\chrome-win\chrome.exe")
         context = browser.new_context()
         page = context.new_page()
 
@@ -142,6 +150,9 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
 
             # Pega os dados da opção de vínculo
             vinculo = option.get_attribute("value")
+            if any(v['vinculo'] == vinculo for v in vinculos):
+                continue # Pula se esse vínculo já estiver na lista
+            
             data_inicio = text.split(" - ", 1)[0]
             cargo = text.split(" - ", 1)[1]
 
@@ -221,6 +232,7 @@ def gerar_html_declaracao(nome_servidor: str, cpf_servidor: str, periodos: list[
     for periodo in periodos:
         data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
         data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
+        periodo["cargo"] = f"{periodo["cargo"]} [{periodo["vinculo"]}]" if periodo["vinculo"] not in periodo["cargo"] else periodo["cargo"]
         if not periodo["data_fim"]:
             contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio}.</li>
             <br>
