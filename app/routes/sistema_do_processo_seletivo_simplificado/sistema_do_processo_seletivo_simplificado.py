@@ -16,7 +16,7 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
-from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao,  
+from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao, encaminhar_email_afin
 from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
@@ -643,9 +643,22 @@ def lancar_convocacoes_page():
                                         request.form.get('modalidade'),
                                         request.form.get('diaReuniao'),
                                         request.form.get('horaInicio'),
-                                        linksReuniao['linkCandidato'])
+                                        linksReuniao['linkCandidato'],
+                                        url_page_convocacao)
+            
+            # Bucsa o destinatario baseado no id da regional
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
+            contato = response.json()
 
-            enc
+            if contato["status"] == "error":
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            if('Libras' in request.form.get('disciplina')):
+                encaminhar_email_afin(contato['florescer']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
+            else:
+                # Encaminha o email para o afim
+                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
 
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":
