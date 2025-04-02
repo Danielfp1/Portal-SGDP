@@ -21,10 +21,7 @@
     });
 
     async function automatizarSei(documento){
-<<<<<<< Updated upstream
-=======
 
->>>>>>> Stashed changes
         temCredenciais = await getCredentials('SEI') // Busca as credenciais
         let checkboxes = document.querySelectorAll('input[type="checkbox"][name="ids"]:checked'); // Busca os ids selecionados
 
@@ -56,9 +53,7 @@
             });
 
             // Busca os dados 
-<<<<<<< Updated upstream
             data = await response.json()
-=======
             const data = await response.json()
             
             // Verifica se deu certo
@@ -67,13 +62,11 @@
             }else{
                 modalAviso(data['status'], "Erro", data['message'])
             }
->>>>>>> Stashed changes
 
         } catch(error){
             console.log(error) // Mostra o erro no console
         }finally{
             destravarPagina() // Libera a página para uso
-<<<<<<< Updated upstream
             salvarCheckboxesMarcados()
 
             // Mostra a mensagem de retorno e recarrega a página
@@ -97,9 +90,6 @@
 
         // Salva os ids no localStorage
         localStorage.setItem('checkboxesMarcados', JSON.stringify(idsMarcados));
-    }
-=======
-        }
     };
->>>>>>> Stashed changes
+    
 </script>
