@@ -50,7 +50,7 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
             enviar_email(driver, email, "Declaração", "Não possui vínculo temporário com a SEDUC.")
         else:
             numero_ficha_financeira = anexar_pdf(driver, os.path.abspath(os.path.join("tmp", "Sistema de Declarações da SUPONTO", f"ficha_financeira_{cpf_servidor}.pdf")), "Ficha Financeira")
-            numero_documento = incluir_documento(driver, "Declaração", "Público")
+            numero_documento = incluir_documento(driver, "Declaração", "Público", modeloDoc="72597882")
             html = gerar_html_declaracao(nome_servidor, cpf_servidor, periodos)
             alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
             salvar_documento(driver)
@@ -212,33 +212,69 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
 
 def gerar_html_declaracao(nome_servidor: str, cpf_servidor: str, periodos: list[dict]) -> str:
     """
-    Gera o HTML da declaração.
+    Gera o HTML da declaração no novo formato especificado
     """
-
     periodos = sorted(periodos, key=lambda x: x["data_inicio"])
-    html = """<body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr cke_show_borders" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1); cursor: auto;"><style>p {margin-bottom: 0; margin-top: 0;} table {width: 100%; border-collapse: collapse; margin-left: auto; margin-right: auto;} td {width: 33%; padding: 3px 3px 3px 3px; border: 1px solid black;} body {font-family: Calibri; font-size: 11pt;} .centered-paragraph {width: 100%; margin-left:auto; margin-right: auto;}</style><br>
-                <p style="text-indent: 50px;">Declaramos para os devidos fins que, %NOME%, inscrito(a) no CPF sob nº %CPF%, prestou serviços nesta Pasta, em regime Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente revogada pela Lei nº 20.918, de 21 de dezembro de 2020, pelo período compreendido:</p>
-                %PERIODOS%
-                <br><br>
-                <br>
-                <p style="text-align: center;"><b>TÂNIA CRISTINA ARAÚJO DA SILVA SOUZA</b></p>
-                <p style="text-align: center;">Gerente da Folha de Pagamento e Registros Funcionais</p>
-                <br>
-            </body>
+    
+    html = """
+    <body contenteditable="true" class="cke_editable cke_editable_themed cke_contents_ltr cke_show_borders" spellcheck="true" style="height: auto; min-height: auto; width: auto; transform-origin: left top; transform: scale(1);">
+        <style>
+            body {font-family: Times; font-size: 11pt;} 
+            .Texto_Justificado_Recuo_Primeira_Linha {
+                text-align: justify;
+                text-indent: 50px;
+                margin-bottom: 0;
+                margin-top: 0;
+            }
+        </style>
+        <div style="border: 1px solid #000; margin-left: auto; margin-right: 30px; text-align: center; max-width: 350px;">
+            <div style="font-size: 18px">01.409.705/0001-20</div>
+            <div style="font-size: 14px">SECRETARIA DE ESTADO DA EDUCAÇÃO</div>
+            <div style="font-size: 14px">5ª Avenida nº 212, Qd. 71 Lt. 10 – Setor Leste Vila Nova</div>
+            <div style="font-size: 14px;">Goiânia – GO – CEP: 64.643-030 GOIÂNIA - GO</div>
+        </div>
+        <br />
+        <br />
+        <br />
+        <br />
+        <br />
+        <p class="Texto_Justificado_Recuo_Primeira_Linha">
+            Declaramos para os devidos fins que, %NOME%, inscrito(a) no CPF sob nº %CPF%, prestou serviços nesta Pasta, em regime Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente revogada pela Lei nº 20.918, de 21 de dezembro de 2020, pelo período compreendido:
+        </p>
+        %PERIODOS%
+        <br/>
+        <p style="text-align: center">TÂNIA CRISTINA ARAÚJO DA SILVA SOUZA</p>
+        <p style="text-align: center; font-size: 14px">Gerente da Folha de Pagamento e Registros Funcionais</p>
+        <br/>
+        <sup>Nota:</sup>
+        <ul>
+            <li>
+                <sup style="font-size: 12px">
+                A Gerência de Folha de Pagamento e Registros Funcionais da Secretaria de Estado da Educação de Goiás, informa que esta declaração não comprova desempenho de função de magistério, principalmente função de regência de classe, sendo necessário que o(a) interessado(a) requeira declaração de desempenho da função específica junto à Unidade Escolar em que desempenhou suas atividades laborais.
+                </sup>
+            </li>
+        </ul>
+    </body>
     """
+    
+    # Substitui os placeholders básicos
     html = html.replace("%NOME%", nome_servidor)
     html = html.replace("%CPF%", cpf_servidor)
-    contratos = "<ul>"
+    
+    # Gera os períodos formatados
+    periodos_html = []
     for periodo in periodos:
         data_inicio = datetime.strptime(periodo["data_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
         data_fim = datetime.strptime(periodo["data_fim"], "%Y-%m-%d").strftime("%d/%m/%Y") if periodo["data_fim"] else ""
-        periodo["cargo"] = f"{periodo["cargo"]} [{periodo["vinculo"]}]" if periodo["vinculo"] not in periodo["cargo"] else periodo["cargo"]
-        if not periodo["data_fim"]:
-            contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio}.</li>
-            <br>
-            <p>Estando ativo(a) no cargo de {periodo["cargo"]}, desde {data_inicio}.</p>"""
+        vinculo = periodo["vinculo"]
+        
+        if data_fim:
+            periodo_html = f'<p class="Texto_Justificado_Recuo_Primeira_Linha">• {periodo["cargo"]}, no período de: {data_inicio} a {data_fim}, vínculo [{vinculo}].</p>'
         else:
-            contratos = contratos + f"""<li>{periodo["cargo"]} - {data_inicio} a {data_fim}.</li>"""
-    html = html.replace("%PERIODOS%", contratos + "</ul>")
-
+            periodo_html = f'<p class="Texto_Justificado_Recuo_Primeira_Linha">• {periodo["cargo"]}, no período de: {data_inicio}, e está ativo(a) desde então, vínculo [{vinculo}].</p>'
+        
+        periodos_html.append(periodo_html)
+    
+    html = html.replace("%PERIODOS%", "\n".join(periodos_html))
+    
     return html
