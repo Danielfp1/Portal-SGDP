@@ -60,12 +60,16 @@ venv/Scripts/activate
 3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
 
 ```bash
+# Configurações de desenvolvimento
+API_BASE_URL=https://sgdp.educacao.go.gov.br
 ATUALIZACAO_AUTOMATICA=True
 HABILITAR_WEBVIEW=True
+MOSTRAR_SISTEMAS_EM_DESENVOLVIMENTO=False
 DEBUG=False
-SECRET_KEY=secret_key
+
+# Não alterar as configurações abaixo
+SECRET_KEY=
 GEVENT_SUPPORT=True
-API_BASE_URL=https://sgdp.educacao.go.gov.br/
 USUARIO_SEI_SUPERINTENDENTE_SGDP=
 SENHA_SEI_SUPERINTENDENTE_SGDP=
 USUARIO_RHNET_SUPERINTENDENTE_SGDP=
