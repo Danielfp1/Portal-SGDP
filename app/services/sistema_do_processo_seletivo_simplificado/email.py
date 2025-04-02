@@ -9,7 +9,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
     SMTP_PORT = 587  # Porta para TLS
     EMAIL=os.getenv("EMAIL_PSS")
-    SENHA=os.getenv("APP_KEY_EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
@@ -90,7 +90,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, anexos=None
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
     SMTP_PORT = 587  # Porta para TLS
     EMAIL=os.getenv("EMAIL_PSS")
-    SENHA=os.getenv("APP_KEY_EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"

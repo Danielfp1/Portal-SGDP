@@ -216,7 +216,7 @@ def start_app(app):
     """
     
     # Abre a aplicação pelo navegador ao invés do PyWebView se a variável WEB estiver presente
-    if not eval(os.getenv("WEBVIEW")):
+    if not eval(os.getenv("HABILITAR_WEBVIEW")):
         logging.info(f"Iniciando aplicação em: http://127.0.0.1:5000.")
         socketio.run(app, debug=eval(os.getenv('DEBUG')))
         return
@@ -233,6 +233,7 @@ def start_app(app):
     server_thread.start()
 
     # Inicia o PyWebView
+    logging.info(f"Iniciando aplicação em: http://127.0.0.1:{port}.")
     webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 

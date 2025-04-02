@@ -60,8 +60,8 @@ venv/Scripts/activate
 3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
 
 ```bash
-AMBIENTE_PRODUCAO=True
-WEBVIEW=True
+ATUALIZACAO_AUTOMATICA=True
+HABILITAR_WEBVIEW=True
 DEBUG=False
 SECRET_KEY=secret_key
 GEVENT_SUPPORT=True
@@ -73,7 +73,7 @@ SENHA_RHNET_SUPERINTENDENTE_SGDP=
 USUARIO_SEI_GERENTE_GEFOP=
 SENHA_SEI_GERENTE_GEFOP=
 EMAIL_PSS=
-APP_KEY_EMAIL_PSS=
+EMAIL_PSS_KEY=
 ACESSO_WORDPRESS_EDUCACAO=
 SENHA_WORDPRESS_EDUCACAO=
 ```
@@ -99,7 +99,7 @@ python main.py
 
 ## Instalação do Executável
 
-1. Setar as variáveis de ambiente `DEBUG` e `WEBVIEW` corretamente para o ambiente de produção e iniciar a aplicação para atualizar as chaves de `.key`.
+1. Setar as variáveis de ambiente `DEBUG` e `HABILITAR_WEBVIEW` corretamente para o ambiente de produção e iniciar a aplicação para atualizar as chaves de `.key`.
 2. Execute o comando abaixo para gerar o executável em `dist`.
 
 ```bash
