@@ -39,17 +39,24 @@
         if (data.status === 'error') 
         {
             document.querySelector('input[name="inscricao"]').value = data['message'];
+            document.querySelector('input[name="posicao"]').value = '';
+            document.querySelector('input[name="modalidade"]').value = '';
             return;
         }
 
         // Atualiza os campos do modal com os dados da próxima inscrição
         document.querySelector('input[name="inscricao"]').value = data.inscricao;
-        if (data.posicao_ampla_concorrencia) {
-            document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
-        } else if (data.posicao_cota_pcds) {
-            document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds + ' - PCD'
-        } else {
-            document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf + ' - RF'
+        document.querySelector('input[name="modalidade"]').value = data.modalidade;
+        switch (data.modalidade) {
+            case 'AC':
+                document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
+                break;
+            case 'PCD':
+                document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds
+                break;
+            case 'RF':
+                document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf
+                break;
         }
     }
 
