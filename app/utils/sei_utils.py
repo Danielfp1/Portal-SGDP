@@ -14,7 +14,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from selenium.webdriver.common.keys import Keys
 
 # Imports locais
@@ -141,15 +141,24 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     click(driver, (By.XPATH, f"//*[contains(text(), '{unidade}')]"))
 
     # Verifica se a troca foi bem sucedida
-    if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
-        return True
-
-    # Se a troca de unidade falhou, lança exceção
-    if exception:
-        raise ErroTrocarUnidadeSei()
-    
-    # Retorna False se o a troca de unidade falhou
-    return False
+    while True:
+        try:
+            
+            if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
+                return True
+            else:
+                
+                # Retorna um erro ou booleano de acordo com o parâmetro exception
+                if exception:
+                    raise ErroTrocarUnidadeSei()
+                else:
+                    return False
+            
+        except StaleElementReferenceException:
+            pass
+        
+        except:
+            raise
 
 
 def reabrir_processo(driver: webdriver, exception: bool = True):
