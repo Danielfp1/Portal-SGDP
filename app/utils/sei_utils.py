@@ -422,6 +422,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     select_option(driver, (By.ID, "selCargoFuncao"), cargo)
     driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_GERENTE_GEFOP"))
     driver.execute_script("assinarSenha();")
+    time.sleep(5)
     driver.switch_to.window(driver.window_handles[0])
 
 
