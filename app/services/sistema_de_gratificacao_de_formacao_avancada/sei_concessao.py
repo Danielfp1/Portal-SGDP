@@ -17,7 +17,7 @@ from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 
 def gerar_concessao(data):
     """
@@ -227,38 +227,17 @@ def gerar_concessao(data):
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except ErroBuscarProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-
-                except ErroReabrirProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-
-                except ErroLinkDocumentoSei as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
                     # Continua para o próximo registro
                     continue
                 
-                except ErroIncluirDocumentoSei as e:
+                except Exception as e:
                     # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroSalvarDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
+                    atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
+
                     # Puxa a quantidade de janelas abertas
                     janelas = driver.window_handles
 
@@ -270,10 +249,6 @@ def gerar_concessao(data):
 
                     # Continua para o próximo registro
                     continue
-
-                except Exception as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
 
         # Devolve a resposta para o back
         return {"status": "success", "message": "Automação concluida com sucesso!"}

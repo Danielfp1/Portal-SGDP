@@ -15,9 +15,9 @@ from selenium.webdriver.common.keys import Keys
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 
 def gerar_despacho_sei(data):
     """
@@ -65,7 +65,7 @@ def gerar_despacho_sei(data):
                 
                 try:
                     # Caso já tenha feito passa para o próximo
-                    if processo.get('respostaConcessao') and "sucesso" in processo['respostaConcessao']:
+                    if processo.get('respostaComunicado') and "sucesso" in processo['respostaComunicado']:
                         continue
 
                     # Define algumas variáveis
@@ -84,11 +84,7 @@ def gerar_despacho_sei(data):
                     else:
                         titulo = 'Doutorado'
                         titulo2 = 'DOUTORADO'
-
-                        if processo['porcentagem'] == '10%':
-                            porcentagem = "10% (dez por cento)"
-                        else:
-                            porcentagem = "50% (cinquenta por cento)"
+                        porcentagem = "50% (cinquenta por cento)"
                     
                     # Verifica se o tem mais de um vínculo
                     if len(processo['vinculos']) > 1:
@@ -141,38 +137,25 @@ def gerar_despacho_sei(data):
                     # Troca as informações do documento
                     html_script = f"""
                         var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/@nome@/g, '{processo['nome']}');
-                        htmlContent = htmlContent.replace(/@cpf@/g, '{processo['cpf']}');
-                        htmlContent = htmlContent.replace(/@vinculo@/g, '{vinculo}');
+                        htmlContent = htmlContent.replace(/@nome_servidor@/g, '{processo['nome']}');
+                        htmlContent = htmlContent.replace(/@cpf_servidor@/g, '{processo['cpf']}');
                         htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
                         htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
                         htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
                         htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes.encode('latin1').decode('utf-8')}');
-                        htmlContent = htmlContent.replace(/@ano_ref@/g, '{ano}');
                         document.body.innerHTML = htmlContent;
                     """
                     # Executa a troca
                     driver.execute_script(html_script)
 
-                    # Troca a frase contida no documento
-                    if processo['porcentagem'] == "10%":
-                        # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, 'uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),');
-                            document.body.innerHTML = htmlContent;
-                        """
-                    else:
-                         # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, '');
-                            document.body.innerHTML = htmlContent;
-                        """
+                    # Troca as informações do documento
+                    html_script = """
+                        var htmlContent = document.body.innerHTML;
+                        htmlContent = htmlContent.replace(/@/g, '');
+                        document.body.innerHTML = htmlContent;
+                    """
                     # Executa a troca
                     driver.execute_script(html_script)
-
 
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
@@ -203,6 +186,20 @@ def gerar_despacho_sei(data):
                      # Executa a remoção
                     driver.execute_script(html_script)
                     
+                     # Alteração do frame principal - Corpo do texto
+                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
+
+                    titulo = "Superintendente de Gestão e Desenvolvimento de Pessoas"
+
+                    # Troca as informações do documento
+                    html_script = f"""
+                        var htmlContent = document.body.innerHTML;
+                        htmlContent = htmlContent.replace(/[Cargo/função do usuário]/g, '{titulo}');
+                        document.body.innerHTML = htmlContent;
+                    """
+                    # Executa a troca
+                    driver.execute_script(html_script)
+
                     # Salva o documento
                     salvar_documento(driver)
 
@@ -215,56 +212,27 @@ def gerar_despacho_sei(data):
                     # Volta para o conteúdo padrão do navegador
                     driver.switch_to.default_content()
                     
+                    # Assina o documento
+                    assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+
+                    #TODO: Encaminhar documento -> fazer funcao no SEI utils
+                    # Ja mudei na API, mudar também aqui para conferir a unidade superior 
+                    enviar_processo(driver, [])
+                    #TODO: Salvar documento -> "Z:\SUPGDP\SISTEMA_SGDP\PDF_GRAT_FORMACAO_AVANCADA\" & NOME & "_" & CPF & ".pdf"
+                    
                     # Atualiza o registro com o status de sucesso
-                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso", documentoConcessao)
+                    continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
 
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except ErroBuscarProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-
-                except ErroReabrirProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-
-                except ErroLinkDocumentoSei as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
                     # Continua para o próximo registro
                     continue
                 
-                except ErroIncluirDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroSalvarDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
-                    # Puxa a quantidade de janelas abertas
-                    janelas = driver.window_handles
-
-                    # Verifica se tem mais de uma janela aberta
-                    if len(janelas) > 1:
-                        driver.close()# Fehca a janela aberta 
-                        driver.switch_to(driver.window_handles[0]) # Volta para a janela principal
-                        driver.switch_to.default_content() # Muda para o conteúdo padrão
-
-                    # Continua para o próximo registro
-                    continue
-
                 except Exception as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
@@ -282,14 +250,13 @@ def gerar_despacho_sei(data):
     
 
 
-def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str, documentoConcessao: str = None):
+def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "resposta_sei": resposta_sei_concessao,
-            "automacao": "concessao",
-            "documentoConcessao": documentoConcessao
+            "automacao": "concessao"
         })
 
         # Pega a resposta da requisição
@@ -308,3 +275,22 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str, docu
             
     except Exception as e:
         return False
+
+def atualizar_cabecalho(driver: webdriver):
+    """
+    Constroi o copro do cabeçalho
+    """
+    # Busca o elemento do corpo
+    corpo_assunto = driver.find_element(By.XPATH,"/html/body")
+    
+    # Clica no frame (Endereçamento - Assunto)
+    corpo_assunto.click()
+
+    # Seleciona todo o conteúdo do corpo
+    corpo_assunto.send_keys(Keys.CONTROL, "a")
+
+    # Apaga o texto selecionado
+    corpo_assunto.send_keys(Keys.BACK_SPACE)
+
+    # Preenche o assunto
+    corpo_assunto.send_keys("Assunto: Gratificação de Formação Avançada")

@@ -11,7 +11,7 @@ from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei
 
 # Imports de terceiro
 from selenium import webdriver
@@ -234,36 +234,17 @@ def gerar_parecer(data):
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except ErroBuscarProcessoSei as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
                     # Continua para o próximo registro
                     continue
-
-                except ErroReabrirProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroIncluirDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroSalvarDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
                 
                 except Exception:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Ocorreu um erro ao gerar documento. Verifique o processo e caso necessário tente novamente.")
 
-                    #
                     # Puxa a quantidade de janelas abertas
                     janelas = driver.window_handles
 

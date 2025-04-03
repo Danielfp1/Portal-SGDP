@@ -20,7 +20,7 @@ from selenium.webdriver.common.keys import Keys
 # Imports locais
 from app.config.socketio import socketio
 from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
 
 # Relaiza o login no SEI 
 def realizar_login(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
@@ -649,3 +649,42 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
         
         # Retorna False se o a troca de unidade falhou
         return False
+
+def enviar_processo(driver, unidades, manter_processo_aberto: bool = False, exception: bool = True):
+    """
+    Envia um processo no SEI.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        unidades (list): Lista das unidades para enviar o processo.
+
+    Returns:
+        bool: Indica se o processo foi enviado foi salvo com sucesso.
+    """
+
+    # Abre a janela de assinatura
+    driver.switch_to.window(driver.window_handles[0])
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrVisualizacao")
+    try:
+        click(driver, (By.CSS_SELECTOR, "[title='Enviar Processo']"))
+        for unidade in unidades:
+            # Digita código da unidade
+            send_keys(driver, (By.ID, "txtUnidade"), unidade)
+            # Aguarda busca do código
+            WebDriverWait(driver, 5).until(EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtUnidade']/ul/li/a")))
+            # Seleciona unidade
+            driver.find_element(By.XPATH, "//*[@id='divInfraAjaxtxtUnidade']/ul/li/a").click()
+            time.sleep(.5)
+        if manter_processo_aberto:
+            # Mantém o processo aberto
+            click(driver, (By.ID, "chkSinManterAberto"))
+        # Envia o processo
+        driver.find_element(By.NAME, "sbmEnviar").click()
+    except Exception as e:
+        # Se o envio do processo falhou, lança exceção
+        if exception:
+            raise ErroEnviarProcessoSei()
+        
+        # Retorna False se o envio do processo falhou
+        return None
