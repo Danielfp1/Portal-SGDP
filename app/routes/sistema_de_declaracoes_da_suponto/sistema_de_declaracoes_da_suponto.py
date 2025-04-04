@@ -192,25 +192,25 @@ def home_page_inserir_declaracao():
         return jsonify({"status": "error", "message": "Preencha os períodos."})
 
         
-    # try:
+    try:
 
-    # Envia a requisição
-    inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
-    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
-    json = response.json()
+        # Envia a requisição
+        inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
+        json = response.json()
 
-    # Registra o log quando a requisição é bem sucedida
-    if json["status"] == "success":
-        registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+        # Registra o log quando a requisição é bem sucedida
+        if json["status"] == "success":
+            registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+            
+        # Exibe a mensagem de status e redireciona para a página inicial
+        return jsonify({"status": json["status"], "message": json["message"]})
+
+    except Exception as e:
         
-    # Exibe a mensagem de status e redireciona para a página inicial
-    return jsonify({"status": json["status"], "message": json["message"]})
-
-    # except Exception as e:
-        
-    # Exibe a mensagem de status e redireciona para a página inicial
-    logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
-    return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
+        # Exibe a mensagem de status e redireciona para a página inicial
+        logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
     
 
 
