@@ -60,10 +60,6 @@ def gerar_concessao(data):
             # Verifica a unidade e se necessário faz a troca
             if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
                 trocar_unidade(driver, "SEDUC/SUPVF-12482")
-            
-            # Verifica a unidade e se necessário faz a troca
-            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
-                trocar_unidade(driver, "SEDUC/SUPVF-12482")
 
             for processo in data["data"]:
                 # Inicia a variável
@@ -128,9 +124,6 @@ def gerar_concessao(data):
                                     
                     # Faz a inclusão do documento
                     documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
-
-                    # Retorna para a janela anterior
-                    driver.switch_to.window(driver.window_handles[-1])
 
                     # Alteração do primeiro frame - Assunto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))

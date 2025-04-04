@@ -32,6 +32,8 @@
             modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
             return; // Interompe a execução
         }
+        
+        let data; // Variavel que guardará os dados da requisção
 
         try{
             travarPagina() // Trava a página para cliques multiplos
