@@ -35,7 +35,7 @@ def calculo_tempo_afastamento():
     for vinculo in vinculos.itertuples():
         vinculo_valor = vinculo.vinculo 
         data_inicio = datetime.strptime("01/03/2023", "%d/%m/%Y")
-        data_fim = datetime.strptime("01/03/2025", "%d/%m/%Y")
+        data_fim = datetime.strptime("01/04/2025", "%d/%m/%Y")
         query = f"""
             SELECT 
                 vinculo, inicio, fim 

@@ -169,7 +169,7 @@ def atualizar_sistema():
     """
 
     # Atualiza o sistema apenas em ambiente de produção
-    if os.environ.get("AMBIENTE_PRODUCAO") == "False":
+    if os.environ.get("ATUALIZACAO_AUTOMATICA") == "False":
         return
 
     # Busca os dados do sistema

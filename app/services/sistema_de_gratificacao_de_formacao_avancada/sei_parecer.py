@@ -4,18 +4,22 @@ from datetime import datetime, timezone
 from dateutil import parser
 import logging
 import time
+import unicodedata
 
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei
 
 # Imports de terceiro
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from dotenv import load_dotenv
+
+def normalizar_texto(texto):
+    return unicodedata.normalize("NFKD", texto).encode("ASCII", "ignore").decode("utf-8").lower()
 
 def gerar_parecer(data):
     """
@@ -51,17 +55,29 @@ def gerar_parecer(data):
                     novoModelo = False # Define a variavel que compõem o texto padrão do documento (Modelo Antigo)
                     estrangeiro = False # Define a variavel que compõem o texto padrão do documento (Nacional)
                     antesdepois = "anterior"
+                    areaConhecimento = normalizar_texto(processo['areaConhecimento'])
 
                     # Verifica o tipo do diploma
                     if processo['tipoDiploma'] == 'estrangeiro':
                         estrangeiro = True
                         dateObjReconhecimento = parser.parse(processo['dataReconhecimentoGraduacao'])
 
-                    # Verifica se a data de conlusão é posterior a nova lei
-                    if(dateObjConclusao > dataCorte):
+                    # Verifica se a area de conhecimento é voltado para a educação
+                    if("educacao" in areaConhecimento or "ensino" in areaConhecimento):
                         novoModelo = True
-                        antesdepois = "posterior"
-
+                    else:
+                        # Verifica o tipo do diploma
+                        if estrangeiro:
+                            # Verifica se a data de reconhecimento é posterior a nova lei
+                            if(dateObjReconhecimento > dataCorte):
+                                novoModelo = True
+                                antesdepois = "posterior"
+                        else:
+                            # Verifica se a data de conlusão é posterior a nova lei
+                            if(dateObjConclusao > dataCorte):
+                                novoModelo = True
+                                antesdepois = "posterior"
+                                
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
                         titulo = 'Mestre'
@@ -218,36 +234,17 @@ def gerar_parecer(data):
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except ErroBuscarProcessoSei as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
                     # Continua para o próximo registro
                     continue
-
-                except ErroReabrirProcessoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroIncluirDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
-                    
-                    # Continua para o próximo registro
-                    continue
-                
-                except ErroSalvarDocumentoSei as e:
-                    # Atualiza o registro informando o erro ocorrido
-                    atualizar_registro(processo['id'], processo['processo'], str(e))
                 
                 except Exception:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Ocorreu um erro ao gerar documento. Verifique o processo e caso necessário tente novamente.")
 
-                    #
                     # Puxa a quantidade de janelas abertas
                     janelas = driver.window_handles
 
@@ -307,7 +304,7 @@ def modelo_novo(driver: webdriver):
     html_script = """
         var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
         elements.forEach(function(el) {
-            if (el.textContent.trim() === "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo servidor.") {
+            if (el.textContent.trim() === "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).") {
                 el.remove();
             }
         });
@@ -332,7 +329,7 @@ def modelo_antigo(driver: webdriver):
     html_script = """
         var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
         elements.forEach(function(el) {
-            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título de mestre submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo servidor.') {
+            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo servidor.') {
                 el.remove();
             }
         });

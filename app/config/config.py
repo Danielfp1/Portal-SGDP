@@ -60,13 +60,13 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atualização do Banco'] = '1.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '0.1.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '1.1.0'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '0.2.0'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.0.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.0'
     app.config['Sistema de Frequência'] = '0.1.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '0.1.0'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.0.0'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
@@ -216,7 +216,7 @@ def start_app(app):
     """
     
     # Abre a aplicação pelo navegador ao invés do PyWebView se a variável WEB estiver presente
-    if not eval(os.getenv("WEBVIEW")):
+    if not eval(os.getenv("HABILITAR_WEBVIEW")):
         logging.info(f"Iniciando aplicação em: http://127.0.0.1:5000.")
         socketio.run(app, debug=eval(os.getenv('DEBUG')))
         return
@@ -233,6 +233,7 @@ def start_app(app):
     server_thread.start()
 
     # Inicia o PyWebView
+    logging.info(f"Iniciando aplicação em: http://127.0.0.1:{port}.")
     webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 

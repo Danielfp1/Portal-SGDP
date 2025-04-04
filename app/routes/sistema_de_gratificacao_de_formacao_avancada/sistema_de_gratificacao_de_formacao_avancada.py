@@ -31,7 +31,7 @@ sistema_de_gratificacao_de_formacao_avancada_blueprint = Blueprint('sistema_de_g
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def menu():
     """
     Página inicial do sistema de gratificação formação avançada.
@@ -44,20 +44,36 @@ def menu():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/consultar_processos")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def consultar_processos_page():
     """
     Página de consultar processos, onde permite realizar diversas outrar operações.
     
     """
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', headers={"Content-Type": "application/json"})
-    data = response.json()
+    try:
+        status = request.args.get('status', default="Todos", type=str)
+        query = request.args.get('query', default=None, type=str)
+        page = request.args.get('page', default=1, type=int)
+
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
+        data = response.json()
+        
+        return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
+                               processos=data['processos'],
+                               status=status,
+                               query=query,
+                               page=page,
+                               pages=data['paginas_total'])
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", processos = response.json())
+    except Exception as e:
+        
+        flash(str(e), "error")
+        
+        return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.menu', **request.args))
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_servidor/<string:cpf>")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def buscar_dados_servidor(cpf):
     """
     Busca os dados do servidor pelo CPF.
@@ -69,7 +85,7 @@ def buscar_dados_servidor(cpf):
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/buscar_dados_processo/<string:id>")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def buscar_dados_processo(id):
     """
     Busca os dados do processo de acordo com o ID
@@ -81,7 +97,7 @@ def buscar_dados_processo(id):
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def cadastrar_processo_page():
     """
     Página de cadastrar processos.
@@ -91,7 +107,7 @@ def cadastrar_processo_page():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/cadastrar_processo/new", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def cadastrar_processo():
     """
     Cadastra um processo.
@@ -151,7 +167,7 @@ def cadastrar_processo():
     
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/editar_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def editar_processo():
     """
     Edita os dados de um processo e registra o log.
@@ -208,7 +224,7 @@ def editar_processo():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/excluir_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def excluir_processo():
     """
     Exclui um processo e registra o log
@@ -249,7 +265,7 @@ def excluir_processo():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processos")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
 def analisar_processos_page():
     """
     Renderiza a página onde faz a análise dos processos cadastrados pela GEVAN
@@ -258,11 +274,15 @@ def analisar_processos_page():
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_analise', headers={"Content-Type": "application/json"})
     data = response.json()
 
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def automatizar_gevan_page():
     """
     Renderiza a página de automação dos usuários da GEVAN
@@ -270,14 +290,18 @@ def automatizar_gevan_page():
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_gevan', headers={"Content-Type": "application/json"})
     data = response.json()
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def enviar_processo():
     """
-    Altera o status do processo para "enviado para análise"
+    Altera o status do processo para "enviado para análise" -> SGDP
 
     """
     id = request.form.get("inputIdProcessoEnviar")
@@ -317,10 +341,10 @@ def enviar_processo():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
 def analisar_processo():
     """
-    Encaminha a resposta da análise para a API
+    Encaminha a resposta da análise para a API, devolvendo o processos para o analista
 
     """
     id = request.form.get("inputIdProcessoAnalisar")
@@ -361,7 +385,7 @@ def analisar_processo():
         
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/assinar_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def assinar_processo():
     """
     Informa que o processo já foi assinado e encaminha devolta para SGDP
@@ -400,8 +424,13 @@ def assinar_processo():
     
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
 def automatizar_gevan():
+    """
+    Realiza as automações referentes a GEVAN
+
+    """
+
     # Busca os ids seleionados pelo usuário
     dados = request.json
     ids = dados['ids']
@@ -445,20 +474,30 @@ def automatizar_gevan():
     
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
 def automatizar_sgdp_page():
     """
     Renderiza a página de automação dos usuários da SGDP
+
     """
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos_automatizar_sgdp', headers={"Content-Type": "application/json"})
     data = response.json()
     
-    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data)
+    if data['status'] == "error":
+        flash(data['messege'], 'error')
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
+
+    return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_sgdp/automatizar_sgdp.html", processos=data['processos'])
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
 def automatizar_sgdp():
+    """
+    Realiza as automações referentes a SGDP
+    
+    """
+    
     # # Busca os ids seleionados pelo usuário
     # ids = request.form.getlist("ids")
     # action = request.form.get("action")
