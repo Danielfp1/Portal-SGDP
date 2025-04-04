@@ -185,28 +185,32 @@ def home_page_inserir_declaracao():
     periodos = request.json.get("periodos")
 
     # Verifica se os dados foram informados
-    if not numero_processo or not cpf_servidor or not email or not periodos or nao_possui_vinculos_temporarios_com_seduc is None or not nome_servidor:
+    if not numero_processo or not cpf_servidor or not email or not nome_servidor:
         return jsonify({"status": "error", "message": "Preencha todos os campos."})
 
-    try:
+    if not nao_possui_vinculos_temporarios_com_seduc and not periodos:
+        return jsonify({"status": "error", "message": "Preencha os períodos."})
 
-        # Envia a requisição
-        inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
-        json = response.json()
-
-        # Registra o log quando a requisição é bem sucedida
-        if json["status"] == "success":
-            registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
-            
-        # Exibe a mensagem de status e redireciona para a página inicial
-        return jsonify({"status": json["status"], "message": json["message"]})
-
-    except Exception as e:
         
-        # Exibe a mensagem de status e redireciona para a página inicial
-        logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
+    # try:
+
+    # Envia a requisição
+    inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
+    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
+    json = response.json()
+
+    # Registra o log quando a requisição é bem sucedida
+    if json["status"] == "success":
+        registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
+        
+    # Exibe a mensagem de status e redireciona para a página inicial
+    return jsonify({"status": json["status"], "message": json["message"]})
+
+    # except Exception as e:
+        
+    # Exibe a mensagem de status e redireciona para a página inicial
+    logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
+    return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
     
 
 
