@@ -34,6 +34,8 @@
             return; // Interompe a execução
         }
 
+        let data; // Variavel que guardará os dados da requisção
+
         try{
             travarPagina() // Trava a página para cliques multiplos
 
@@ -54,14 +56,6 @@
 
             // Busca os dados 
             data = await response.json()
-            const data = await response.json()
-            
-            // Verifica se deu certo
-            if(data['status'] == "success"){
-                modalAviso(data['status'], "Sucesso", data['message'])
-            }else{
-                modalAviso(data['status'], "Erro", data['message'])
-            }
 
         } catch(error){
             console.log(error) // Mostra o erro no console

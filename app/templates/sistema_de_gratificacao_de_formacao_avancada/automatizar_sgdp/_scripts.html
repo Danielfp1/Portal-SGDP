@@ -1,7 +1,7 @@
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         // Transforma os string JSON em array e caso não tenha retorna um array vazio
-        let idsMarcados = JSON.parse(localStorage.getItem('checkboxesMarcados')) || [];
+        let idsMarcados = JSON.parse(localStorage.getItem('checkboxesMarcadosSgdp')) || [];
 
         idsMarcados.forEach(value => {
             let checkbox = document.querySelector(`[type="checkbox"][name="ids"][value="${value}"]`)
@@ -32,6 +32,8 @@
             modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
             return; // Interompe a execução
         }
+        
+        let data; // Variavel que guardará os dados da requisção
 
         try{
             travarPagina() // Trava a página para cliques multiplos
@@ -72,14 +74,12 @@
             });
         }
     };
-
-
     
     function salvarCheckboxesMarcados(){
         let checkboxesMarcados = document.querySelectorAll('input[type="checkbox"][name="ids"]:checked'); // Busca somente os elementos que estão marcados
         let idsMarcados = Array.from(checkboxesMarcados).map(checkbox => checkbox.value); // Pega o id dos elementos guardados
 
         // Salva os ids no localStorage
-        localStorage.setItem('checkboxesMarcados', JSON.stringify(idsMarcados));
+        localStorage.setItem('checkboxesMarcadosSgdp', JSON.stringify(idsMarcados));
     }
 </script>

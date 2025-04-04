@@ -23,15 +23,15 @@ class ErroIncluirDocumentoSei(Exception):
     def __init__(self, mensagem="Erro ao incluir documento no processo."):
         super().__init__(mensagem)
 
-class ErroSalvarDocumentoSei(Exception):
-    """Usado para erros ao buscar processos no SEI"""
-    def __init__(self, mensagem="Erro ao salvar documento."):
-        super().__init__(mensagem)
-
 class ErroLinkDocumentoSei(Exception):
     """Usado para erros ao buscar processos no SEI"""
     def __init__(self, mensagem="Erro ao buscar link de documento na arvore."):
         super().__init__(mensagem)        
+
+class ErroEnviarProcessoSei(Exception):
+    """Usado para erros ao encaminhar processos no SEI"""
+    def __init__(self, mensagem="Erro ao enviar processo."):
+        super().__init__(mensagem)
 
 class ErroEncaminharEmail(Exception):
     """Usado para erros ao encaminhar email"""
