@@ -19,6 +19,7 @@
 
             // Trava a página para evitar cliques múltiplos
             travarPagina();
+            document.getElementById('btnEnviarSEI').innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>";
 
             // Pega os dados do formulário
             const declaracao_id = document.getElementById('declaracao_id_modal_periodos_declaracao').value;
@@ -88,6 +89,7 @@
         {
             // Libera a página
             destravarPagina();
+            document.getElementById('btnEnviarSEI').innerHTML = 'Confirmar';
 
             // Esconde o modal de períodos
             const myModalEl = document.getElementById('modalPeriodosDeclaracao');
