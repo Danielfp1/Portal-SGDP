@@ -185,9 +185,13 @@ def home_page_inserir_declaracao():
     periodos = request.json.get("periodos")
 
     # Verifica se os dados foram informados
-    if not numero_processo or not cpf_servidor or not email or not periodos or nao_possui_vinculos_temporarios_com_seduc is None or not nome_servidor:
+    if not numero_processo or not cpf_servidor or not email or not nome_servidor:
         return jsonify({"status": "error", "message": "Preencha todos os campos."})
 
+    if not nao_possui_vinculos_temporarios_com_seduc and not periodos:
+        return jsonify({"status": "error", "message": "Preencha os períodos."})
+
+        
     try:
 
         # Envia a requisição

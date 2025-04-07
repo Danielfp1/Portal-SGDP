@@ -422,6 +422,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     select_option(driver, (By.ID, "selCargoFuncao"), cargo)
     driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_GERENTE_GEFOP"))
     driver.execute_script("assinarSenha();")
+    time.sleep(5)
     driver.switch_to.window(driver.window_handles[0])
 
 
@@ -538,7 +539,8 @@ def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, ane
     driver.switch_to.window(driver.window_handles[0])
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
-    return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split(" ")[1]
+    nome_doc = driver.find_element(By.XPATH, "//span[contains(text(), 'E-mail')]").text
+    return nome_doc.split(" ")[1]
 
 
 def concluir_processo(driver: webdriver, flag_buscar_processo: bool = False, unidade: str = None, processo: str = None):

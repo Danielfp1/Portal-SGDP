@@ -5,6 +5,7 @@
 # Imports padrões
 import logging
 import os
+import re
 import sys
 import subprocess
 import traceback
@@ -55,12 +56,12 @@ def inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servid
             alterar_documento(driver, html, """<p style="text-align: right;">Goiânia, data da assinatura eletrônica.</p>""")
             salvar_documento(driver)
             assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
-            enviar_email(driver, email, "Declaração", "Segue os documentos, conforme solicitado.", f"{numero_documento},{numero_ficha_financeira}")
+            enviar_email(driver, email, "Declaração", "Segue a declaração, conforme solicitada.", f"{numero_documento}")
 
         concluir_processo(driver)
         if "SEDUC/SUPONTO-22416" in verificar_se_processo_esta_aberto(driver):
             concluir_processo(driver, True, "SEDUC/SUPONTO-22416", numero_processo)
-        time.sleep(5)
+        time.sleep(3)
 
 
 def buscar_periodos_service(cpf: str) -> list[dict]:
@@ -77,7 +78,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
     with sync_playwright() as playwright:
 
         # Configura o navegador
-        browser = playwright.chromium.launch(headless=False, executable_path=f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright\chromium-1155\chrome-win\chrome.exe")
+        browser = playwright.chromium.launch(headless=False, executable_path=f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright\\chromium-1155\\chrome-win\\chrome.exe")
         context = browser.new_context()
         page = context.new_page()
 
@@ -155,6 +156,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             
             data_inicio = text.split(" - ", 1)[0]
             cargo = text.split(" - ", 1)[1]
+            cargo = re.sub(r'\s*\[\d+\]\s*$', '', cargo).strip()  # regex pra remover qualquer [vínculo] que tem no final do nome
 
             # Seleciona a opção de vínculo
             try:
@@ -233,7 +235,6 @@ def gerar_html_declaracao(nome_servidor: str, cpf_servidor: str, periodos: list[
             <div style="font-size: 14px">5ª Avenida nº 212, Qd. 71 Lt. 10 – Setor Leste Vila Nova</div>
             <div style="font-size: 14px;">Goiânia – GO – CEP: 64.643-030 GOIÂNIA - GO</div>
         </div>
-        <br />
         <br />
         <br />
         <br />
