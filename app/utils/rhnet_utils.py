@@ -9,12 +9,12 @@
 import os
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, send_keys, clear, switch_to_frame
+from app.utils.selenium_utils import click, send_keys, clear, switch_to_frame, click_on_invisible_element
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -67,3 +67,38 @@ def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = Non
                 break
 
     return driver
+
+def consultar_ocorrencias_(driver: webdriver, cpf: str, vinculo: str):
+    """
+    Consulta as ocorrências no sistema Expresso.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        cpf (str): CPF a ser consultado.
+
+    Returns:
+        bool: Indica se a consulta foi realizada com sucesso.
+    """
+
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Acessa a tela de consulta de ocorrências
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
+
+    # Envia o CPF
+    send_keys(driver, (By.NAME, "CPF"), cpf)
+
+    # Clica no botão de consultar
+    click(driver, (By.NAME, 'Consultar'))
+
+    select_vinuclo = driver.find_element(By.NAME, "codVinculo") # Busca o elemento do status
+    
+    # Percorre as opções do select e seleciona o vinculo desejado
+    for option in select_vinuclo.find_elements(By.TAG_NAME, "option"):
+        if str(vinculo) in option.text:
+            select_vinuclo.send_keys(option.text)
+            return True
+    
+    raise Exception(f"Vínculo {vinculo} não encontrado.")

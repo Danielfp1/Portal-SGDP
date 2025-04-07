@@ -497,17 +497,7 @@ def automatizar_sgdp():
     Realiza as automações referentes a SGDP
     
     """
-    
-    # # Busca os ids seleionados pelo usuário
-    # ids = request.form.getlist("ids")
-    # action = request.form.get("action")
-
-    # # Verifica se algum foi selecionado
-    # if not ids:
-    #     flash('Deve ser selecionado ao menos um processo a ser automatizado', 'error')
-    #     return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
-
-    dados = request.json
+    dados = request.json # Busca os dados da requisição
 
     try:
         # A requisição para a API    
@@ -533,10 +523,6 @@ def automatizar_sgdp():
            # Inicia a automação
            resposta = gerar_despacho_sei(data)
 
-        # # Retorna um feedback ao usuário
-        # flash(resposta['message'], resposta['status'])
-
-        # return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args))
         return resposta
       
     except Exception as e:

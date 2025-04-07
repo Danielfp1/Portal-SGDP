@@ -20,16 +20,21 @@
         });
     });
 
-    async function automatizarSei(documento){
-        temCredenciais = await getCredentials('SEI') // Busca as credenciais
+    async function automatizarSgdp(documento){
         let checkboxes = document.querySelectorAll('input[type="checkbox"][name="ids"]:checked'); // Busca os ids selecionados
-
-        if(!temCredenciais){
+        
+        if(checkboxes.length == 0){
+            modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
             return; // Interompe a execução
         }
 
-        if(checkboxes.length == 0){
-            modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
+        if(documento == "rhnet"){
+            temCredenciais = await getCredentials('Expresso') // Busca as credenciais
+        }else{
+            temCredenciais = await getCredentials('SEI') // Busca as credenciais    
+        }
+
+        if(!temCredenciais){
             return; // Interompe a execução
         }
         
