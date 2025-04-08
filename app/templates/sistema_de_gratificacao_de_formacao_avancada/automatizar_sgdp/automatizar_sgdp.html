@@ -21,8 +21,8 @@
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">VINCULO(S)</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">PORCENTAGEM</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">TIPO DIPLOMA</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">GRATIFICAÇÃO RHNet</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">DESPACHO SEI</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">RHNET</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">SEI</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap"style="width: 1%;">AÇÕES</th>
                     </tr>
                 </thead>
@@ -42,14 +42,14 @@
                                 <td>{{ processo['vinculos'] }}</td>
                                 <td>{{ processo['porcentagem'] }}</td>
                                 <td class="text-uppercase">{{ processo['tipo_diploma'] }}</td>
-                                <td class="fw-semibold {% if not processo.resposta_sei_parecer %}{% elif 'sucesso' in processo.resposta_sei_parecer %}text-success{% else %} text-danger {% endif %}">
+                                <td class="fw-semibold {% if not processo.resposta_rhnet %}{% elif 'sucesso' in processo.resposta_rhnet %}text-success{% else %} text-danger {% endif %}">
                                     {% if processo.resposta_rhnet %}
                                         {{ processo.resposta_rhnet }}
                                     {% else %}
                                         Aguardando criação
                                     {% endif %}
                                 </td>
-                                <td class="fw-semibold {% if not processo.resposta_sei_concessao %}{% elif 'sucesso' in processo.resposta_sei_concessao %}text-success{% else %} text-danger {% endif %}">
+                                <td class="fw-semibold {% if not processo.resposta_sei_comunicado %}{% elif 'sucesso' in processo.resposta_sei_comunicado %}text-success{% else %} text-danger {% endif %}">
                                     {% if processo.resposta_sei_comunicado %}
                                         {{ processo.resposta_sei_comunicado }}
                                     {% else %}
@@ -67,8 +67,8 @@
         </div>
         
         <div class="d-flex justify-content-center gap-4 my-4">
-            <button type="button" class="btn btn-secondary shadow-sm" onclick="automatizarSei('rhnet')">Inserir RHNet</button>
-            <button type="button" value="sei" class="btn btn-secondary shadow-sm" onclick="automatizarSei('sei')">Despacho SEI</button>
+            <button type="button" class="btn btn-secondary shadow-sm" onclick="automatizarSgdp('rhnet')">Inserir RHNet</button>
+            <button type="button" value="sei" class="btn btn-secondary shadow-sm" onclick="automatizarSgdp('sei')">Despacho SEI</button>
         </div>
     </div>
 
