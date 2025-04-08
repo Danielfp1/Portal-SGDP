@@ -103,7 +103,7 @@ def configure_dotenv() -> dict:
     """
 
     # Carrega as variáveis de ambiente
-    load_dotenv()
+    load_dotenv(override=True)
 
     # Verifica se o arquivo .env está presente e codifica o conteúdo para gerar o arquivo .key
     if os.path.isfile('.env'):
