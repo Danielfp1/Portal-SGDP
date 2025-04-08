@@ -82,14 +82,14 @@ def gerar_parecer(data):
                     if processo['porcentagem'] == '40%':
                         titulo = 'Mestre'
                         titulo2 = 'Mestrado'
-                        porcentagem = "40% (quarenta porcento)"
+                        porcentagem = "40% (quarenta por cento)"
                     else:
                         titulo = 'Doutor'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
-                            porcentagem = "10%(dez porcento)"
+                            porcentagem = "10%(dez por cento)"
                         else:
-                            porcentagem = "50% (cinquenta porcento)"
+                            porcentagem = "50% (cinquenta por cento)"
                     
                     # Verifica a decisão para definir valores
                     if processo['decisao'] == "favoravel":
@@ -152,6 +152,15 @@ def gerar_parecer(data):
                         var htmlContent = document.body.innerHTML;
                         htmlContent = htmlContent.replace(/e o reconhecimento no Brasil em/g, '');
                         htmlContent = htmlContent.replace(/@data_reconhecimento@/g, '');
+                        document.body.innerHTML = htmlContent;
+                        """
+                        # Executa a o scipt
+                        driver.execute_script(html_script)
+
+                        # Retira as informações do modelo estrangeiro
+                        html_script ="""
+                        var htmlContent = document.body.innerHTML;
+                        htmlContent = htmlContent.replace(/Carolina Bori/g, 'Sucupira');
                         document.body.innerHTML = htmlContent;
                         """
                         # Executa a o scipt
