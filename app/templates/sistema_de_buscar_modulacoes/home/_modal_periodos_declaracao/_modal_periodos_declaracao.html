@@ -1,0 +1,52 @@
+<div class="modal fade" id="modalPeriodosDeclaracao" tabindex="-1" aria-labelledby="modalPeriodosDeclaracao" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST" id="modalPeriodosDeclaracaoForm" onsubmit="enviarSEI(event)">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalPeriodosDeclaracaoLabel">Confirme os vínculos</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="periodos-container">
+                        <div class="row mb-4 date-row">
+                            <div class="col-2">
+                                <input type="text" class="form-control" id="vinculo_periodo_declaracao" name="vinculo_periodo_declaracao" placeholder="Vínculo" required>
+                            </div>
+                            <div class="col-4">
+                                <input type="text" class="form-control" id="cargo_periodo_declaracao" name="cargo_periodo_declaracao" placeholder="Cargo" required>
+                            </div>
+                            <div class="col-2">
+                                <input type="date" class="form-control" id="data_inicio_periodo_declaracao" name="data_inicio_periodo_declaracao" placeholder="Informe a data de autuação/recebimento" required>
+                            </div>
+                            <div class="col-2">
+                                <input type="date" class="form-control" id="data_fim_periodo_declaracao" name="data_fim_periodo_declaracao" placeholder="Informe a data de autuação/recebimento">
+                            </div>
+                            <div class="col-2">
+                                <button type="button" class="btn btn-danger" onclick="removePeriodoDeclaracao(this)">Remover</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="text" class="d-none" id="declaracao_id_modal_periodos_declaracao" name="declaracao_id_modal_periodos_declaracao">
+                    <input type="text" class="d-none" id="numero_processo_modal_periodos_declaracao" name="numero_processo_modal_periodos_declaracao">
+                    <input type="text" class="d-none" id="cpf_servidor_modal_periodos_declaracao" name="cpf_servidor_modal_periodos_declaracao">
+                    <input type="text" class="d-none" id="email_servidor_modal_periodos_declaracao" name="email_servidor_modal_periodos_declaracao">
+                    <input type="text" class="d-none" id="nome_servidor_modal_periodos_declaracao" name="nome_servidor_modal_periodos_declaracao">
+                    <button type="button" class="btn btn-primary mb-4" id="adicionar_periodo_declaracao" onclick="adicionarPeriodoDeclaracao()">+</button>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="checkbox_nao_possui_vinculos_temporarios_com_seduc" name="checkbox_nao_possui_vinculos_temporarios_com_seduc" onchange="atualizarPeriodosDeclaracao()">
+                        <label class="form-check-label" for="checkbox_nao_possui_vinculos_temporarios_com_seduc">
+                            Não possui vínculos temporários com a SEDUC.
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" id="botao_submit_periodos_declaracao" class="btn btn-primary border-0 login-button-hover disabled">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,106 @@
+<script>
+    /* Validação para envio do formulário */
+    function validarFormulario() {
+        const periodos = document.querySelectorAll('.date-row');
+        const btn = document.getElementById('botao_submit_periodos_declaracao');
+
+        // Verifica se a checkbox está marcada
+        const checkbox = document.getElementById('checkbox_nao_possui_vinculos_temporarios_com_seduc');
+        if (checkbox.checked) {
+            btn.classList.remove('disabled');
+            return;
+        }
+
+        // Verifica se há períodos
+        if (periodos.length === 0) {
+            btn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica se todos os campos estão preenchidos
+        let desabilitado = false;
+        periodos.forEach(periodo => {
+
+            const vinculo = periodo.querySelector('input[name="vinculo_periodo_declaracao"]').value;
+            const cargo = periodo.querySelector('input[name="cargo_periodo_declaracao"]').value;
+            const dataInicio = periodo.querySelector('input[name="data_inicio_periodo_declaracao"]').value;
+            const dataFim = periodo.querySelector('input[name="data_fim_periodo_declaracao"]').value;
+
+            if (!vinculo || !cargo || !dataInicio) {
+                desabilitado = true;
+                return;
+            }
+        });
+
+        if (desabilitado) {
+            btn.classList.add('disabled');
+        } else {
+            btn.classList.remove('disabled');
+        }
+    }
+
+    /**
+    * Adiciona um novo período de declaração
+    * @param {string} vinculo - Vínculo (opcional)
+    * @param {string} cargo - Cargo (opcional)
+    * @param {string} dataInicio - Data de início (opcional)
+    * @param {string} dataFim - Data de fim (opcional)
+    */
+    function adicionarPeriodoDeclaracao(vinculo = '', cargo = '', dataInicio = '', dataFim = '') {
+        const container = document.getElementById('periodos-container');
+        const div = document.createElement('div');
+        div.classList.add('row', 'mb-4', 'date-row');
+        div.innerHTML = `
+            <div class="col-2">
+                <input type="text" class="form-control" name="vinculo_periodo_declaracao" 
+                    placeholder="Vínculo" value="${vinculo}" required>
+            </div>
+            <div class="col-4">
+                <input type="text" class="form-control" name="cargo_periodo_declaracao" 
+                    placeholder="Cargo" value="${cargo}" required>
+            </div>
+            <div class="col-2">
+                <input type="date" class="form-control" name="data_inicio_periodo_declaracao" 
+                    placeholder="Data de início" value="${dataInicio}" required>
+            </div>
+            <div class="col-2">
+                <input type="date" class="form-control" name="data_fim_periodo_declaracao" 
+                    placeholder="Data de fim" value="${dataFim}">
+            </div>
+            <div class="col-2">
+                <button type="button" class="btn btn-danger" onclick="removePeriodoDeclaracao(this)">Remover</button>
+            </div>
+        `;
+        container.appendChild(div);
+        validarFormulario();
+    }
+
+    /**
+    * Remove um período de declaração
+    */
+    function removePeriodoDeclaracao(button) {
+        button.parentElement.parentElement.remove();
+        validarFormulario();
+    }
+
+    /**
+    * Desabilita os períodos e o botão de adicionar caso o checkbox seja marcado
+    */
+    function atualizarPeriodosDeclaracao() {
+        const container = document.getElementById('periodos-container');
+        const btn = document.getElementById('adicionar_periodo_declaracao');
+
+        if (document.getElementById('checkbox_nao_possui_vinculos_temporarios_com_seduc').checked) {
+            container.classList.add('d-none');
+            btn.classList.add('d-none');
+        } else {
+            container.classList.remove('d-none');
+            btn.classList.remove('d-none');
+        }
+    }
+
+    /** Valida o formulário quando houver interação com o modal */
+    document.addEventListener('input', function() {
+        validarFormulario();
+    });
+</script>
