@@ -9,6 +9,9 @@ import logging
 import subprocess
 import requests
 from io import StringIO
+import shutil
+import time
+from datetime import datetime
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
@@ -93,8 +96,21 @@ if __name__ == "__main__":
         subprocess.run([r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe", r"installer.iss"], check=True)
 
         logging.info("Substituindo os instaladores antigos...")
-        os.replace(r"\Output\Portal-SGDP-Setup.exe", r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe")
-        os.replace(r"\Output\Banco-de-Dados-Setup.exe", r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Banco-de-Dados-Setup.exe")
+        while True:
+            try:
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", f"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                break
+            except PermissionError:
+                logging.info("Aguardando permissão para substituir o instalador...")
+                time.sleep(5)
+
+        while True:
+            try:
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", f"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                break
+            except PermissionError:
+                logging.info("Aguardando permissão para substituir o instalador...")
+                time.sleep(5)
 
         logging.info("Verificando última versão registrada na base de dados...")
         for sistema in app.config:
@@ -102,5 +118,11 @@ if __name__ == "__main__":
                 response = requests.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_acessos/update_versao_sistema", json={"cpf": os.getenv('USUARIO_PORTAL_SGDP_DESENVOLVEDOR'), "senha": os.getenv('SENHA_PORTAL_SGDP_DESENVOLVEDOR'), "nome_sistema": sistema, "versao_sistema": app.config[sistema]})
                 data = response.json()
                 logging.info(data['message'])
+
+        logging.info("Limpando artefatos...")
+        folders_to_remove = ['build', 'dist', 'Output']
+        for folder in folders_to_remove:
+            if os.path.exists(folder):
+                shutil.rmtree(folder)
 
         logging.info("Processo concluído.")
