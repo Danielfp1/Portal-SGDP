@@ -10,46 +10,32 @@
     <h1 class="text-center fw-bold my-3">SISTEMA DE BUSCAR MODULAÇÕES</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_buscar_modulacoes.buscar_vinculos', **request.args) }}" method="GET">
-        <input type="text" class="form-control" placeholder="Pesquisar CPF" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    <form class="input-group my-3" action="{{ url_for('sistema_de_buscar_modulacoes.buscar_vinculos') }}" method="POST" id="form-buscar-vinculos">
+        <input type="text" class="form-control" placeholder="Pesquisar CPF do servidor" aria-label="Procurar" name="cpf" id="cpf" value="{% if cpf %}{{ cpf }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" id="btn-buscar-vinculos">Procurar</button>
     </form>
 
     {# Tabela de vínculos #}
     <div class="container-table mt-3">
         <table class="table table-hover table-bordered">
-          <thead>
-            <tr>
-              <th scope="col">Vínculo</th>
-              <th scope="col">Cargo</th>
-              <th scope="col">CPF</th>
-              <th scope="col">Nome</th>
-              <th scope="col">Data de Início</th>
-              <th scope="col">Data de Término</th>
-            </tr>
-          </thead>
-          <tbody id="lista-vinculos">
-            {% if vinculos %}
-                {% for vinculo in vinculos %}
-                <tr id="vinculos">
-                <td>{{ vinculo.vinculo }}</td>
-                <td>{{ vinculo.cargo }}</td>
-                <td>{{ vinculo.cpf }}</td>
-                <td>{{ vinculo.nome }}</td>
-                <td>{{ vinculo.data_inicio }}</td>
-                <td>{{ vinculo.data_fim }}</td>
-                    </tr>
-                {% endfor %}
-            {% else %}
+            <thead>
                 <tr>
-                    <td colspan="6" class="text-center">Nenhum vínculo encontrado</td>
+                    <th scope="col">Vínculo</th>
+                    <th scope="col">Cargo</th>
+                    <th scope="col">CPF</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Data de Início</th>
+                    <th scope="col">Data de Término</th>
+                    <th scope="col">Inclusão</th>
+                    <th scope="col">Exclusão</th>
                 </tr>
-            {% endif %}
+            </thead>
+            <tbody id="lista-vinculos">
+            </tbody>
         </table>
     </div>
     
     {# Scripts #}
     {% include 'sistema_de_buscar_modulacoes/home/_scripts.html' %}
-    {% include 'sistema_de_buscar_modulacoes/home/_modal_periodos_declaracao/_modal_periodos_declaracao.html' %}
-    {% include 'sistema_de_buscar_modulacoes/home/_modal_periodos_declaracao/_scripts.html' %}
+
 {% endblock %}

@@ -1,165 +1,124 @@
 <script>
 
-    /* Função para setar o ID da declaração selecionada */
-    function setItem(id) {
-        document.getElementById('declaracao_id_conclusao').value = id;
-    }
+    document.addEventListener('DOMContentLoaded', function() {
 
-    /* Função para setar o ID da declaração selecionada */
-    function setDeleteItem(id) {
-        document.getElementById('declaracao_id_remocao').value = id;
-    }
-
-    async function enviarSEI(event) {
-
-        try
-        {
-            // Previne o envio do formulário
+        /**
+         * Função para buscar os vínculos do servidor e exibir na tabela
+         */
+        document.getElementById('form-buscar-vinculos').addEventListener('submit', async function(event) {
             event.preventDefault();
 
-            // Trava a página para evitar cliques múltiplos
-            travarPagina();
-            document.getElementById('botao_submit_periodos_declaracao').innerHTML = "<span class='spinner-border spinner-border-sm text-light' role='status' aria-hidden='true'></span><span class='sr-only text-light'>  Aguarde...</span>";
+            try
+            {
+                // Trava a página para evitar cliques múltiplos
+                travarPagina();
+                document.getElementById('btn-buscar-vinculos').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
 
-            // Pega os dados do formulário
-            const declaracao_id = document.getElementById('declaracao_id_modal_periodos_declaracao').value;
-            const nao_possui_vinculos_temporarios_com_seduc = document.getElementById('checkbox_nao_possui_vinculos_temporarios_com_seduc').checked;
-            const numero_processo = document.getElementById('numero_processo_modal_periodos_declaracao').value;
-            const cpf_servidor = document.getElementById('cpf_servidor_modal_periodos_declaracao').value;
-            const email = document.getElementById('email_servidor_modal_periodos_declaracao').value;
-            const nome_servidor = document.getElementById('nome_servidor_modal_periodos_declaracao').value;
-            const periodos = [];
-            const periodos_container = document.getElementById('periodos-container');
-            periodos_container.querySelectorAll('.date-row').forEach(periodo => {
-                periodos.push({
-                    vinculo: periodo.querySelector('input[name="vinculo_periodo_declaracao"]').value,
-                    cargo: periodo.querySelector('input[name="cargo_periodo_declaracao"]').value,
-                    data_inicio: periodo.querySelector('input[name="data_inicio_periodo_declaracao"]').value,
-                    data_fim: periodo.querySelector('input[name="data_fim_periodo_declaracao"]').value
+                // Para a execução se as credenciais não estiverem setadas
+                if (!await getCredentials('SEI'))
+                {
+                    return;
+                }
+
+                // Pega o CPF do servidor
+                const cpf = document.getElementById('cpf').value;
+
+                // Busca os vínculos do servidor
+                const response = await fetch("{{ url_for('sistema_de_buscar_modulacoes.buscar_vinculos') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ cpf: cpf })
                 });
-            });
 
-            // Para a execução se as credenciais não estiverem setadas
-            if (!await getCredentials('SEI'))
-            {
-                return;
-            }
+                // Converte a resposta em JSON
+                const data = await response.json();
 
-            // Envia os dados para o servidor inserir a declaração
-            const response = await fetch("{{ url_for('sistema_de_declaracoes_da_suponto.home_page_inserir_declaracao') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    declaracao_id: declaracao_id,
-                    numero_processo: numero_processo,
-                    cpf_servidor: cpf_servidor,
-                    email: email,
-                    nome_servidor: nome_servidor,
-                    periodos: periodos,
-                    nao_possui_vinculos_temporarios_com_seduc: nao_possui_vinculos_temporarios_com_seduc
-                })
-            });
-
-            // Converte a resposta em JSON
-            const data = await response.json();
-
-            // Exibe a mensagem de sucesso
-            if (data['status'] == 'success') 
-            {
-                modalAviso(data.status, 'Sucesso', data['message']);
-            }
-            else
-            {
-                modalAviso(data.status, 'Erro', data['message']);
-            }
-
-            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
-                location.reload()
-            });
-
-        }
-        catch (error)
-        {
-            // Exibe o erro
-            console.error(error);
-        }
-        finally
-        {
-            // Libera a página
-            destravarPagina();
-            document.getElementById('botao_submit_periodos_declaracao').innerHTML = 'Confirmar';
-
-            // Esconde o modal de períodos
-            const myModalEl = document.getElementById('modalPeriodosDeclaracao');
-            const modal = bootstrap.Modal.getOrCreateInstance(myModalEl);
-            modal.hide();
-        }
-    }
-
-    async function procurarPeriodos(declaracao_id, numero_processo, cpf_servidor, email, nome_servidor) {
-        try
-        {
-            // Trava a página para evitar cliques múltiplos
-            travarPagina();
-
-            // Para a execução se as credenciais não estiverem setadas
-            if (!await getCredentials('Expresso'))
-            {
-
-                // Espera o modal abrir para fecha-lo
-                const myModalEl = document.getElementById('modalPeriodosDeclaracao');
-                myModalEl.addEventListener('shown.bs.modal', () => {
-                    const modal = bootstrap.Modal.getOrCreateInstance(myModalEl);
-                    modal.hide();
-                }, { once: true });
-                return;
+                // Se a busca foi realizada com sucesso
+                if (data.status == 'success')
+                {
+                    // Exibe os vínculos
+                    document.getElementById('lista-vinculos').innerHTML = '';
+                    data.vinculos.forEach(vinculo => {
+                        adicionarVinculo(vinculo);
+                    });
+                }
+                else
+                {
+                    modalAviso(data.status, 'Erro', data.message);
+                }
 
             }
-            
-            // Define os valores dos inputs do modal de períodos
-            document.getElementById('declaracao_id_modal_periodos_declaracao').value = declaracao_id;
-            document.getElementById('numero_processo_modal_periodos_declaracao').value = numero_processo;
-            document.getElementById('cpf_servidor_modal_periodos_declaracao').value = cpf_servidor;
-            document.getElementById('email_servidor_modal_periodos_declaracao').value = email;
-            document.getElementById('nome_servidor_modal_periodos_declaracao').value = nome_servidor;
-                    
-            // Limpa os periodos existentes no modal
-            const periodos = document.querySelectorAll('.date-row');
-            periodos.forEach(periodo => {
-                periodo.remove();
-            });
+            catch (error)
+            {
+                // Exibe o erro
+                console.error(error);
+            }
+            finally
+            {
+                // Libera a página
+                destravarPagina();
+                document.getElementById('btn-buscar-vinculos').innerHTML = 'Procurar';
+            }
+        });
 
-            // Envia os dados para o servidor buscar os periodos
-            const response = await fetch("{{ url_for('sistema_de_declaracoes_da_suponto.home_page_buscar_periodos') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    cpf_servidor: cpf_servidor
-                })
-            });
-
-            // Converte a resposta em JSON
-            const data = await response.json(); 
-
-            // Exibe os periodos
-            data.periodos.forEach(periodo => {
-                adicionarPeriodoDeclaracao(periodo.vinculo, periodo.cargo, periodo.data_inicio, periodo.data_fim);
-            });
-
-        }
-        catch (error)
+        /**
+         * Função para adicionar um vínculo à tabela
+         */
+        function adicionarVinculo(vinculo)
         {
-            // Exibe o erro
-            console.error(error);
+            // Cria uma nova linha na tabela
+            const linha = document.createElement('tr');
+
+            // Adiciona as colunas à linha
+            linha.innerHTML = `
+                <td>${vinculo.vinculo}</td>
+                <td>${vinculo.cargo}</td>
+                <td>${vinculo.cpf}</td>
+                <td>${vinculo.nome}</td>
+                <td>${vinculo.data_inicio}</td>
+                <td>${vinculo.data_fim}</td>
+            `;
+
+            // Adiciona a linha à tabela
+            document.getElementById('lista-vinculos').appendChild(linha);
         }
-        finally
-        {
-            // Libera a página
-            destravarPagina();
-        }
-    }
+
+
+        /**
+        * Valida as entradas do campo CPF.
+        */
+        document.getElementById("cpf").addEventListener("input", function() {
+            // Pega o valor do campo CPF
+            var cpf = document.getElementById("cpf").value;
+        
+            // Remove todos os caracteres não numéricos
+            cpf = cpf.replace(/\D/g, '');
+        
+            // Limita o tamanho do CPF
+            if (cpf.length > 11) 
+            {
+                cpf = cpf.slice(0, 11);
+            }
+        
+            // Formata o CPF no formato 000.000.000-00
+            if (cpf.length > 3 && cpf.length <= 6) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+            } 
+            else if (cpf.length > 6 && cpf.length <= 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+            } 
+            else if (cpf.length > 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+            }
+        
+            // Atualiza o campo CPF
+            document.getElementById("cpf").value = cpf;
+        });
+
+    });
 </script>

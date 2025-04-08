@@ -15,7 +15,7 @@ from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.services.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import inserir_declaracao_service, buscar_periodos_service
+from app.services.sistema_de_buscar_modulacoes.consultar_rhnet import consultar_vinculos_rhnet
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -39,9 +39,12 @@ def home_page():
     Returns:
         render_template: Template HTML da página inicial do Sistema de Declarações da SUPONTO.
     """
-    
+
+    # Busca os dados da URL
+    cpf = request.args.get("cpf", default="", type=str) # Apenas para retornar o CPF já preenchido quando recarregar a página
+
     # Renderiza a página
-    return render_template("sistema_de_buscar_modulacoes/home/home.html")
+    return render_template("sistema_de_buscar_modulacoes/home/home.html", cpf=cpf)
 
 
 @sistema_de_buscar_modulacoes_blueprint.route("/buscar_vinculos", methods=["POST"])
@@ -52,4 +55,11 @@ def buscar_vinculos():
     Rota para buscar vínculos.
     """
 
-    pass
+    # Busca os dados 
+    cpf = request.json.get("cpf")
+
+    # Busca os vínculos do servidor
+    vinculos = consultar_vinculos_rhnet(cpf)
+
+    # Retorna os vínculos
+    return jsonify(vinculos)
