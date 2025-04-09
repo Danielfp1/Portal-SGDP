@@ -75,11 +75,16 @@
             linha.innerHTML = `
                 <td>${vinculo.vinculo}</td>
                 <td>${vinculo.cargo}</td>
-                <td>${vinculo.cpf}</td>
                 <td>${vinculo.nome}</td>
                 <td>${vinculo.data_inicio}</td>
-                <td>${vinculo.data_fim}</td>
+                <td>${vinculo.data_fim || ''}</td>
+                <td><button class="btn btn-danger border-0">Remover</button></td>
             `;
+
+            // Adiciona o evento de clique ao botão de remover
+            linha.querySelector('button').addEventListener('click', function() {
+                removerVinculo(this);
+            });
 
             // Adiciona a linha à tabela
             document.getElementById('lista-vinculos').appendChild(linha);
@@ -120,5 +125,30 @@
             document.getElementById("cpf").value = cpf;
         });
 
+        /**
+         * Função para adicionar um vínculo à tabela
+         */
+        document.getElementById('btn-adicionar-vinculos').addEventListener('click', function() {
+            // Cria uma nova linha na tabela
+            const linha = document.createElement('tr');
+
+            // Adiciona as colunas à linha
+            linha.innerHTML = `
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td><button class="btn btn-danger border-0">Remover</button></td>
+            `;
+            
+            // Adiciona o evento de clique ao botão de remover
+            linha.querySelector('button').addEventListener('click', function() {
+                linha.remove();
+            });
+
+            // Adiciona a linha à tabela
+            document.getElementById('lista-vinculos').appendChild(linha);
+        });
     });
 </script>
