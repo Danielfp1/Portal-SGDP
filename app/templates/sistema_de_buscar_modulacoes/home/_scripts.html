@@ -23,6 +23,9 @@
                 // Pega o CPF do servidor
                 const cpf = document.getElementById('cpf').value;
 
+                // Limpa a tabela
+                document.getElementById('lista-vinculos').innerHTML = '';
+
                 // Busca os vínculos do servidor
                 const response = await fetch("{{ url_for('sistema_de_buscar_modulacoes.buscar_vinculos') }}", {
                     method: 'POST',
@@ -39,7 +42,6 @@
                 if (data.status == 'success')
                 {
                     // Exibe os vínculos
-                    document.getElementById('lista-vinculos').innerHTML = '';
                     data.vinculos.forEach(vinculo => {
                         adicionarVinculo(vinculo);
                     });
