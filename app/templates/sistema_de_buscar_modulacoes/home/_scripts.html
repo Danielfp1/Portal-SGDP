@@ -73,17 +73,17 @@
 
             // Adiciona as colunas à linha
             linha.innerHTML = `
-                <td>${vinculo.vinculo}</td>
-                <td>${vinculo.cargo}</td>
-                <td>${vinculo.nome}</td>
-                <td>${vinculo.data_inicio}</td>
-                <td>${vinculo.data_fim || ''}</td>
+                <td contenteditable="true">${vinculo.vinculo}</td>
+                <td contenteditable="true">${vinculo.cargo}</td>
+                <td contenteditable="true">${vinculo.nome}</td>
+                <td contenteditable="true">${vinculo.data_inicio}</td>
+                <td contenteditable="true">${vinculo.data_fim || ''}</td>
                 <td><button class="btn btn-danger border-0">Remover</button></td>
             `;
 
             // Adiciona o evento de clique ao botão de remover
             linha.querySelector('button').addEventListener('click', function() {
-                removerVinculo(this);
+                linha.remove();
             });
 
             // Adiciona a linha à tabela
