@@ -15,7 +15,7 @@ from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.services.sistema_de_buscar_modulacoes.consultar_rhnet import consultar_vinculos_rhnet
+from app.services.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import consultar_vinculos_rhnet, baixar_modulacoes
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -63,3 +63,22 @@ def buscar_vinculos():
 
     # Retorna os vínculos
     return jsonify(vinculos)
+
+
+@sistema_de_buscar_modulacoes_blueprint.route("/buscar_modulacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Buscar Modulações", descricao_nivel_minimo="Usuário")
+def buscar_modulacoes():
+    """
+    Rota para fazer download das modulações.
+    """
+
+    # Busca os dados
+    vínculos = request.json.get("vínculos")
+
+    # Faz o download das modulações
+    baixar_modulacoes(vínculos)
+
+    # Retorna o sucesso
+    return jsonify({"status": "success", "message": "Modulações baixadas com sucesso."})
+

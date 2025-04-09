@@ -150,5 +150,71 @@
             // Adiciona a linha à tabela
             document.getElementById('lista-vinculos').appendChild(linha);
         });
+
+        /**
+         * Função para confirmar os vínculos que serão buscados na modulação.
+         */
+        document.getElementById('btn-confirmar').addEventListener('click', async function() {
+            
+            try
+            {
+                // Trava a página para evitar cliques múltiplos
+                travarPagina();
+                htmlBtnConfirmar = document.getElementById('btn-confirmar').innerHTML;
+                document.getElementById('btn-confirmar').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
+
+                // Para a execução se as credenciais não estiverem setadas
+                if (!await getCredentials('Modulacao'))
+                {
+                    return;
+                }
+
+                // Organiza os vínculos da tabela para enviar ao servidor
+                const vínculos = [];
+                document.querySelectorAll('#lista-vinculos tr').forEach(linha => {
+                    vínculos.push({
+                        vinculo: linha.querySelector('td:nth-child(1)').textContent,
+                        cargo: linha.querySelector('td:nth-child(2)').textContent,
+                        nome: linha.querySelector('td:nth-child(3)').textContent,
+                        data_inicio: linha.querySelector('td:nth-child(4)').textContent,
+                        data_fim: linha.querySelector('td:nth-child(5)').textContent
+                    });
+                });
+
+                // Envia os vínculos para o servidor
+                const response = await fetch("{{ url_for('sistema_de_buscar_modulacoes.buscar_modulacoes') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ vínculos: vínculos })
+                });
+
+                // Converte a resposta em JSON
+                const data = await response.json();
+
+                // Se a busca foi realizada com sucesso
+                if (data.status == 'success')
+                {
+                    // Exibe o sucesso
+                    modalAviso(data.status, 'Sucesso', data.message);
+                }
+                else
+                {
+                    modalAviso(data.status, 'Erro', data.message);
+                }
+            }
+            catch (error)
+            {
+                // Exibe o erro
+                console.error(error);
+            }
+            finally
+            {
+                // Libera a página
+                destravarPagina();
+                document.getElementById('btn-confirmar').innerHTML = htmlBtnConfirmar;
+            }
+        });
     });
 </script>

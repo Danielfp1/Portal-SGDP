@@ -121,3 +121,12 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Retorna a lista de vínculos
     return {"status": "success", "message": "Vínculos buscados com sucesso", "vinculos": vinculos}
+
+
+def baixar_modulacoes(vínculos: list):
+    """
+    Baixa as modulações dos vínculos fornecidos.
+    """
+
+    pass
+
