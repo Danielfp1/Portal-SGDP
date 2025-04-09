@@ -77,10 +77,10 @@ def buscar_modulacoes():
     vínculos = request.json.get("vínculos")
 
     # Faz o download das modulações
-    baixar_modulacoes(vínculos)
+    filename = baixar_modulacoes(vínculos)
 
     # Retorna o sucesso
-    return jsonify({"status": "success", "message": "Modulações baixadas com sucesso."})
+    return jsonify({"status": "success", "message": "Modulações baixadas com sucesso.", "filename": filename})
 
 
 @sistema_de_buscar_modulacoes_blueprint.route("/download_modulacoes", methods=["POST"])

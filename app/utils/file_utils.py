@@ -103,14 +103,11 @@ def contar_arquivos(folder: str) -> int:
 
 def juntar_pdfs(search_dir: str, output_file: str) -> str:
     """
-    Junta arquivos PDFs em um único arquivo.
+    Junta arquivos PDFs em determinada pasta em um único arquivo.
 
     Args:
         search_dir (str): O diretório onde os arquivos PDFs estão localizados.
         output_file (str): O nome completo do arquivo de saída com o caminho.
-
-    Returns:
-        int: O número de arquivos PDFs juntados.
     """
 
     # Lista os arquivos do diretório e ordena por data de modificação
@@ -135,6 +132,3 @@ def juntar_pdfs(search_dir: str, output_file: str) -> str:
     # Salva o arquivo final
     with open(output_file, 'wb') as out:
         pdf_writer.write(out)
-
-    # Retorna o caminho do arquivo final
-    return len(files)

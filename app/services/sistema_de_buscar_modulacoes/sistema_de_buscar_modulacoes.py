@@ -16,10 +16,10 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
-from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException
+from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
 
 # Imports locais
-from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, alert_is_present, iniciar_chrome
+from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
@@ -55,17 +55,18 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
     send_keys(driver, (By.NAME, 'CPF'), formatar_cpf(cpf))
     click(driver, (By.NAME, 'Consultar'))
 
-    # Verifica se há um alerta ao pesquisa o CPF
-    if alert_is_present(driver):
-        msg = driver.switch_to.alert.text
-        driver.switch_to.alert.accept()
-        return {"status": "error", "message": msg}
+    try:
 
-    # Seleciona o vínculo para buscar os dados e as datas de início e fim na tabela de ocorrencias
-    vinculos: List[dict] = []   # Lista de vínculos
-    selectElement = driver.find_element(By.NAME, 'codVinculo')
-    options = selectElement.find_elements(By.TAG_NAME, 'option')
-    options = [option.text for option in options] # Pega o texto de cada opção
+        # Seleciona o vínculo para buscar os dados e as datas de início e fim na tabela de ocorrencias
+        vinculos: List[dict] = []
+        selectElement = find(driver, (By.NAME, 'codVinculo'))
+        options = selectElement.find_elements(By.TAG_NAME, 'option')
+        options = [option.text for option in options]
+
+    except Exception:
+
+        time.sleep(2) # Aguarda 2 segundos antes de retornar para o usuário não achar que houve erro
+        return {"status": "error", "message": "Não foi possível buscar os vínculos desse servidor."}
 
     for i in range(len(options)):
         # Ignora o primeiro item
@@ -209,7 +210,8 @@ def baixar_modulacoes(vinculos: list):
         time.sleep(1)
 
     # Junta os PDFs
-    juntar_pdfs(download_dir, os.path.join(download_dir, vinculos[0]['cpf'] + ".pdf"))
+    output_file = os.path.join(download_dir, vinculos[0]['cpf'] + ".pdf")
+    juntar_pdfs(download_dir, output_file)
 
-    # Retorna o número de modulações baixadas
-    return num_modulacoes
+    # Retorna o nome do arquivo
+    return output_file

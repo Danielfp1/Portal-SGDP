@@ -161,8 +161,9 @@
             {
                 // Trava a página para evitar cliques múltiplos
                 travarPagina();
-                htmlBtnConfirmar = document.getElementById('btn-confirmar').innerHTML;
-                document.getElementById('btn-confirmar').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
+                btnConfirmar = document.getElementById('btn-confirmar');
+                htmlBtnConfirmar = btnConfirmar.innerHTML;
+                btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
 
                 // Para a execução se as credenciais não estiverem setadas
                 if (!await getCredentials('Modulacao'))
@@ -198,8 +199,10 @@
                 // Se a busca foi realizada com sucesso
                 if (data.status == 'success')
                 {
-                    // Exibe o sucesso
-                    modalAviso(data.status, 'Sucesso', data.message);
+                    // Exibe o modal para download do arquivo
+                    document.getElementById('filename').value = data.filename;
+                    const modal = new bootstrap.Modal(document.getElementById('modalDownloadModulacoes'));
+                    modal.show()
                 }
                 else
                 {
@@ -215,7 +218,7 @@
             {
                 // Libera a página
                 destravarPagina();
-                document.getElementById('btn-confirmar').innerHTML = htmlBtnConfirmar;
+                btnConfirmar.innerHTML = htmlBtnConfirmar;
             }
         });
     });
