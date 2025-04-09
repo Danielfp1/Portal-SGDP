@@ -114,18 +114,13 @@ def juntar_pdfs(search_dir: str, output_file: str) -> str:
     """
 
     # Lista os arquivos do diretório e ordena por data de modificação
-    files = filter(os.path.isfile, os.listdir(search_dir))
-    files = [os.path.join(search_dir, f) for f in files]  # add path to each file
+    files = [os.path.join(search_dir, f) for f in os.listdir(search_dir)]
+    files = [f for f in files if os.path.isfile(f) and f.endswith('.pdf')]
     files.sort(key=lambda x: os.path.getmtime(x))
 
     # Junta os arquivos em um único PDF
     pdf_writer = PyPDF2.PdfWriter()
     for file in files:
-
-        # Ignora arquivos .tmp
-        if not file.endswith('.pdf'):
-            continue
-
         pdf_reader = PyPDF2.PdfReader(file)
         for page_num in range(len(pdf_reader.pages)):
             page = pdf_reader.pages[page_num]
