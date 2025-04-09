@@ -236,6 +236,7 @@ def start_app(app):
 
     # Inicia o PyWebView
     logging.info(f"Iniciando aplicação em: http://127.0.0.1:{port}.")
+    webview.settings['ALLOW_DOWNLOADS'] = True
     webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 
