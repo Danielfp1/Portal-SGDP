@@ -3,20 +3,24 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime, timedelta
 import logging
+import os
 from typing import List
 
 # Imports de terceiros
+from flask import session
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException
 
 # Imports locais
-from app.utils.selenium_utils import wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, alert_is_present, iniciar_chrome
-from app.utils.expresso_utils import realizar_login
+from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, alert_is_present, iniciar_chrome
+from app.utils.expresso_utils import realizar_login as realizar_login_expresso
+from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
 
 ################################################################################################################################################################################################
@@ -40,7 +44,7 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
 
     # Inicia o driver
     driver = iniciar_chrome()
-    realizar_login(driver)
+    realizar_login_expresso(driver)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="RHNet"]'))).click()
 
     # Consulta de vínculos
@@ -123,10 +127,72 @@ def consultar_vinculos_rhnet(cpf: str) -> list:
     return {"status": "success", "message": "Vínculos buscados com sucesso", "vinculos": vinculos}
 
 
-def baixar_modulacoes(vínculos: list):
+def baixar_modulacoes(vinculos: list):
     """
     Baixa as modulações dos vínculos fornecidos.
     """
 
-    pass
+    # Verifica se há vínculos
+    if len(vinculos) == 0:
+        return 0
 
+    # Inicia o driver
+    driver = iniciar_chrome(download_path=os.path.join("tmp", session["sistema_atual"]["nome"]))
+    realizar_login_mdl(driver)
+
+    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
+    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))).click()
+
+    # Preenche o CPF
+    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).clear()
+    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).send_keys(vinculos[0]['cpf'])
+    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()  # Remove o foco do campo de CPF para consultar
+
+    # Inicializa o contador de modulações
+    num_modulacoes = 0
+
+    # Seleciona cada vinculo nos meses 3 e 8 de cada ano entre 2018 e 2023
+    for vinculo in vinculos:
+
+        # Verfica o período a ser pesquisado
+        data_inicio = datetime.strptime(vinculo['data_inicio'], '%d/%m/%Y')
+        data_fim = datetime.strptime(vinculo['data_fim'], '%d/%m/%Y') if vinculo.get('data_fim') else datetime.now()
+
+        # Cria intervalos de 6 meses nos meses 3 e 8
+        intervalos = []
+        while data_inicio <= data_fim:
+            intervalos.append((data_inicio, data_inicio + timedelta(days=180)))
+            data_inicio += timedelta(days=180)
+
+        for intervalo in intervalos:
+
+            # Periodo utilizado nos calculos
+            data = intervalo[0].strftime('%d/%m/%Y')
+        
+            # Incrementa o contador de modulações
+            num_modulacoes += 1
+
+            # Seleciona o vínculo
+            select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
+
+            # Muda a data da modulação
+            data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+            data_modulacao.clear()
+            data_modulacao.send_keys(data)
+            
+            # Clica no botão de consultar e exporta modulação
+            click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+            try:
+                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+            
+            # Tenta fechar modal de erro e pesquisar novamente
+            except ElementClickInterceptedException:
+                click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
+                data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                data_modulacao.clear()
+                data_modulacao.send_keys(data)
+                click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+                click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
+
+    return num_modulacoes

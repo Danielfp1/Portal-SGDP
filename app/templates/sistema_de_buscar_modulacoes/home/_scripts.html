@@ -75,6 +75,7 @@
             linha.innerHTML = `
                 <td contenteditable="true">${vinculo.vinculo}</td>
                 <td contenteditable="true">${vinculo.cargo}</td>
+                <td contenteditable="true">${vinculo.cpf}</td>
                 <td contenteditable="true">${vinculo.nome}</td>
                 <td contenteditable="true">${vinculo.data_inicio}</td>
                 <td contenteditable="true">${vinculo.data_fim || ''}</td>
@@ -175,9 +176,10 @@
                     vínculos.push({
                         vinculo: linha.querySelector('td:nth-child(1)').textContent,
                         cargo: linha.querySelector('td:nth-child(2)').textContent,
-                        nome: linha.querySelector('td:nth-child(3)').textContent,
-                        data_inicio: linha.querySelector('td:nth-child(4)').textContent,
-                        data_fim: linha.querySelector('td:nth-child(5)').textContent
+                        cpf: linha.querySelector('td:nth-child(3)').textContent,
+                        nome: linha.querySelector('td:nth-child(4)').textContent,
+                        data_inicio: linha.querySelector('td:nth-child(5)').textContent,
+                        data_fim: linha.querySelector('td:nth-child(6)').textContent
                     });
                 });
 

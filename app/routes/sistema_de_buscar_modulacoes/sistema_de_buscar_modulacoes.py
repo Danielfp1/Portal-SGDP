@@ -8,7 +8,7 @@ import os
 import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for, send_file
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
@@ -82,3 +82,17 @@ def buscar_modulacoes():
     # Retorna o sucesso
     return jsonify({"status": "success", "message": "Modulações baixadas com sucesso."})
 
+
+@sistema_de_buscar_modulacoes_blueprint.route("/download_modulacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Buscar Modulações", descricao_nivel_minimo="Usuário")
+def download_modulacoes():
+    """
+    Rota para fazer o download das modulações encontradas.
+    """
+
+    # Busca os dados
+    filename = request.form.get("filename")
+
+    # Faz o download das modulações
+    return send_file(filename, as_attachment=True)

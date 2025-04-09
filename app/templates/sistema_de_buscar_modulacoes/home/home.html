@@ -22,10 +22,11 @@
                 <tr>
                     <th scope="col">Vínculo</th>
                     <th scope="col">Cargo</th>
+                    <th scope="col">CPF</th>
                     <th scope="col">Nome</th>
                     <th scope="col">Data de Início</th>
                     <th scope="col">Data de Término</th>
-                    <th scope="col">Inclusão</th>
+                    <th scope="col">Ações</th>
                 </tr>
             </thead>
             <tbody id="lista-vinculos">
@@ -51,5 +52,6 @@
     
     {# Scripts #}
     {% include 'sistema_de_buscar_modulacoes/home/_scripts.html' %}
+    {% include 'sistema_de_buscar_modulacoes/home/_modal_download_modulacoes/_modal_download_modulacoes.html' %}
 
 {% endblock %}
