@@ -98,7 +98,7 @@ if __name__ == "__main__":
         logging.info("Substituindo os instaladores antigos...")
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", f"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
@@ -106,7 +106,7 @@ if __name__ == "__main__":
 
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", f"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
