@@ -6,6 +6,7 @@
 from datetime import datetime, timedelta
 import logging
 import os
+import time
 from typing import List
 
 # Imports de terceiros
@@ -22,6 +23,7 @@ from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeou
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
+from app.utils.file_utils import limpar_diretorio, juntar_pdfs, contar_arquivos
 
 ################################################################################################################################################################################################
 # Serviços
@@ -132,12 +134,19 @@ def baixar_modulacoes(vinculos: list):
     Baixa as modulações dos vínculos fornecidos.
     """
 
+    # Inicializa o contador de modulações
+    num_modulacoes = 0
+
+    # Inicializa o diretório de downloads   
+    download_dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
+    limpar_diretorio(download_dir)
+
     # Verifica se há vínculos
     if len(vinculos) == 0:
         return 0
 
     # Inicia o driver
-    driver = iniciar_chrome(download_path=os.path.join("tmp", session["sistema_atual"]["nome"]))
+    driver = iniciar_chrome(download_path=download_dir)
     realizar_login_mdl(driver)
 
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
@@ -195,4 +204,12 @@ def baixar_modulacoes(vinculos: list):
                 click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
                 click(driver, (By.NAME, 'ctl00$cphFuncionalidade$btnGerarPDF'))
 
+    # Aguarda todos os PDFs serem baixados
+    while contar_arquivos(download_dir) < num_modulacoes:
+        time.sleep(1)
+
+    # Junta os PDFs
+    juntar_pdfs(download_dir, os.path.join(download_dir, vinculos[0]['cpf'] + ".pdf"))
+
+    # Retorna o número de modulações baixadas
     return num_modulacoes
