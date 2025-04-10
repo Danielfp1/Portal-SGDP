@@ -65,26 +65,26 @@ def gerar_parecer(data):
                     # Verifica se a area de conhecimento é voltado para a educação
                     if("educacao" in areaConhecimento or "ensino" in areaConhecimento):
                         novoModelo = True
+                    
+                    # Verifica o tipo do diploma
+                    if estrangeiro:
+                        # Verifica se a data de reconhecimento é posterior a nova lei
+                        if(dateObjReconhecimento > dataCorte):
+                            novoModelo = True
+                            antesdepois = "posterior"
                     else:
-                        # Verifica o tipo do diploma
-                        if estrangeiro:
-                            # Verifica se a data de reconhecimento é posterior a nova lei
-                            if(dateObjReconhecimento > dataCorte):
-                                novoModelo = True
-                                antesdepois = "posterior"
-                        else:
-                            # Verifica se a data de conlusão é posterior a nova lei
-                            if(dateObjConclusao > dataCorte):
-                                novoModelo = True
-                                antesdepois = "posterior"
-                                
+                        # Verifica se a data de conlusão é posterior a nova lei
+                        if(dateObjConclusao > dataCorte):
+                            novoModelo = True
+                            antesdepois = "posterior"
+                            
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
-                        titulo = 'Mestre'
+                        titulo = 'Mestre(a)'
                         titulo2 = 'Mestrado'
                         porcentagem = "40% (quarenta por cento)"
                     else:
-                        titulo = 'Doutor'
+                        titulo = 'Doutor(a)'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
                             porcentagem = "10%(dez por cento)"
