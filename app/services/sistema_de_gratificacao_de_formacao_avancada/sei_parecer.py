@@ -338,7 +338,7 @@ def modelo_antigo(driver: webdriver):
     html_script = """
         var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
         elements.forEach(function(el) {
-            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo servidor.') {
+            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a).') {
                 el.remove();
             }
         });
