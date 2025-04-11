@@ -70,4 +70,4 @@ def validar_ferias_page():
     registrar_log(tipo="info", mensagem=f"Usuário {session['servidor']['nome']} acessou a página de validação de férias coletivas")
 
     # Renderiza a página
-    return render_template("sistema_de_ferias_coletivas/validar_ferias/validar_ferias.html", ferias_coletivas=ferias_coletivas)
+    return render_template("sistema_de_ferias_coletivas/validar_ferias/validar_ferias.html", ferias_coletivas=ferias_coletivas, voltar_href=url_for('sistema_de_ferias_coletivas.home_page'))
