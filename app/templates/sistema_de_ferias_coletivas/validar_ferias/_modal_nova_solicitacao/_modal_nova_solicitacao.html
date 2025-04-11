@@ -1,0 +1,46 @@
+<div class="modal fade" id="modalValidacaoFerias" tabindex="-1" aria-labelledby="modalValidacaoFerias" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="modalValidacaoFeriasForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalValidacaoFerias">Validar solicitação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Dados do servidor #}
+                    <label for="cpf" class="form-label">CPF</label>
+                    <input type="text" class="form-control mb-4" id="cpf" name="cpf" required>
+                    <label for="nome" class="form-label">Nome</label>
+                    <input type="text" class="form-control mb-4" id="nome" name="nome" required>
+
+                    {# Validar férias #}
+                    <label for="validar_ferias" class="form-label">Informe se a solicitação deve ser validada.</label>
+                    <select class="form-select mb-4" id="validar_ferias" name="validar_ferias" required>
+                        <option value="1">Sim</option>
+                        <option value="0">Não</option>
+                    </select>
+
+                    {# Motivo da invalidação #}
+                    <label for="motivo_invalidação" class="form-label d-none">Informe o motivo da invalidação.</label>
+                    <select class="form-select mb-4 d-none" id="motivo_invalidação" name="motivo_invalidação">
+                        <option value="" selected>Selecione o motivo da invalidação.</option>
+                        {% for option in range(5) %}
+                            <option value="{{ option }}">Opção {{ option }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover disabled" id="botao_submit">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_ferias_coletivas/validar_ferias/_modal_nova_solicitacao/_scripts.html' %}
