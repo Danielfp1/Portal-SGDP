@@ -302,7 +302,8 @@ def click_on_invisible_element(driver: webdriver, locator: tuple, retries: int =
                 return False
     
 
-def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
+
+def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True, check_value: bool = True) -> bool:
     """
     Insere texto em um campo de texto.
 
@@ -313,6 +314,7 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
         retries (int): Número de tentativas para inserir o texto.
         delay (int): Tempo de espera entre as tentativas.
         verbose (bool): Indica se mensagens de log devem ser exibidas.
+        check_value (bool): Indica se o valor do campo deve ser verificado após a inserção do texto.
 
     Returns:
         bool: Indica se o texto foi inserido com sucesso.
@@ -336,7 +338,7 @@ def send_keys(driver: webdriver, locator: tuple, keys: str, retries: int = 5, de
             element.send_keys(keys)
 
             # Verifica se o texto foi inserido corretamente
-            if element.get_attribute("value") == keys:
+            if not check_value or element.get_attribute("value") == keys:
                     
                 # Retorna True se o texto foi inserido com sucesso
                 return True
