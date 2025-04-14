@@ -65,31 +65,31 @@ def gerar_parecer(data):
                     # Verifica se a area de conhecimento é voltado para a educação
                     if("educacao" in areaConhecimento or "ensino" in areaConhecimento):
                         novoModelo = True
+                    
+                    # Verifica o tipo do diploma
+                    if estrangeiro:
+                        # Verifica se a data de reconhecimento é posterior a nova lei
+                        if(dateObjReconhecimento > dataCorte):
+                            novoModelo = True
+                            antesdepois = "posterior"
                     else:
-                        # Verifica o tipo do diploma
-                        if estrangeiro:
-                            # Verifica se a data de reconhecimento é posterior a nova lei
-                            if(dateObjReconhecimento > dataCorte):
-                                novoModelo = True
-                                antesdepois = "posterior"
-                        else:
-                            # Verifica se a data de conlusão é posterior a nova lei
-                            if(dateObjConclusao > dataCorte):
-                                novoModelo = True
-                                antesdepois = "posterior"
-                                
+                        # Verifica se a data de conlusão é posterior a nova lei
+                        if(dateObjConclusao > dataCorte):
+                            novoModelo = True
+                            antesdepois = "posterior"
+                            
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
-                        titulo = 'Mestre'
+                        titulo = 'Mestre(a)'
                         titulo2 = 'Mestrado'
-                        porcentagem = "40% (quarenta porcento)"
+                        porcentagem = "40% (quarenta por cento)"
                     else:
-                        titulo = 'Doutor'
+                        titulo = 'Doutor(a)'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
-                            porcentagem = "10%(dez porcento)"
+                            porcentagem = "10%(dez por cento)"
                         else:
-                            porcentagem = "50% (cinquenta porcento)"
+                            porcentagem = "50% (cinquenta por cento)"
                     
                     # Verifica a decisão para definir valores
                     if processo['decisao'] == "favoravel":
@@ -152,6 +152,15 @@ def gerar_parecer(data):
                         var htmlContent = document.body.innerHTML;
                         htmlContent = htmlContent.replace(/e o reconhecimento no Brasil em/g, '');
                         htmlContent = htmlContent.replace(/@data_reconhecimento@/g, '');
+                        document.body.innerHTML = htmlContent;
+                        """
+                        # Executa a o scipt
+                        driver.execute_script(html_script)
+
+                        # Retira as informações do modelo estrangeiro
+                        html_script ="""
+                        var htmlContent = document.body.innerHTML;
+                        htmlContent = htmlContent.replace(/Carolina Bori/g, 'Sucupira');
                         document.body.innerHTML = htmlContent;
                         """
                         # Executa a o scipt
@@ -329,7 +338,7 @@ def modelo_antigo(driver: webdriver):
     html_script = """
         var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
         elements.forEach(function(el) {
-            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo servidor.') {
+            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a).') {
                 el.remove();
             }
         });

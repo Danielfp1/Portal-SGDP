@@ -33,6 +33,8 @@ from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizonta
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
+from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
+from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -66,13 +68,14 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.0'
     app.config['Sistema de Frequência'] = '0.1.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.1.0'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.4.0'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
-
+    app.config['Sistema de Buscar Modulações'] = '1.0.1'
+    app.config['Sistema de Férias Coletivas'] = '0.1.0'
 
 
 def configure_blueprints(app) -> None:
@@ -92,6 +95,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
+    app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
+    app.register_blueprint(sistema_de_ferias_coletivas_blueprint, url_prefix='/sistema_de_ferias_coletivas')
 
 
 def configure_dotenv() -> dict:
@@ -103,7 +108,7 @@ def configure_dotenv() -> dict:
     """
 
     # Carrega as variáveis de ambiente
-    load_dotenv()
+    load_dotenv(override=True)
 
     # Verifica se o arquivo .env está presente e codifica o conteúdo para gerar o arquivo .key
     if os.path.isfile('.env'):
@@ -234,6 +239,7 @@ def start_app(app):
 
     # Inicia o PyWebView
     logging.info(f"Iniciando aplicação em: http://127.0.0.1:{port}.")
+    webview.settings['ALLOW_DOWNLOADS'] = True
     webview.create_window('Portal SGDP', f'http://{addr}:{port}', maximized=True, text_select=True, confirm_close=False)
     webview.start(debug=eval(os.getenv('DEBUG')))
 

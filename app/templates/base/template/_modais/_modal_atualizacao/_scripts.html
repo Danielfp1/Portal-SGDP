@@ -17,9 +17,21 @@
         })
     }
 
-    // Exibe o modal assim que a página é carregada
-    document.addEventListener("DOMContentLoaded", function () {
+    /* Exibe o modal de atualização */
+    function exibirModalAtualizacao(alterar_mensagem = "O seu sistema está desatualizado. Por favor, atualize para a última versão.", static_backdrop = true) {
+        // Altera o texto da mensagem do modal
+        document.getElementById('modalAtualizacao').getElementsByClassName('modal-body')[0].innerHTML = alterar_mensagem;
+
+        // Altera o backdrop do modal
+        if (static_backdrop) {
+            document.getElementById('modalAtualizacao').setAttribute('data-bs-backdrop', 'static');
+        } else {
+            document.getElementById('modalAtualizacao').removeAttribute('data-bs-backdrop');
+        }
+
+        // Exibe o modal
         var updateModal = new bootstrap.Modal(document.getElementById("modalAtualizacao"));
         updateModal.show();
-    });
+    }
 </script>
+

@@ -1,0 +1,14 @@
+{# Exibe o modal automaticamente quando há um flash com a categoria 'update' #}
+{% with messages = get_flashed_messages(with_categories=true) %} 
+    {% if messages %}
+        {% for category, message in messages %}
+            {% if category == 'update' %}
+                <script>
+                    document.addEventListener("DOMContentLoaded", function () {
+                        exibirModalAtualizacao();
+                    });
+                </script>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endwith %}

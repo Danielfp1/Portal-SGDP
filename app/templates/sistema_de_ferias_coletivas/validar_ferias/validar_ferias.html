@@ -1,0 +1,72 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">VALIDAR FÉRIAS COLETIVAS</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" method="GET">
+        <input type="text" class="form-control rounded-start" placeholder="Procurar por inscrição, disciplina, município ou nome" aria-label="Procurar" name="query" value="{{ query }}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inscrições do processo #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {# Verifica se existem agendamentos #}
+                {% if inscricoes|length == 0 %}
+                    <tr>
+                        <td colspan="11" class="text-center">Nenhuma inscrição encontrada.</td>
+                    </tr>
+                {% else %}
+                    {# Loop para exibir todos os inscricoess #}
+                    {% for ferias_coletiva in ferias_coletivas %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ ferias_coletiva.inscricao }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ ferias_coletiva.nome }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ ferias_coletiva.disciplina }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ ferias_coletiva.regiao.regiao }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center">{{ ferias_coletiva.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-center px-3">
+
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page') }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+    {# Modais #}
+    {% include 'sistema_de_ferias_coletivas/validar_ferias/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
+    
+{% endblock %}

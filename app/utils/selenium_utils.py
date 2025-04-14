@@ -449,6 +449,10 @@ def wait_for_staleness_or_timeout(driver: webdriver, locator: tuple = None, elem
     except exceptions.TimeoutException:
         pass
 
+    # Aguarda até que o elemento seja encontrado se não encontrado
+    except exceptions.NoSuchElementException:
+        WebDriverWait(driver, timeout).until(EC.presence_of_element_located(locator))
+
 
 def get_table_data(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> list:
     """

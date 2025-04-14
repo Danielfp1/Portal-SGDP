@@ -6,8 +6,11 @@
 import os
 import logging
 import zipfile
+import time
+import shutil
 
 # Imports de terceiros
+import PyPDF2
 
 # Imports locais
 
@@ -72,3 +75,57 @@ def unzipar(filepath: str, extract_path: str) -> bool:
     except Exception as e:
         logging.error(f"Erro ao extrair o arquivo {filepath}: {e}")
         return False
+    
+
+def limpar_diretorio(folder: str):
+    """
+    Limpa o diretório de arquivos temporários.
+    """
+
+    if not os.path.exists(folder):
+        os.makedirs(folder)
+
+    for filename in os.listdir(folder):
+        file_path = os.path.join(folder, filename)
+        try:
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            print(f"Failed to delete {file_path}. Reason: {e}")
+
+
+def contar_arquivos(folder: str) -> int:
+    """
+    Conta o número de arquivos em um diretório.
+    """
+
+    return len(os.listdir(folder))
+
+
+def juntar_pdfs(search_dir: str, output_file: str) -> str:
+    """
+    Junta arquivos PDFs em determinada pasta em um único arquivo.
+
+    Args:
+        search_dir (str): O diretório onde os arquivos PDFs estão localizados.
+        output_file (str): O nome completo do arquivo de saída com o caminho.
+    """
+
+    # Lista os arquivos do diretório e ordena por data de modificação
+    files = [os.path.join(search_dir, f) for f in os.listdir(search_dir)]
+    files = [f for f in files if os.path.isfile(f) and f.endswith('.pdf')]
+    files.sort(key=lambda x: os.path.getmtime(x))
+
+    # Junta os arquivos em um único PDF
+    pdf_writer = PyPDF2.PdfWriter()
+    for file in files:
+        pdf_reader = PyPDF2.PdfReader(file)
+        for page_num in range(len(pdf_reader.pages)):
+            page = pdf_reader.pages[page_num]
+            pdf_writer.add_page(page)
+
+    # Salva o arquivo final
+    with open(output_file, 'wb') as out:
+        pdf_writer.write(out)
