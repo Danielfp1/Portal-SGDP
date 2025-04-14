@@ -17,7 +17,7 @@ from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroSalvarDocumentoSei, ErroLinkDocumentoSei
 
 def gerar_despacho_sei(data):
     """
@@ -233,6 +233,22 @@ def gerar_despacho_sei(data):
                     # Continua para o próximo registro
                     continue
                 
+                except ErroSalvarDocumentoSei as e:
+                    # Atualiza o registro informando o erro ocorrido
+                    atualizar_registro(processo['id'], processo['processo'], str(e))
+                    
+                    # Puxa a quantidade de janelas abertas
+                    janelas = driver.window_handles
+
+                    # Verifica se tem mais de uma janela aberta
+                    if len(janelas) > 1:
+                        driver.close()# Fehca a janela aberta 
+                        driver.switch_to(driver.window_handles[0]) # Volta para a janela principal
+                        driver.switch_to.default_content() # Muda para o conteúdo padrão
+
+                    # Continua para o próximo registro
+                    continue
+
                 except Exception as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
@@ -278,7 +294,7 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
 
 def atualizar_cabecalho(driver: webdriver):
     """
-    Constroi o copro do cabeçalho
+    Constroi o copro do assunto baseado n
     """
     # Busca o elemento do corpo
     corpo_assunto = driver.find_element(By.XPATH,"/html/body")

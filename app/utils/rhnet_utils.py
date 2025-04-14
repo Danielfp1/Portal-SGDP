@@ -24,11 +24,15 @@ def acessar_rhnet(driver: webdriver.Chrome):
     """
     Acessa o sistema RHNet com uma instância do WebDriver já logada.
     """
+    try:
+        # Acessa a página do expresso
+        driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-    click(driver, (By.XPATH, '//*[text()="RHNet"]'))
-    switch_to_frame(driver, (By.NAME, "principal"))
-
+        # Entra no sistema RHNet
+        click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+    
+    except Exception as e:
+        raise Exception(f"Erro ao acessar o RHNet: {str(e)}")
 
 def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = None) -> list:
     """
@@ -67,42 +71,6 @@ def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = Non
                 break
 
     return driver
-
-
-def consultar_ocorrencias_(driver: webdriver, cpf: str, vinculo: str):
-    """
-    Consulta as ocorrências no sistema Expresso.
-
-    Args:
-        driver (WebDriver): Instância do WebDriver.
-        cpf (str): CPF a ser consultado.
-
-    Returns:
-        bool: Indica se a consulta foi realizada com sucesso.
-    """
-
-    # Muda para o frame desejado
-    driver.switch_to.default_content()
-    switch_to_frame(driver, (By.NAME, "principal"))
-
-    # Acessa a tela de consulta de ocorrências
-    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-
-    # Envia o CPF
-    send_keys(driver, (By.NAME, "CPF"), cpf)
-
-    # Clica no botão de consultar
-    click(driver, (By.NAME, 'Consultar'))
-
-    select_vinculo = driver.find_element(By.NAME, "codVinculo") # Busca o elemento do status
-    
-    # Percorre as opções do select e seleciona o vinculo desejado
-    for option in select_vinculo.find_elements(By.TAG_NAME, "option"):
-        if str(vinculo) in option.text:
-            select_vinculo.send_keys(option.text)
-            return True
-    
-    raise Exception(f"Vínculo {vinculo} não encontrado.")
 
 
 def buscar_ocorrencias_por_valor(
