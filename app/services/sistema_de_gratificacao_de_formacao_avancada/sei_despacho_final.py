@@ -27,6 +27,9 @@ def gerar_despacho_sei(data):
         # Define a localidade para português do Brasil
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
 
+        # Inicia a lista de unidades
+        unidades = []
+
         # Variável do dia atual
         hoje = datetime.now()
         mes = hoje.month
@@ -94,11 +97,13 @@ def gerar_despacho_sei(data):
                         else:
                             cargo = processo['vinculos'][0]['cargo'] + " e " + processo['vinculos'][1]['cargo']
 
-                        # Deifine o valor vinculo
+                        # Define o valor vinculo
                         vinculo = str(processo['vinculos'][0]['vinculo']) + " e " +  str(processo['vinculos'][1]['vinculo'])
+                        unidades = [f'{processo['vinculos'][0]['mdl_superior']}', f'{processo['vinculos'][1]['mdl_superior']}']
                     else:
                         vinculo = processo['vinculos'][0]['vinculo']
                         cargo = processo['vinculos'][0]['cargo']
+                        mdl_superior = [f'{processo['vinculos'][0]['mdl_superior']}']
 
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
@@ -117,7 +122,7 @@ def gerar_despacho_sei(data):
                     linkDocumento = f'<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei{link_requerimento}"class="ancora_sei" style="text-indent:0px;">{processo['documentoRequerimento']}</a></span>'
                                     
                     # Faz a inclusão do documento
-                    documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO DESPACHO GRATIFICAÇÃO FORMAÇÃO AVANÇADA")
+                    despachoComunicado = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO DESPACHO GRATIFICAÇÃO FORMAÇÃO AVANÇADA")
 
                     # Retorna para a janela anterior
                     driver.switch_to.window(driver.window_handles[-1])
@@ -126,7 +131,7 @@ def gerar_despacho_sei(data):
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
                     
                     # Atualiza o corpo do assunto
-                    atualizar_cabecalho(driver, processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
+                    atualizar_cabecalho(driver)
 
                     # Volta para o conteúdo default
                     driver.switch_to.default_content()
@@ -215,11 +220,14 @@ def gerar_despacho_sei(data):
                     # Assina o documento
                     assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
 
-                    #TODO: Encaminhar documento -> fazer funcao no SEI utils
-                    # Ja mudei na API, mudar também aqui para conferir a unidade superior 
-                    enviar_processo(driver, [])
+                    # Encaminha para a unidade superior e as seguintes:
+                    unidades.append('SEDUC/SUCA-06627')
+                    unidades.append('SEDUC/GEFOP-11159')
+                    enviar_processo(driver, unidades)
+
                     #TODO: Salvar documento -> "Z:\SUPGDP\SISTEMA_SGDP\PDF_GRAT_FORMACAO_AVANCADA\" & NOME & "_" & CPF & ".pdf"
                     
+
                     # Atualiza o registro com o status de sucesso
                     continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
 
@@ -236,6 +244,18 @@ def gerar_despacho_sei(data):
                 except Exception as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
+
+                    # Puxa a quantidade de janelas abertas
+                    janelas = driver.window_handles
+
+                    # Verifica se tem mais de uma janela aberta
+                    if len(janelas) > 1:
+                        driver.close()# Fehca a janela aberta 
+                        driver.switch_to(driver.window_handles[0]) # Volta para a janela principal
+                        driver.switch_to.default_content() # Muda para o conteúdo padrão
+
+                    # Continua para o próximo registro
+                    continue
 
         # Devolve a resposta para o back
         return {"status": "success", "message": "Automação concluida com sucesso!"}
@@ -278,7 +298,7 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
 
 def atualizar_cabecalho(driver: webdriver):
     """
-    Constroi o copro do cabeçalho
+    Constroi o copro do assunto baseado n
     """
     # Busca o elemento do corpo
     corpo_assunto = driver.find_element(By.XPATH,"/html/body")

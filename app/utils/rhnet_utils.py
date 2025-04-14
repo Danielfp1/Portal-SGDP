@@ -14,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, send_keys, clear, switch_to_frame, click_on_invisible_element
+from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -24,11 +24,15 @@ def acessar_rhnet(driver: webdriver.Chrome):
     """
     Acessa o sistema RHNet com uma instância do WebDriver já logada.
     """
+    try:
+        # Acessa a página do expresso
+        driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    driver.get("https://aplicacoes.expresso.go.gov.br/")
-    click(driver, (By.XPATH, '//*[text()="RHNet"]'))
-    switch_to_frame(driver, (By.NAME, "principal"))
-
+        # Entra no sistema RHNet
+        click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+    
+    except Exception as e:
+        raise Exception(f"Erro ao acessar o RHNet: {str(e)}")
 
 def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = None) -> list:
     """
@@ -68,18 +72,46 @@ def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = Non
 
     return driver
 
-def consultar_ocorrencias_(driver: webdriver, cpf: str, vinculo: str):
-    """
-    Consulta as ocorrências no sistema Expresso.
 
+def buscar_ocorrencias_por_valor(
+    driver: webdriver,
+    cpf: str,
+    vinculo: str,
+    valor: str = None,
+    Identificador: str = None,
+    Rubrica: str = None,
+    Tipo_de_Ocorrencia: str = None,
+    Grupo_de_Ocorrencia: str = None,
+    Data_da_Transacao: str = None,
+    Data_de_Inicio: str = None,
+    Data_de_Termino: str = None,
+    Data_de_Invalidacao: str = None,
+    Dados_da_Invalidacao: str = None
+) -> list[dict]:
+    """
+    Busca ocorrências no RHNet com filtros avançados.
+    
     Args:
-        driver (WebDriver): Instância do WebDriver.
-        cpf (str): CPF a ser consultado.
+        driver: Instância do WebDriver
+        cpf: CPF a ser consultado
+        vinculo: Vínculo a ser consultado
+        valor: Texto para busca genérica (ignorado se usar qualquer arg de coluna ->)
+    
+        Identificador,
+        Rubrica,
+        Tipo_de_Ocorrencia,
+        Grupo_de_Ocorrencia,
+        Data_da_Transacao,
+        Data_de_Inicio, 
+        Data_de_Termino,
+        Data_de_Invalidacao,
+        Dados_da_Invalidacao
+            -> Valor que será buscados na coluna com respectivo nome do argumento, se tiver vazio é ignorado
+            (aceitam "!=valor" para encontrar as linhas com valores que são diferentes da busca)
 
     Returns:
-        bool: Indica se a consulta foi realizada com sucesso.
+        Lista de dicionários com os dados das ocorrências que atendem à busca
     """
-
     # Muda para o frame desejado
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.NAME, "principal"))
@@ -92,13 +124,125 @@ def consultar_ocorrencias_(driver: webdriver, cpf: str, vinculo: str):
 
     # Clica no botão de consultar
     click(driver, (By.NAME, 'Consultar'))
+    
+    try:
+        # Primeiro verifica se o select existe e está visível
+        select_element = WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.NAME, "codVinculo"))
+        )
+        
+        if select_element.is_enabled():
+            # JavaScript otimizado e com fallback
+            script = f"""
+                try {{
+                    var select = arguments[0];
+                    var option = select.querySelector('option[value="{vinculo}"]');
+                    
+                    if (option) {{
+                        select.value = "{vinculo}";
+                        // Dispara todos os eventos relevantes
+                        var events = ['change', 'input', 'click'];
+                        events.forEach(function(eventType) {{
+                            var event = new Event(eventType, {{ bubbles: true }});
+                            select.dispatchEvent(event);
+                        }});
+                        return true;
+                    }}
+                    return false;
+                }} catch (e) {{
+                    return false;
+                }}
+            """
+            # Passa o elemento como argumento para garantir o escopo correto
+            success = driver.execute_script(script, select_element)
+            
+            if not success:
+                print(f"Vínculo {vinculo} não encontrado nas opções")
+                return False
+            
+            # Verificação adicional
+            selected_value = driver.execute_script("return arguments[0].value;", select_element)
+            if selected_value != str(vinculo):
+                print("A seleção de vínculo não foi aplicada corretamente")
+                return False
+        else:
+            print("Select desabilitado (único vínculo)")
+            
+    except Exception as e:
+        print(f"Erro ao selecionar vínculo: {str(e)}")
+        return False
+    
+    click(driver, (By.NAME, "Consultar"))
+    
+    # Pega os dados da tabela no formato lista de listas
+    table_data = get_table_data(driver, (By.XPATH, '//div[@class="dataTables_scrollBody"]//tbody'))
+    
+    # Mapeia as colunas pra poder fazer a busca (nome -> índice)
+    COLUNAS = {
+        'Identificador': 1,
+        'Rubrica': 2,
+        'Tipo_de_Ocorrencia': 3,
+        'Grupo_de_Ocorrencia': 4,
+        'Data_da_Transacao': 5,
+        'Data_de_Inicio': 6,
+        'Data_de_Termino': 7,
+        'Data_de_Invalidacao': 8,
+        'Dados_da_Invalidacao': 9
+    }
 
-    select_vinuclo = driver.find_element(By.NAME, "codVinculo") # Busca o elemento do status
+    # Considera pra busca só os parâmetros fornecidos (que são não nulos)
+    parametros = {
+        'Identificador': Identificador,
+        'Rubrica': Rubrica,
+        'Tipo_de_Ocorrencia': Tipo_de_Ocorrencia,
+        'Grupo_de_Ocorrencia': Grupo_de_Ocorrencia,
+        'Data_da_Transacao': Data_da_Transacao,
+        'Data_de_Inicio': Data_de_Inicio,
+        'Data_de_Termino': Data_de_Termino,
+        'Data_de_Invalidacao': Data_de_Invalidacao,
+        'Dados_da_Invalidacao': Dados_da_Invalidacao
+    }
+    parametros_fornecidos = {k: v for k, v in parametros.items() if v is not None}
     
-    # Percorre as opções do select e seleciona o vinculo desejado
-    for option in select_vinuclo.find_elements(By.TAG_NAME, "option"):
-        if str(vinculo) in option.text:
-            select_vinuclo.send_keys(option.text)
-            return True
+    linhas_correspondentes = []
     
-    raise Exception(f"Vínculo {vinculo} não encontrado.")
+    for linha in table_data:
+        # Cria um dicionário com os valores das colunas
+        linha_dict = {
+            nome: linha[indice].strip()
+            for nome, indice in COLUNAS.items()
+        }
+
+        if parametros_fornecidos:
+            # Começa assumindo que corresponde, se ver que é diferente do valor buscado seta pra False
+            corresponde = True
+            
+            for parametro, valor_esperado in parametros_fornecidos.items():
+                
+                valor_celula = linha_dict[parametro]
+                
+                #  Trata o operador "diferente de" - Se começa com "!=" então considera só a partir do 3o caractere e seta False pra correspondência se for igual (ou seja vai retornar os diferentes)
+                if isinstance(valor_esperado, str) and valor_esperado.startswith("!="):
+                    valor_comparacao = valor_esperado[2:].strip()
+                    if valor_celula == valor_comparacao:
+                        corresponde = False
+                        break
+                # Busca padrão se não tiver o operador, seta como False se for diferente do valor buscado (ou seja retorna corresponde True se for igual)
+                else:
+                    if str(valor_celula) != str(valor_esperado).strip():
+                        corresponde = False
+                        break
+                        
+            if corresponde:
+                linhas_correspondentes.append(linha_dict)
+                
+        #  Se não passar nenhuma coluna pra buscar, só busca os registros que contém o que foi passado como "valor" em qualquer lugar da tabela
+        elif valor:
+            if any(valor.strip() in celula.strip() for celula in linha[1:10]):
+                linhas_correspondentes.append(linha_dict)
+                
+        else:
+            raise ValueError("Nenhum critério de busca especificado")
+    
+    return linhas_correspondentes
+
