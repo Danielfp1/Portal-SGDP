@@ -11,7 +11,7 @@ import time
 import logging
 from app.config.requests import requests_session
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear
 from app.utils.log_utils import registrar_log
 
@@ -28,7 +28,7 @@ def incluir_rhnet (data):
 
         try:
             # Acessar o sistema Expresso
-            realizar_login(driver)
+            realizar_login_with_credentials(driver, os.getenv("USUARIO_RHNET_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_RHNET_SUPERINTENDENTE_SGDP"))
 
             # Acessar o sistema RHNet
             acessar_rhnet(driver)

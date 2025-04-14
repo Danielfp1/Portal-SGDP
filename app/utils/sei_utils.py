@@ -652,7 +652,7 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
         # Retorna False se o a troca de unidade falhou
         return False
 
-def enviar_processo(driver, unidades, manter_processo_aberto: bool = False, exception: bool = True):
+def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: bool = False, exception: bool = True):
     """
     Envia um processo no SEI.
 
@@ -690,3 +690,18 @@ def enviar_processo(driver, unidades, manter_processo_aberto: bool = False, exce
         
         # Retorna False se o envio do processo falhou
         return None
+    
+def salvar_documento_pdf():
+    """
+    Salva o documento em um diretório local
+    
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        identificador (string): String que irá identificar qual documento salvar.
+        diretorio (string): Diretório onde será salvo o documento desejado
+
+    Returns:
+        bool: Indica se o processo foi enviado foi salvo com sucesso.
+    """ 
+    print("oi")
+    pass
