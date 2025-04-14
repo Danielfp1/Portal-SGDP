@@ -620,8 +620,7 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
 
         # Muda para o frame desejado
         driver.switch_to.frame("ifrArvore")
-
-        # FIXME: Busca em processos com múltiplas pastas
+    
         # Busca o elemento na arvore
         id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
 
@@ -636,6 +635,46 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
     
     except NoSuchElementException:
 
+        try:
+            # Script para percorrer a página buscando as pastas fechadas no processo
+            driver.execute_script("""
+                
+                var divsOcultas = document.querySelectorAll('div.infraArvore[style*="display: none"]');
+                
+                
+                // Itera e abre cada pasta
+                Array.from(divsOcultas).forEach(function(div) {
+                    try {
+                        // Extrai o número da pasta do ID
+                        var numeroPasta = div.id.replace('divPASTA', '');
+                        
+                        // Chama a função de abertura
+                        if (numeroPasta && typeof abrirFecharPasta === 'function') {
+                            abrirFecharPasta('PASTA' + numeroPasta);
+                        }
+                        
+                    } catch(e) {
+                        console.error('Erro ao abrir pasta', numeroPasta, e);
+                    }
+                });
+                
+                // Força um reflow para garantir renderização
+                document.body.clientWidth;
+            """)
+            # Busca o elemento na arvore
+            id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
+
+            # Separa o número do texto
+            id_sei = re.search(r'\d+', id).group()
+
+            # Volta para o frame padrão 
+            driver.switch_to.default_content()
+
+            # Devolve o id do documento
+            return id_sei 
+        except NoSuchElementException:
+            pass
+        
         # Se a busca do documento falhou, lança exceção
         if exception:
             raise ErroLinkDocumentoSei("Verifique o número do Evento Requerimento, não foi possível encontrar na arvore do processo.")
