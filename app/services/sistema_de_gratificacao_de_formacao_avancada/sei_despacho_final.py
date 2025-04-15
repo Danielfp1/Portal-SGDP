@@ -18,7 +18,7 @@ from app.config.requests import requests_session
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTirarPrintContracheque, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 from app.services.sistema_de_gratificacao_de_formacao_avancada.print_contracheque import tirar_print
 
 def gerar_despacho_sei(data):
@@ -122,15 +122,17 @@ def gerar_despacho_sei(data):
                     # Percorre os vinculos
                     for vinculo in processo['vinculos']:
                         # Verifica se já possui o print para fazer a inclusão na arvore
-                        if not (Path(f"{caminho}\{processo['nome']}_{vinculo['vinculo']}")):
+                        if not (Path(f"{caminho}\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.png")):
                             # Adiciona o vinculo na lista
-                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo']})
+                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento']})
                             tirarPrint = True
 
                     if(tirarPrint):
-                        tirar_print(vinculosPrint) 
+                        tirar_print(vinculosPrint)
 
                     for vinculo in processo['vinculos']:
+                        # Chama anexar_pdf()
+                        # 
                         # Insere os contracheques na arvore
                         pass
 
@@ -257,6 +259,8 @@ def gerar_despacho_sei(data):
 
                     #TODO: Salvar documento -> "Z:\SUPGDP\SISTEMA_SGDP\PDF_GRAT_FORMACAO_AVANCADA\" & NOME & "_" & CPF & ".pdf"
                     
+                    
+                    
 
                     # Atualiza o registro com o status de sucesso
                     continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
@@ -264,7 +268,7 @@ def gerar_despacho_sei(data):
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei) as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei, ErroTirarPrintContracheque) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 

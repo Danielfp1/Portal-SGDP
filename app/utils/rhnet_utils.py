@@ -15,6 +15,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
+from app.utils.exceptions import ErroTirarPrintContracheque
 from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present
 
 # =================================================================================================================================================================
@@ -297,6 +298,5 @@ def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho:
         return True
 
     except Exception as e:
-        
-        raise Exception("")
+        raise ErroTirarPrintContracheque()
     

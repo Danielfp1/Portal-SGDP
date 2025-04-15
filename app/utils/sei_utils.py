@@ -426,7 +426,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     driver.switch_to.window(driver.window_handles[0])
 
 
-def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
+def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str, nome_na_arvore: str):
     """
     Anexa um documento PDF no SEI.
 
@@ -455,6 +455,9 @@ def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
     while driver.find_element(By.ID, "txtDataElaboracao").get_attribute("value") != '': # Aguarda recarregamento da página que limpa o campo
         time.sleep(1)
     send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
+    
+    if nome_na_arvore: send_keys(driver, (By.ID, "txtNomeArvore"), nome_na_arvore) # Preenche o nome do documento na arvore caso seja fornecido
+    
     click(driver, (By.ID, "divOptNato"))
     click(driver, (By.ID, "divOptPublico"))
     driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)

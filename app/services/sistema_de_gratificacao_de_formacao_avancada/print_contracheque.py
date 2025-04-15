@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 import time
 import logging
 from app.config.requests import requests_session
+from app.utils.exceptions import ErroTirarPrintContracheque
+from app.utils.formatacoes_utils import formatar_data_referencia
 from app.utils.rhnet_utils import acessar_rhnet, tirar_print_contracheque
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear
@@ -28,7 +30,9 @@ def tirar_print(data: list):
     """
 
     with iniciar_chrome() as driver:
-
+        
+        caminho_base = "Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA\CONTRACHEQUES"
+        
         try:
             # Acessar o sistema Expresso
             realizar_login_with_credentials(driver, os.getenv("USUARIO_RHNET_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_RHNET_SUPERINTENDENTE_SGDP"))
@@ -38,15 +42,23 @@ def tirar_print(data: list):
 
             for vinculo in data:
                 
-                # Caminha para salvar o os documentos e prints
-                caminho = f"Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA\CONTRACHEQUES\{vinculo['nome']}_{vinculo['vinculo']}"
+                # Recebe o mês de referência formatado
+                mes_ref = formatar_data_referencia(vinculo['ref_pagamento'])
+                
+                # Cria o caminho completo para o mês de referência
+                caminho_mes = os.path.join(caminho_base, mes_ref)
+                
+                # Verifica e cria o diretório se não existir
+                os.makedirs(caminho_mes, exist_ok=True)
+                
+                # Caminho completo para salvar os arquivos
+                caminho_arquivo = os.path.join(caminho_mes, f"{vinculo['nome']}_{vinculo['vinculo']}.png")
 
                 # Tira o print do contracheque daquele vinculo
-                tirar_print_contracheque(driver, vinculo['cpf'], vinculo['vinculo'], caminho)
+                tirar_print_contracheque(driver, vinculo['cpf'], vinculo['vinculo'], caminho_arquivo)
 
         except Exception as e:
-            # Se der erro, registrar o erro no log
-            return {"status": "error", "message": str(e)}
+            raise ErroTirarPrintContracheque()
                                                
     # Devolve a resposta para o back
     return {"status": "success", "message": "Automação concluida com sucesso!"}

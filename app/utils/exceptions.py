@@ -47,3 +47,8 @@ class ErroCriarReuniao(Exception):
     """Usado para erros ao encaminhar email"""
     def __init__(self, mensagem="Erro ao criar a sala de reunião."):
         super().__init__(mensagem)
+        
+class ErroTirarPrintContracheque(Exception):
+    """Usado para erros durante a captura de prints"""
+    def __init__(self, mensagem="Erro ao capturar print do contracheque."):
+        super().__init__(mensagem)
