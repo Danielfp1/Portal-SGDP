@@ -6,6 +6,7 @@ import locale
 import time
 from datetime import datetime, timezone
 from dateutil import parser
+from pathlib import Path
 
 # Imports de terceiro
 from selenium import webdriver
@@ -18,12 +19,16 @@ from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
 from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
+from app.services.sistema_de_gratificacao_de_formacao_avancada.print_contracheque import tirar_print
 
 def gerar_despacho_sei(data):
     """
     Função para gerar despachos finais SEI com base nos dados fornecidos.
     """
     try:
+        # Caminha para salvar o os documentos e prints
+        caminho = "Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA"   
+
         # Define a localidade para português do Brasil
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
 
@@ -60,12 +65,18 @@ def gerar_despacho_sei(data):
             # Fecha o aviso e tenta novamente
             verificar_por_aviso(driver)
 
-            trocar_unidade(driver, "SEDUC/SGDP-15916")
+            # Verifica a unidade e se necessário faz a troca
+            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SGDP-15916":
+                trocar_unidade(driver, "SEDUC/SGDP-15916")
 
             for processo in data["data"]:
                 # Inicia a variável
                 dateObjReconhecimento = None
                 
+                # Controle dos prints
+                tirarPrint = False
+                vinculosPrint = []
+
                 try:
                     # Caso já tenha feito passa para o próximo
                     if processo.get('respostaComunicado') and "sucesso" in processo['respostaComunicado']:
@@ -108,7 +119,23 @@ def gerar_despacho_sei(data):
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
                     
+                    # Percorre os vinculos
+                    for vinculo in processo['vinculos']:
+                        # Verifica se já possui o print para fazer a inclusão na arvore
+                        if not (Path(f"{caminho}\{processo['nome']}_{vinculo['vinculo']}")):
+                            # Adiciona o vinculo na lista
+                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo']})
+                            tirarPrint = True
+
+                    if(tirarPrint):
+                        tirar_print(vinculosPrint) 
+
+                    for vinculo in processo['vinculos']:
+                        # Insere os contracheques na arvore
+                        pass
+
                     # Muda de frame
+                    driver.switch_to.default_content()
                     driver.switch_to.frame("ifrVisualizacao")
 
                     # Verifica se o processo está concluido
@@ -191,6 +218,9 @@ def gerar_despacho_sei(data):
                      # Executa a remoção
                     driver.execute_script(html_script)
                     
+                    # Volta para o conteúdo default
+                    driver.switch_to.default_content()
+
                      # Alteração do frame principal - Corpo do texto
                     switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
 
