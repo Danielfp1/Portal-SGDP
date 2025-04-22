@@ -125,7 +125,9 @@ def buscar_ocorrencias_por_valor(
     # Clica no botão de consultar
     click(driver, (By.NAME, 'Consultar'))
     
+    # Tenta selecionar o vínculo
     try:
+
         # Primeiro verifica se o select existe e está visível
         select_element = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.NAME, "codVinculo"))
@@ -165,6 +167,7 @@ def buscar_ocorrencias_por_valor(
             if selected_value != str(vinculo):
                 print("A seleção de vínculo não foi aplicada corretamente")
                 return False
+            
         else:
             print("Select desabilitado (único vínculo)")
             
@@ -172,12 +175,13 @@ def buscar_ocorrencias_por_valor(
         print(f"Erro ao selecionar vínculo: {str(e)}")
         return False
     
+    # Consulta o vínculo selecionado
     click(driver, (By.NAME, "Consultar"))
     
     # Pega os dados da tabela no formato lista de listas
     table_data = get_table_data(driver, (By.XPATH, '//div[@class="dataTables_scrollBody"]//tbody'))
     
-    # Mapeia as colunas pra poder fazer a busca (nome -> índice)
+    # Considera pra busca só os parâmetros fornecidos (que são não nulos)
     COLUNAS = {
         'Identificador': 1,
         'Rubrica': 2,
@@ -189,8 +193,6 @@ def buscar_ocorrencias_por_valor(
         'Data_de_Invalidacao': 8,
         'Dados_da_Invalidacao': 9
     }
-
-    # Considera pra busca só os parâmetros fornecidos (que são não nulos)
     parametros = {
         'Identificador': Identificador,
         'Rubrica': Rubrica,
@@ -203,22 +205,24 @@ def buscar_ocorrencias_por_valor(
         'Dados_da_Invalidacao': Dados_da_Invalidacao
     }
     parametros_fornecidos = {k: v for k, v in parametros.items() if v is not None}
-    
     linhas_correspondentes = []
     
+    # Organiza os resultados em uma lista de dicionários
     for linha in table_data:
+
         # Cria um dicionário com os valores das colunas
         linha_dict = {
             nome: linha[indice].strip()
             for nome, indice in COLUNAS.items()
         }
 
+        # Filtra os resultados com base nos parâmetros fornecidos, se houver
         if parametros_fornecidos:
-            # Começa assumindo que corresponde, se ver que é diferente do valor buscado seta pra False
+
+            # Inicia flag de correspondência como True
             corresponde = True
             
             for parametro, valor_esperado in parametros_fornecidos.items():
-                
                 valor_celula = linha_dict[parametro]
                 
                 #  Trata o operador "diferente de" - Se começa com "!=" então considera só a partir do 3o caractere e seta False pra correspondência se for igual (ou seja vai retornar os diferentes)
@@ -227,6 +231,7 @@ def buscar_ocorrencias_por_valor(
                     if valor_celula == valor_comparacao:
                         corresponde = False
                         break
+
                 # Busca padrão se não tiver o operador, seta como False se for diferente do valor buscado (ou seja retorna corresponde True se for igual)
                 else:
                     if str(valor_celula) != str(valor_esperado).strip():
@@ -236,13 +241,13 @@ def buscar_ocorrencias_por_valor(
             if corresponde:
                 linhas_correspondentes.append(linha_dict)
                 
-        #  Se não passar nenhuma coluna pra buscar, só busca os registros que contém o que foi passado como "valor" em qualquer lugar da tabela
+        #  Busca o valor em todas as colunas se não for especificada a coluna
         elif valor:
             if any(valor.strip() in celula.strip() for celula in linha[1:10]):
                 linhas_correspondentes.append(linha_dict)
-                
+        
+        # Ignora o filtro
         else:
-            raise ValueError("Nenhum critério de busca especificado")
+            linhas_correspondentes.append(linha_dict)
     
     return linhas_correspondentes
-
