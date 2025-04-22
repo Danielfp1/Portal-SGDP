@@ -50,6 +50,11 @@
                             <input type="time" class="form-control mb-4" id="horaInicio" name="horaInicio" required>
                         </div>
                     </div>
+
+                    {# Aviso quanto ao horário #}
+                    <div id="alerta" class="alert alert-danger d-none" role="alert">
+                        Já existe uma convocação nesse horário.
+                    </div>
                 </div>
 
                 <div class="modal-footer">

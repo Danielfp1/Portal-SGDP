@@ -1156,3 +1156,46 @@ def get_cargo_atual_servidor():
         logging.error('Erro ao buscar o cargo atual do servidor: ' + str(e) + '\n' + traceback.format_exc())
         return jsonify({"status": "error", "message": "Erro ao buscar o cargo atual do servidor."})
 
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/quantidade_de_convocacoes_por_horario_service", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def quantidade_de_convocacoes_por_horario():
+    """
+    Rota para buscar a próxima inscrição a ser convocada.
+
+    - / (POST) - Rota para buscar a próxima inscrição a ser convocada.
+
+    Returns:
+        jsonify: JSON com a próxima inscrição a ser convocada.
+    """
+
+    # Busca os argumentos da requisição
+    data = request.json.get('data')
+    hora = request.json.get('hora')
+
+    # Verifica se os parâmetros são válidos
+    if not data or not hora:
+        return {"message": "Parâmetros inválidos.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/quantidade_de_convocacoes_por_horario", json={"data": data, "hora": hora})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna a próxima inscrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Loga o erro
+        logging.error('Erro ao buscar a próxima inscrição: ' + str(e) + '\n' + traceback.format_exc())
+
+        # Retorna mensagem de erro
+        return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
