@@ -51,7 +51,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     select_option(driver, (By.ID, "selOrgao"), "SEDUC")
 
     # Clica no botão de login
-    click(driver, (By.ID, 'Acessar'))
+    click(driver, (By.ID, 'sbmAcessar'))
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 5).until(EC.any_of(
@@ -131,11 +131,12 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     driver.switch_to.default_content()
 
     # Checa se já está na unidade desejada
-    if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
+    unidadeElement = driver.find_element(By.ID, "lnkInfraUnidade")
+    if unidadeElement.get_attribute("textContent") == unidade:
         return True
 
     # Clica em unidades
-    click(driver, (By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a"))
+    driver.execute_script(unidadeElement.get_attribute("onclick"))
 
     # Seleciona a unidade desejada
     click(driver, (By.XPATH, f"//*[contains(text(), '{unidade}')]"))
