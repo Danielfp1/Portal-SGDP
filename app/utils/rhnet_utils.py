@@ -14,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element
+from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, alert_is_present
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -34,44 +34,6 @@ def acessar_rhnet(driver: webdriver.Chrome):
     except Exception as e:
         raise Exception(f"Erro ao acessar o RHNet: {str(e)}")
 
-def consultar_ocorrencias(driver: webdriver.Chrome, cpf: str, vinculo: str = None) -> list:
-    """
-    Consulta as ocorrências de um funcionário no sistema RHNet.
-
-    Args:
-        driver (webdriver.Chrome): Instância do WebDriver.
-        cpf (str): CPF do funcionário.
-        vinculo (str, optional): Vínculo do funcionário. Se não informado, procura em todos os vínculos.
-
-    Returns:
-        list: Lista de ocorrências encontradas.
-    """
-
-    # Consulta o CPF
-    click(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-    cpf_field = driver.find_element(By.NAME, "CPF")
-    send_keys(driver, (By.NAME, "CPF"), cpf)
-    click(driver, (By.NAME, 'Consultar'))
-    WebDriverWait(driver, 10).until(EC.staleness_of(cpf_field))
-
-    # Consulta o vínculo
-    if vinculo:
-        select_options = [option.text for option in driver.find_element(By.NAME, "codVinculo").find_elements(By.TAG_NAME, "option") if option.text]
-        for i in reversed(range(len(select_options))):
-
-            if not select_options[i]:
-                continue
-
-            cpf_field = driver.find_element(By.NAME, "CPF")
-            send_keys(driver, (By.NAME, "codVinculo"), select_options[i])
-            click(driver, (By.NAME, 'Consultar'))
-            WebDriverWait(driver, 10).until(EC.staleness_of(cpf_field))
-
-            if not EC.alert_is_present()(driver):
-                break
-
-    return driver
-
 
 def buscar_ocorrencias_por_valor(
     driver: webdriver,
@@ -86,7 +48,8 @@ def buscar_ocorrencias_por_valor(
     Data_de_Inicio: str = None,
     Data_de_Termino: str = None,
     Data_de_Invalidacao: str = None,
-    Dados_da_Invalidacao: str = None
+    Dados_da_Invalidacao: str = None,
+    exception: bool = True
 ) -> list[dict]:
     """
     Busca ocorrências no RHNet com filtros avançados.
@@ -95,30 +58,38 @@ def buscar_ocorrencias_por_valor(
         driver: Instância do WebDriver
         cpf: CPF a ser consultado
         vinculo: Vínculo a ser consultado
-        valor: Texto para busca genérica (ignorado se usar qualquer arg de coluna ->)
-    
-        Identificador,
-        Rubrica,
-        Tipo_de_Ocorrencia,
-        Grupo_de_Ocorrencia,
-        Data_da_Transacao,
-        Data_de_Inicio, 
-        Data_de_Termino,
-        Data_de_Invalidacao,
-        Dados_da_Invalidacao
+        valor: Texto para busca genérica em qualquer coluna da tabela.
+        Identificador: Identificador da ocorrência na tabela do RHNet.
+        Rubrica: Rubrica da ocorrência na tabela do RHNet.
+        Tipo_de_Ocorrencia: Tipo de ocorrência na tabela do RHNet.
+        Grupo_de_Ocorrencia: Grupo de ocorrência na tabela do RHNet.
+        Data_da_Transacao: Data da transação na tabela do RHNet.
+        Data_de_Inicio: Data de início na tabela do RHNet.
+        Data_de_Termino: Data de término na tabela do RHNet.
+        Data_de_Invalidacao: Data de invalidação na tabela do RHNet.
+        Dados_da_Invalidacao: Dados da invalidação na tabela do RHNet.
             -> Valor que será buscados na coluna com respectivo nome do argumento, se tiver vazio é ignorado
             (aceitam "!=valor" para encontrar as linhas com valores que são diferentes da busca)
+        Exception: Se True, lança uma exceção em caso de erro. Se False, retorna uma lista vazia.
+
+    Exceções:
+        Se a flag exception estiver ativa, lança uma exceção em caso de erro. Caso contrário, retorna uma lista vazia.
 
     Returns:
-        Lista de dicionários com os dados das ocorrências que atendem à busca
+        Lista de dicionários com os dados das ocorrências que atendem à busca ou lista vazia se não houver correspondência.
     """
+
     # Muda para o frame desejado
     driver.switch_to.default_content()
     switch_to_frame(driver, (By.NAME, "principal"))
 
     # Acessa a tela de consulta de ocorrências
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
+    # Acessa a tela de consulta de ocorrências
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
 
+    # Envia o CPF
+    send_keys(driver, (By.NAME, "CPF"), cpf)
     # Envia o CPF
     send_keys(driver, (By.NAME, "CPF"), cpf)
 
@@ -128,13 +99,14 @@ def buscar_ocorrencias_por_valor(
     # Tenta selecionar o vínculo
     try:
 
-        # Primeiro verifica se o select existe e está visível
+        # Verifica se o select existe e está visível
         select_element = WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located((By.NAME, "codVinculo"))
-        )
+            EC.presence_of_element_located((By.NAME, "codVinculo")))
         
+        # Verifica se o select está habilitado. Pode estar desabilitado se o servidor possuir um único vínculo mostrado no RHNet
         if select_element.is_enabled():
-            # JavaScript otimizado e com fallback
+            
+            # Tenta selecionar o vínculo
             script = f"""
                 try {{
                     var select = arguments[0];
@@ -155,25 +127,43 @@ def buscar_ocorrencias_por_valor(
                     return false;
                 }}
             """
-            # Passa o elemento como argumento para garantir o escopo correto
             success = driver.execute_script(script, select_element)
             
+            # Verifica o resultado retornado pelo JS
             if not success:
-                print(f"Vínculo {vinculo} não encontrado nas opções")
-                return False
+
+                # Verifica se a flag exception está ativa
+                if exception:
+                    raise Exception(f"Vínculo {vinculo} não encontrado entre as opções do servidor {cpf}.")
+                
+                return []
             
-            # Verificação adicional
-            selected_value = driver.execute_script("return arguments[0].value;", select_element)
-            if selected_value != str(vinculo):
-                print("A seleção de vínculo não foi aplicada corretamente")
-                return False
+        # Verifica o resultado real
+        selected_value = driver.execute_script("return arguments[0].value;", select_element)
+        if selected_value != str(vinculo):
+
+            if alert_is_present(driver):
+                alert = driver.switch_to.alert
+                alert.accept()
+
+                if exception:
+                    raise Exception(f"Não foi possível selecionar o vínculo {vinculo} desejado para o servidor {cpf}.")
+                
+                return []
+
+            # Verifica se a flag exception está ativa
+            if exception:
+                raise Exception(f"Não foi possível selecionar o vínculo {vinculo} desejado para o servidor {cpf}.")
             
-        else:
-            print("Select desabilitado (único vínculo)")
-            
+            return []
+
     except Exception as e:
-        print(f"Erro ao selecionar vínculo: {str(e)}")
-        return False
+
+        # Verifica se a flag exception está ativa
+        if exception:
+            raise Exception(f"Erro ao selecionar vínculo {vinculo} do servidor {cpf}. Traceback: {str(e)}")
+    
+        return []
     
     # Consulta o vínculo selecionado
     click(driver, (By.NAME, "Consultar"))
