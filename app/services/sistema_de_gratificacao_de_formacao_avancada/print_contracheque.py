@@ -31,7 +31,7 @@ def tirar_print(data: list):
 
     with iniciar_chrome() as driver:
         
-        caminho_base = "Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA\CONTRACHEQUES"
+        caminho_base = r"Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA\CONTRACHEQUES"
         
         try:
             # Acessar o sistema Expresso
@@ -42,17 +42,14 @@ def tirar_print(data: list):
 
             for vinculo in data:
                 
-                # Recebe o mês de referência formatado
-                mes_ref = formatar_data_referencia(vinculo['ref_pagamento'])
-                
                 # Cria o caminho completo para o mês de referência
-                caminho_mes = os.path.join(caminho_base, mes_ref)
+                caminho_mes = os.path.join(caminho_base, vinculo['ref_pagamento'])
                 
                 # Verifica e cria o diretório se não existir
                 os.makedirs(caminho_mes, exist_ok=True)
                 
                 # Caminho completo para salvar os arquivos
-                caminho_arquivo = os.path.join(caminho_mes, f"{vinculo['nome']}_{vinculo['vinculo']}.png")
+                caminho_arquivo = os.path.join(caminho_mes, f"{vinculo['nome']}_{vinculo['vinculo']}.jpeg")
 
                 # Tira o print do contracheque daquele vinculo
                 tirar_print_contracheque(driver, vinculo['cpf'], vinculo['vinculo'], caminho_arquivo)

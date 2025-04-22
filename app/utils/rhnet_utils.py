@@ -276,12 +276,16 @@ def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho:
         # Clica em consultar
         click(driver, (By.ID, "buttonConsultar" ))
 
+        # Define a caixa de selecao
+        select = driver.find_element(By.NAME, 'txtCargoAtividade')
+
         # Verifica se o vinculo desejado já foi selecionado
-        if not vinculo in Select(driver.find_element(By.NAME, 'txtCargoAtividade')).first_selected_option.text:
-            select_option(driver, (By.NAME, 'txtCargoAtividade'), vinculo)
+        for option in select.find_elements(By.TAG_NAME, "option"):
+            if str(option.get_attribute("value"))[:6] == str(vinculo):
+                option.click()
 
          # Clica em OK
-        click(driver, (By.ID, "buttonOk" ))
+        click(driver, (By.ID, "buttonOK" ))
         time.sleep(2)
 
         # Verifica se tem alerta 
@@ -292,8 +296,7 @@ def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho:
         
         # Aguarda o botão que aparece na tela do contracheque
         WebDriverWait(driver, 10).until(EC.presence_of_element_located(By.ID, "buttonCancelar"))
-        tabela_contracheque = driver.find_element(By.NAME, "Navegacao")
-        tabela_contracheque.save_screenshot(caminho)
+        driver.save_screenshot(caminho)
         
         return True
 

@@ -52,3 +52,8 @@ class ErroTirarPrintContracheque(Exception):
     """Usado para erros durante a captura de prints"""
     def __init__(self, mensagem="Erro ao capturar print do contracheque."):
         super().__init__(mensagem)
+
+class ErroAnexarDocumento(Exception):
+    """Usado para erros durante a captura de prints"""
+    def __init__(self, mensagem="Erro ao anexar o documento no processo."):
+        super().__init__(mensagem)

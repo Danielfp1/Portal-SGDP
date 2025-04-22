@@ -15,10 +15,11 @@ from selenium.webdriver.common.keys import Keys
 
 # Imports locais
 from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
+from app.utils.formatacoes_utils import formatar_data_referencia
+from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click, find
+from app.utils.sei_utils import anexar_pdf, realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
 from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTirarPrintContracheque, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
+from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTirarPrintContracheque, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 from app.services.sistema_de_gratificacao_de_formacao_avancada.print_contracheque import tirar_print
 
 def gerar_despacho_sei(data):
@@ -27,7 +28,7 @@ def gerar_despacho_sei(data):
     """
     try:
         # Caminha para salvar o os documentos e prints
-        caminho = "Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA"   
+        caminho = r"Z:\SUPGDP\SISTEMA_SGDP\GRAT_FORMACAO_AVANCADA"   
 
         # Define a localidade para português do Brasil
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
@@ -41,6 +42,9 @@ def gerar_despacho_sei(data):
         ano = hoje.year
         dia = hoje.day
         
+        # Define o titulo do criador do documento
+        cargo_sei = "Superintendente de Gestão e Desenvolvimento de Pessoas"
+
         # Se dia for maior que 24 leva em consideração a referência do prox mês
         if dia >= 24:
             if mes == 12:
@@ -66,7 +70,7 @@ def gerar_despacho_sei(data):
             verificar_por_aviso(driver)
 
             # Verifica a unidade e se necessário faz a troca
-            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SGDP-15916":
+            if not driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == "SEDUC/SGDP-15916":
                 trocar_unidade(driver, "SEDUC/SGDP-15916")
 
             for processo in data["data"]:
@@ -81,7 +85,7 @@ def gerar_despacho_sei(data):
                     # Caso já tenha feito passa para o próximo
                     if processo.get('respostaComunicado') and "sucesso" in processo['respostaComunicado']:
                         continue
-
+                    
                     # Define algumas variáveis
                     dateObjConclusao = parser.parse(processo['dataConclusaoGraduacao']) # Converte a data que vem da requisição
 
@@ -93,11 +97,9 @@ def gerar_despacho_sei(data):
                     # Verifica a porcentagem para definir valores
                     if processo['porcentagem'] == '40%':
                         titulo = 'mestrado'
-                        titulo2 = 'MESTRADO'
                         porcentagem = "40% (quarenta por cento)"
                     else:
                         titulo = 'Doutorado'
-                        titulo2 = 'DOUTORADO'
                         porcentagem = "50% (cinquenta por cento)"
                     
                     # Verifica se o tem mais de um vínculo
@@ -118,31 +120,33 @@ def gerar_despacho_sei(data):
 
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
-                    
-                    # Percorre os vinculos
-                    for vinculo in processo['vinculos']:
-                        # Verifica se já possui o print para fazer a inclusão na arvore
-                        if not (Path(f"{caminho}\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.png")):
-                            # Adiciona o vinculo na lista
-                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento']})
-                            tirarPrint = True
-
-                    if(tirarPrint):
-                        tirar_print(vinculosPrint)
-
-                    for vinculo in processo['vinculos']:
-                        # Chama anexar_pdf()
-                        # 
-                        # Insere os contracheques na arvore
-                        pass
 
                     # Muda de frame
-                    driver.switch_to.default_content()
-                    driver.switch_to.frame("ifrVisualizacao")
+                    driver.switch_to.frame("ifrConteudoVisualizacao")
 
                     # Verifica se o processo está concluido
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
+                    
+                    # Percorre os vinculos
+                    for vinculo in processo['vinculos']:
+
+                        # Verifica se já possui o print para fazer a inclusão na arvore
+                        if not os.path.exists(Path(rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg")):
+                            # Adiciona o vinculo na lista
+                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento']})
+                            tirarPrint = True
+
+                    # Verifica se tem necessidade de tirar o print
+                    if(tirarPrint): 
+                        tirar_print(vinculosPrint)
+
+                    for vinculo in processo['vinculos']:
+                        # Recebe o mês de referência formatado
+                        mes_ref = formatar_data_referencia(processo['referenciaPagamento'])
+                        
+                        # Insere os contracheques na arvore
+                        # anexar_pdf(driver, rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg", "Print", f"Contracheque ou Holerite - {vinculo['vinculo']} - {mes_ref}")
 
                     # Busca o link do documento na arvore do processo
                     link_requerimento = link_documento(driver, processo['documentoRequerimento'])
@@ -155,88 +159,34 @@ def gerar_despacho_sei(data):
 
                     # Retorna para a janela anterior
                     driver.switch_to.window(driver.window_handles[-1])
-
-                    # Alteração do primeiro frame - Assunto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
                     
                     # Atualiza o corpo do assunto
                     atualizar_cabecalho(driver)
-
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Corpo do texto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
                     
                     # Troca as informações do documento
-                    html_script = f"""
+                    html_script = rf"""
                         var htmlContent = document.body.innerHTML;
                         htmlContent = htmlContent.replace(/@nome_servidor@/g, '{processo['nome']}');
                         htmlContent = htmlContent.replace(/@cpf_servidor@/g, '{processo['cpf']}');
                         htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
-                        htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
-                        htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
                         htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
+                        htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
+                        htmlContent = htmlContent.replace(/@link_documento@/g, '{linkDocumento}');
+                        htmlContent = htmlContent.replace(/@lotacao_regional@/g, '{processo['vinculos'][0]['nome_unidade_superior']}');
+                        htmlContent = htmlContent.replace(/\[Cargo\/função do usuário\]/, '{cargo_sei}');
                         document.body.innerHTML = htmlContent;
                     """
                     # Executa a troca
                     driver.execute_script(html_script)
 
-                    # Troca as informações do documento
-                    html_script = """
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/@/g, '');
-                        document.body.innerHTML = htmlContent;
-                    """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Data do Documento
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Data do Documento']"))
+                    # Alteração do frame - Data do Documento
+                    elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Data do Documento']"))
+                    elemento.click()
 
                     # Remove a linha de parágrafo em que contém a data (repetida)
-                    html_script = """
-                        var element = document.querySelector('p.Texto_Justificado_Recuo_Primeira_Linha_Esp_Simples');
-                        if (element) {
-                            element.remove();
-                        }
-                    """
-                    # Executa a remoção
-                    driver.execute_script(html_script)
+                    elemento.send_keys(Keys.CONTROL, "a")
+                    elemento.send_keys(Keys.BACK_SPACE)
                     
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do primeiro frame - Assunto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
-                    
-                    # Remove a linha de parágrafo em que contém a data (repetida)
-                    html_script = f"""
-                            document.querySelectorAll('.Tabela_Texto_Centralizado').forEach(el => el.remove());
-                    """
-                     # Executa a remoção
-                    driver.execute_script(html_script)
-                    
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                     # Alteração do frame principal - Corpo do texto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
-
-                    titulo = "Superintendente de Gestão e Desenvolvimento de Pessoas"
-
-                    # Troca as informações do documento
-                    html_script = f"""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/[Cargo/função do usuário]/g, '{titulo}');
-                        document.body.innerHTML = htmlContent;
-                    """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
                     # Salva o documento
                     salvar_documento(driver)
 
@@ -268,7 +218,7 @@ def gerar_despacho_sei(data):
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
-                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei, ErroTirarPrintContracheque) as e:
+                except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroLinkDocumentoSei, ErroIncluirDocumentoSei, ErroTirarPrintContracheque, ErroAnexarDocumento) as e:
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
@@ -304,13 +254,13 @@ def gerar_despacho_sei(data):
     
 
 
-def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
+def atualizar_registro(id: str, processo: str, resposta_comunicado: str):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
-            "resposta_sei": resposta_sei_concessao,
-            "automacao": "concessao"
+            "resposta_sei": resposta_comunicado,
+            "automacao": "comunicado"
         })
 
         # Pega a resposta da requisição
@@ -321,8 +271,8 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
             logging.error(f'{data["message"]} - {data["traceback"]}')
             return False
         
-        # Registra o log 
-        if "sucesso" in resposta_sei_concessao:
+        # Registra o log
+        if "sucesso" in resposta_comunicado:
             registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
 
         return True
@@ -332,19 +282,19 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str):
 
 def atualizar_cabecalho(driver: webdriver):
     """
-    Constroi o copro do assunto baseado n
+    Constroi o copro do assunto baseado nos dados
     """
-    # Busca o elemento do corpo
-    corpo_assunto = driver.find_element(By.XPATH,"/html/body")
-    
-    # Clica no frame (Endereçamento - Assunto)
-    corpo_assunto.click()
+    # define o elemento
+    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
+
+    # Clica no elemento
+    element.click()
 
     # Seleciona todo o conteúdo do corpo
-    corpo_assunto.send_keys(Keys.CONTROL, "a")
+    element.send_keys(Keys.CONTROL, "a")
 
     # Apaga o texto selecionado
-    corpo_assunto.send_keys(Keys.BACK_SPACE)
+    element.send_keys(Keys.BACK_SPACE)
 
     # Preenche o assunto
-    corpo_assunto.send_keys("Assunto: Gratificação de Formação Avançada")
+    element.send_keys("Assunto: Gratificação de Formação Avançada")
