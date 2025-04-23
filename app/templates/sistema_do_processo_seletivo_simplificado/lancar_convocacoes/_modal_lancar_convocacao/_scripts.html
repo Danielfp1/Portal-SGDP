@@ -48,13 +48,13 @@
         document.querySelector('input[name="inscricao"]').value = data.inscricao;
         document.querySelector('input[name="modalidade"]').value = data.modalidade;
         switch (data.modalidade) {
-            case 'AC':
+            case 'Ampla Concorrência':
                 document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
                 break;
-            case 'PCD':
+            case 'Pessoa com Deficiência':
                 document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds
                 break;
-            case 'RF':
+            case 'Recém-formado':
                 document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf
                 break;
         }
@@ -78,12 +78,12 @@
     async function verificarHorarioConvocacao() {
 
         // Reseta o alerta de horário e pega os valores dos campos de data e hora
-        document.querySelector('#alerta').classList.add('d-none');
         const dataConvocacao = document.querySelector('input[name="diaReuniao"]').value;
         const horaConvocacao = document.querySelector('input[name="horaInicio"]').value;
 
         // Verifica se os campos de data e hora estão preenchidos
         if (dataConvocacao === '' || horaConvocacao === '') {
+            document.querySelector('#alerta').classList.add('d-none');
             document.querySelector('#btnConfirmar').classList.remove('disabled');
             return;
         }
