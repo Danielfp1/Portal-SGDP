@@ -287,7 +287,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_inscricao_convocacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def criar_solicitacoes_page_buscar_inscricao_convocacao():
     """
     Rota para buscar a inscrição relacionada à última convocação de uma solicitação.
@@ -580,7 +580,7 @@ def analisar_solicitacoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def lancar_convocacoes_page():
     """
     Rota para a página de lançamento de convocações do processo seletivo.
@@ -766,7 +766,7 @@ def lancar_convocacoes_page():
     
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
     Rota para buscar a próxima inscrição a ser convocada.
@@ -1159,7 +1159,7 @@ def get_cargo_atual_servidor():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/quantidade_de_convocacoes_por_horario_service", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def quantidade_de_convocacoes_por_horario():
     """
     Rota para buscar a próxima inscrição a ser convocada.
