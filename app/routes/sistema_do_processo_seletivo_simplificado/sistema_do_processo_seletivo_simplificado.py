@@ -424,6 +424,8 @@ def analisar_solicitacoes_page():
 
         try:
 
+            # FIXME: Adicionar resposta do deferimento/indeferimento no SEI
+
             # Requisição para buscar a solicitação
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("id")})
             data = response.json()
@@ -975,15 +977,16 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-        resposta_sei = None
-        # Confere o resultado para enviar para o SEI
-        if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
-            resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
+        # FIXME: Corrigir bot do SEI
+        # resposta_sei = None
+        # # Confere o resultado para enviar para o SEI
+        # if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
+        #     resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
         
-        if not resposta_sei and (status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista"):
-            logging.error(f"Erro ao criar documento SEI: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+        # if not resposta_sei and (status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista"):
+        #     logging.error(f"Erro ao criar documento SEI: {data['message']} - {data['traceback']}")
+        #     flash(data["message"], data["status"])
+        #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
         # Requisição para concluir a convocação
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
