@@ -111,9 +111,9 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
         str: Conteúdo HTML da convocação.
     """
     # Formata certinho o nome da modalidade pra preencher no html
-    if modalidade == 'AC': modalidade = "Ampla Concorrência"
-    elif modalidade == 'PCD': modalidade = "Pessoa Com Deficiência"
-    elif modalidade == 'RF': modalidade = "Recém Formado"
+    if modalidade == 'Ampla Concorrência': modalidade = "Ampla Concorrência"
+    elif modalidade == 'Pessoa com Deficiência': modalidade = "Pessoa Com Deficiência"
+    elif modalidade == 'Recém-formado': modalidade = "Recém Formado"
     else: raise ValueError(f"Modalidade inválida: {modalidade}")
     
     html = f"""
@@ -178,7 +178,7 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
             # Diminui o implicitly wait pra aumentar a velocidade de reload da página até funcionar
             browser.implicitly_wait(0.25)
             while True:
-                resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=1, verbose=False, exception=False)
+                resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
 
                 if resultado:
                     break
