@@ -14,7 +14,8 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
-    modalidade = "AMPLA" if modalidade == "AC" else "RÉCEM FORMADO" if  modalidade == "RF" else "PCD"
+    # modalidade = "AMPLA" if modalidade == "AC" else "RÉCEM FORMADO" if  modalidade == "RF" else "PCD"
+    
     # Cria a mensagem de email
     msg = EmailMessage()
     msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
