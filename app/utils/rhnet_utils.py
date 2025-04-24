@@ -7,6 +7,7 @@
 
 # Imports de terceiros
 import os
+import time
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
@@ -14,7 +15,8 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, alert_is_present
+from app.utils.exceptions import ErroTirarPrintContracheque
+from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -241,3 +243,59 @@ def buscar_ocorrencias_por_valor(
             linhas_correspondentes.append(linha_dict)
     
     return linhas_correspondentes
+
+
+def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho: str):
+    """
+    Emite o contrachque online do servidor 
+    
+    Args:
+        driver: Instância do WebDriver
+        cpf: CPF a ser consultado
+        vinculo: Vínculo a ser consultado
+        caminho: Caminho em que será armazenado o print
+
+    Returns:
+        Boolean indicando o resultado
+    """
+    try:
+        # Muda para o frame desejado
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "principal"))
+
+        # Acessa a tela de consulta de ocorrências
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Gerar Demonstrativo de Pagamento On-Line"]'))
+
+        # Preenche o campo do CPF 
+        send_keys(driver, (By.NAME, "txtCPF"), cpf)
+
+        # Clica em consultar
+        click(driver, (By.ID, "buttonConsultar" ))
+
+        # Define a caixa de selecao
+        select = driver.find_element(By.NAME, 'txtCargoAtividade')
+
+        # Verifica se o vinculo desejado já foi selecionado
+        for option in select.find_elements(By.TAG_NAME, "option"):
+            if str(option.get_attribute("value"))[:6] == str(vinculo):
+                option.click()
+
+         # Clica em OK
+        click(driver, (By.ID, "buttonOK" ))
+        time.sleep(2)
+
+        # Verifica se tem alerta 
+        if alert_is_present(driver):
+            alert = driver.switch_to.alert
+            alert.accept()
+            raise Exception(alert.text)
+        
+        # Aguarda o botão que aparece na tela do contracheque
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located(By.ID, "buttonCancelar"))
+        driver.save_screenshot(caminho)
+        
+        return True
+
+    except Exception as e:
+        raise ErroTirarPrintContracheque()
+    

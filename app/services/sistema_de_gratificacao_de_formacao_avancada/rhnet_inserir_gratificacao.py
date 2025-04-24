@@ -58,7 +58,7 @@ def incluir_rhnet (data):
                         # se não for de 40% procura ocorrencia existente pra poder finalizar
                         if processo['porcentagem'] != "40%":
                             # Busca as ocorrências do vinculo
-                            ocorrencia = buscar_ocorrencias_por_valor(driver, processo['cpf'], vinculo['vinculo'], Tipo_de_Ocorrencia=f"Gratificação de Formação Avançada - 40%", Data_de_Invalidacao="-")
+                            ocorrencia = buscar_ocorrencias_por_valor(driver, processo['cpf'], vinculo['vinculo'], Tipo_de_Ocorrencia=f"Gratificação de Formação Avançada - 40%", Data_de_Termino='-', Data_de_Invalidacao="-")
                             
                             # Verifica se foi encontrado caso sim finaliza a ocorrência
                             if ocorrencia:
@@ -137,9 +137,8 @@ def incluir_rhnet (data):
 
                         # Insere o CPF do servidor
                         switch_to_frame(driver, (By.NAME, "principal"))
-                        cpf = processo['cpf'].replace(".", "").replace("-", "")
                         time.sleep(1)
-                        send_keys(driver, (By.XPATH, '//input[@name="CPF" and @type="text"]'), cpf, exception=False)
+                        send_keys(driver, (By.NAME, "CPF"), processo['cpf'].replace(".", "").replace("-", ""), check_value=False)
                         time.sleep(1)
 
                         click(driver, (By.XPATH, '//input[@value="Incluir"]'))
@@ -174,8 +173,9 @@ def incluir_rhnet (data):
                         if not success:
                             raise Exception(f"Vínculo {vinculo['vinculo']} não encontrado nas opções")
                         
+                        time.sleep(2)
                         
-                        # 
+                        # Seleciona o diploma legal 
                         click(driver, (By.XPATH, '//input[@name="browser1" and not(@disabled)]'))
                         driver.switch_to.window(driver.window_handles[-1])
                         time.sleep(1)
@@ -184,10 +184,11 @@ def incluir_rhnet (data):
                         driver.switch_to.window(driver.window_handles[0])
                         switch_to_frame(driver, (By.NAME, "principal"))
 
-                        # Preenche os campos
+                        # Preenche o diploma legal
                         driver.find_element(By.NAME, "numDiplomaLegal").clear()
                         driver.find_element(By.NAME, "numDiplomaLegal").send_keys(processo["processo"])
-
+                        
+                        # Preenche o histórico
                         driver.find_element(By.NAME, "historico").clear()
                         driver.find_element(By.NAME, "historico").send_keys(processo["historico"])
 

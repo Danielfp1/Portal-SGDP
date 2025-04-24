@@ -20,7 +20,7 @@ from selenium.webdriver.common.keys import Keys
 # Imports locais
 from app.config.socketio import socketio
 from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
+from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
 
 # Relaiza o login no SEI 
 def realizar_login(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
@@ -100,11 +100,11 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     click(driver, (By.XPATH, '//*[@id="spnInfraUnidade"]/img'))
 
     # Aguarda  o carregamento do elemento
-    WebDriverWait(driver, 5).until(EC.frame_to_be_available_and_switch_to_it((By.ID, "ifrVisualizacao")))
+    WebDriverWait(driver, 5).until(EC.frame_to_be_available_and_switch_to_it((By.ID, "ifrConteudoVisualizacao")))
     driver.switch_to.default_content()
 
     # Verifica se a busca pelo processo deu certo
-    if len(driver.find_elements(By.ID, "ifrVisualizacao")) == 1:
+    if len(driver.find_elements(By.ID, "ifrConteudoVisualizacao")) == 1:
         return True
 
     # Se o login falhou, lança exceção
@@ -215,13 +215,17 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         
         # Entra no frame certo
         driver.switch_to.default_content()
-        driver.switch_to.frame("ifrVisualizacao")
+        driver.switch_to.frame("ifrConteudoVisualizacao")
 
         # Clica em incluir documento
         click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
 
+        # Muda para o frame correto
+        driver.switch_to.frame("ifrVisualizacao")
+        
         # Seleciona o tipo de documento
         click(driver, (By.XPATH, f"//*[text()='{tipoDoc}']"))
+        
 
         if modeloDoc:
             # Clica em texto padrão
@@ -266,10 +270,6 @@ def incluir_documento(driver: webdriver,  tipoDoc: str,  acesso: str, nivelSigil
         
         # Clica em salvar
         click(driver, (By.ID, "btnSalvar"))
-
-        driver.switch_to.default_content()
-        driver.switch_to.frame("ifrVisualizacao")
-        click(driver, (By.CSS_SELECTOR, "[title='Editar Conteúdo']"))
 
         while len(driver.window_handles) == 1:
             time.sleep(1)   
@@ -427,7 +427,7 @@ def assinar_documento(driver, cargo, usuario, senha):
     driver.switch_to.window(driver.window_handles[0])
 
 
-def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
+def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str = None, nome_na_arvore: str = None):
     """
     Anexa um documento PDF no SEI.
 
@@ -439,37 +439,42 @@ def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str):
     Returns:
         str: Número do documento anexado.
     """
+    try:
+        # Entra no frame certo
+        driver.switch_to.default_content()
+        driver.switch_to.frame("ifrVisualizacao")
 
-    # Entra no frame certo
-    driver.switch_to.default_content()
-    driver.switch_to.frame("ifrVisualizacao")
-
-    # Seleciona o tipo de documento
-    click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-    if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
+        # Seleciona o tipo de documento
         click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-    click(driver, (By.XPATH, "//*[text()=' Externo']"))
+        if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
+            click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
+        click(driver, (By.XPATH, "//*[text()=' Externo']"))
 
-    # Preenche os campos
-    select_option(driver, (By.ID, "selSerie"), option_text=tipo_documento)
-    send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
-    while driver.find_element(By.ID, "txtDataElaboracao").get_attribute("value") != '': # Aguarda recarregamento da página que limpa o campo
-        time.sleep(1)
-    send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
-    click(driver, (By.ID, "divOptNato"))
-    click(driver, (By.ID, "divOptPublico"))
-    driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)
-    click(driver, (By.ID, "btnSalvar"))
+        # Preenche os campos
+        select_option(driver, (By.ID, "selSerie"), option_text=tipo_documento)
+        send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
+        while driver.find_element(By.ID, "txtDataElaboracao").get_attribute("value") != '': # Aguarda recarregamento da página que limpa o campo
+            time.sleep(1)
+        send_keys(driver, (By.ID, "txtDataElaboracao"), datetime.now().strftime("%d/%m/%Y"))
+        
+        if nome_na_arvore: send_keys(driver, (By.ID, "txtNomeArvore"), nome_na_arvore) # Preenche o nome do documento na arvore caso seja fornecido
+        
+        click(driver, (By.ID, "divOptNato"))
+        click(driver, (By.ID, "divOptPublico"))
+        driver.find_element(By.ID, "filArquivo").send_keys(caminho_documento)
+        click(driver, (By.ID, "btnSalvar"))
 
-    # Aguarda o documento carregar
-    while len(driver.window_handles) == 1:
-        time.sleep(1)
+        # Aguarda o documento carregar
+        while len(driver.window_handles) == 1:
+            time.sleep(1)
 
-    # Retorna o número do documento
-    driver.switch_to.default_content()
-    driver.switch_to.frame("ifrArvore")
-    return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split('(')[1].split(')')[0]
-
+        # Retorna o número do documento
+        driver.switch_to.default_content()
+        driver.switch_to.frame("ifrArvore")
+        return driver.find_element(By.CLASS_NAME, "infraArvoreNoSelecionado").text.split('(')[1].split(')')[0]
+    
+    except Exception as e:
+        raise ErroAnexarDocumento()
 
 def enviar_email(driver: webdriver, email: str, assunto: str, mensagem: str, anexos: str = None):
     """
