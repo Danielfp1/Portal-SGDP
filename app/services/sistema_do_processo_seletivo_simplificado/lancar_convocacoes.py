@@ -125,15 +125,12 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
             <p style="text-indent: 50px">
             A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, <b>CONVOCA</b> para a <b>2ª fase</b> do Processo Seletivo Simplificado, o candidato <b>{nome_convocado}</b>, inscrição n.º <b>{nro_inscricao}</b>, classificado em <b>{posicao}ª colocação</b> da modalidade <b>{modalidade}</b>, visando cumprimento do item 10, do Edital n.º 020/2024.
             </p>
-            <br>
             <p style="text-indent: 50px">
             Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link, que será disponibilizada pelo email (verificar spam e lixo da caixa de entrada) cadastrado no portal do candidato, à época da realização da inscrição, a ser realizada na <b>{dia_semana}</b>, dia <b>{dia}</b>, às <b>{hora}</b> - Horário de Brasília.
             </p>
-            <br>
             <p style="text-indent: 50px">
             A presente convocação justifica-se por necessidade de substituição de servidor afastado, conforme disciplina o art. 208, da Lei n.º 13.909, de 25 de setembro de 2001 e possui prazo de <b>24 (vinte e quatro horas)</b>, a contar da publicação desta convocação.
             </p>
-            <br>
             <p style="text-indent: 50px">
             Não havendo nada mais a informar, encerra o expediente.
             </p>
