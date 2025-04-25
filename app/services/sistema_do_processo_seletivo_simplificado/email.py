@@ -12,7 +12,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
-    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
     # modalidade = "AMPLA" if modalidade == "AC" else "RÉCEM FORMADO" if  modalidade == "RF" else "PCD"
     
