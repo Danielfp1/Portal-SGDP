@@ -22,7 +22,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     msg['To'] = destinatario
     msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
 
-    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
 
     # Corpo do email em HTML
     email_html = f'''
@@ -94,7 +94,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, anexos=None
     SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
-    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
 
     # Cria a mensagem de email
@@ -103,7 +103,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, anexos=None
     msg['To'] = destinatario
     msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
 
-    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
 
     # Corpo do email em HTML
     email_html = f'''
