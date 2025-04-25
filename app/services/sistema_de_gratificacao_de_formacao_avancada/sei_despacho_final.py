@@ -12,12 +12,13 @@ from pathlib import Path
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.action_chains import ActionChains
 
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.formatacoes_utils import formatar_data_referencia
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click, find
-from app.utils.sei_utils import anexar_pdf, realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo
+from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click, find, click_on_invisible_element
+from app.utils.sei_utils import anexar_pdf, realizar_login_with_credentials, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso, assinar_documento, enviar_processo, send_keys_negrito, inserir_evento_sei, salvar_documento_pdf
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTirarPrintContracheque, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 from app.services.sistema_de_gratificacao_de_formacao_avancada.print_contracheque import tirar_print
@@ -61,7 +62,7 @@ def gerar_despacho_sei(data):
         with iniciar_chrome() as driver:
             
             # Realiza o login no sei
-            realizar_login(driver)
+            realizar_login_with_credentials(driver, os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
 
             # Aguarda um momento
             time.sleep(2)
@@ -146,7 +147,7 @@ def gerar_despacho_sei(data):
                         mes_ref = formatar_data_referencia(processo['referenciaPagamento'])
                         
                         # Insere os contracheques na arvore
-                        # anexar_pdf(driver, rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg", "Print", f"Contracheque ou Holerite - {vinculo['vinculo']} - {mes_ref}")
+                        anexar_pdf(driver, rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg", "Print", f"Contracheque ou Holerite - {vinculo['vinculo']} - {mes_ref}")
 
                     # Busca o link do documento na arvore do processo
                     link_requerimento = link_documento(driver, processo['documentoRequerimento'])
@@ -156,6 +157,7 @@ def gerar_despacho_sei(data):
                                     
                     # Faz a inclusão do documento
                     despachoComunicado = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO DESPACHO GRATIFICAÇÃO FORMAÇÃO AVANÇADA")
+                    # despachoComunicado = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)")
 
                     # Retorna para a janela anterior
                     driver.switch_to.window(driver.window_handles[-1])
@@ -164,21 +166,8 @@ def gerar_despacho_sei(data):
                     atualizar_cabecalho(driver)
                     
                     # Troca as informações do documento
-                    html_script = rf"""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/@nome_servidor@/g, '{processo['nome']}');
-                        htmlContent = htmlContent.replace(/@cpf_servidor@/g, '{processo['cpf']}');
-                        htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
-                        htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
-                        htmlContent = htmlContent.replace(/@link_documento@/g, '{linkDocumento}');
-                        htmlContent = htmlContent.replace(/@lotacao_regional@/g, '{processo['vinculos'][0]['nome_unidade_superior']}');
-                        htmlContent = htmlContent.replace(/\[Cargo\/função do usuário\]/, '{cargo_sei}');
-                        document.body.innerHTML = htmlContent;
-                    """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
+                    atualizar_corpo_doc(driver, processo, cargo, titulo, porcentagem, mes_ref)
+                    
                     # Alteração do frame - Data do Documento
                     elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Data do Documento']"))
                     elemento.click()
@@ -186,6 +175,9 @@ def gerar_despacho_sei(data):
                     # Remove a linha de parágrafo em que contém a data (repetida)
                     elemento.send_keys(Keys.CONTROL, "a")
                     elemento.send_keys(Keys.BACK_SPACE)
+
+                    # Altera a função do usuário no documento
+                    ataulizar_funcao_doc(driver, cargo_sei)
                     
                     # Salva o documento
                     salvar_documento(driver)
@@ -202,15 +194,20 @@ def gerar_despacho_sei(data):
                     # Assina o documento
                     assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
 
+                    # Define o caminho que será armazenado os despachos
+                    caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
+
+                    # Verifica e cria o diretório se não existir
+                    os.makedirs(caminhoDespachos, exist_ok=True)
+
+                    # Salva o PDF de concessão na devida pasta
+                    salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
+
                     # Encaminha para a unidade superior e as seguintes:
                     unidades.append('SEDUC/SUCA-06627')
                     unidades.append('SEDUC/GEFOP-11159')
-                    enviar_processo(driver, unidades)
-
-                    #TODO: Salvar documento -> "Z:\SUPGDP\SISTEMA_SGDP\PDF_GRAT_FORMACAO_AVANCADA\" & NOME & "_" & CPF & ".pdf"
-                    
-                    
-                    
+                    unidades.append(f"{processo['vinculos'][0]['mdl_superior']:05}")
+                    enviar_processo(driver, unidades)                    
 
                     # Atualiza o registro com o status de sucesso
                     continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")
@@ -235,7 +232,7 @@ def gerar_despacho_sei(data):
                     # Verifica se tem mais de uma janela aberta
                     if len(janelas) > 1:
                         driver.close()# Fehca a janela aberta 
-                        driver.switch_to(driver.window_handles[0]) # Volta para a janela principal
+                        driver.switch_to.window(driver.window_handles[0]) # Volta para a janela principal
                         driver.switch_to.default_content() # Muda para o conteúdo padrão
 
                     # Continua para o próximo registro
@@ -290,11 +287,88 @@ def atualizar_cabecalho(driver: webdriver):
     # Clica no elemento
     element.click()
 
-    # Seleciona todo o conteúdo do corpo
+    # Seleciona todo o conteúdo e apaga
     element.send_keys(Keys.CONTROL, "a")
-
-    # Apaga o texto selecionado
     element.send_keys(Keys.BACK_SPACE)
 
     # Preenche o assunto
     element.send_keys("Assunto: Gratificação de Formação Avançada")
+
+def atualizar_corpo_doc(driver: webdriver, processo, cargo, titulo, porcentagem, mes_ref):
+
+    # define o elemento
+    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Corpo do Texto']"))
+
+    # Clica no elemento
+    element.click()
+    
+    # Seleciona e apaga o conteudo da div
+    element.send_keys(Keys.CONTROL, "a")
+    element.send_keys(Keys.BACK_SPACE)
+
+    # Começa a criar o parágrafo
+    element.send_keys("Tratam-se os autos em que o (a) servidor (a) ")
+
+    send_keys_negrito(element, processo['nome'])
+
+    element.send_keys(", CPF n.º ")
+
+    send_keys_negrito(element, processo['cpf'])
+
+    element.send_keys(", ocupante de cargo efetivo de ")
+
+    send_keys_negrito(element, cargo)
+
+    element.send_keys(", solicita por meio de requerimento e demais documentos a concessão da Gratificação de Formação Avançada em seu(s) vínculo(s).")
+
+    element.send_keys(Keys.ENTER)
+    
+    element.send_keys("Ante o exposto, e após o atendimento ao teor do Despacho ")
+
+    inserir_evento_sei(driver, processo['documentoRequerimento'])
+    
+    element.send_keys(", no qual concede  a(o)  servidor(a) em epígrafe, Gratificação de Formação Avançada, em nível de ")
+
+    send_keys_negrito(element, titulo)
+
+    element.send_keys(", à razão de ")
+
+    send_keys_negrito(element, porcentagem)
+
+    element.send_keys(", implementado na folha de ")
+
+    send_keys_negrito(element, mes_ref)
+
+    element.send_keys(", encaminhem-se os autos à ")
+
+    send_keys_negrito(element, processo['vinculos'][0]['nome_unidade_superior'])
+
+    element.send_keys(" para cientificar o (a) servidor (a) do deferimento de sua solicitação.")
+
+    element.send_keys(Keys.ENTER)
+
+    element.send_keys("Após ciente, concluam-se os autos na unidade.")
+
+    element.send_keys(Keys.ENTER)
+    element.send_keys(Keys.ENTER)
+
+    click(driver, (By.XPATH, "/html/body/div[1]/div[1]/div/div/div[1]/button/span"))
+    click_on_invisible_element(driver, (By.XPATH, "//button[.//span[text()='Texto_Alinhado_Esquerda']]"))
+    
+    element.send_keys("Ciente: _______________________________________________________.")
+    
+    element.send_keys(Keys.ENTER)
+    
+    element.send_keys("Data: ________/________/__________.")
+
+def ataulizar_funcao_doc(driver: webdriver, cargo_sei):
+    # Simula o atalho do localizar e substituir
+    actions = ActionChains(driver)
+    actions.key_down(Keys.CONTROL).send_keys("f").key_up(Keys.CONTROL).perform()
+
+    actions.send_keys("[Cargo/função do usuário]").pause(1).send_keys(Keys.ENTER).perform()
+
+    input = driver.find_element(By.XPATH, "/html/body/div[1]/div[1]/div/div/div[3]/div/form/fieldset[2]/div[1]/div[1]/input")
+    botao = driver.find_element(By.XPATH, "/html/body/div[1]/div[1]/div/div/div[3]/div/form/fieldset[2]/button[1]")
+
+    actions.send_keys_to_element(input, cargo_sei).click(botao).pause(1).send_keys(Keys.ESCAPE).perform()
