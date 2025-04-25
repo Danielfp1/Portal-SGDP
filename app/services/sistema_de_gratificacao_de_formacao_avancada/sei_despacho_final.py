@@ -113,11 +113,11 @@ def gerar_despacho_sei(data):
 
                         # Define o valor vinculo
                         vinculo = str(processo['vinculos'][0]['vinculo']) + " e " +  str(processo['vinculos'][1]['vinculo'])
-                        unidades = [f'{processo['vinculos'][0]['mdl_superior']}', f'{processo['vinculos'][1]['mdl_superior']}']
+                        unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}', f'{processo['vinculos'][1]['mdl_superior']:05}']
                     else:
                         vinculo = processo['vinculos'][0]['vinculo']
                         cargo = processo['vinculos'][0]['cargo']
-                        mdl_superior = [f'{processo['vinculos'][0]['mdl_superior']}']
+                        unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}']
 
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
@@ -206,7 +206,6 @@ def gerar_despacho_sei(data):
                     # Encaminha para a unidade superior e as seguintes:
                     unidades.append('SEDUC/SUCA-06627')
                     unidades.append('SEDUC/GEFOP-11159')
-                    unidades.append(f"{processo['vinculos'][0]['mdl_superior']:05}")
                     enviar_processo(driver, unidades)                    
 
                     # Atualiza o registro com o status de sucesso
