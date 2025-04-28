@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 def menu_impacto(engine):
     inicio = time.perf_counter()
-    Registros = pd.read_excel("C:\\Users\\01780742177\\Desktop\\RelatorioEstendidoPH.xlsx", engine="openpyxl") 
+    Registros = pd.read_excel("C:\\Users\\70462036103\\Desktop\\RelatorioEstendidoPH.xlsx", engine="openpyxl") 
     # menu no terminal para decidirmos se vai ser de Professores, AAE-T ou AAE-A
     x,y = menu()
     # definir os DataFrames que usaremos

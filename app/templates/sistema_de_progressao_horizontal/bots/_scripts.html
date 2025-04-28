@@ -1,0 +1,111 @@
+<script>
+    function executeBot(botName) {
+        const endpoints = {
+            'busca_manual': "{{ url_for('sistema_de_progressao_horizontal.busca_manual') }}",
+            'check_status': "{{ url_for('sistema_de_progressao_horizontal.check_status') }}",
+            'tempo_afastamento': "{{ url_for('sistema_de_progressao_horizontal.tempo_afastamento') }}",
+            'calculo_impacto': "{{ url_for('sistema_de_progressao_horizontal.calculo_impacto') }}",
+            'update_counts': "{{ url_for('sistema_de_progressao_horizontal.update_counts') }}"
+        };
+
+        const statusDiv = document.getElementById(`${botName}-status`);
+        const button = document.querySelector(`button[onclick="executeBot('${botName}')"]`);
+
+        // Disable button during execution
+        button.disabled = true;
+        statusDiv.innerHTML = `
+            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <span>Executando...</span>
+        `;
+
+        fetch(endpoints[botName], {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            const checkInterval = setInterval(() => {
+                fetch(`${endpoints.check_status}?bot=${botName}`)
+                    .then(res => res.json())
+                    .then(statusData => {
+                        if (statusData.error) {
+                            clearInterval(checkInterval);
+                            statusDiv.innerHTML = `
+                                <div class="alert alert-danger">
+                                    Error: ${statusData.error}
+                                </div>
+                            `;
+                            button.disabled = false;
+                        } else if (!statusData.running) {
+                            if (statusData.processed === statusData.total) {
+                                clearInterval(checkInterval);
+                                statusDiv.innerHTML = `
+                                    <div class="alert alert-success">
+                                        ${statusData.message || 'Execução Finalizada'}
+                                        <br>Processados: ${statusData.processed}/${statusData.total}
+                                    </div>
+                                `;
+                            // Update counts
+                                fetch(endpoints.update_counts)
+                                    .then(res => res.json())
+                                    .then(countData => {
+                                        document.getElementById(`${botName}-count`).textContent = countData[botName];
+                                    });
+                            
+                                button.disabled = false;
+                            } 
+                            else {
+                                const progress = (statusData.processed / statusData.total * 100).toFixed(1);
+                                statusDiv.innerHTML = `
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar" style="width: ${progress}%">
+                                            ${statusData.processed} / ${statusData.total} (${progress}%)
+                                        </div>
+                                    </div>
+                                    <div class="mt-1">${statusData.message}</div>
+                                `;
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        clearInterval(checkInterval);
+                        statusDiv.innerHTML = `
+                            <div class="alert alert-warning">
+                                Status check error: ${error.message}
+                            </div>
+                        `;
+                        button.disabled = false;
+                    });
+            }, 1000);
+        })
+        .catch(error => {
+            statusDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    Failed to start process: ${error.message}
+                </div>
+            `;
+            button.disabled = false;
+        });
+    }
+
+    function refreshBotCounts() {
+        fetch("{{ url_for('sistema_de_progressao_horizontal.update_counts') }}")
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('busca_manual-count').textContent = data.busca_manual;
+                document.getElementById('tempo_afastamento-count').textContent = data.tempo_afastamento;
+            })
+            .catch(error => console.error('Error refreshing counts:', error));
+    }
+
+    // Initialize counts on page load
+    refreshBotCounts();
+</script>

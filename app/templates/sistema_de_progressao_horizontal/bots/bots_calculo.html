@@ -1,0 +1,86 @@
+{% extends 'base/template/template.html' %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_progressao_horizontal/_card/customizacao.css') }}" />
+{% endblock %}
+{% block content %}
+<div class="container mt-2"></div>
+<form action="{{ url_for('sistema_de_progressao_horizontal.menu_bots_calculo') }}" method="POST">
+</form>
+
+<div class="container mt-4">
+    <h1 class="text-center fw-bold my-3 p-3">MENU BOTS PARA CÁLCULOS</h1>
+    
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Nome</th>
+                    <th>Qtd. Pessoas</th>
+                    <th>Executar</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Busca Manual Row -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Busca Manual</h5>
+                        <small class="text-muted">Busca informações no RHNet dos servidores que podem progredir esse mês</small>
+                    </td>
+                    <td id="busca_manual-count">
+                        {{ counts.busca_manual or '0' }}
+                    </td>
+                    <td>
+                        <button class="btn bg-custom-green-1 text-white" 
+                                onclick="executeBot('busca_manual')">
+                            Executar
+                        </button>
+                        <div id="busca_manual-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+                
+                <!-- Tempo Afastamento Row -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Tempo Afastamento</h5>
+                        <small class="text-muted">Calcula períodos de afastamento e estabelece a nova data em que o servidor poderá progredir</small>
+                    </td>
+                    <td id="tempo_afastamento-count">
+                        {{ counts.tempo_afastamento or '0' }}
+                    </td>
+                    <td>
+                        <button class="btn bg-custom-green-1 text-white" 
+                                onclick="executeBot('tempo_afastamento')">
+                            Executar
+                        </button>
+                        <div id="tempo_afastamento-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+                
+                <!-- Cálculo Impacto Row -->
+                <tr>
+                    <td>
+                        <h5 class="mb-0">Cálculo Impacto</h5>
+                        <small class="text-muted">Calcula o impacto financeiro e gera a planilha para controle do valor</small>
+                    </td>
+                    <td id="calculo_impacto-count">
+                        {{ counts.calculo_impacto or '0' }}
+                    </td>
+                    <td>
+                        <button class="btn bg-custom-green-1 text-white" 
+                                onclick="executeBot('calculo_impacto')">
+                            Executar
+                        </button>
+                        <div id="calculo_impacto-status" class="mt-2 small"></div>
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# Modais #}
+{% include 'sistema_de_progressao_horizontal/bots/_scripts.html' %}
+{% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
+
+{% endblock %}

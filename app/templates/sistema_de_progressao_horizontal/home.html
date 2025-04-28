@@ -10,6 +10,11 @@
         "url": url_for('sistema_de_progressao_horizontal.menu_planilha_inicial', **request.args),
     },
     {
+        "label": "Bots Para Calculos",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_progressao_horizontal.menu_bots_calculo', **request.args),
+    },
+    {
         "label": "Criar Portaria",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_progressao_horizontal.menu_portaria', **request.args),
@@ -24,7 +29,12 @@
         "nivel_acesso": 1,
         "url": url_for('sistema_de_progressao_horizontal.menu_planilha_sead', **request.args),
     }
-] %}
+    ] %}
+    <!-- {
+        "label": "Previsão Progressão SEAD",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_progressao_horizontal.menu_previsao_progressao', **request.args),
+    } -->
 
 {# Conteúdo da página #}
 {% block content %}
