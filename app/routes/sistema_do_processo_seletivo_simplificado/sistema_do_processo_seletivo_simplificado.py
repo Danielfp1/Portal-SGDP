@@ -614,7 +614,7 @@ def lancar_convocacoes_page():
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('EMAIL_PSS_KEY'))
 
             # Busca os dados do candidato
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": request.args.get('page', default=1, type=int), "page_size": 15, "servidor_id": session["servidor"]["id"]})
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
             dados_inscricao = response.json()
             
             if dados_inscricao["status"] == "error":
