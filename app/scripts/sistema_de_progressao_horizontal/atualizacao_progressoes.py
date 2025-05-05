@@ -6,7 +6,7 @@ def atualizar_progressoes (engine):
     errcount = 0
     data_agora = datetime.now()
     #Registros = get_df("SELECT [Vínculo] as vinculo, [CPF] as cpf, [Data Início] as data_inicico FROM ProgHorizontal012025")
-    Registros = pd.read_excel("C:\\Users\\01780742177\\Desktop\\Progressao Horizontal  - Registros\\022025 - Adm Tecnicos\\PH Fevereiro AdmTecnico.xlsx", engine="openpyxl") 
+    Registros = pd.read_excel("C:\\Users\\70462036103\\Desktop\\Progressao Horizontal  - Registros\\022025 - Adm Tecnicos\\PH Fevereiro AdmTecnico.xlsx", engine="openpyxl") 
     with engine.connect() as connection:
         for registro in Registros.itertuples():
             # cpf_formatado = str(int(registro.cpf)).zfill(11)
@@ -14,7 +14,7 @@ def atualizar_progressoes (engine):
             params = {
                 "cpf": registro.cpf,
                 "vinculo": str(int(registro.vinculo)),
-                "data_ultima_progressao": datetime.strptime("01/02/2025", "%d/%m/%Y"),
+                "data_ultima_progressao": datetime.strptime("01/04/2025", "%d/%m/%Y"),
                 "atualizado_em": data_agora,
                 "referencia_nova": registro.nova_referencia 
             }

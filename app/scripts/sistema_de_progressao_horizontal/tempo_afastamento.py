@@ -6,7 +6,7 @@ import urllib
 
 def calculo_tempo_afastamento():
     # Caminho do banco de dados Access
-    db_path = r"C:\Users\01780742177\Documents\Database1.accdb"
+    db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
 
     # Criar a string de conexão no formato aceito pelo SQLAlchemy
     connection_string = (
@@ -24,7 +24,7 @@ def calculo_tempo_afastamento():
     data_zero = datetime.strptime("01/01/1900", "%d/%m/%Y")
     vinculo_query = f"SELECT DISTINCT vinculo FROM ResultadoBuscarAfastamentos WHERE invalidado = #{data_zero}#"
     vinculos = pd.read_sql(vinculo_query, engine)
-    dados_progressao = pd.read_excel("C:\\Users\\01780742177\\Desktop\\RelatorioEstendidoPH.xlsx", engine="openpyxl") 
+    dados_progressao = pd.read_excel("C:\\Users\\70462036103\\Desktop\\RelatorioEstendidoPH.xlsx", engine="openpyxl") 
     
     # dataframe onde vou armazenar os resultados
     df = pd.DataFrame()

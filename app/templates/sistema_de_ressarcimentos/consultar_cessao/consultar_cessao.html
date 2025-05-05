@@ -1,0 +1,144 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<h1 class="text-center fw-bold my-3">CONSULTAR CESSÃO</h1>
+
+<div class="row">
+    <div class="mb-3 d-flex align-items-center gap-2">
+        <form class="input-group my-3" action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" method="GET">
+            <input
+                type="text"
+                class="form-control rounded-start"
+                placeholder="Procurar Nome, CPF, Processo Cessão ou Processo Ressarcimento"
+                aria-label="Procurar"
+                name="query"
+                value="{{ query }}"
+                pattern="[\d\.\-/]{0,20}"
+                title="Procurar Cessão por Nome, CPF ou Processo"
+            >
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" title="Procurar N° Processo">Procurar</button>
+
+            {% if query %}
+            <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" 
+               class="btn btn-secondary border-0 ms-2">
+               Limpar Pesquisa
+            </a>
+            {% endif %}
+        </form>
+
+        <a href="/sistema_de_ressarcimentos/cadastrar_cessao" class="btn bg-custom-green-1 border-0 d-flex align-items-center justify-content-center p-0"  style="width: 40px; height: 40px;" title="Cadastrar Cessão">
+            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/add.svg') }}" alt="Add" style="width: 25px; height: 25px;">
+        </a>
+    </div>
+</div>
+
+{# Tabela de inscrições do processo #}
+<div class="my-3">
+    <div class="row">
+        <div class="table-responsive my-3">
+            <style>.container {max-width: 90%;}</style>
+
+            <table class="col-md-5 table table-striped table-bordered ">
+                <thead class="container">
+                    <tr class="row-cols">
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
+                            Processo Cessao
+                        </th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">N° Ressarcimento</th>
+                        <th scope="col" class="fw-semibold text-left align-middle col-1 text-nowrap"
+                        >Nome</th>
+                        <th scope="col" class="fw-semibold text-left align-middle col-1 text-nowrap">CPF</th>
+                        <th scope="col" class="fw-semibold text-left align-middle text-nowrap"
+                        >Origem / Cessionário</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data Início</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% if processos|length == 0 %}
+                        <tr>
+                            <td colspan="8" class="text-center">Nenhum processo encontrado.</td>
+                        </tr>
+                    {% else %}
+                        {% for processo in processos %}
+                            <tr id="processos-{{ processo.id }}">
+                                {# Processo Cessao #}
+                                <td class="text-center align-middle text-nowrap py-2 fixed-column-200">
+                                    {{ processo.processo_cessao }}
+                                </td>
+
+                                {# Processo Ressarcimento #}
+                                <td class="text-center align-middle text-nowrap py-2">
+                                    {{ processo.processo_ressarcimento }}
+                                </td>
+
+                                {# Nome #}
+                                <td class="text-truncate align-middle text-nowrap py-20">
+                                    {{ processo.nome }}
+                                </td>
+                                
+                                {# CPF #}
+                                <td class="text-left align-middle text-nowrap py-0">
+                                    {{ processo.cpf }}
+                                </td>
+                                
+                                {# Origem #}
+                                <td class="text-left text-nowrap py-20">
+                                    {{ processo.origem }} / {{ processo.cessionario}}
+                                </td>
+
+                                {# Tipo #}
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <span class="badge
+                                        {% if processo.tipo_processo == 'entrada' %}bg-secondary
+                                        {% else %}bg-primary{% endif %}">
+                                        {{ 'Entrada' if processo.tipo_processo == 'entrada' else 'Saída' }}
+                                    </span>
+                                </td>
+                                {# Data Início #}
+                                <td class="text-center align-middle text-nowrap py-0">
+                                        {{ processo.data_inicio_cessao }}
+                                </td>
+                                <td class="align-middle text-nowrap py-0 text-center px-3" style="max-width: 130px;">
+                                    <button title="Visualizar Dados da Cessão" href="#" id="visualizarCessao" class="text-decoration-none btn btn-secondary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalVisualizarCessao" onclick="visualizarCessao('{{ processo.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_de_ressarcimentos/consultar_cessao/olho_branco.svg') }}" alt="Visualizar" style="width: 16px; height: 16px;">
+                                        
+                                    </button>
+                                    <button title="Editar Dados da Cessão" href="#" id="editarCessao" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarCessao" onclick="editarCessao('{{ processo.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# Botões do final da página. Substitui o botão de voltar original #}
+<div class="position-relative mt-auto mb-3">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('btn-voltar').remove()
+        })
+        </script>
+        
+        <a href="/sistema_de_ressarcimentos/consultar_cessao" 
+        class="text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2 {% if hide_btn_voltar %}d-none{% endif %}" 
+        style="max-width: 100px;" 
+        id="btn-voltar">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+</div>
+
+{% include 'sistema_de_ressarcimentos/modal_visualizar_cessao/_modal_visualizar_cessao.html' %}
+{% include 'sistema_de_ressarcimentos/modal_editar_cessao/_modal_editar_cessao.html' %}
+
+
+{% endblock %}

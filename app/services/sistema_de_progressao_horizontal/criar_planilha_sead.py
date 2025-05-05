@@ -29,8 +29,12 @@ def criar_planilha_sead (data_inicio_ocorrencia, tipo_ocorrencia, tipo_diploma_l
     df['Data Publicação Diploma Legal (8)'] = datetime.strptime(data_publicacao_diploma, "%d/%m/%Y").strftime("%d%m%Y")
     df['Data Vigência Diploma Legal (8)'] = datetime.strptime(data_vigencia_diploma, "%d/%m/%Y").strftime("%d%m%Y")
     df['Data Enquadramento (8)'] = datetime.strptime(data_enquadramento, "%d/%m/%Y").strftime("%d%m%Y")
+    # df['Código do Grupo Cargo (3)'] = str(cod_grupo_cargo).zfill(3)
     df['Código do Grupo Cargo (3)'] = cod_grupo_cargo
     df['Código do Grupo Cargo (3)'] = df['Código do Grupo Cargo (3)'].astype(str).str.zfill(3)
+    # df['Código Cargo (6)'] = cod_cargo
+    # df['Código Cargo (6)'] = df['Código Cargo (6)'].astype(str).str.zfill(6)
+    # df['Código Cargo (6)'] = df['cargo'].map(tipo_prof_map).fillna('000000')
     df['Referência 2 (4)'] = ''
     df['Referência 3 (4)'] = ''
     df['Seql Atividade Função (5)'] = ''
@@ -38,7 +42,18 @@ def criar_planilha_sead (data_inicio_ocorrencia, tipo_ocorrencia, tipo_diploma_l
     df['Data direito à evolução funcional (8)'] = datetime.strptime(data_direito_a_evolucao, "%d/%m/%Y").strftime("%d%m%Y") 
     df.rename(columns={'cpf': 'CPF (11)', 'vinculo': 'Código do Vínculo (8)', 'cargo': 'Código Cargo (6)', 'nova_referencia': 'Referência 1 (4)'}, inplace=True)
     # Ordenando a planilha
-    df_finalizado = df[['Órgão (9)', 'Código do Vínculo (8)', 'CPF (11)', 'Data Início Ocorrência (8)', 'Tipo Ocorrência (4)', 'Tipo Diploma Legal (2)', 'Número Diploma Legal (30)', 'Data Publicação Diploma Legal (8)', 'Data Vigência Diploma Legal (8)', 'Data Enquadramento (8)', 'Código do Grupo Cargo (3)', 'Referência 1 (4)', 'Referência 2 (4)', 'Referência 3 (4)', 'Seql Atividade Função (5)', 'Identificador do órgão de origem onde deve ser buscada a nova vaga a ser ocupada no cargo novo (9)', 'Data direito à evolução funcional (8)']]
+    df_finalizado = df[['Órgão (9)', 'Código do Vínculo (8)', 'CPF (11)', 'Data Início Ocorrência (8)', 'Tipo Ocorrência (4)', 'Tipo Diploma Legal (2)', 'Número Diploma Legal (30)', 'Data Publicação Diploma Legal (8)', 'Data Vigência Diploma Legal (8)', 'Data Enquadramento (8)', 'Código do Grupo Cargo (3)', 'Código Cargo (6)', 'Referência 1 (4)', 'Referência 2 (4)', 'Referência 3 (4)', 'Seql Atividade Função (5)', 'Identificador do órgão de origem onde deve ser buscada a nova vaga a ser ocupada no cargo novo (9)', 'Data direito à evolução funcional (8)']]
+    
+    # df_finalizado = df[[
+    #     'Órgão (9)', 'Código do Vínculo (8)', 'CPF (11)', 
+    #     'Data Início Ocorrência (8)', 'Tipo Ocorrência (4)', 
+    #     'Tipo Diploma Legal (2)', 'Número Diploma Legal (30)', 
+    #     'Data Publicação Diploma Legal (8)', 'Data Vigência Diploma Legal (8)',
+    #     'Referência 1 (4)', 'Referência 2 (4)', 'Referência 3 (4)', 
+    #     'Seql Atividade Função (5)', 
+    #     'Identificador do órgão de origem... (9)'
+    # ]]
+
     #Criando a planilha
     try:
         caminho_arquivo = os.path.expanduser(r'~/Desktop/PlanilhaFormatadaSEAD.xlsx')

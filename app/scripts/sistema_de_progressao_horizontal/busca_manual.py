@@ -253,7 +253,7 @@ def result_writer(queue, connection_string):
 
 def buscar_rh_multiprocessamento():
     # Conexão com o banco de dados
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\01780742177\\Documents\\Database1.accdb;"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
     conn = pyodbc.connect(connection_string)
     cursor = conn.cursor()
     # rows = cursor.execute("SELECT cpf FROM BuscarAfastamentos WHERE ok IS NULL").fetchall()
