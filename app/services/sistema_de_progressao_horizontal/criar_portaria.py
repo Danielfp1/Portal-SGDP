@@ -56,7 +56,7 @@ def inicio_portaria (SEI, nportaria):
         }
     </style><br>
     <p style='text-indent: 50px; text-align: right; font-family: Calibri; font-size: 10pt;'>Dispõe sobre a concessão de Progressão por merecimento aos servidores que especifica e dá outras providências.</p><br>
-    <p style='text-indent: 50px; text-align: justify; font-size:12pt;'>A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais que lhe são conferidas, considerando a documentação constante nos autos do processo nº """ + SEI + """, e nos termos do Art. 76, da Lei nº 13.909 de 25 de setembro de 2001, regulamentada pelo Decreto nº 5.601/2002, alterada pela Lei nº 17.079/2010 e pela Lei nº 23.068/2024,</p>
+    <p style='text-indent: 50px; text-align: justify;  font-family: Calibri; font-size:12pt;'>A SECRETÁRIA DE ESTADO DA EDUCAÇÃO, no uso de suas atribuições legais que lhe são conferidas, considerando a documentação constante nos autos do processo nº """ + SEI + """, e nos termos do art. 76, da Lei nº 13.909 de 25 de setembro de 2001,</p>
     <br><p style='text-indent: 50px; font-family: Calibri; font-size:12pt;'><b>RESOLVE,</b></p><br>
     <p style='text-indent: 50px; text-align: justify; font-family: Calibri; font-size: 12pt;'>Art. 1º <b>CONCEDER</b> progressão na faixa de vencimentos correspondentes ao nível e classe dos respectivos cargos do quadro geral, aos professores, cujos nomes integram a lista abaixo.</p><br>
     """
