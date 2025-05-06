@@ -85,7 +85,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
 
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
     
-def encaminhar_email_afin(destinatario, processo, dia, inicio, link, anexos=None):
+def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candidato):
 
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
@@ -110,7 +110,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, anexos=None
     <html>
     <body>  
         <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
-        <p>Foi convocado o candidato para a 2ª fase do Processo Seletivo Simplificado referente ao Processo SEI <b>{processo}</b>.</p>
+        <p>Foi convocado o candidato {nome_candidato} para a 2ª fase do Processo Seletivo Simplificado referente ao Processo SEI <b>{processo}</b>.</p>
 
         <p><b>Data:</b> {dataInicio}<br>
         <b>Horário de Início:</b> {inicio}<br>

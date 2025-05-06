@@ -692,10 +692,10 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
             if('Libras' in request.form.get('disciplina')):
-                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
-                encaminhar_email_afin(contato['florescer']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
+                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'], dados_inscricao["data"]["inscricoes"][0]['nome'])
+                encaminhar_email_afin(contato['florescer']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'], dados_inscricao["data"]["inscricoes"][0]['nome'])
             else:
-                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
+                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'], dados_inscricao["data"]["inscricoes"][0]['nome'])
 
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":
