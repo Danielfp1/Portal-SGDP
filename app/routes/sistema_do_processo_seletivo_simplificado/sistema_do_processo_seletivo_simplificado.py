@@ -17,7 +17,7 @@ from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_convocacao, encaminhar_email_afin
-from app.services.sistema_do_processo_seletivo_simplificado.sala_reuniao import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
 from app.utils.email_utils import testar_conexao_smtp
@@ -630,9 +630,44 @@ def lancar_convocacoes_page():
                                                      hora = request.form.get('horaInicio'),
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
+            
             # Gera a sala de reunião no Zoom
             linksReuniao = None
-            linksReuniao = agendar_entrevista_convocado(request.form.get('diaReuniao'), request.form.get('horaInicio'), dados_inscricao["data"]["inscricoes"][0]['nome'])
+            entrevistador = request.form.get('entrevistador')
+            if entrevistador == 'SEDUC':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID'))
+            elif entrevistador == 'Stefania':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID'))
+            elif entrevistador == 'Suzete':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
+            elif entrevistador == 'Florescer':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_FLORESCER_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_FLORESCER_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_FLORESCER_ACCOUNT_ID'))
+            else:
+                raise Exception('Entrevistador inválido.')
 
             # Encaminha o email para o candidato com os dados da convocação
             encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
@@ -648,18 +683,18 @@ def lancar_convocacoes_page():
                                         linksReuniao['linkCandidato'],
                                         url_page_convocacao)
             
-            # Bucsa o destinatario baseado no id da regional
+            # Busca o destinatario baseado no id da regional
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
             contato = response.json()
-
+            
             if contato["status"] == "error":
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
             if('Libras' in request.form.get('disciplina')):
+                encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
                 encaminhar_email_afin(contato['florescer']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
             else:
-                # Encaminha o email para o afim
                 encaminhar_email_afin(contato['afin']['contato'], request.form.get('processo_sei'), request.form.get('diaReuniao'), request.form.get('horaInicio'), linksReuniao['linkCandidato'])
 
             # Registra as alterações no banco de dados
