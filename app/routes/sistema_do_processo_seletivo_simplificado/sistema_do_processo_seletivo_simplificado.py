@@ -607,6 +607,11 @@ def lancar_convocacoes_page():
             flash(request.form.get("inscricao"), "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
+        # Verifica o entrevistador
+        if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"]:
+            flash("Entrevistador inválido.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+        
         try:
             
             # Testa a conexão para ver se o usuário está apto a encminhar o email
