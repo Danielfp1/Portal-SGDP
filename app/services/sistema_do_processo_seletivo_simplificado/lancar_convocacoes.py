@@ -166,6 +166,58 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
     return html
 
 
+def cria_html_convocacao_interprete(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, dia: str, hora: str, dia_semana: str) -> str:
+    """
+    Gera o conteúdo HTML para a convocação.
+
+    Args:
+        nome_convocado (str): Nome do candidato convocado.
+        nro_inscricao (str): Número de inscrição do candidato.
+        classificacao (str): Classificação do candidato.
+        dia (str): Data da entrevista no formato "dd/mm/aaaa".
+        hora (str): Hora da entrevista no formato "hh:mm".
+
+    Returns:
+        str: Conteúdo HTML da convocação.
+    """
+
+    # Formata o nome da modalidade pra preencher no html
+    if modalidade == 'Ampla Concorrência': modalidade = "Ampla Concorrência"
+    elif modalidade == 'Pessoa com Deficiência': modalidade = "Pessoa Com Deficiência"
+    elif modalidade == 'Recém-formado': modalidade = "Recém Formado"
+    else: raise ValueError(f"Modalidade inválida: {modalidade}")
+    
+    # Formata o texto HTML a ser publicado no WordPress
+    html = f"""
+    <div>
+        <h3 id="{nro_inscricao}" align="center"><strong>CONVOCAÇÃO</strong></h3>
+        <h4 align="center">2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</h4>
+        <pre style="text-align: center">ENTREVISTA</pre>
+        <div style="text-align: justify">
+            <p style="text-indent: 50px">
+            A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, <b>CONVOCA</b> para a <b>2ª fase</b> do Processo Seletivo Simplificado, o candidato <b>{nome_convocado}</b>, inscrição n.º <b>{nro_inscricao}</b>, classificado em <b>{posicao}ª colocação</b> da modalidade <b>{modalidade}</b>, visando cumprimento do item 10, do Edital n.º 020/2024.
+            </p>
+            <p style="text-indent: 50px">
+            Sendo assim, convoca o candidato acima, a entrar em contato com o <b>NAS (Núcleo de Capacitação de Profissionais da Educação e de Atendimento às Pessoas com Surdez)</b> pelo contato disponibilizado pelo email (verificar spam e lixo da caixa de entrada) cadastrado no portal do candidato para marcar a data e horário da entrevista.
+            </p>
+            <p style="text-indent: 50px">
+            A presente convocação justifica-se por necessidade de substituição de servidor afastado, conforme disciplina o art. 208, da Lei n.º 13.909, de 25 de setembro de 2001 e possui prazo de <b>24 (vinte e quatro horas)</b>, a contar da publicação desta convocação.
+            </p>
+            <p style="text-indent: 50px">
+            Não havendo nada mais a informar, encerra o expediente.
+            </p>
+        </div>
+        <br>
+        <p style="text-align: center; margin-top: 20px;">
+            <strong>SEDUC/GO</strong><br>
+        </p>
+        <hr>
+    </div>
+    """
+
+    return html
+
+
 def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, data: str, hora: str, materia: str, url: str) -> str:
     """
     Publica uma convocação no WordPress.
@@ -225,7 +277,10 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
         hora_datetime = datetime.strptime(hora, "%H:%M")     # Parsing da hora
         hora_formatada = hora_datetime.strftime("%H:%M")     # Formato 24h "hh:mm"
         dia_semana = data_datetime.strftime('%A')            # Dia da semana (ex: "segunda-feira")
-        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
+        if 'Libras' in materia:
+            html_content = cria_html_convocacao_interprete(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
+        else:
+            html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
         
     except Exception as e:
         logging.error(f"Falha ao gerar HTML da convocação: {str(e)}")

@@ -664,13 +664,7 @@ def lancar_convocacoes_page():
                     os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
                     os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
             elif entrevistador == 'Florescer':
-                linksReuniao = agendar_entrevista_convocado(
-                    request.form.get('diaReuniao'), 
-                    request.form.get('horaInicio'), 
-                    dados_inscricao["data"]["inscricoes"][0]['nome'],
-                    os.getenv('ZOOM_PSS_FLORESCER_CLIENT_ID'),
-                    os.getenv('ZOOM_PSS_FLORESCER_CLIENT_SECRET'),
-                    os.getenv('ZOOM_PSS_FLORESCER_ACCOUNT_ID'))
+                pass
             else:
                 raise ErroCriarReuniao('Entrevistador inválido.')
 
@@ -704,7 +698,16 @@ def lancar_convocacoes_page():
 
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao": request.form.get("inscricao"), "dia_reuniao": request.form.get('diaReuniao'), "horario_entrevista": request.form.get('horaInicio'), "link_entrevistador": linksReuniao['linkEntrevistador'],"processo_id": request.args.get('processo_id')})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", 
+                                                 json={
+                                                        "solicitacao_id": request.form.get("solicitacao_id"), 
+                                                        "inscricao": request.form.get("inscricao"), 
+                                                        "dia_reuniao": request.form.get('diaReuniao'), 
+                                                        "horario_entrevista": request.form.get('horaInicio'), 
+                                                        "link_entrevistador": linksReuniao['linkEntrevistador'] if linksReuniao else None,
+                                                        "entrevistador": entrevistador,
+                                                        "processo_id": request.args.get('processo_id')
+                                                       })
                 data = response.json()
             
             # Exibe modal com resultado e prossegue para a página de solicitações
