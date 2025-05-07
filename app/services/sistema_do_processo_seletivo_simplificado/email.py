@@ -1,30 +1,40 @@
-import smtplib, os
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import smtplib
+import os
 from email.message import EmailMessage
 from datetime import datetime
+
+# Imports de terceiros
+
+# Imports locais
 from app.utils.exceptions import ErroEncaminharEmail
 from app.config.requests import requests_session
 
-def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link, link_pagina_convocacao, anexos=None):
+################################################################################################################################################################################################
+# Funções
+################################################################################################################################################################################################
+
+def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link, link_pagina_convocacao):
+    
     # Configurações do servidor SMTP
-    SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
-    SMTP_PORT = 587  # Porta para TLS
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
     EMAIL=os.getenv("EMAIL_PSS")
     SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
     link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
-    # modalidade = "AMPLA" if modalidade == "AC" else "RÉCEM FORMADO" if  modalidade == "RF" else "PCD"
     
-    # Cria a mensagem de email
+    # Dados do e-mail
     msg = EmailMessage()
     msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
     msg['To'] = destinatario
     msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
-
-    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
-
-    # Corpo do email em HTML
     email_html = f'''
     <html>
     <body>
@@ -42,7 +52,7 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
         <p>Não havendo nada mais a informar, encerro o expediente.</p>
 
         <p>Atenciosamente,</p>
-        <p><b>Superintendência de Gestão de Pessoas</b><br>
+        <p><b>Superintendência de de Gestão e Desenvolvimento de Pessoas</b><br>
         Secretaria de Estado da Educação de Goiás<br>
         (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
 
@@ -50,20 +60,15 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
     </body>
     </html>
     '''
-
     msg.add_alternative(email_html, subtype='html')
 
-    # Adicionar imagem embutida no corpo do email (se houver)
+    # Adicionar imagem embutida no corpo do email
     if imagem_path:
         with open(imagem_path, 'rb') as img:
-            msg.get_payload()[0].add_related(
-                img.read(),
-                maintype='image',
-                subtype='jpeg',
-                cid='imagem_final'
-            )
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
 
-    # Anexar arquivos (se houver)
+    # Anexa arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
     if anexos:
         for arquivo in anexos:
             with open(arquivo, 'rb') as f:
@@ -78,18 +83,16 @@ def encaminhar_email_convocacao(destinatario, inscricao, nome_candidato, cre, mu
             server.starttls()  # Ativa criptografia TLS
             server.login(EMAIL, SENHA)
             server.send_message(msg)
-            
             return{"status": "success", "message": f"Email encaminhado com sucesso para {destinatario}!"}
 
     except Exception as e:
-
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
     
 def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candidato):
 
     # Configurações do servidor SMTP
-    SMTP_SERVER = 'smtp.gmail.com'  # Substitua pelo servidor SMTP do seu provedor
-    SMTP_PORT = 587  # Porta para TLS
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
     EMAIL=os.getenv("EMAIL_PSS")
     SENHA=os.getenv("EMAIL_PSS_KEY")
     edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
@@ -97,15 +100,11 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
 
-    # Cria a mensagem de email
+    # Dados do e-mail
     msg = EmailMessage()
     msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
     msg['To'] = destinatario
     msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
-
-    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
-
-    # Corpo do email em HTML
     email_html = f'''
     <html>
     <body>  
@@ -119,7 +118,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
         <p>Não havendo nada mais a informar, encerro o expediente.</p>
 
         <p>Atenciosamente,</p>
-        <p><b>Superintendência de Gestão de Pessoas</b><br>
+        <p><b>Superintendência de Gestão e Desenvolvimento de Pessoas</b><br>
         Secretaria de Estado da Educação de Goiás<br>
         (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
 
@@ -127,20 +126,15 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
     </body>
     </html>
     '''
-
     msg.add_alternative(email_html, subtype='html')
 
-    # Adicionar imagem embutida no corpo do email (se houver)
+    # Adicionar imagem embutida no corpo do email
     if imagem_path:
         with open(imagem_path, 'rb') as img:
-            msg.get_payload()[0].add_related(
-                img.read(),
-                maintype='image',
-                subtype='jpeg',
-                cid='imagem_final'
-            )
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
 
-    # Anexar arquivos (se houver)
+    # Anexar arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
     if anexos:
         for arquivo in anexos:
             with open(arquivo, 'rb') as f:
@@ -155,10 +149,8 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
             server.starttls()  # Ativa criptografia TLS
             server.login(EMAIL, SENHA)
             server.send_message(msg)
-            
             return{"status": "success", "message": f"Email encaminhado com sucesso."}
 
     except Exception as e:
-
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
    
