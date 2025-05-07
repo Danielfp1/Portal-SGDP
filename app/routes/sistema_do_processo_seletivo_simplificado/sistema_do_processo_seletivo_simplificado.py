@@ -672,7 +672,7 @@ def lancar_convocacoes_page():
                     os.getenv('ZOOM_PSS_FLORESCER_CLIENT_SECRET'),
                     os.getenv('ZOOM_PSS_FLORESCER_ACCOUNT_ID'))
             else:
-                raise Exception('Entrevistador inválido.')
+                raise ErroCriarReuniao('Entrevistador inválido.')
 
             # Encaminha o email para o candidato com os dados da convocação
             encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
