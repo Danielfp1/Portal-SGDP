@@ -708,7 +708,7 @@ def lancar_convocacoes_page():
                 data = response.json()
             
             # Exibe modal com resultado e prossegue para a página de solicitações
-            registrar_log("info", f"Usuário {session['servidor']['nome']} convocou o candidato {request.form.get('inscricao')} no processo seletivo {request.args.get('processo_id')}")
+            registrar_log("info", f"Usuário {session['servidor']['nome']} convocou o candidato {request.form.get('inscricao')} para o(a) {entrevistador} no dia {request.form.get('diaReuniao')} às {request.form.get('horaInicio')}.")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
