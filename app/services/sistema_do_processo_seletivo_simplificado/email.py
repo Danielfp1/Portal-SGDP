@@ -284,3 +284,129 @@ def encaminhar_email_afin_interprete(destinatario, processo, nome_candidato):
 
     except Exception as e:
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
+    
+
+def encaminhar_email_aprovacao(email_afin, email_candidato, nome_candidato, inscricao):
+
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
+    EMAIL=os.getenv("EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+
+    # Dados do e-mail
+    msg = EmailMessage()
+    msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
+    msg['To'] = email_afin +", " + email_candidato
+    msg['Subject'] = f"DECLARAÇÃO DE APROVAÇÃO EM ENTREVISTA"
+    email_html = f'''
+    <html>
+    <body>  
+        <p style="text-align: center;"><b>DECLARAÇÃO DE APROVAÇÃO EM ENTREVISTA<b/></p>
+        <p>Declaro, para os devidos fins, que o(a) candidato(a) <b>{nome_candidato}</b> inscrição n.º <b>{inscricao}</b> foi <b>aprovado(a)</b> na entrevista on-line realizada no âmbito do Processo Seletivo Simplificado – Edital nº 020/2024 – SEAD/SEDUC.</p>
+
+        <p>O(a) candidato(a) compareceu na data agendada, demonstrou disponibilidade compatível com as necessidades da rede estadual de ensino, bem como compreensão e alinhamento às propostas pedagógicas da Secretaria de Estado da Educação.</p>
+
+        <p>Diante disso, <b>solicitamos que compareça, no prazo de até 24 horas contados a partir da data de envio deste e-mail, à Coordenação Regional de Educação (CRE)</b> de seu município, para apresentar a documentação necessária, conforme os horários e unidade escolar estabelecidos por essa Coordenação e de acordo com o déficit atual.</p>
+
+        <p>Atenciosamente,</p>
+        <p><b>Superintendência de Gestão e Desenvolvimento de Pessoas</b><br>
+        Secretaria de Estado da Educação de Goiás<br>
+        (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
+
+        <img src="cid:imagem_final" alt="Imagem Final" width="600">
+    </body>
+    </html>
+    '''
+    msg.add_alternative(email_html, subtype='html')
+
+    # Adicionar imagem embutida no corpo do email
+    if imagem_path:
+        with open(imagem_path, 'rb') as img:
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
+
+    # Anexar arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            return{"status": "success", "message": f"Email encaminhado com sucesso."}
+
+    except Exception as e:
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
+    
+
+def encaminhar_email_reprovacao(email_afin, email_candidato, nome_candidato, inscricao):
+
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
+    EMAIL=os.getenv("EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+
+    # Dados do e-mail
+    msg = EmailMessage()
+    msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
+    msg['To'] = email_afin +", " + email_candidato
+    msg['Subject'] = f"DECLARAÇÃO DE INAPTIDÃO EM ENTREVISTA"
+    email_html = f'''
+    <html>
+    <body>  
+        <p style="text-align: center;"><b>DECLARAÇÃO DE INAPTIDÃO EM ENTREVISTA<b/></p>
+        <p>Declaro, para os devidos fins, que o(a) candidato(a) <b>{nome_candidato}</b> inscrição n.º <b>{inscricao}</b> foi considerado(a) inapto(a) na entrevista on-line realizada no âmbito do Processo Seletivo Simplificado – Edital nº 020/2024 – SEAD/SEDUC, pela(s) seguinte(s) razão(ões):</p>
+
+        <p>– Não comparecimento à entrevista no dia e horário previamente agendados;<br>
+        – Incompatibilidade de disponibilidade com a jornada exigida;<br>
+        – Ausência de compreensão ou desalinhamento com as propostas pedagógicas da Secretaria de Estado da Educação.</p>
+
+        <p>Considerando as disposições do item 10.2.2 do Edital, o(a) candidato(a) foi <b>eliminado(a)</b> do processo seletivo e não comporá o Banco de Habilitados.</p>
+
+        <p>Atenciosamente,</p>
+        <p><b>Superintendência de Gestão e Desenvolvimento de Pessoas</b><br>
+        Secretaria de Estado da Educação de Goiás<br>
+        (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
+
+        <img src="cid:imagem_final" alt="Imagem Final" width="600">
+    </body>
+    </html>
+    '''
+    msg.add_alternative(email_html, subtype='html')
+
+    # Adicionar imagem embutida no corpo do email
+    if imagem_path:
+        with open(imagem_path, 'rb') as img:
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
+
+    # Anexar arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            return{"status": "success", "message": f"Email encaminhado com sucesso."}
+
+    except Exception as e:
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")

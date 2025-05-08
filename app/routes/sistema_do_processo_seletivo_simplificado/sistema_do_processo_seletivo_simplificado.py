@@ -16,7 +16,7 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
-from app.services.sistema_do_processo_seletivo_simplificado.email import encaminhar_email_afin_interprete, encaminhar_email_convocacao, encaminhar_email_afin, encaminhar_email_convocacao_interprete
+from app.services.sistema_do_processo_seletivo_simplificado.email import *
 from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
@@ -1047,6 +1047,34 @@ def entrevistar_convocados_page_concluir_convocacao():
         #     flash(data["message"], data["status"])
         #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
+        # Busca os dados do candidato
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": inscricao, "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
+        dados_inscricao = response.json()
+        
+        if dados_inscricao["status"] == "error":
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+        # Busca os contatos da coordenação regional
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
+        contato = response.json()
+        
+        if contato["status"] == "error":
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+        # Envia e-mail com resultado da convocação
+        if status_convocacao == "Aprovado na entrevista":
+            encaminhar_email_aprovacao(dados_inscricao["data"]["inscricoes"][0]['email'],
+                                       contato['afin']['contato'],
+                                       dados_inscricao["data"]["inscricoes"][0]['nome'],
+                                       dados_inscricao['data']['inscricoes'][0]['inscricao'])
+        else:
+            encaminhar_email_reprovacao(dados_inscricao["data"]["inscricoes"][0]['email'],
+                                       contato['afin']['contato'],
+                                       dados_inscricao["data"]["inscricoes"][0]['nome'],
+                                       dados_inscricao['data']['inscricoes'][0]['inscricao'])
+
         # Requisição para concluir a convocação
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
         data = response.json()
