@@ -41,32 +41,7 @@ def faz_login_wp() -> webdriver.Chrome:
     
     except:
         logging.error("Erro ao fazer login no WordPress.")
-        
 
-def fecha_popup_cookies(browser: webdriver.Chrome) -> bool:
-    """
-    Fecha o popup de cookies, se estiver presente.
-
-    Args:
-        browser (webdriver.Chrome): Instância do navegador.
-
-    Returns:
-        bool: True se o popup foi fechado com sucesso, False caso contrário.
-    """
-
-    try:
-
-        botao_cookies = find(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
-
-        if botao_cookies:
-            click(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
-            return True
-        
-        else:
-            return False
-    
-    except Exception as e:
-        return False
 
 def get_link_page_convocacao(url: str, materia: str) -> str:
     """
@@ -166,7 +141,7 @@ def cria_html_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, 
     return html
 
 
-def cria_html_convocacao_interprete(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, dia: str, hora: str, dia_semana: str) -> str:
+def cria_html_convocacao_interprete(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str) -> str:
     """
     Gera o conteúdo HTML para a convocação.
 
@@ -233,91 +208,61 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
     Returns:
         str: URL da convocação publicada com sucesso, ou False em caso de falha.
     """
+        
+    # Inicia o navegador e faz login no WordPress
+    browser = faz_login_wp()
+    url_convocacao = get_link_page_convocacao(url, materia)
+    browser.get(url_convocacao)
+    botao_cookies = find(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
+    if botao_cookies:
+        click(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
 
-    try:
-        
-        browser = faz_login_wp()
-        url_convocacao = get_link_page_convocacao(url, materia)
-        browser.get(url_convocacao)
-        
-        if fecha_popup_cookies(browser):
-            logging.info("Fechou os cookie certinho")
-        else:  
-            logging.error("Não fechou os cookies") 
-
-        browser.implicitly_wait(0.25) # Diminui o implicitly wait pra aumentar a velocidade de reload da página até funcionar
-        
-        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login
-        try:
+    # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
+    browser.implicitly_wait(0.25) # Diminui o implicitly wait pra aumentar a velocidade de reload da página até funcionar
+    while True:
+        resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+        if resultado:
+            break
+        else:
+            browser.refresh()
+    browser.implicitly_wait(2) # Retorna o implicitly wait
             
-            while True:
-
-                resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
-
-                if resultado:
-                    break
-                else:
-                    browser.refresh()
-            
-        except Exception as e:
-            logging.error(f"Erro ao clicar: {str(e)}")
-        
-        browser.implicitly_wait(2) # Retorna o implicitly wait
-            
-    except Exception as e:
-        logging.error(f"Falha ao acessar página: {str(e)}")
-        raise ValueError(f"Falha ao acessar página: {str(e)}")
-
-    try:
-        
-        # Gera o html
+    # Gera o html
+    if 'Libras' in materia:
+        html_content = cria_html_convocacao_interprete(nome_convocado, nro_inscricao, posicao, modalidade)
+    else:
         locale.setlocale(locale.LC_TIME, 'pt_BR')
         data_datetime = datetime.strptime(data, "%Y-%m-%d")  # Parsing da data
         data_formatada = data_datetime.strftime("%d/%m/%Y")  # Formato "dd/mm/aaaa"
         hora_datetime = datetime.strptime(hora, "%H:%M")     # Parsing da hora
         hora_formatada = hora_datetime.strftime("%H:%M")     # Formato 24h "hh:mm"
         dia_semana = data_datetime.strftime('%A')            # Dia da semana (ex: "segunda-feira")
-        if 'Libras' in materia:
-            html_content = cria_html_convocacao_interprete(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
-        else:
-            html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
-        
-    except Exception as e:
-        logging.error(f"Falha ao gerar HTML da convocação: {str(e)}")
-        return False
+        html_content = cria_html_convocacao(nome_convocado, nro_inscricao, posicao, modalidade, data_formatada, hora_formatada, dia_semana)
 
-    # Bloco que insere o html personalizado na página e "publica" a convocação 
-    try:
-        
-        click(browser, (By.ID, ":r1:"), retries=2, delay=1)
-        click(browser, (By.XPATH, "//button[contains(@class, 'editor-block-list-item-html')]"), retries=2, delay=1)
-        browser.implicitly_wait(0.25) # Reduz o implicitly wait nessa parte pra ficar mais rápido
-        
-        # Preenche o conteúdo HTML
-        text_area = browser.find_elements(By.XPATH, "//textarea[@placeholder='Escreva HTML…']")[-1]
-        while text_area.get_attribute("value") != html_content:
-            browser.execute_script("arguments[0].value = arguments[1];", text_area, html_content)
-        text_area.send_keys(Keys.ENTER)
-        
-        # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
-        while len(browser.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
-                
-            # Publica a convocação
-            try:
+    # Insere o html personalizado na página e "publica" a convocação 
+    click(browser, (By.ID, ":r1:"), retries=2, delay=1)
+    click(browser, (By.XPATH, "//button[contains(@class, 'editor-block-list-item-html')]"), retries=2, delay=1)
+    browser.implicitly_wait(0.25) # Reduz o implicitly wait nessa parte pra ficar mais rápido
+    text_area = browser.find_elements(By.XPATH, "//textarea[@placeholder='Escreva HTML…']")[-1]
+    while text_area.get_attribute("value") != html_content:
+        browser.execute_script("arguments[0].value = arguments[1];", text_area, html_content)
+    text_area.send_keys(Keys.ENTER)
+    
+    # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
+    while len(browser.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
 
-                click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
+        try:
 
-            except:
+            # Clica no botão de publicar
+            click(browser, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
 
-                # Tenta fechar a popup de autenticação
-                if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
-                    click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
-        
-        # Aguarda 2 segundos para possibilitar verificação manual do sucesso da publicação
-        time.sleep(2)
-        browser.quit()
-        return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
+        except:
 
-    except Exception as e:
-        logging.error(f"Falha durante o processo de publicação: {str(e)}")
-        raise ValueError(f"Falha durante o processo de publicação: {str(e)}")
+            # Tenta fechar a popup de autenticação
+            if len(browser.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+                click(browser, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+    
+    # Aguarda 2 segundos para possibilitar verificação manual do sucesso da publicação
+    time.sleep(2)
+    browser.quit()
+    return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
