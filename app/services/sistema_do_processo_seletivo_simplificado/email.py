@@ -96,8 +96,6 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
     SMTP_PORT = 587
     EMAIL=os.getenv("EMAIL_PSS")
     SENHA=os.getenv("EMAIL_PSS_KEY")
-    edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
-    link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
     imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
     dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
 
@@ -154,9 +152,9 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
 
     except Exception as e:
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
-   
 
-def encaminhar_email_convocacao_interprete(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, link, link_pagina_convocacao):
+
+def encaminhar_email_convocacao_interprete(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, link_pagina_convocacao):
     
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'
@@ -177,7 +175,7 @@ def encaminhar_email_convocacao_interprete(destinatario, inscricao, nome_candida
     <body>
         <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
         <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao} - {modalidade}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
-        Sendo assim, convoca o candidato acima, a entrar em contato com o NAS (Núcleo de Capacitação de Profissionais da Educação e de Atendimento às Pessoas com Surdez) pelo endereço de e-mail <a href="casgoiania@seduc.go.gov.br" target="_blank">casgoiania@seduc.go.gov.br</a> para marcar a data e horário da entrevista.
+        Sendo assim, convoca o candidato acima, a entrar em contato com o NAS (Núcleo de Capacitação de Profissionais da Educação e de Atendimento às Pessoas com Surdez) pelo endereço de e-mail <a href="mailto:casgoiania@seduc.go.gov.br">casgoiania@seduc.go.gov.br</a> para marcar a data e horário da entrevista.
         </p>
         
         <p>Você também pode visualizar sua <a href="{link_pagina_convocacao}" target="_blank">convocação</a> no site oficial.</p>
@@ -246,7 +244,7 @@ def encaminhar_email_afin_interprete(destinatario, processo, nome_candidato):
         <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
         <p>Foi convocado o candidato {nome_candidato} para a 2ª fase do Processo Seletivo Simplificado referente ao Processo SEI <b>{processo}</b>.</p>
 
-        <p>Por se tratar de um intérprete de libras, o candidato deverá entrar em contato com o NAS (Núcleo de Capacitação de Profissionais da Educação e de Atendimento às Pessoas com Surdez) pelo endereço de e-mail <a href="casgoiania@seduc.go.gov.br" target="_blank">casgoiania@seduc.go.gov.br</a> para marcar a data e horário da entrevista.</p>
+        <p>Por se tratar de um intérprete de libras, o candidato deverá entrar em contato com o NAS (Núcleo de Capacitação de Profissionais da Educação e de Atendimento às Pessoas com Surdez) pelo endereço de e-mail <a href="mailto:casgoiania@seduc.go.gov.br">casgoiania@seduc.go.gov.br</a> para marcar a data e horário da entrevista.</p>
 
         <p>Não havendo nada mais a informar, encerro o expediente.</p>
 
