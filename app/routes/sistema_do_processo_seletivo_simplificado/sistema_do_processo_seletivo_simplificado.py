@@ -1219,15 +1219,16 @@ def quantidade_de_convocacoes_por_horario():
     # Busca os argumentos da requisição
     data = request.json.get('data')
     hora = request.json.get('hora')
+    entrevistador = request.json.get('entrevistador')
 
     # Verifica se os parâmetros são válidos
-    if not data or not hora:
+    if not data or not hora or not entrevistador:
         return {"message": "Parâmetros inválidos.", "status": "error"}, 400
 
     try:
 
         # Busca a próxima inscrição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/quantidade_de_convocacoes_por_horario", json={"data": data, "hora": hora})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/quantidade_de_convocacoes_por_horario", json={"data": data, "hora": hora, "entrevistador": entrevistador})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida

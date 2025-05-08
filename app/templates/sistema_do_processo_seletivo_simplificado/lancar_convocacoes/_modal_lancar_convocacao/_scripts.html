@@ -100,9 +100,10 @@
         // Reseta o alerta de horário e pega os valores dos campos de data e hora
         const dataConvocacao = document.querySelector('input[name="diaReuniao"]').value;
         const horaConvocacao = document.querySelector('input[name="horaInicio"]').value;
+        const entrevistador = document.getElementById('entrevistador').value;
 
         // Verifica se os campos de data e hora estão preenchidos
-        if (dataConvocacao === '' || horaConvocacao === '') {
+        if (dataConvocacao === '' || horaConvocacao === '' || entrevistador === '') {
             document.querySelector('#alerta').classList.add('d-none');
             document.querySelector('#btnConfirmar').classList.remove('disabled');
             return;
@@ -118,6 +119,7 @@
                 body: JSON.stringify({
                     "data": dataConvocacao,
                     "hora": horaConvocacao,
+                    "entrevistador": entrevistador,
                 })
             });
         const data = await response.json();
@@ -133,7 +135,8 @@
     }
 
     // Adiciona o evento de mudança nos campos de data e hora para verificar o horário da convocação
-    //document.querySelector('input[name="diaReuniao"]').addEventListener('change', verificarHorarioConvocacao);
-    //document.querySelector('input[name="horaInicio"]').addEventListener('change', verificarHorarioConvocacao);
+    document.querySelector('input[name="diaReuniao"]').addEventListener('change', verificarHorarioConvocacao);
+    document.querySelector('input[name="horaInicio"]').addEventListener('change', verificarHorarioConvocacao);
+    document.getElementById('entrevistador').addEventListener('change', verificarHorarioConvocacao);
 
 </script>
