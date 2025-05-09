@@ -1063,18 +1063,6 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
-        # Envia e-mail com resultado da convocação
-        if status_convocacao == "Aprovado na entrevista":
-            encaminhar_email_aprovacao(dados_inscricao["data"]["inscricoes"][0]['email'],
-                                       contato['afin']['contato'],
-                                       dados_inscricao["data"]["inscricoes"][0]['nome'],
-                                       dados_inscricao['data']['inscricoes'][0]['inscricao'])
-        else:
-            encaminhar_email_reprovacao(dados_inscricao["data"]["inscricoes"][0]['email'],
-                                       contato['afin']['contato'],
-                                       dados_inscricao["data"]["inscricoes"][0]['nome'],
-                                       dados_inscricao['data']['inscricoes'][0]['inscricao'])
-
         # Requisição para concluir a convocação
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
         data = response.json()
