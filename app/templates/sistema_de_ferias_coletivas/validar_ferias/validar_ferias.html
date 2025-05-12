@@ -13,39 +13,46 @@
 
     {# Tabela de inscrições do processo #}
     <div class="table-responsive my-3">
-        <table class="table table-striped table-bordered">
-            <thead class="container">
-                <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+        <style>.container {max-width: 90%;}</style>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Município</th>
+                    <th>Lotação</th>
+                    <th>CPF</th>
+                    <th>Vínculo</th>
+                    <th>Nome</th>
+                    <th>Ações</th>
                 </tr>
             </thead>
-
             <tbody>
-                {# Verifica se existem agendamentos #}
-                {% if inscricoes|length == 0 %}
-                    <tr>
-                        <td colspan="11" class="text-center">Nenhuma inscrição encontrada.</td>
-                    </tr>
+                {% for item in ferias_coletivas %}
+                <tr>
+                    <td>{{ item.municipio }}</td>
+                    <td>{{ item.lotacao }}</td>
+                    <td>{{ item.cpf }}</td>
+                    <td>{{ item.vinculo }}</td>
+                    <td>{{ item.nome }}</td>
+                    <td>
+                        <!-- Botões de Ações -->
+                        {{ item.vinculo_id}}
+                    <button 
+                        class="btn btn-sm btn-primary"
+                        data-bs-toggle="modal" 
+                        data-bs-target="#modalValidacaoFerias"
+                        onclick="loadOcorrencias('{{ item.vinculo_id }}')">
+                        <img 
+                            src="{{ url_for('static', filename='sistema_de_ressarcimentos/consultar_cessao/olho_branco.svg') }}" 
+                            alt="Visualizar" 
+                            style="width: 16px; height: 16px;">
+                    </button>
+                    </td>
+                </tr>
                 {% else %}
-                    {# Loop para exibir todos os inscricoess #}
-                    {% for ferias_coletiva in ferias_coletivas %}
-                            <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ ferias_coletiva.inscricao }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ ferias_coletiva.nome }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ ferias_coletiva.disciplina }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ ferias_coletiva.regiao.regiao }}</td>
-                                <td class="align-middle text-nowrap py-0 text-center">{{ ferias_coletiva.status }}</td>
-                                <td class="align-middle text-nowrap py-0 text-center px-3">
-
-                                </td>
-                            </tr>
-                    {% endfor %}
-                {% endif %}
+                <tr>
+                    <td colspan="6" class="text-center">Nenhum dado encontrado.</td>
+                </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
@@ -57,10 +64,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page') }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -68,5 +75,5 @@
 
     {# Modais #}
     {% include 'sistema_de_ferias_coletivas/validar_ferias/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
-    
+
 {% endblock %}
