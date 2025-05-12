@@ -138,6 +138,22 @@ def gerar_concessao(data):
                         substituir_todos(driver, "@", "uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),")
                     else:
                         substituir_todos(driver, "@", "")
+                    
+                    # Alteração do frame - Data do Documento
+                    elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Data do Documento']"))
+                    elemento.click()
+
+                    # Remove a linha de parágrafo em que contém a data (repetida)
+                    elemento.send_keys(Keys.CONTROL, "a")
+                    elemento.send_keys(Keys.BACK_SPACE)
+
+                    # Alteração do frame - Nome e cargo/função do servidor
+                    elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Nome e cargo/função do servidor']"))
+                    elemento.click()
+
+                    # Remove a linha de parágrafo em que contém o cargo (repetida)
+                    elemento.send_keys(Keys.CONTROL, "a")
+                    elemento.send_keys(Keys.BACK_SPACE)
 
                     # Insere o link no documento
                     element = driver.find_element(By.XPATH, "//*[contains(text(), 'Vieram os presentes autos à Gerência de Direitos')]")
@@ -147,15 +163,12 @@ def gerar_concessao(data):
                     for i in range(posicao_palavra_documento):
                         element.send_keys(Keys.ARROW_RIGHT)
                     driver.find_element(By.CSS_SELECTOR, "[data-cke-tooltip-text='Inserir link ou converter texto selecionado para link do SEI! (Ctrl+Shift+L)']").click()
-                    
+
                     # Salva o documento
                     time.sleep(1)
                     element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
                     element.send_keys(Keys.CONTROL, Keys.ALT, "s")
                     time.sleep(2)
-
-                    # Remover nome / cargo função
-                    # element = driver.find_element(By.XPATH, "//*[contains(text(), 'Vieram os presentes autos à Gerência de Direitos')]")
 
                     # Fecha a janela
                     driver.close()
@@ -239,12 +252,11 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
     """
     Constroi o copro do assunto baseado n
     """
-
     # Busca o elemento do corpo
     corpo_assunto = driver.find_element(By.XPATH,"//*[text()='Assunto:']")
 
     # Clica no elemento
-    driver.find_element(By.XPATH,"//*[text()='Assunto:']").click()
+    corpo_assunto.click()
 
     # Seleciona todo o conteúdo do corpo
     corpo_assunto.send_keys(Keys.CONTROL, "a")
@@ -254,6 +266,13 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
 
     # Atualiza referência do objeto
     corpo_assunto = driver.find_element(By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']")
+
+    # Clica no elemento
+    corpo_assunto.click()
+
+    # Clica em selecionar estilo e seleciona o estilo desejado
+    click(driver, (By.XPATH, "/html/body/div[1]/div[1]/div/div/div[1]/button/span"))
+    click(driver, (By.XPATH, "//*[text()='Texto_Justificado_Esp15']"))
 
     # Preenche o assunto
     corpo_assunto.send_keys("ASSUNTO: GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA")
