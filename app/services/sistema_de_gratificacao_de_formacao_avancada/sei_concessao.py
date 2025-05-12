@@ -111,8 +111,8 @@ def gerar_concessao(data):
                     buscar_processo(driver, processo['processo'])
 
                     # Verifica se o processo está concluido
-                    driver.switch_to.frame("ifrConteudoVisualizacao")
-                    driver.switch_to.frame("ifrVisualizacao")
+                    switch_to_frame(driver, (By.NAME, "ifrConteudoVisualizacao"))
+                    switch_to_frame(driver, (By.NAME, "ifrVisualizacao"))
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
@@ -157,7 +157,7 @@ def gerar_concessao(data):
 
                     # Insere o link no documento
                     element = driver.find_element(By.XPATH, "//*[contains(text(), 'Vieram os presentes autos à Gerência de Direitos')]")
-                    posicao_palavra_documento = element.text.find("72828123")
+                    posicao_palavra_documento = element.text.find(processo['documentoRequerimento'])
                     element.click()
                     element.send_keys(Keys.HOME)
                     for i in range(posicao_palavra_documento):
@@ -252,8 +252,9 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
     """
     Constroi o copro do assunto baseado n
     """
-    # Busca o elemento do corpo
-    corpo_assunto = driver.find_element(By.XPATH,"//*[text()='Assunto:']")
+
+    # Atualiza referência do objeto
+    corpo_assunto = driver.find_element(By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']")
 
     # Clica no elemento
     corpo_assunto.click()
@@ -264,14 +265,11 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
     # Apaga o texto selecionado
     corpo_assunto.send_keys(Keys.BACK_SPACE)
 
-    # Atualiza referência do objeto
-    corpo_assunto = driver.find_element(By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']")
-
     # Clica no elemento
     corpo_assunto.click()
 
     # Clica em selecionar estilo e seleciona o estilo desejado
-    click(driver, (By.XPATH, "/html/body/div[1]/div[1]/div/div/div[1]/button/span"))
+    click(driver, (By.XPATH, "/html/body/div[1]/div[1]/div/div/div[1]/button"))
     click(driver, (By.XPATH, "//*[text()='Texto_Justificado_Esp15']"))
 
     # Preenche o assunto
