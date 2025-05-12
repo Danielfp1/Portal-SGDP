@@ -18,10 +18,14 @@
         document.getElementById('horaInicio').value = '';
         document.getElementById('diaReuniao').required = true;
         document.getElementById('horaInicio').required = true;
+        document.getElementById('entrevistador').required = true;
         document.getElementById('diaReuniao').classList.remove('d-none');
         document.getElementById('horaInicio').classList.remove('d-none');
+        document.getElementById('entrevistador').classList.remove('d-none');
         document.querySelector('label[for="diaReuniao"]').classList.remove('d-none');
         document.querySelector('label[for="horaInicio"]').classList.remove('d-none');
+        document.querySelector('label[for="entrevistador"]').classList.remove('d-none');
+        document.getElementById('btnConfirmar').classList.add('disabled');
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
@@ -53,29 +57,47 @@
                     'disciplina': disciplina
                 })
             });
-        const data = await response.json();
+        const data = await response.json(); 
 
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
-        if (data.status === 'error') 
-        {
+        if (data.status === 'error') {
             document.querySelector('input[name="inscricao"]').value = data['message'];
             document.querySelector('input[name="posicao"]').value = '';
             document.querySelector('input[name="modalidade"]').value = '';
             return;
         }
 
+        // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
+        if (data.message === 'Não há inscrições que atendam aos critérios de seleção.') {
+            document.getElementById('btnConfirmar').classList.remove('disabled');
+            document.querySelector('input[name="inscricao"]').value = data['message'];
+            document.querySelector('input[name="posicao"]').value = '';
+            document.querySelector('input[name="modalidade"]').value = '';
+            document.getElementById('entrevistador').required = false;
+            document.getElementById('diaReuniao').required = false;
+            document.getElementById('horaInicio').required = false;
+            document.getElementById('entrevistador').classList.add('d-none');
+            document.getElementById('diaReuniao').classList.add('d-none');
+            document.getElementById('horaInicio').classList.add('d-none');
+            document.querySelector('label[for="diaReuniao"]').classList.add('d-none');
+            document.querySelector('label[for="horaInicio"]').classList.add('d-none');
+            document.querySelector('label[for="entrevistador"]').classList.add('d-none');            
+            return;
+        }
+
         // Atualiza os campos do modal com os dados da próxima inscrição
-        document.querySelector('input[name="inscricao"]').value = data.inscricao;
-        document.querySelector('input[name="modalidade"]').value = data.modalidade;
+        document.getElementById('btnConfirmar').classList.remove('disabled');
+        document.querySelector('input[name="inscricao"]').value = data.data.inscricao;
+        document.querySelector('input[name="modalidade"]').value = data.data.modalidade;
         switch (data.modalidade) {
             case 'Ampla Concorrência':
-                document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_ampla_concorrencia
                 break;
             case 'Pessoa com Deficiência':
-                document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_cota_pcds
                 break;
             case 'Recém-formado':
-                document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_cota_rf
                 break;
         }
     }
