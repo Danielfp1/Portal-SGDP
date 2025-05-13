@@ -125,7 +125,7 @@ def gerar_parecer(data):
 
                     # Substitui uma parte de reconhecimento se o diploma for estrangeiro ou não
                     if not estrangeiro:
-                        substituir_todos(driver, "e o reconhecimento no Brasil em@data_reconhecimento@", "")
+                        substituir_todos(driver, " e o reconhecimento no Brasil em@data_reconhecimento@", "")
                         substituir_todos(driver, "Carolina Bori", "Sucupira")
                 
                     substituir_todos(driver, "@nome@", processo['nome'])
