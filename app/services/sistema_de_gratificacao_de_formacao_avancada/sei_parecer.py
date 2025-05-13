@@ -90,7 +90,7 @@ def gerar_parecer(data):
                         titulo = 'Doutor(a)'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
-                            porcentagem = "10%(dez por cento)"
+                            porcentagem = "10% (dez por cento)"
                         else:
                             porcentagem = "50% (cinquenta por cento)"
                     
