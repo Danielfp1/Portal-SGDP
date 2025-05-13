@@ -37,6 +37,85 @@ def acessar_rhnet(driver: webdriver.Chrome):
         raise Exception(f"Erro ao acessar o RHNet: {str(e)}")
 
 
+def buscar_vinculos_por_cpf(
+    driver: webdriver,
+    cpf: str,
+    filtro_vinculos: str = "ambos",  # "ativos", "inativos", "ambos"
+    exception: bool = True
+) -> list[str]:
+    """
+    Retorna uma lista com os valores dos vínculos (crus) de um CPF.
+    
+    Args:
+        driver: Instância do Selenium WebDriver.
+        cpf: CPF a ser consultado.
+        filtro_vinculos: Filtra vínculos ("ativos", "inativos" ou "ambos").
+        exception: Se True, levanta exceções em caso de erro.
+    
+    Returns:
+        Lista de strings com os valores dos vínculos (ex: ["1", "2"]).
+    """
+    try:
+        # Muda para o frame principal e depois para o frame 'principal'
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "principal"))
+
+        # Acessa a tela de consulta de ocorrências
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
+        
+        # Insere o CPF no campo
+        send_keys(driver, (By.NAME, "CPF"), cpf)
+        
+        # Clica no botão 'Consultar' (para carregar os vínculos)
+        click(driver, (By.NAME, 'Consultar'))
+        
+        if alert_is_present(driver):
+            alerta = driver.switch_to.alert
+            raise Exception(alerta.text)
+
+        # Aguarda o elemento <select> de vínculos carregar
+        select_element = WebDriverWait(driver, 30).until(
+            EC.presence_of_element_located((By.NAME, "codVinculo"))
+        )
+        
+        # Extrai todos os valores e textos dos vínculos
+        vinculos = driver.execute_script("""
+            var select = arguments[0];
+            var options = select.querySelectorAll('option');
+            var result = [];
+            
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].value) {  // Ignora opções vazias
+                    result.push({
+                        "value": options[i].value,
+                        "text": options[i].text.trim()
+                    });
+                }
+            }
+            return result;
+        """, select_element)
+        
+        # Filtra os vínculos conforme parâmetro
+        valores_finais = []
+        for vinculo in vinculos:
+            texto = vinculo["text"].lower()
+            valor = vinculo["value"]
+            
+            if filtro_vinculos == "ambos":
+                valores_finais.append(valor)
+            elif filtro_vinculos == "ativos" and "ativo" in texto:
+                valores_finais.append(valor)
+            elif filtro_vinculos == "inativos" and "inativo" in texto:
+                valores_finais.append(valor)
+        
+        return list(set(valores_finais))
+    
+    except Exception as e:
+        if exception:
+            raise Exception(f"Erro ao buscar vínculos para o CPF {cpf}: {str(e)}")
+        return []
+
+
 def buscar_ocorrencias_por_valor(
     driver: webdriver,
     cpf: str,
@@ -102,7 +181,7 @@ def buscar_ocorrencias_por_valor(
     try:
 
         # Verifica se o select existe e está visível
-        select_element = WebDriverWait(driver, 10).until(
+        select_element = WebDriverWait(driver, 30).until(
             EC.presence_of_element_located((By.NAME, "codVinculo")))
         
         # Verifica se o select está habilitado. Pode estar desabilitado se o servidor possuir um único vínculo mostrado no RHNet
