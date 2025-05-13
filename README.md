@@ -57,32 +57,7 @@ py -3.12 -m venv venv
 venv/Scripts/activate
 ```
 
-3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
-
-```bash
-# Configurações de desenvolvimento
-API_BASE_URL=https://sgdp.educacao.go.gov.br
-ATUALIZACAO_AUTOMATICA=True
-HABILITAR_WEBVIEW=True
-MOSTRAR_SISTEMAS_EM_DESENVOLVIMENTO=False
-DEBUG=False
-
-# Não alterar as configurações abaixo
-SECRET_KEY=
-GEVENT_SUPPORT=True
-USUARIO_SEI_SUPERINTENDENTE_SGDP=
-SENHA_SEI_SUPERINTENDENTE_SGDP=
-USUARIO_RHNET_SUPERINTENDENTE_SGDP=
-SENHA_RHNET_SUPERINTENDENTE_SGDP=
-USUARIO_SEI_GERENTE_GEFOP=
-SENHA_SEI_GERENTE_GEFOP=
-EMAIL_PSS=
-EMAIL_PSS_KEY=
-ACESSO_WORDPRESS_EDUCACAO=
-SENHA_WORDPRESS_EDUCACAO=
-USUARIO_PORTAL_SGDP_DESENVOLVEDOR=
-SENHA_PORTAL_SGDP_DESENVOLVEDOR=
-```
+3. Define as variáveis de ambiente no arquivo `.env`, de acordo com o arquivo disponibilizado no Teams.
 
 Obs: A SECRET_KEY pode ser gerada com:
 
