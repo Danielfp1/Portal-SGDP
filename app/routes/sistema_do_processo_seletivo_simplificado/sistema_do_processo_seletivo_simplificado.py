@@ -613,8 +613,12 @@ def lancar_convocacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         # Verifica os parâmetros
-        if not request.form.get("inscricao") or not request.form.get("diaReuniao") or not request.form.get("horaInicio") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
+        if not request.form.get("disciplina") and not request.form.get("inscricao") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
             flash("Preencha todos os campos.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+        if request.form.get("disciplina") != "Intérprete de Libras" and (not request.form.get("diaReuniao") or not request.form.get("horaInicio")):
+            flash("Preencha a data da entrevista.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
         try:
