@@ -123,9 +123,15 @@ def gerar_parecer(data):
                     element.send_keys("Assunto: Gratificação de Formação Avançada")
                     element.send_keys(Keys.CONTROL, "b")
 
+                    # Verifica quais textos que irão compor o documento
+                    if novoModelo:
+                        modelo_novo(driver)
+                    else:
+                        modelo_antigo(driver)
+                    
                     # Substitui uma parte de reconhecimento se o diploma for estrangeiro ou não
                     if not estrangeiro:
-                        substituir_todos(driver, " e o reconhecimento no Brasil em@data_reconhecimento@", "")
+                        substituir_todos(driver, " e o reconhecimento no Brasil em@data_reconhecimento@", "")
                         substituir_todos(driver, "Carolina Bori", "Sucupira")
                 
                     substituir_todos(driver, "@nome@", processo['nome'])
@@ -238,38 +244,11 @@ def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
 
 def modelo_novo(driver: webdriver):
     # Retira as informações do modelo antigo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.textContent.trim() === "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).") {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
-
-    # Retira as informações do modelo antigo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.textContent.trim() === "Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024.") {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
+    substituir_todos(driver, "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).", "")
+    substituir_todos(driver, "Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024.", "")
 
 def modelo_antigo(driver: webdriver):
-     # Retira as informações do modelo novo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a).') {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
+    # Retira as informações do modelo novo
+    substituir_todos(driver, "Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, @simnao@ guarda relação com a área da educação, conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).", "")
+
+    
