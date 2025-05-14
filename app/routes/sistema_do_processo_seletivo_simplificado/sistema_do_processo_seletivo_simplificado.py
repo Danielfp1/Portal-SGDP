@@ -612,6 +612,11 @@ def lancar_convocacoes_page():
             flash("Entrevistador inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
+        # Verifica os parâmetros
+        if not request.form.get("inscricao") or not request.form.get("diaReuniao") or not request.form.get("horaInicio") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
+            flash("Preencha todos os campos.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
         try:
 
             # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
@@ -729,7 +734,8 @@ def lancar_convocacoes_page():
                                                         "horario_entrevista": request.form.get('horaInicio'), 
                                                         "link_entrevistador": linksReuniao['linkEntrevistador'] if linksReuniao else None,
                                                         "entrevistador": entrevistador,
-                                                        "processo_id": request.args.get('processo_id')
+                                                        "processo_id": request.args.get('processo_id'),
+                                                        "referencia": request.form.get("referencia"),
                                                        })
                 data = response.json()
             

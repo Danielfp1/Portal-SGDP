@@ -1,8 +1,29 @@
 <script>
     /*
+    * Cria as referências do mês atual e do próximo mês ao carregar a página
+    */
+    document.addEventListener('DOMContentLoaded', function () {
+        const dataAtual = new Date();
+        const mesAtual = dataAtual.getMonth() + 1;
+        const anoAtual = dataAtual.getFullYear();
+        const proximoMes = mesAtual + 1 > 12 ? 1 : mesAtual + 1;
+        const anoProximoMes = proximoMes === 1 ? anoAtual + 1 : anoAtual;
+
+        // Cria as <option> de referências do mês atual e do próximo mês
+        document.querySelector('select[name="referencia"]').innerHTML = `
+            <option value="" selected>Selecione a referência</option>
+            <option value="${mesAtual}/${anoAtual}">${mesAtual}/${anoAtual}</option>
+            <option value="${proximoMes}/${anoProximoMes}">${proximoMes}/${anoProximoMes}</option>
+        `;
+    });
+
+
+    /*
     * Função para abrir o modal para concluir uma solicitação
     */
     async function setUpdateItem(solicitacao_id, municipio, disciplina, processo_sei, processo_seletivo) {
+
+                debugger;
 
         // Reseta o modal
         document.querySelector('input[name="solicitacao_id"]').value = '';
@@ -14,6 +35,7 @@
         document.querySelector('input[name="inscricao"]').readonly = true;
         document.querySelector('input[name="inscricao"]').placeholder = '';
         document.getElementById('entrevistador').value = '';
+        document.getElementById('referencia').value = '';
         document.getElementById('diaReuniao').value = '';
         document.getElementById('horaInicio').value = '';
         document.getElementById('diaReuniao').required = true;
@@ -26,6 +48,9 @@
         document.querySelector('label[for="horaInicio"]').classList.remove('d-none');
         document.querySelector('label[for="entrevistador"]').classList.remove('d-none');
         document.getElementById('btnConfirmar').classList.add('disabled');
+        document.getElementById('referencia').required = false;
+        document.getElementById('referencia').classList.remove('d-none');
+        document.querySelector('label[for="referencia"]').classList.remove('d-none');
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
@@ -81,7 +106,10 @@
             document.getElementById('horaInicio').classList.add('d-none');
             document.querySelector('label[for="diaReuniao"]').classList.add('d-none');
             document.querySelector('label[for="horaInicio"]').classList.add('d-none');
-            document.querySelector('label[for="entrevistador"]').classList.add('d-none');            
+            document.querySelector('label[for="entrevistador"]').classList.add('d-none');   
+            document.getElementById('referencia').required = false;
+            document.getElementById('referencia').classList.add('d-none');
+            document.querySelector('label[for="referencia"]').classList.add('d-none');         
             return;
         }
 
@@ -89,7 +117,7 @@
         document.getElementById('btnConfirmar').classList.remove('disabled');
         document.querySelector('input[name="inscricao"]').value = data.data.inscricao;
         document.querySelector('input[name="modalidade"]').value = data.data.modalidade;
-        switch (data.modalidade) {
+        switch (data.data.modalidade) {
             case 'Ampla Concorrência':
                 document.querySelector('input[name="posicao"]').value = data.data.posicao_ampla_concorrencia
                 break;
