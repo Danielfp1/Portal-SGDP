@@ -135,7 +135,7 @@ def gerar_despacho_sei(data):
                         # Verifica se já possui o print para fazer a inclusão na arvore
                         if not os.path.exists(Path(rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg")):
                             # Adiciona o vinculo na lista
-                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento']})
+                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento'], 'porcentagem': processo['porcentagem']})
                             tirarPrint = True
 
                     # Verifica se tem necessidade de tirar o print
@@ -147,7 +147,7 @@ def gerar_despacho_sei(data):
                         mes_ref = formatar_data_referencia(processo['referenciaPagamento'])
                         
                         # Insere os contracheques na arvore
-                        anexar_pdf(driver, rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg", "Print", f"Contracheque ou Holerite - {vinculo['vinculo']} - {mes_ref}")
+                        anexar_pdf(driver, rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg", "Print", f"Ocorrência Gratificação - {vinculo['vinculo']} - {mes_ref}")
 
                     # Busca o link do documento na arvore do processo
                     link_requerimento = link_documento(driver, processo['documentoRequerimento'])

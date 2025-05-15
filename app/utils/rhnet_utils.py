@@ -166,11 +166,7 @@ def buscar_ocorrencias_por_valor(
 
     # Acessa a tela de consulta de ocorrências
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-    # Acessa a tela de consulta de ocorrências
-    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
 
-    # Envia o CPF
-    send_keys(driver, (By.NAME, "CPF"), cpf)
     # Envia o CPF
     send_keys(driver, (By.NAME, "CPF"), cpf)
 

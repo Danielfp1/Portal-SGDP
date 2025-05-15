@@ -507,13 +507,11 @@ def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str = 
         # Seleciona incluir documento
         click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
         driver.switch_to.frame("ifrVisualizacao")
-
         if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
             driver.switch_to.default_content()
             driver.switch_to.frame("ifrConteudoVisualizacao")
             click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
-        
-        # Seleciona o tipo de documento
+            driver.switch_to.frame("ifrVisualizacao")
         click(driver, (By.XPATH, "//*[text()=' Externo']"))
 
         # Preenche os campos
@@ -916,3 +914,67 @@ def inserir_evento_sei(driver: webdriver, evento):
 
     # Insere o evento passado e volta para o documento
     actions.send_keys(evento).send_keys(Keys.ENTER).pause(1).perform()
+
+def substituir(driver, valor_original: str, novo_valor: str):
+    """
+    Utiliza a função encontrar e substituir do novo editor de texto do SEI.
+
+    Params:
+        driver: Driver do navegador.
+        valor_original: valor a ser substituído.
+        novo_valor: valor que substituirá o valor original.
+    """
+
+    # Abre a janela de substituição
+    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
+    element.send_keys(Keys.CONTROL, "f")
+    time.sleep(0.5)
+
+    # Localiza o valor original
+    campos_input = WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "input.ck-input-text")))
+    campos_input[0].send_keys(valor_original)
+    time.sleep(0.5)
+
+    click(driver, (By.XPATH, "//button[contains(@class,'ck-button-find')]//span[text()='Localizar']"))
+    time.sleep(0.5)
+
+    # Substitui o valor
+    campos_input[1].send_keys(Keys.CONTROL, "a")
+    campos_input[1].send_keys(Keys.BACK_SPACE)
+    campos_input[1].send_keys(novo_valor)
+    time.sleep(0.5)
+
+    click(driver, (By.XPATH, "//*[text()='Substituir']"))
+    time.sleep(0.5)
+
+def substituir_todos(driver, valor_original: str, novo_valor: str):
+    """
+    Utiliza a função encontrar e substituir do novo editor de texto do SEI.
+
+    Params:
+        driver: Driver do navegador.
+        valor_original: valor a ser substituído.
+        novo_valor: valor que substituirá o valor original.
+    """
+
+    # Abre a janela de substituição
+    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
+    element.send_keys(Keys.CONTROL, "f")
+    time.sleep(0.5)
+
+    # Localiza o valor original
+    campos_input = WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "input.ck-input-text")))
+    campos_input[0].send_keys(valor_original)
+    time.sleep(0.5)
+
+    click(driver, (By.XPATH, "//button[contains(@class,'ck-button-find')]//span[text()='Localizar']"))
+    time.sleep(0.5)
+
+    # Substitui o valor
+    campos_input[1].send_keys(Keys.CONTROL, "a")
+    campos_input[1].send_keys(Keys.BACK_SPACE)
+    campos_input[1].send_keys(novo_valor)
+    time.sleep(0.5)
+
+    click(driver, (By.XPATH, "//*[text()='Substituir todos']"))
+    time.sleep(0.5)
