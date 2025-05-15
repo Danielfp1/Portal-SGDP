@@ -52,7 +52,7 @@ def buscar_ferias_coletivas():
         total_pages = data.get('pages', 1)
 
         return render_template(
-            "sistema_de_ferias_coletivas/validar_ferias/validar_ferias.html",
+            "sistema_de_ferias_coletivas/consultar_ferias/consultar_ferias.html",
             ferias_coletivas=ferias_coletivas,
             page=current_page,
             pages=total_pages,

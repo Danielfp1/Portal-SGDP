@@ -51,10 +51,10 @@ def home_page():
     return render_template("sistema_de_ferias_coletivas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
 
 
-@sistema_de_ferias_coletivas_blueprint.route("/validar_ferias")
+@sistema_de_ferias_coletivas_blueprint.route("/consultar_ferias")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
-def validar_ferias_page():
+def consultar_ferias_page():
     """
     Rota para a página de validação de férias coletivas.
 
@@ -71,6 +71,19 @@ def validar_ferias_page():
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+
+@sistema_de_ferias_coletivas_blueprint.route('/consultar_ferias/validar_ferias/<string:vinculo_id>', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
+def validar_ferias_page(vinculo_id):
+    """
+    Rota para a página de validação de férias coletivas.
+
+    - /validar_ferias (GET) - Rota para a página de validação de férias coletivas.
+
+    Returns:
+        render_template: Template HTML da página de validação de férias coletivas.
+    """
 
 @sistema_de_ferias_coletivas_blueprint.route("/buscar_ocorrencias/<string:vinculo_id>")
 @login_requerido()

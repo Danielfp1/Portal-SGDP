@@ -7,7 +7,7 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" method="GET">
-        <input type="text" class="form-control rounded-start" placeholder="Procurar por inscrição, disciplina, município ou nome" aria-label="Procurar" name="query" value="{{ query }}">
+        <input type="text" class="form-control rounded-start" placeholder="Procurar por CPF, vinculo ou nome" aria-label="Procurar" name="query" value="{{ query }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -17,34 +17,22 @@
         <table class="table table-striped">
             <thead>
                 <tr>
-                    <th>Município</th>
-                    <th>Lotação</th>
+                    <th>Nome</th>
                     <th>CPF</th>
                     <th>Vínculo</th>
-                    <th>Nome</th>
                     <th>Ações</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in ferias_coletivas %}
                 <tr>
-                    <td>{{ item.municipio }}</td>
-                    <td>{{ item.lotacao }}</td>
+                    <td>{{ item.nome }}</td>
                     <td>{{ item.cpf }}</td>
                     <td>{{ item.vinculo }}</td>
-                    <td>{{ item.nome }}</td>
                     <td>
                         <!-- Botões de Ações -->
                         {{ item.vinculo_id}}
-                    <button 
-                        class="btn btn-sm btn-primary"
-                        data-bs-toggle="modal" 
-                        data-bs-target="#modalValidacaoFerias"
-                        onclick="loadOcorrencias('{{ item.vinculo_id }}')">
-                        <img 
-                            src="{{ url_for('static', filename='sistema_de_ressarcimentos/consultar_cessao/olho_branco.svg') }}" 
-                            alt="Visualizar" 
-                            style="width: 16px; height: 16px;">
+                    <button onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=item.vinculo_id) }}'">
                     </button>
                     </td>
                 </tr>
@@ -64,16 +52,13 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
-
-    {# Modais #}
-    {% include 'sistema_de_ferias_coletivas/validar_ferias/_modal_nova_solicitacao/_modal_nova_solicitacao.html' %}
 
 {% endblock %}
