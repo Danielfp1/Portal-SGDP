@@ -1292,3 +1292,44 @@ def quantidade_de_convocacoes_por_horario():
 
         # Retorna mensagem de erro
         return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_detalhes_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def buscar_detalhes_inscricao():
+    """
+    Rota para buscar os detalhes uma inscrição.
+
+    - / (POST) - Rota para buscar os detalhes uma inscrição.
+
+    Returns:
+        jsonify: JSON com os detalhes uma inscrição.
+    """
+
+    # Busca os argumentos da requisição
+    inscricao_id = request.json.get('inscricao_id')
+
+    # Verifica se os parâmetros são válidos
+    if not inscricao_id:
+        return {"message": "Informe todos os parâmetros.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_detalhes_inscricao", json={"inscricao_id": inscricao_id})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna a próxima inscrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Retorna uma mensagem de erro
+        logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
