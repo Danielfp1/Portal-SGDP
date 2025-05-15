@@ -10,12 +10,15 @@ import re
 
 # Imports de terceiros
 import os
+import glob
+import shutil
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.action_chains import ActionChains
 
 # Imports locais
 from app.config.socketio import socketio
@@ -75,6 +78,60 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     # Retorna False se o login falhou
     return False
 
+def realizar_login_with_credentials(driver: webdriver, usuario: str, senha: str, exception: bool = True, socket: bool = True) -> bool:
+    """
+    Realiza o login no sistema SEI com credenciais passadas.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        usuario (string): Usuario que será utilizado na autenticação
+        senha (string): Senha que será usada na autenticação
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o login foi realizado com sucesso.
+    """
+
+    # Acessa a página de login
+    driver.get("https://sei.go.gov.br")
+
+    # Envia o usuário
+    clear(driver, (By.ID, "txtUsuario"))
+    send_keys(driver, (By.ID, "txtUsuario"), usuario)
+
+    # Envia a senha
+    clear(driver, (By.ID, "pwdSenha"))
+    driver.find_element(By.ID, "pwdSenha").send_keys(senha)
+
+    # Seleciona opção 
+    select_option(driver, (By.ID, "selOrgao"), "SEDUC")
+
+    # Clica no botão de login
+    click(driver, (By.ID, 'sbmAcessar'))
+
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 5).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]'))))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Tempo de espera excedido.'})
+
+    # Se o login falhou, lança exceção
+    if exception:
+        raise ErroRealizarLoginSei()
+    
+    # Retorna False se o login falhou
+    return False
+
 def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     """
     Faz a busca de um processo no sistema SEI.
@@ -99,11 +156,10 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     send_keys(driver, (By.ID, "txtPesquisaRapida"), processo)
     click(driver, (By.XPATH, '//*[@id="spnInfraUnidade"]/img'))
 
-    # Aguarda um momento
     time.sleep(2)
 
     # Aguarda  o carregamento do elemento
-    WebDriverWait(driver, 5).until(EC.frame_to_be_available_and_switch_to_it((By.ID, "ifrConteudoVisualizacao")))
+    WebDriverWait(driver, 10).until(EC.frame_to_be_available_and_switch_to_it((By.ID, "ifrConteudoVisualizacao")))
     driver.switch_to.default_content()
 
     # Verifica se a busca pelo processo deu certo
@@ -139,7 +195,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
         return True
 
     # Clica em unidades
-    driver.execute_script(unidadeElement.get_attribute("onclick"))
+    click(driver, (By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[2]/div/a"))
 
     # Seleciona a unidade desejada
     click(driver, (By.XPATH, f"//*[contains(text(), '{unidade}')]"))
@@ -358,14 +414,15 @@ def salvar_documento(driver: webdriver):
     driver.switch_to.default_content()
 
     # Salva com o evento onclick do botão salvar
-    while driver.find_element(By.CSS_SELECTOR, "[title='Salvar (Ctrl+Alt+S)']").get_attribute("aria-disabled") == "false":
+    while not driver.find_element(By.CSS_SELECTOR, "[data-cke-tooltip-text='Salvar (Ctrl+Alt+S)']").get_attribute("aria-disabled") == "true":
 
-        # Evento onclick do botão salvar
-        driver.execute_script("CKEDITOR.tools.callFunction(4,this);return false;")
+        # Simula o atalho para salvar 
+        actions = ActionChains(driver)
+        actions.key_down(Keys.CONTROL).key_down(Keys.ALT).send_keys("s").key_up(Keys.CONTROL).key_up(Keys.ALT).perform()
 
         # Verifica carregamento pelo spinner
-        while driver.find_element(By.ID, "imgInfraAviso").is_displayed():
-            time.sleep(1)
+        # while driver.find_element(By.ID, "imgInfraAviso").is_displayed():
+        #     time.sleep(1)
 
         # Aguarda mais um tempo para garantir que o documento foi salvo
         time.sleep(1)
@@ -394,7 +451,7 @@ def assinar_documento(driver, cargo, usuario, senha):
 
         driver.switch_to.window(driver.window_handles[0])
         driver.switch_to.default_content()
-        driver.switch_to.frame("ifrVisualizacao")
+        driver.switch_to.frame("ifrConteudoVisualizacao")
         click(driver, (By.CSS_SELECTOR, "[title='Assinar Documento']"))
 
     # Muda para o frame do modal
@@ -424,7 +481,7 @@ def assinar_documento(driver, cargo, usuario, senha):
 
     # Termina de preencher o modal e clica em assinar
     select_option(driver, (By.ID, "selCargoFuncao"), cargo)
-    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_GERENTE_GEFOP"))
+    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
     driver.execute_script("assinarSenha();")
     time.sleep(5)
     driver.switch_to.window(driver.window_handles[0])
@@ -445,12 +502,18 @@ def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str = 
     try:
         # Entra no frame certo
         driver.switch_to.default_content()
+        driver.switch_to.frame("ifrConteudoVisualizacao")
+
+        # Seleciona incluir documento
+        click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
         driver.switch_to.frame("ifrVisualizacao")
 
-        # Seleciona o tipo de documento
-        click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
         if len(driver.find_elements(By.XPATH, "//*[text()=' Externo']")) == 0:
+            driver.switch_to.default_content()
+            driver.switch_to.frame("ifrConteudoVisualizacao")
             click(driver, (By.CSS_SELECTOR, "[title='Incluir Documento']"))
+        
+        # Seleciona o tipo de documento
         click(driver, (By.XPATH, "//*[text()=' Externo']"))
 
         # Preenche os campos
@@ -468,8 +531,8 @@ def anexar_pdf(driver: webdriver, caminho_documento: str, tipo_documento: str = 
         click(driver, (By.ID, "btnSalvar"))
 
         # Aguarda o documento carregar
-        while len(driver.window_handles) == 1:
-            time.sleep(1)
+        # while len(driver.window_handles) == 1:
+        time.sleep(3)
 
         # Retorna o número do documento
         driver.switch_to.default_content()
@@ -715,9 +778,12 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
     # Abre a janela de assinatura
     driver.switch_to.window(driver.window_handles[0])
     driver.switch_to.default_content()
-    driver.switch_to.frame("ifrVisualizacao")
+    driver.switch_to.frame("ifrConteudoVisualizacao")
     try:
         click(driver, (By.CSS_SELECTOR, "[title='Enviar Processo']"))
+        
+        driver.switch_to.frame("ifrVisualizacao")
+        
         for unidade in unidades:
             # Digita código da unidade
             send_keys(driver, (By.ID, "txtUnidade"), unidade)
@@ -739,7 +805,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
         # Retorna False se o envio do processo falhou
         return None
     
-def salvar_documento_pdf():
+def salvar_documento_pdf(driver: webdriver, documento, caminho):
     """
     Salva o documento em um diretório local
     
@@ -751,72 +817,102 @@ def salvar_documento_pdf():
     Returns:
         bool: Indica se o processo foi enviado foi salvo com sucesso.
     """ 
-    print("oi")
-    pass
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrArvore")
 
+    # Seleciona o documento desejado
+    click(driver, (By.XPATH, f"//a[.//span[contains(text(), '{documento}')]]"))
+    driver.switch_to.default_content()
+    driver.switch_to.frame("ifrConteudoVisualizacao")
 
-def substituir(driver, valor_original: str, novo_valor: str):
+    # Seleciona a opção do menu
+    click(driver, (By.CSS_SELECTOR, "[title='Gerar Arquivo PDF do Documento']"))
+    driver.switch_to.frame("ifrVisualizacao")
+
+    # Clica em gerar
+    click(driver, (By.XPATH, "//*[@id='divInfraBarraComandosSuperior']/button[1]"))
+    time.sleep(5)
+
+    # Caminho da pasta de downloads
+    downloads_path = os.path.expanduser("~/Downloads")
+
+    # Pegando todos os arquivos da pasta
+    arquivos = glob.glob(os.path.join(downloads_path, "*"))
+
+    # Verifica se há arquivos
+    if not arquivos:
+        print("Nenhum arquivo encontrado na pasta de Downloads.")
+    else:
+        # Pega o arquivo mais recente
+        ultimo_arquivo = max(arquivos, key=os.path.getctime)
+
+        # Caminho de destino
+        destino = os.path.expanduser(caminho)  # Mude o nome e extensão
+
+        # Move e renomeia
+        shutil.move(ultimo_arquivo, destino)
+
+def send_keys_negrito(elemento, texto):
     """
-    Utiliza a função encontrar e substituir do novo editor de texto do SEI.
+    Digita no documento o texto em negrito
+    
+    Args:
+        elemento (WebDriver): Instância do WebDriver.
+        texto (string): Texto que será digitado
+    """ 
+    # Habilita o negrito
+    elemento.send_keys(Keys.CONTROL, "b")
+    
+    # Encaminha o texto em negrito
+    elemento.send_keys(texto)
 
-    Params:
-        driver: Driver do navegador.
-        valor_original: valor a ser substituído.
-        novo_valor: valor que substituirá o valor original.
+    # Desabilita  o negrito
+    elemento.send_keys(Keys.CONTROL, "b")
+
+def inserir_link_documento(driver: webdriver, elemento, evento):
     """
+    Coloca um link de uma evento SEI no documento em edição
+    
+    Args:
+        elemento (WebDriver): Instância do elemento.
+        evento (string): Texto que será digitado
+    """ 
+    # Digita o numero do evento 
+    elemento.send_keys(evento)
 
-    # Abre a janela de substituição
-    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
-    element.send_keys(Keys.CONTROL, "f")
-    time.sleep(0.5)
+    # Cria um objeto com a instancia do driver
+    actions = ActionChains(driver)
 
-    # Localiza o valor original
-    campos_input = WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "input.ck-input-text")))
-    campos_input[0].send_keys(valor_original)
-    time.sleep(0.5)
+    # Pressiona e mantem pressionado
+    actions.key_down(Keys.SHIFT)
+    
+    for i in range(len(evento)):
+        # Aperta a seta pra esquerda do tamanho da palavra
+        actions.send_keys(Keys.ARROW_LEFT)
 
-    click(driver, (By.XPATH, "//button[contains(@class,'ck-button-find')]//span[text()='Localizar']"))
-    time.sleep(0.5)
+    # Solta o botão pressionado
+    actions.key_up(Keys.SHIFT)
+    actions.perform() # Executa os comandos
 
-    # Substitui o valor
-    campos_input[1].send_keys(Keys.CONTROL, "a")
-    campos_input[1].send_keys(Keys.BACK_SPACE)
-    campos_input[1].send_keys(novo_valor)
-    time.sleep(0.5)
+    # Atalho para inserir link
+    elemento.send_keys(Keys.CONTROL, "k")
 
-    click(driver, (By.XPATH, "//*[text()='Substituir']"))
-    time.sleep(0.5)
+    # Insere o link e volta para o documento
+    actions.send_keys(evento).send_keys(Keys.ENTER).send_keys(Keys.ARROW_RIGHT).pause(1).send_keys(Keys.ARROW_RIGHT).perform()
 
-
-
-def substituir_todos(driver, valor_original: str, novo_valor: str):
+def inserir_evento_sei(driver: webdriver, evento):
     """
-    Utiliza a função encontrar e substituir do novo editor de texto do SEI.
+    COloca um link de uma evento SEI no documento em edição
+    
+    Args:
+        elemento (WebDriver): Instância do elemento.
+        evento (string): N° Evento que será referênciado
+    """ 
+    # Cria um objeto com a instancia do driver
+    actions = ActionChains(driver)
 
-    Params:
-        driver: Driver do navegador.
-        valor_original: valor a ser substituído.
-        novo_valor: valor que substituirá o valor original.
-    """
+    # Pressiona e mantem pressionado
+    actions.key_down(Keys.SHIFT).key_down(Keys.CONTROL).send_keys("l").key_up(Keys.SHIFT).key_up(Keys.CONTROL).perform()
 
-    # Abre a janela de substituição
-    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
-    element.send_keys(Keys.CONTROL, "f")
-    time.sleep(0.5)
-
-    # Localiza o valor original
-    campos_input = WebDriverWait(driver, 10).until(EC.presence_of_all_elements_located((By.CSS_SELECTOR, "input.ck-input-text")))
-    campos_input[0].send_keys(valor_original)
-    time.sleep(0.5)
-
-    click(driver, (By.XPATH, "//button[contains(@class,'ck-button-find')]//span[text()='Localizar']"))
-    time.sleep(0.5)
-
-    # Substitui o valor
-    campos_input[1].send_keys(Keys.CONTROL, "a")
-    campos_input[1].send_keys(Keys.BACK_SPACE)
-    campos_input[1].send_keys(novo_valor)
-    time.sleep(0.5)
-
-    click(driver, (By.XPATH, "//*[text()='Substituir todos']"))
-    time.sleep(0.5)
+    # Insere o evento passado e volta para o documento
+    actions.send_keys(evento).send_keys(Keys.ENTER).pause(1).perform()
