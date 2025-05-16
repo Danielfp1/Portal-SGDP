@@ -166,11 +166,7 @@ def buscar_ocorrencias_por_valor(
 
     # Acessa a tela de consulta de ocorrências
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-    # Acessa a tela de consulta de ocorrências
-    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
 
-    # Envia o CPF
-    send_keys(driver, (By.NAME, "CPF"), cpf)
     # Envia o CPF
     send_keys(driver, (By.NAME, "CPF"), cpf)
 
@@ -349,28 +345,28 @@ def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho:
         send_keys(driver, (By.NAME, "txtCPF"), cpf)
 
         # Clica em consultar
-        click(driver, (By.ID, "buttonConsultar" ))
+        #click(driver, (By.ID, "buttonConsultar" ))
 
-        # Define a caixa de selecao
-        select = driver.find_element(By.NAME, 'txtCargoAtividade')
+        # # Define a caixa de selecao
+        # select = driver.find_element(By.NAME, 'txtCargoAtividade')
 
-        # Verifica se o vinculo desejado já foi selecionado
-        for option in select.find_elements(By.TAG_NAME, "option"):
-            if str(option.get_attribute("value"))[:6] == str(vinculo):
-                option.click()
+        # # Verifica se o vinculo desejado já foi selecionado
+        # for option in select.find_elements(By.TAG_NAME, "option"):
+        #     if str(option.get_attribute("value"))[:6] == str(vinculo):
+        #         option.click()
 
-         # Clica em OK
-        click(driver, (By.ID, "buttonOK" ))
-        time.sleep(2)
+        #  # Clica em OK
+        # click(driver, (By.ID, "buttonOK" ))
+        # time.sleep(2)
 
-        # Verifica se tem alerta 
-        if alert_is_present(driver):
-            alert = driver.switch_to.alert
-            alert.accept()
-            raise Exception(alert.text)
+        # # Verifica se tem alerta 
+        # if alert_is_present(driver):
+        #     alert = driver.switch_to.alert
+        #     alert.accept()
+        #     raise Exception(alert.text)
         
-        # Aguarda o botão que aparece na tela do contracheque
-        WebDriverWait(driver, 10).until(EC.presence_of_element_located(By.ID, "buttonCancelar"))
+        # # Aguarda o botão que aparece na tela do contracheque
+        # WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, "buttonCancelar")))
         driver.save_screenshot(caminho)
         
         return True

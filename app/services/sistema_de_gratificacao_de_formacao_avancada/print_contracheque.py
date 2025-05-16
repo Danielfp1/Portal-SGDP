@@ -12,7 +12,7 @@ import logging
 from app.config.requests import requests_session
 from app.utils.exceptions import ErroTirarPrintContracheque
 from app.utils.formatacoes_utils import formatar_data_referencia
-from app.utils.rhnet_utils import acessar_rhnet, tirar_print_contracheque
+from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
 from app.utils.expresso_utils import realizar_login_with_credentials
 from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear
 from app.utils.log_utils import registrar_log
@@ -51,9 +51,18 @@ def tirar_print(data: list):
                 # Caminho completo para salvar os arquivos
                 caminho_arquivo = os.path.join(caminho_mes, f"{vinculo['nome']}_{vinculo['vinculo']}.jpeg")
 
-                # Tira o print do contracheque daquele vinculo
-                tirar_print_contracheque(driver, vinculo['cpf'], vinculo['vinculo'], caminho_arquivo)
+                
+                # Tira o print da ocorrência da gratificação
+                ocorrencia = buscar_ocorrencias_por_valor(driver, vinculo['cpf'], vinculo['vinculo'], Tipo_de_Ocorrencia=f"Gratificação de Formação Avançada - {vinculo['porcentagem'] if vinculo['porcentagem'] != '10%' else '50%'}", Data_de_Termino='-', Data_de_Invalidacao="-")
 
+                if ocorrencia:
+                    # Pega sempre a ocorrência na posição [0] já que só deve existir uma dessa no sistema
+                    click(driver, (By.XPATH, f'//input[@type="radio" and @value="{ocorrencia[0]['Identificador']}"]'))
+                    click(driver, (By.NAME, "Alterar"))
+                    driver.switch_to.window(driver.window_handles[-1])
+                    
+                    # Salva o print da tela
+                    driver.save_screenshot(caminho_arquivo)
         except Exception as e:
             raise ErroTirarPrintContracheque()
                                                
