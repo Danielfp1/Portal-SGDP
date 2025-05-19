@@ -57,6 +57,9 @@
                                     <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Aguardando convocação' %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Aguardando convocação' %}data-bs-toggle="modal" data-bs-target="#modalLancarConvocacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ processo.id }}')" title="Lancar convocação"{% else %}disabled{% endif %}>
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar.svg') }}" alt="Lancar" style="width: 16px; height: 16px;">
                                     </button>
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Aguardando convocação' %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Aguardando convocação' %}data-bs-toggle="modal" data-bs-target="#modalConcluirSemConvocacao" onclick="setUpdateItemSemConvocacao('{{ solicitacao.id }}')" title="Concluir solicitação"{% else %}disabled{% endif %}>
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/lancar_convocacoes/ok.svg') }}" alt="Lancar" style="width: 16px; height: 16px;">
+                                    </button>
                                 </td>
                             </tr>
                     {% endfor %}
@@ -83,4 +86,5 @@
 
     {# Modais #}
     {% include 'sistema_do_processo_seletivo_simplificado/lancar_convocacoes/_modal_lancar_convocacao/_modal_lancar_convocacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/lancar_convocacoes/_modal_concluir_sem_convocacao/_modal_concluir_sem_convocacao.html' %}
 {% endblock %}

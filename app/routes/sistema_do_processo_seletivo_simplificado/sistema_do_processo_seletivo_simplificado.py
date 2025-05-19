@@ -600,8 +600,22 @@ def lancar_convocacoes_page():
         try:
 
             # Valida a ação
-            if request.form.get("action") not in ["lancar_convocacao"]:
+            if request.form.get("action") not in ["lancar_convocacao", "apenas_concluir"]:
                 flash("Ação inválida.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
+            if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção."})
+                data = response.json()
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Apenas conclui a solicitação
+            if request.form.get("action") == "apenas_concluir":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id_concluir_sem_convocacao"), "motivo": "Solicitação concluída a pedido."})
+                data = response.json()
+                flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Valida a inscrição
@@ -612,13 +626,6 @@ def lancar_convocacoes_page():
             # Verifica o entrevistador
             if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
                 flash("Entrevistador inválido.", "error")
-                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-            
-            # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
-            if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
-                data = response.json()
-                flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
             # Verifica os parâmetros
