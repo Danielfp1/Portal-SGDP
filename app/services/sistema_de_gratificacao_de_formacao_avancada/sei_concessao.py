@@ -11,11 +11,13 @@ from dateutil import parser
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso
+from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click, find
+from app.utils.sei_utils import realizar_login, buscar_processo, substituir_todos, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, link_documento, verificar_por_aviso
 from app.utils.log_utils import registrar_log
 from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei
 
@@ -58,8 +60,7 @@ def gerar_concessao(data):
             verificar_por_aviso(driver)
 
             # Verifica a unidade e se necessário faz a troca
-            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
-                trocar_unidade(driver, "SEDUC/SUPVF-12482")
+            trocar_unidade(driver, "SEDUC/SUPVF-12482")
 
             for processo in data["data"]:
                 # Inicia a variável
@@ -108,102 +109,66 @@ def gerar_concessao(data):
 
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
-                    
-                    # Muda de frame
-                    driver.switch_to.frame("ifrVisualizacao")
 
                     # Verifica se o processo está concluido
+                    switch_to_frame(driver, (By.NAME, "ifrConteudoVisualizacao"))
+                    switch_to_frame(driver, (By.NAME, "ifrVisualizacao"))
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
-                    # Busca o link do documento na arvore do processo
-                    link_requerimento = link_documento(driver, processo['documentoRequerimento'])
-                    
-                    # Cria o elemento link
-                    linkDocumento = f'<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei{link_requerimento}"class="ancora_sei" style="text-indent:0px;">{processo['documentoRequerimento']}</a></span>'
-                                    
                     # Faz a inclusão do documento
                     documentoConcessao = incluir_documento(driver, "Despacho", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_CONCESSAO_GRATIFICACAO_FORMACAO_AVANCADA")
 
-                    # Alteração do primeiro frame - Assunto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
-                    
                     # Atualiza o corpo do assunto
                     atualizar_cabecalho(driver, processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
 
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Corpo do texto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
-                    
-                    # Troca as informações do documento
-                    html_script = f"""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/@nome@/g, '{processo['nome']}');
-                        htmlContent = htmlContent.replace(/@cpf@/g, '{processo['cpf']}');
-                        htmlContent = htmlContent.replace(/@vinculo@/g, '{vinculo}');
-                        htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
-                        htmlContent = htmlContent.replace(/@cargo@/g, '{cargo}');
-                        htmlContent = htmlContent.replace(/@link_requerimento@/g, '{linkDocumento}');
-                        htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@mes_ref@/g, '{mes.encode('latin1').decode('utf-8')}');
-                        htmlContent = htmlContent.replace(/@ano_ref@/g, '{ano}');
-                        document.body.innerHTML = htmlContent;
-                    """
-                    # Executa a troca
-                    driver.execute_script(html_script)
+                    # Substitui os dados pessoais
+                    substituir_todos(driver, "@nome@", processo['nome'])
+                    substituir_todos(driver, "@CPF@", processo['cpf'])
+                    substituir_todos(driver, "@vinculo@", vinculo)
+                    substituir_todos(driver, "@titulo@", titulo)
+                    substituir_todos(driver, "@link_requerimento@", processo['documentoRequerimento'])
+                    substituir_todos(driver, "@cargo@", cargo)
+                    substituir_todos(driver, "@porcentagem@", porcentagem)
+                    substituir_todos(driver, "@mes_ref@", mes.encode('latin1').decode('utf-8'))
+                    substituir_todos(driver, "@ano_ref@", ano)
 
                     # Troca a frase contida no documento
                     if processo['porcentagem'] == "10%":
-                        # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, 'uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),');
-                            document.body.innerHTML = htmlContent;
-                        """
+                        substituir_todos(driver, "@", "uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),")
                     else:
-                         # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, '');
-                            document.body.innerHTML = htmlContent;
-                        """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
-
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Data do Documento
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Data do Documento']"))
+                        substituir_todos(driver, "@", "")
+                    
+                    # Alteração do frame - Data do Documento
+                    elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Data do Documento']"))
+                    elemento.click()
 
                     # Remove a linha de parágrafo em que contém a data (repetida)
-                    html_script = """
-                        var element = document.querySelector('p.Texto_Justificado_Recuo_Primeira_Linha_Esp_Simples');
-                        if (element) {
-                            element.remove();
-                        }
-                    """
-                    # Executa a remoção
-                    driver.execute_script(html_script)
-                    
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
+                    elemento.send_keys(Keys.CONTROL, "a")
+                    elemento.send_keys(Keys.BACK_SPACE)
 
-                    # Alteração do primeiro frame - Assunto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Nome e cargo/função do servidor']"))
-                    
-                    # Remove a linha de parágrafo em que contém a data (repetida)
-                    html_script = f"""
-                            document.querySelectorAll('.Tabela_Texto_Centralizado').forEach(el => el.remove());
-                    """
-                     # Executa a remoção
-                    driver.execute_script(html_script)
-                    
+                    # Alteração do frame - Nome e cargo/função do servidor
+                    elemento = find(driver, (By.CSS_SELECTOR, "[aria-label='Nome e cargo/função do servidor']"))
+                    elemento.click()
+
+                    # Remove a linha de parágrafo em que contém o cargo (repetida)
+                    elemento.send_keys(Keys.CONTROL, "a")
+                    elemento.send_keys(Keys.BACK_SPACE)
+
+                    # Insere o link no documento
+                    element = driver.find_element(By.XPATH, "//*[contains(text(), 'Vieram os presentes autos à Gerência de Direitos')]")
+                    posicao_palavra_documento = element.text.find(processo['documentoRequerimento'])
+                    element.click()
+                    element.send_keys(Keys.HOME)
+                    for i in range(posicao_palavra_documento):
+                        element.send_keys(Keys.ARROW_RIGHT)
+                    driver.find_element(By.CSS_SELECTOR, "[data-cke-tooltip-text='Inserir link ou converter texto selecionado para link do SEI! (Ctrl+Shift+L)']").click()
+
                     # Salva o documento
-                    salvar_documento(driver)
+                    time.sleep(1)
+                    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
+                    element.send_keys(Keys.CONTROL, Keys.ALT, "s")
+                    time.sleep(2)
 
                     # Fecha a janela
                     driver.close()
@@ -287,10 +252,11 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
     """
     Constroi o copro do assunto baseado n
     """
-    # Busca o elemento do corpo
-    corpo_assunto = driver.find_element(By.XPATH,"/html/body")
-    
-    # Clica no frame (Endereçamento - Assunto)
+
+    # Atualiza referência do objeto
+    corpo_assunto = driver.find_element(By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']")
+
+    # Clica no elemento
     corpo_assunto.click()
 
     # Seleciona todo o conteúdo do corpo
@@ -298,6 +264,13 @@ def atualizar_cabecalho(driver: webdriver, processo, titulo2: str, dateObjConclu
 
     # Apaga o texto selecionado
     corpo_assunto.send_keys(Keys.BACK_SPACE)
+
+    # Clica no elemento
+    corpo_assunto.click()
+
+    # Clica em selecionar estilo e seleciona o estilo desejado
+    click(driver, (By.XPATH, "/html/body/div[1]/div[1]/div/div/div[1]/button"))
+    click(driver, (By.XPATH, "//*[text()='Texto_Justificado_Esp15']"))
 
     # Preenche o assunto
     corpo_assunto.send_keys("ASSUNTO: GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA")

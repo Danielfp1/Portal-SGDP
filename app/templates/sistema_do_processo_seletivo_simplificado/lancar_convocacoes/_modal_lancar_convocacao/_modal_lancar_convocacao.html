@@ -38,14 +38,29 @@
                     <label for="modalidade" class="form-label">Modalidade</label>
                     <input type="text" class="form-control mb-4" id="modalidade" name="modalidade" readonly>
 
+                    {# Entrevistador #}
+                    <label for="entrevistador" class="form-label">Entrevistador</label>
+                    <select class="form-select mb-4" id="entrevistador" name="entrevistador" required>
+                        <option value="" selected>Selecione o entrevistador</option>
+                        <option value="SEDUC">SEDUC</option>
+                        <option value="Stefania">Stefania</option>
+                        <option value="Suzete">Suzete</option>
+                        <option value="Florescer">Florescer</option>
+                    </select>
+                    
+                    {# Referência #}
+                    <label for="referencia" class="form-label">Referência</label>
+                    <select class="form-select mb-4" id="referencia" name="referencia" required>
+                        <option value="" selected>Selecione a referência</option>
+                    </select>
+
+                    {# Horário da entrevista #}
                     <div class="row g-3">
                         <div class="col-md">
-                            {# Posição na ampla concorrência #}
                             <label for="diaReuniao" class="form-label">Dia Reunião</label>
                             <input type="date" class="form-control mb-4" id="diaReuniao" name="diaReuniao" required>
                         </div>
                         <div class="col-md">
-                            {# Posição na ampla concorrência #}
                             <label for="horaInicio" class="form-label">Horário Início</label>
                             <input type="time" class="form-control mb-4" id="horaInicio" name="horaInicio" required>
                         </div>

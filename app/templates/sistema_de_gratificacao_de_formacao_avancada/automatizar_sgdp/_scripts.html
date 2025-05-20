@@ -27,16 +27,6 @@
             modalAviso('error', 'Erro', 'Escolha ao menos um processo a ser automatizado!');
             return; // Interompe a execução
         }
-
-        if(documento == "rhnet"){
-            temCredenciais = await getCredentials('Expresso') // Busca as credenciais
-        }else{
-            temCredenciais = await getCredentials('SEI') // Busca as credenciais    
-        }
-
-        if(!temCredenciais){
-            return; // Interompe a execução
-        }
         
         let data; // Variavel que guardará os dados da requisção
 

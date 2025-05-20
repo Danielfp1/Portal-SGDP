@@ -5,21 +5,25 @@ from dateutil import parser
 import logging
 import time
 import unicodedata
-
-# Imports locais
-from app.config.requests import requests_session
-from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso
-from app.utils.log_utils import registrar_log
-from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei
+import traceback
 
 # Imports de terceiro
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from dotenv import load_dotenv
+from selenium.webdriver.common.keys import Keys
+
+# Imports locais
+from app.config.requests import requests_session
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final import atualizar_cabecalho
+from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, find
+from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, reabrir_processo, incluir_documento, salvar_documento, verificar_por_aviso, substituir, substituir_todos
+from app.utils.log_utils import registrar_log
+from app.utils.exceptions import ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei
+
 
 def normalizar_texto(texto):
     return unicodedata.normalize("NFKD", texto).encode("ASCII", "ignore").decode("utf-8").lower()
+
 
 def gerar_parecer(data):
     """
@@ -39,8 +43,7 @@ def gerar_parecer(data):
             verificar_por_aviso(driver)
 
             # Verifica a unidade e se necessário faz a troca
-            if not driver.find_element(By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[3]/div/a").text == "SEDUC/SUPVF-12482":
-                trocar_unidade(driver, "SEDUC/SUPVF-12482")
+            trocar_unidade(driver, "SEDUC/SUPVF-12482")
 
             for processo in data["data"]:
                 try:
@@ -87,7 +90,7 @@ def gerar_parecer(data):
                         titulo = 'Doutor(a)'
                         titulo2 = 'Doutorado'
                         if processo['porcentagem'] == "10%":
-                            porcentagem = "10%(dez por cento)"
+                            porcentagem = "10% (dez por cento)"
                         else:
                             porcentagem = "50% (cinquenta por cento)"
                     
@@ -102,131 +105,54 @@ def gerar_parecer(data):
                     # Faz a busca do processo
                     buscar_processo(driver, processo['processo'])
 
-                    # Muda de frame
-                    driver.switch_to.frame("ifrVisualizacao")
-
                     # Verifica se o processo está concluido
+                    driver.switch_to.frame("ifrConteudoVisualizacao")
+                    driver.switch_to.frame("ifrVisualizacao")
                     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Reabrir Processo']")) == 1:
                         reabrir_processo(driver)
 
                     # Faz a inclusão do documento
                     incluir_documento(driver, "Parecer  Técnico", "Restrito", hipoteseLegal="Proteção de dados Pessoais (Art. 1º, Capitulo I, da Lei 13.709/2018)", textoPadrao="MODELO_PARECER_GRATIFICACAO_DE_FORMACAO_AVANCADA")
 
-                    # Alteração do primeiro frame - Assunto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Endereçamento-assunto']"))
-                    
-                    # Retira o "Assunto" que se encontra repetido
-                    html_script = f"""
-                    var htmlContent = document.body.innerHTML;
-                    htmlContent = htmlContent.replace(/Assunto:/g, 'Assunto: Gratificação de Formação Avançada');
-                    document.body.innerHTML = htmlContent;
-                    """
-                    # Executa o script
-                    driver.execute_script(html_script)
+                    # Preenche o assunto em negrito
+                    element = find(driver, (By.CSS_SELECTOR, "[aria-label='Endereçamento-assunto']"))
+                    element.click()
+                    element.send_keys(Keys.CONTROL, "a")
+                    element.send_keys(Keys.BACK_SPACE)
+                    element.send_keys(Keys.CONTROL, "b")
+                    element.send_keys("Assunto: Gratificação de Formação Avançada")
+                    element.send_keys(Keys.CONTROL, "b")
 
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Corpo do texto
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Corpo do Texto']"))
-                    
                     # Verifica quais textos que irão compor o documento
                     if novoModelo:
                         modelo_novo(driver)
                     else:
                         modelo_antigo(driver)
-
-                    if not estrangeiro:
-                        # Precisa remover o espaço que permanece no texto
-                        target_element = driver.find_element(By.XPATH, "//span[contains(text(), 'Registra-se ainda que a data da conclusão do curso de pós-graduação')]")
-                        
-                        # Script para remover o ultimo "&nbsp;" encontrado no elemento passado
-                        html_script = """
-                            let el = arguments[0];
-                            el.innerHTML = el.innerHTML.replace(/&nbsp;(?!.*&nbsp;)/, '');
-                        """
-                        driver.execute_script(html_script, target_element)
-
-                        # Retira as informações do modelo estrangeiro
-                        html_script ="""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/e o reconhecimento no Brasil em/g, '');
-                        htmlContent = htmlContent.replace(/@data_reconhecimento@/g, '');
-                        document.body.innerHTML = htmlContent;
-                        """
-                        # Executa a o scipt
-                        driver.execute_script(html_script)
-
-                        # Retira as informações do modelo estrangeiro
-                        html_script ="""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/Carolina Bori/g, 'Sucupira');
-                        document.body.innerHTML = htmlContent;
-                        """
-                        # Executa a o scipt
-                        driver.execute_script(html_script)
-                
-                    # Troca as informações do documento
-                    html_script = f"""
-                        var htmlContent = document.body.innerHTML;
-                        htmlContent = htmlContent.replace(/@nome@/g, '{processo['nome']}');
-                        htmlContent = htmlContent.replace(/@CPF@/g, '{processo['cpf']}');
-                        htmlContent = htmlContent.replace(/@titulo@/g, '{titulo}');
-                        htmlContent = htmlContent.replace(/@nome_curso@/g, '{processo['curso']}');
-                        htmlContent = htmlContent.replace(/@programa_pos@/g, '{processo['programaPos']}');
-                        htmlContent = htmlContent.replace(/@titulo2@/g, '{titulo2}');
-                        htmlContent = htmlContent.replace(/@instituicao@/g, '{processo['instituicao']}');
-                        htmlContent = htmlContent.replace(/@area_conhecimento@/g, '{processo['areaConhecimento']}');
-                        htmlContent = htmlContent.replace(/@data_conclusao@/g, '{dateObjConclusao.strftime('%d/%m/%Y')}');
-                        htmlContent = htmlContent.replace(/@antesdepois@/g, '{antesdepois}');
-                        htmlContent = htmlContent.replace(/@simnao@/g, '{simnao}');
-                        htmlContent = htmlContent.replace(/@decisao@/g, '{decisao}');
-                        htmlContent = htmlContent.replace(/@porcentagem@/g, '{porcentagem}');
-                        htmlContent = htmlContent.replace(/@data_reconhecimento@/g, ' {dateObjReconhecimento.strftime('%d/%m/%Y') if dateObjReconhecimento else ''}');
-                        document.body.innerHTML = htmlContent;
-                    """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
-                    # Troca a frase contida no documento
-                    if processo['porcentagem'] == "10%":
-                        # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, ' Uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento).');
-                            document.body.innerHTML = htmlContent;
-                        """
-                    else:
-                         # Troca as informações do documento
-                        html_script = """
-                            var htmlContent = document.body.innerHTML;
-                            htmlContent = htmlContent.replace(/@/g, '');
-                            document.body.innerHTML = htmlContent;
-                        """
-                    # Executa a troca
-                    driver.execute_script(html_script)
-
-                    # Volta para o conteúdo default
-                    driver.switch_to.default_content()
-
-                    # Alteração do frame principal - Data do Documento
-                    switch_to_frame(driver, (By.CSS_SELECTOR, "[title='Data do Documento']"))
-
-                    # Remove a linha de parágrafo em que contém a data (repetida)
-                    html_script = """
-                        var element = document.querySelector('p.Texto_Justificado_Recuo_Primeira_Linha');
-                        if (element) {
-                            element.remove();
-                        }
-                    """
-                    # Executa a remoção
-                    driver.execute_script(html_script)
                     
-                    # Aguarda um momento para salvar documento
-                    time.sleep(2)
-
+                    # Substitui uma parte de reconhecimento se o diploma for estrangeiro ou não
+                    if not estrangeiro:
+                        substituir_todos(driver, " e o reconhecimento no Brasil em@data_reconhecimento@", "")
+                        substituir_todos(driver, "Carolina Bori", "Sucupira")
+                
+                    substituir_todos(driver, "@nome@", processo['nome'])
+                    substituir_todos(driver, "@CPF@", processo['cpf'])
+                    substituir_todos(driver, "@titulo@", titulo)
+                    substituir_todos(driver, "@nome_curso@", processo['curso'])
+                    substituir_todos(driver, "@programa_pos@", processo['programaPos'])
+                    substituir_todos(driver, "@titulo2@", titulo2)
+                    substituir_todos(driver, "@instituicao@", processo['instituicao'])
+                    substituir_todos(driver, "@area_conhecimento@", processo['areaConhecimento'])
+                    substituir_todos(driver, "@data_conclusao@", dateObjConclusao.strftime('%d/%m/%Y'))
+                    substituir_todos(driver, "@antesdepois@", antesdepois)
+                    substituir_todos(driver, "@simnao@", simnao)
+                    substituir_todos(driver, "@decisao@", decisao)
+                    substituir_todos(driver, "@porcentagem@", porcentagem)
+                    substituir_todos(driver, "@data_reconhecimento@", dateObjReconhecimento.strftime('%d/%m/%Y') if dateObjReconhecimento else '')
+                    
                     # Salva o documento
-                    salvar_documento(driver)
+                    time.sleep(1)
+                    element.send_keys(Keys.CONTROL, Keys.ALT, "s")
+                    time.sleep(2)
 
                     # Fecha a janela
                     driver.close()
@@ -244,13 +170,21 @@ def gerar_parecer(data):
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 
                 except (ErroBuscarProcessoSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei) as e:
+
+                    # Log de erro
+                    logging.error(f"Erro ao gerar parecer: {str(e)}: {traceback.format_exc()}")
+
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], str(e))
 
                     # Continua para o próximo registro
                     continue
                 
-                except Exception:
+                except Exception as e:
+
+                    # Log de erro
+                    logging.error(f"Erro ao gerar parecer: {str(e)}: {traceback.format_exc()}")
+
                     # Atualiza o registro informando o erro ocorrido
                     atualizar_registro(processo['id'], processo['processo'], "Ocorreu um erro ao gerar documento. Verifique o processo e caso necessário tente novamente.")
 
@@ -271,15 +205,15 @@ def gerar_parecer(data):
     
     except ErroRealizarLoginSei as e:
         # Devolve a mensagem de erro para o back
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": str(e), "traceback": traceback.format_exc()}
 
     except ErroTrocarUnidadeSei as e:
         # Devolve a mensagem de erro para o back
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": str(e), "traceback": traceback.format_exc()}
     
     except Exception:
         # Devolve a mensagem de erro para o back
-        return {"status": "error", "message": "Erro ao iniciar automação, tente novamente..."}
+        return {"status": "error", "message": "Erro ao iniciar automação, tente novamente...", "traceback": traceback.format_exc()}
     
 
 def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
@@ -310,38 +244,11 @@ def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
 
 def modelo_novo(driver: webdriver):
     # Retira as informações do modelo antigo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.textContent.trim() === "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).") {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
-
-    # Retira as informações do modelo antigo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.textContent.trim() === "Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024.") {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
+    substituir_todos(driver, "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).", "")
+    substituir_todos(driver, "Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024.", "")
 
 def modelo_antigo(driver: webdriver):
-     # Retira as informações do modelo novo
-    html_script = """
-        var elements = document.querySelectorAll("p.Texto_Justificado_Recuo_Primeira_Linha");
-        elements.forEach(function(el) {
-            if (el.innerHTML.trim() === 'Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a).') {
-                el.remove();
-            }
-        });
-    """
-    # Executa a troca
-    driver.execute_script(html_script)
+    # Retira as informações do modelo novo
+    substituir_todos(driver, "Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, @simnao@ guarda relação com a área da educação, conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).", "")
+
+    

@@ -1,8 +1,29 @@
 <script>
     /*
+    * Cria as referências do mês atual e do próximo mês ao carregar a página
+    */
+    document.addEventListener('DOMContentLoaded', function () {
+        const dataAtual = new Date();
+        const mesAtual = dataAtual.getMonth() + 1;
+        const anoAtual = dataAtual.getFullYear();
+        const proximoMes = mesAtual + 1 > 12 ? 1 : mesAtual + 1;
+        const anoProximoMes = proximoMes === 1 ? anoAtual + 1 : anoAtual;
+
+        // Cria as <option> de referências do mês atual e do próximo mês
+        document.querySelector('select[name="referencia"]').innerHTML = `
+            <option value="" selected>Selecione a referência</option>
+            <option value="${mesAtual}/${anoAtual}">${mesAtual}/${anoAtual}</option>
+            <option value="${proximoMes}/${anoProximoMes}">${proximoMes}/${anoProximoMes}</option>
+        `;
+    });
+
+
+    /*
     * Função para abrir o modal para concluir uma solicitação
     */
     async function setUpdateItem(solicitacao_id, municipio, disciplina, processo_sei, processo_seletivo) {
+
+                debugger;
 
         // Reseta o modal
         document.querySelector('input[name="solicitacao_id"]').value = '';
@@ -13,12 +34,40 @@
         document.querySelector('input[name="posicao"]').value = '';
         document.querySelector('input[name="inscricao"]').readonly = true;
         document.querySelector('input[name="inscricao"]').placeholder = '';
+        document.getElementById('entrevistador').value = '';
+        document.getElementById('referencia').value = '';
+        document.getElementById('diaReuniao').value = '';
+        document.getElementById('horaInicio').value = '';
+        document.getElementById('diaReuniao').required = true;
+        document.getElementById('horaInicio').required = true;
+        document.getElementById('entrevistador').required = true;
+        document.getElementById('diaReuniao').classList.remove('d-none');
+        document.getElementById('horaInicio').classList.remove('d-none');
+        document.getElementById('entrevistador').classList.remove('d-none');
+        document.querySelector('label[for="diaReuniao"]').classList.remove('d-none');
+        document.querySelector('label[for="horaInicio"]').classList.remove('d-none');
+        document.querySelector('label[for="entrevistador"]').classList.remove('d-none');
+        document.getElementById('btnConfirmar').classList.add('disabled');
+        document.getElementById('referencia').required = false;
+        document.getElementById('referencia').classList.remove('d-none');
+        document.querySelector('label[for="referencia"]').classList.remove('d-none');
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
         document.querySelector('input[name="disciplina"]').value = disciplina;
         document.querySelector('input[name="municipio"]').value = municipio;
         document.querySelector('textarea[name="processo_sei"]').value = processo_sei;
+
+        // Atualiza os dados específicos dos intérpretes
+        if (disciplina == 'Intérprete de Libras') {
+            document.getElementById('entrevistador').value = 'Florescer';
+            document.getElementById('diaReuniao').required = false;
+            document.getElementById('horaInicio').required = false;
+            document.getElementById('diaReuniao').classList.add('d-none');
+            document.getElementById('horaInicio').classList.add('d-none');
+            document.querySelector('label[for="diaReuniao"]').classList.add('d-none');
+            document.querySelector('label[for="horaInicio"]').classList.add('d-none');
+        }
 
         // Busca a próxima inscrição
         const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page_selecionar_proxima_inscricao', **request.args) }}",
@@ -33,29 +82,50 @@
                     'disciplina': disciplina
                 })
             });
-        const data = await response.json();
+        const data = await response.json(); 
 
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
-        if (data.status === 'error') 
-        {
+        if (data.status === 'error') {
             document.querySelector('input[name="inscricao"]').value = data['message'];
             document.querySelector('input[name="posicao"]').value = '';
             document.querySelector('input[name="modalidade"]').value = '';
             return;
         }
 
+        // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
+        if (data.message === 'Não há inscrições que atendam aos critérios de seleção.') {
+            document.getElementById('btnConfirmar').classList.remove('disabled');
+            document.querySelector('input[name="inscricao"]').value = data['message'];
+            document.querySelector('input[name="posicao"]').value = '';
+            document.querySelector('input[name="modalidade"]').value = '';
+            document.getElementById('entrevistador').required = false;
+            document.getElementById('diaReuniao').required = false;
+            document.getElementById('horaInicio').required = false;
+            document.getElementById('entrevistador').classList.add('d-none');
+            document.getElementById('diaReuniao').classList.add('d-none');
+            document.getElementById('horaInicio').classList.add('d-none');
+            document.querySelector('label[for="diaReuniao"]').classList.add('d-none');
+            document.querySelector('label[for="horaInicio"]').classList.add('d-none');
+            document.querySelector('label[for="entrevistador"]').classList.add('d-none');   
+            document.getElementById('referencia').required = false;
+            document.getElementById('referencia').classList.add('d-none');
+            document.querySelector('label[for="referencia"]').classList.add('d-none');         
+            return;
+        }
+
         // Atualiza os campos do modal com os dados da próxima inscrição
-        document.querySelector('input[name="inscricao"]').value = data.inscricao;
-        document.querySelector('input[name="modalidade"]').value = data.modalidade;
-        switch (data.modalidade) {
+        document.getElementById('btnConfirmar').classList.remove('disabled');
+        document.querySelector('input[name="inscricao"]').value = data.data.inscricao;
+        document.querySelector('input[name="modalidade"]').value = data.data.modalidade;
+        switch (data.data.modalidade) {
             case 'Ampla Concorrência':
-                document.querySelector('input[name="posicao"]').value = data.posicao_ampla_concorrencia
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_ampla_concorrencia
                 break;
             case 'Pessoa com Deficiência':
-                document.querySelector('input[name="posicao"]').value = data.posicao_cota_pcds
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_cota_pcds
                 break;
             case 'Recém-formado':
-                document.querySelector('input[name="posicao"]').value = data.posicao_cota_rf
+                document.querySelector('input[name="posicao"]').value = data.data.posicao_cota_rf
                 break;
         }
     }
@@ -80,9 +150,10 @@
         // Reseta o alerta de horário e pega os valores dos campos de data e hora
         const dataConvocacao = document.querySelector('input[name="diaReuniao"]').value;
         const horaConvocacao = document.querySelector('input[name="horaInicio"]').value;
+        const entrevistador = document.getElementById('entrevistador').value;
 
         // Verifica se os campos de data e hora estão preenchidos
-        if (dataConvocacao === '' || horaConvocacao === '') {
+        if (dataConvocacao === '' || horaConvocacao === '' || entrevistador === '') {
             document.querySelector('#alerta').classList.add('d-none');
             document.querySelector('#btnConfirmar').classList.remove('disabled');
             return;
@@ -98,6 +169,7 @@
                 body: JSON.stringify({
                     "data": dataConvocacao,
                     "hora": horaConvocacao,
+                    "entrevistador": entrevistador,
                 })
             });
         const data = await response.json();
@@ -115,5 +187,6 @@
     // Adiciona o evento de mudança nos campos de data e hora para verificar o horário da convocação
     document.querySelector('input[name="diaReuniao"]').addEventListener('change', verificarHorarioConvocacao);
     document.querySelector('input[name="horaInicio"]').addEventListener('change', verificarHorarioConvocacao);
+    document.getElementById('entrevistador').addEventListener('change', verificarHorarioConvocacao);
 
 </script>
