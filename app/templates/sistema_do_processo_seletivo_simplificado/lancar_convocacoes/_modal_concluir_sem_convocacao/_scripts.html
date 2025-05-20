@@ -1,0 +1,21 @@
+<script>
+
+    /*
+    * Função para abrir o modal para concluir uma solicitação
+    */
+    async function setUpdateItemSemConvocacao(solicitacao_id) {
+        document.getElementById("solicitacao_id_concluir_sem_convocacao").value = solicitacao_id;
+    }
+
+    /*
+    * Função enviar o formulário do modal para o servidor
+    * e transformar o botão de confirmar em um spinner
+    */
+    document.getElementById("modalConcluirSemConvocacao").addEventListener('submit', function (event) {
+        // Transforma o botão de confirmar em um spinner e trava a página
+        document.getElementById('btnConfirmarSemConvocacao').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Aguarde...';
+        travarPagina()
+        this.submit();
+    });
+    
+</script>

@@ -1,0 +1,87 @@
+<script>
+    /*
+    * Função para abrir o modal com os dados da inscrição selecionada.
+    */
+    async function getInscricaoData(inscricao_id) {
+
+        // Limpa os campos modal
+        document.getElementById('inscricao').innerHTML = '<strong>Inscrição:</strong>';
+        document.getElementById('nome').innerHTML = '<strong>Nome:</strong>';
+        document.getElementById('concorrencia').innerHTML = '<strong>Concorrência:</strong>';
+        document.getElementById('posicao-ac').innerHTML = '<strong>Posição AC:</strong>';
+        document.getElementById('posicao-pcd').innerHTML = '<strong>Posição PCD:</strong>';
+        document.getElementById('posicao-rf').innerHTML = '<strong>Posição RF:</strong>';
+        document.getElementById('disciplina').innerHTML = '<strong>Disciplina:</strong>';
+        document.getElementById('regiao').innerHTML = '<strong>Região:</strong>';
+        document.getElementById('ranking').innerHTML = '';
+
+        // Busca a inscrição
+        const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.buscar_detalhes_inscricao', **request.args) }}",
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    "inscricao_id": inscricao_id,
+                })
+            });
+        const data = await response.json(); 
+
+        // Verifica se houve erro na busca
+        if (data.status === 'error') {
+            return;
+        }
+
+        // Preenche os campos do modal com os dados da inscrição
+        document.getElementById('inscricao').innerHTML = '<strong>Inscrição:</strong> ' + data.data.inscricao.inscricao;
+        document.getElementById('nome').innerHTML = '<strong>Nome:</strong> ' + data.data.inscricao.nome;
+        let concorrencia = '';
+        if (data.data.inscricao.posicao_cota_pcds) {
+            concorrencia = 'Pessoas com Deficiência';
+        } else if (data.data.inscricao.posicao_cota_rf) {
+            concorrencia = 'Recém-Formado';
+        } else {
+            concorrencia = 'Ampla Concorrência';
+        }
+        document.getElementById('concorrencia').innerHTML = '<strong>Concorrência:</strong> ' + concorrencia;
+        document.getElementById('posicao-ac').innerHTML = '<strong>Posição AC:</strong> ' + data.data.inscricao.posicao_ampla_concorrencia;
+        document.getElementById('posicao-pcd').innerHTML = '<strong>Posição PCD:</strong> ' + (data.data.inscricao.posicao_cota_pcds || 'Não se aplica');
+        document.getElementById('posicao-rf').innerHTML = '<strong>Posição RF:</strong> ' + (data.data.inscricao.posicao_cota_rf || 'Não se aplica');
+        document.getElementById('disciplina').innerHTML = '<strong>Disciplina:</strong> ' + data.data.inscricao.disciplina;
+        document.getElementById('regiao').innerHTML = '<strong>Região:</strong> ' + data.data.inscricao.regiao;
+
+        // Preenche a tabela de ranking
+        let ranking = '';
+        data.data.ranking.forEach((item, index) => {
+
+            let status = '';
+            switch (item.status) {
+                case "Inapto":
+                    status = "table-danger";
+                    break;
+                case "Candidato incluído na folha":
+                    status = "table-primary";
+                    break;
+                case "Candidato convocado":
+                    status = "table-success";
+                    break;
+                case "Licença médica":
+                    status = "table-secondary";
+                    break;
+            }
+
+            ranking += `
+                <tr class="${status}">
+                    <td>${item.posicao_ampla_concorrencia}</td>
+                    <td>${item.posicao_cota_pcds || "Não se aplica"}</td>
+                    <td>${item.posicao_cota_rf || "Não se aplica"}</td>
+                    <td>${item.inscricao}</td>
+                    <td>${item.nome}</td>
+                    <td>${item.pontuacao_total}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('ranking').innerHTML = ranking;
+    }
+</script>

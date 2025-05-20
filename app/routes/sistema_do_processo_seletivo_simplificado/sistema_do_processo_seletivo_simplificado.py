@@ -596,37 +596,44 @@ def lancar_convocacoes_page():
     # Requisição para criar uma nova solicitação
     if request.method == "POST":
 
-        # Valida a ação
-        if request.form.get("action") not in ["lancar_convocacao"]:
-            flash("Ação inválida.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-        
-        # Valida a inscrição
-        if request.form.get("inscricao") == "Erro ao selecionar inscrição.":
-            flash(request.form.get("inscricao"), "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-        
-        # Verifica o entrevistador
-        if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
-            flash("Entrevistador inválido.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-        
-        # Verifica os parâmetros
-        if not request.form.get("disciplina") and not request.form.get("inscricao") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
-            flash("Preencha todos os campos.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-
-        if request.form.get("disciplina") != "Intérprete de Libras" and (not request.form.get("diaReuniao") or not request.form.get("horaInicio")):
-            flash("Preencha a data da entrevista.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-
         try:
+
+            # Valida a ação
+            if request.form.get("action") not in ["lancar_convocacao", "apenas_concluir"]:
+                flash("Ação inválida.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
             # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção."})
                 data = response.json()
                 flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Apenas conclui a solicitação
+            if request.form.get("action") == "apenas_concluir":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id_concluir_sem_convocacao"), "motivo": "Solicitação concluída a pedido."})
+                data = response.json()
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Valida a inscrição
+            if request.form.get("inscricao") == "Erro ao selecionar inscrição.":
+                flash(request.form.get("inscricao"), "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Verifica o entrevistador
+            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
+                flash("Entrevistador inválido.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            # Verifica os parâmetros
+            if not request.form.get("disciplina") and not request.form.get("inscricao") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
+                flash("Preencha todos os campos.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            if request.form.get("disciplina") != "Intérprete de Libras" and (not request.form.get("diaReuniao") or not request.form.get("horaInicio")):
+                flash("Preencha a data da entrevista.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Testa a conexão para ver se o usuário está apto a encminhar o email
@@ -1291,3 +1298,44 @@ def quantidade_de_convocacoes_por_horario():
 
         # Retorna mensagem de erro
         return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_detalhes_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def buscar_detalhes_inscricao():
+    """
+    Rota para buscar os detalhes uma inscrição.
+
+    - / (POST) - Rota para buscar os detalhes uma inscrição.
+
+    Returns:
+        jsonify: JSON com os detalhes uma inscrição.
+    """
+
+    # Busca os argumentos da requisição
+    inscricao_id = request.json.get('inscricao_id')
+
+    # Verifica se os parâmetros são válidos
+    if not inscricao_id:
+        return {"message": "Informe todos os parâmetros.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_detalhes_inscricao", json={"inscricao_id": inscricao_id})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna a próxima inscrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Retorna uma mensagem de erro
+        logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
