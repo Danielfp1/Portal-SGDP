@@ -111,13 +111,8 @@
                     <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2"></textarea>
 
                     <div class="d-flex justify-content-center gap-3">
-                        {% if dados.vinculo.pre_analise == True %}
-                            <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Sim</button>
-                            <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Não</button>
-                        {% else %}
-                            <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Não Possui Férias Coletivas</button>
-                            <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Pedir Reanálise</button>
-                        {% endif %}
+                        <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Sim</button>
+                        <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Não</button>
                     </div>
                 </div>
             </div>

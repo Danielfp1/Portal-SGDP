@@ -15,7 +15,11 @@ from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.services.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import (
     buscar_ferias_coletivas,
-    buscar_ocorrencias_modal
+    buscar_dados_por_vinculo_id,
+    buscar_afastamentos_por_vinculo_id,
+    validar_ferias,
+    buscar_municipios,
+    buscar_escolas_por_municipio
 )
 
 ################################################################################################################################################################################################
@@ -50,6 +54,40 @@ def home_page():
     # Renderiza a página
     return render_template("sistema_de_ferias_coletivas/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
 
+@sistema_de_ferias_coletivas_blueprint.route("/selecionar_escola", methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
+def selecionar_escola_page():
+    """
+    Rota para a página de seleção de escola.
+
+    Returns:
+        render_template: Template HTML da página de seleção de escola.
+    """
+
+    # Buscar função de requisição da API em serviços
+    try:
+        if request.method == 'GET':
+            # Busca os dados da página
+            data = buscar_municipios(session['servidor']['id'])
+
+            # Verifica se a requisição foi bem sucedida
+            if data["status"] == "error":
+                logging.error(f"{data['message']} - {data['traceback']}")
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+            
+            # Armazena os dados
+            municipios = data.get("municipios")
+
+            # Renderiza a página de seleção de escola
+            return render_template("sistema_de_ferias_coletivas/selecionar_escola/selecionar_escola.html", municipios=municipios)
+        
+
+    except Exception as e:
+        flash("Erro na rota principal.", "error")
+        logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
 
 @sistema_de_ferias_coletivas_blueprint.route("/consultar_ferias")
 @login_requerido()
@@ -66,13 +104,47 @@ def consultar_ferias_page():
 
     # Buscar função de requisição da API em serviços
     try:
-        return buscar_ferias_coletivas()
+        status = request.args.get('status', default="PENDENTE CRE", type=str)
+        query = request.args.get('query', default=None, type=str)
+        page = request.args.get('page', default=1, type=int)
+        escola_id = request.args.get('escola_id', type=int)
+        municipio_id = request.args.get('municipio_id', type=int)
+        escola = request.args.get('escola', type=str)
+        municipio = request.args.get('municipio', type=str)
+
+        data = buscar_ferias_coletivas(page, query, status, escola_id)
+    
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_ferias_coletivas.selecionar_escola_page", **request.args))
+        
+        # Armazena os dados
+        ferias_coletivas = data.get("ferias_coletivas", [])
+        current_page = data.get('page', page)
+        total_pages = data.get('pages', 1)
+
+        return render_template(
+            "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/consultar_ferias.html",
+            ferias_coletivas=ferias_coletivas,
+            page=current_page,
+            pages=total_pages,
+            query=query,
+            escola_id=escola_id,
+            status=status,
+            municipio_id=municipio_id,
+            escola=escola,
+            municipio=municipio,
+            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_escola_page', **request.args),
+        )
+
     except Exception as e:
         flash("Erro na rota principal.", "error")
         logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
 
-@sistema_de_ferias_coletivas_blueprint.route('/consultar_ferias/validar_ferias/<string:vinculo_id>', methods=['GET', 'POST'])
+@sistema_de_ferias_coletivas_blueprint.route('/consultar_ferias/validar_ferias/<int:vinculo_id>', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
 def validar_ferias_page(vinculo_id):
@@ -84,16 +156,79 @@ def validar_ferias_page(vinculo_id):
     Returns:
         render_template: Template HTML da página de validação de férias coletivas.
     """
+    try:
+        # Verifica qual metodo foi chamada
+        if request.method == 'GET':
+            # Busca os dados do servidor e os afastamentos
+            dados = buscar_dados_por_vinculo_id(vinculo_id)
+            afastamentos = buscar_afastamentos_por_vinculo_id(vinculo_id)
+            
+            # Renderiza a página de validação de férias
+            return render_template(
+                "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/validar_ferias/validar_ferias.html",
+                dados=dados,
+                afastamentos=afastamentos,
+                escola_id=request.args.get("escola_id"),
+                municipio_id=request.args.get("municipio_id"),
+                escola=request.args.get("escola"),
+                municipio=request.args.get("municipio"),
+            )
 
-@sistema_de_ferias_coletivas_blueprint.route("/buscar_ocorrencias/<string:vinculo_id>")
+        # Busca a ação do formulário    
+        action = request.form.get('action')
+        
+        # Verifica se a ação é de aprovar ou reprovar
+        if action == 'aprovar':
+            response = validar_ferias(vinculo_id, action)
+        else:
+            response = validar_ferias(vinculo_id, action, request.form.get('justificativa'))
+
+        # Verifica se a requisição foi bem sucedida
+        if response['status'] == 'error':
+            logging.error(f"{response['message']} - {response['traceback']}")
+            flash(response['message'], 'error')
+            return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+        
+        # Exibe mensagem de sucesso
+        flash(response['message'], 'success')
+
+        # Registra o log da ação
+        registrar_log("info", f"Usuário {session['servidor']['nome']} - {action} - férias coletivas - Vínculo ID: {vinculo_id}")
+
+        # Redireciona para a página de consulta de férias
+        return redirect(
+                url_for("sistema_de_ferias_coletivas.consultar_ferias_page", 
+                escola_id=request.form.get("escola_id"),
+                municipio_id=request.form.get("municipio_id"),
+                escola=request.form.get("escola"),
+                municipio=request.form.get("municipio")))
+    
+    except Exception as e:
+        logging.error(f"Erro ao validar férias: {str(e)}")
+        flash("Erro ao validar férias.", "error")
+        return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+    
+@sistema_de_ferias_coletivas_blueprint.route('/buscar_escolas', methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
-def buscar_ocorrencias_route(vinculo_id):
+def buscar_escolas():
     """
-    Busca os dados da cessão de acordo com o ID
+    Rota para buscar as escolas de um município.
+
+    Returns:
+        json: Lista de escolas do município.
     """
     try:
-        return buscar_ocorrencias_modal(vinculo_id)
+        # Busca o ID do município da requisição
+        dados = request.json
+        municipio_id = dados['municipio_id']
+
+        # Busca as escolas do município
+        escolas = buscar_escolas_por_municipio(municipio_id)
+
+        # Devolve a resposta da requisição
+        return escolas
+    
     except Exception as e:
-        logging.error('Erro ao buscar dados ocorrências das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro interno ao buscar ocorrências."}), 500
+        logging.error(f"Erro ao buscar escolas: {str(e)}")
+        return jsonify({"status": "error", "message": "Erro ao buscar escolas."})
