@@ -1,0 +1,129 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <form method="POST" action="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=dados.vinculo.id) }}"
+        <div id="ValidacaoFeriasForm">
+            <input type="hidden" name="escola_id" value="{{ escola_id }}">
+            <input type="hidden" name="municipio_id" value="{{ municipio_id }}">
+            <input type="hidden" name="municipio" value="{{ municipio }}">
+            <input type="hidden" name="escola" value="{{ escola }}">
+            <div class="d-flex justify-content-center">
+                <h1 class="fs-3 fw-bold mb-4">Validar Solicitação de Férias</h1>
+            </div>
+
+            <!-- Dados do Vínculo -->
+            <div class="card shadow-sm rounded-4 mb-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Dados do Vínculo
+                </div>
+                <div class="card-body">
+                    <div class="row g-4 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label mb-1"><b>Nome do Servidor</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.servidor.nome }}</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label mb-1"><b>Cargo</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.cargo }}</div>
+                        </div>
+                    </div>
+
+                    <table class="table table-hover table-bordered align-middle mt-2">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Cod. Função</th>
+                                <th>Função</th>
+                                <th>Data de Início da Função</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalFuncoesBody">
+                            {% if dados.funcoes %}
+                                {% for f in dados.funcoes %}
+                                    <tr>
+                                        <td class="text-primary-emphasis"><b>{{ f.cod_funcao }}</b></td>
+                                        <td class="text-primary-emphasis"><b>{{ f.funcao }}</b></td>
+                                        <td class="text-primary-emphasis"><b>{{ f.data_inicio }}</b></td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">Nenhuma função encontrada.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dados do Afastamento -->
+            <div class="card shadow-sm rounded-4 mb-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Afastamentos
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ocorrência</th>
+                                <th>Data de Início</th>
+                                <th>Data de Término</th>
+                                <th>Data de Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalOcorrenciasBody">
+                            {% if afastamentos.afastamentos %}
+                                {% for a in afastamentos.afastamentos %}
+                                    <tr>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.tipo_de_ocorrencia }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_inicio }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_termino }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_invalidacao }}</b></td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Nenhum afastamento encontrado.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Validação -->
+            <div class="card shadow-sm rounded-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Validação
+                </div>
+                <div class="card-body">
+                    <div class="row g-4 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label mb-1"><b>Pré Análise: </b></label>
+                            {% if dados.vinculo.pre_analise == True %}
+                                <span class="badge bg-success fw-semibold ">Tem direito.</span>
+                            {% else %}
+                                <span class="badge bg-danger fw-semibold">Não tem direito.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2"></textarea>
+
+                    <div class="d-flex justify-content-center gap-3">
+                        {% if dados.vinculo.pre_analise == True %}
+                            <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Sim</button>
+                            <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Não</button>
+                        {% else %}
+                            <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Não Possui Férias Coletivas</button>
+                            <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Pedir Reanálise</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% include 'sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/validar_ferias/_scripts.html' %}
+{% endblock %}
