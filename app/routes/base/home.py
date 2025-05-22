@@ -37,8 +37,7 @@ def home():
     sistemas = [{"nome": acesso["sistema"]["nome"], 
                  "url": formatar_nome_sistema(acesso["sistema"]["nome"])} 
                     for acesso in acessos 
-                        if acesso["sistema"]["desktop"] 
-                        and acesso["sistema"]["nome"] not in ["Sistema de Acessos", "Sistema de Atualização do Banco"]
+                        if acesso["sistema"]["desktop"]
                         and (not acesso["sistema"]["desenvolvimento"] or acesso["sistema"]["desenvolvimento"] == eval(os.getenv("MOSTRAR_SISTEMAS_EM_DESENVOLVIMENTO")))]
     
     # Limpa as variáveis de sessão
