@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Acesso import Acesso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.base.Log import Log
+    from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -44,6 +45,7 @@ class Usuario(db.Model, UserMixin):
 # =================================================================================================================================================================
 
     servidor:           Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
+    ferias_coletivas:   Mapped["AnalisesFeriasColetivas"] = db.relationship('AnalisesFeriasColetivas', back_populates="usuario")
     acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
     solicitacoes:       Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')
     logs:               Mapped[List["Log"]] = db.relationship('Log', back_populates='usuario')
