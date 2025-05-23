@@ -17,19 +17,21 @@ from app.config.requests import requests_session
 # Services
 ################################################################################################################################################################################################
 
-def buscar_ferias_coletivas(page, query, status, escola_id):
+def buscar_ferias_coletivas(page, query, status, id, tipo):
     """
     Busca as férias coletivas de acordo com o usuário do sistema
     """
 
     try:
+        # Gera o json de acordo passando o ID da regional
         json_payload = {
             "servidor_id": session["servidor"]["id"],
             "page": page,
             "page_size": 15,
             "query": query,
             "status": status,
-            "escola_id": escola_id
+            "id": id,
+            "tipo": tipo
         }
 
         #Chama a API
@@ -38,15 +40,20 @@ def buscar_ferias_coletivas(page, query, status, escola_id):
             json=json_payload
         )
 
+        # Armazena os dados da resposta
         data = response.json()
 
         return data
+    
     except Exception as e:
 
         # Exibe mensagem de erro e volta para a página inicial
-        flash("Erro na rota principal.", "error")
-        logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return {
+            "status": "error",
+            "message": "Falha ao buscar os servidores.",
+            "traceback": traceback.format_exc(),
+            "error": str(e)
+        }
 
 def buscar_afastamentos_por_vinculo_id(vinculo_id):
     """
@@ -57,15 +64,9 @@ def buscar_afastamentos_por_vinculo_id(vinculo_id):
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_afastamento/{vinculo_id}",
             headers={"Content-Type": "application/json"}
         )
-        
+    
         # Armazena os dados da resposta
         data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"{data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
         
         # Return the parsed data
         return data
@@ -102,7 +103,7 @@ def buscar_dados_por_vinculo_id(vinculo_id):
         logging.error('Erro ao buscar os dados do vínculo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
     
-def validar_ferias(vinculo_id, resposta, justificativa: str = None):
+def validar_ferias(vinculo_id, resposta, ferias_id: int, usuario_id: int, analisado_por: int, justificativa: str = None):
     """
     Valida as férias coletivas de acordo com o ID do vínculo
     """
@@ -111,17 +112,12 @@ def validar_ferias(vinculo_id, resposta, justificativa: str = None):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/validar_ferias_coletivas/{vinculo_id}",
-            json={"resposta": resposta, "justificativa": justificativa if resposta=="aprovar" else None},
+            json={"resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi aprovado na análise."},
             headers={"Content-Type": "application/json"}
         )
 
+        # Armazena a respota em uma variável
         data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"{data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
 
         # Devolve os dados
         return data
@@ -152,19 +148,43 @@ def buscar_municipios(servidor_id):
         logging.error(f"Erro ao buscar municípios: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar municípios."}
     
+def buscar_regionais():
+    """
+    Busca as regionais que possuem analises disponíveis.
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_regionais",
+            json={},
+            headers={"Content-Type": "application/json"}
+        )
+        
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar regionais: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar regionais."}
+    
 def buscar_escolas_por_municipio(municipio_id):
     """
     Busca as escolas de acordo com o município.
     """
     try:
+        # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_escolas_por_municipio",
             json={"municipio_id": municipio_id},
             headers={"Content-Type": "application/json"}
         )
 
+        # Armazena os dados da resposta
         data = response.json()
 
+        # Verifica se a requisição foi bem sucedida
         if data['status'] == 'error':
             return jsonify({"status": "error", "message": data['message']})
         

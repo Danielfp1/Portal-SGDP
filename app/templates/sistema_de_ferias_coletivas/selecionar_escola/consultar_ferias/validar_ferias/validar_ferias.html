@@ -13,7 +13,7 @@
             </div>
 
             <!-- Dados do Vínculo -->
-            <div class="card shadow-sm rounded-4 mb-4 border-0">
+            <div class="card shadow-lg rounded-4 mb-4 border-0">
                 <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
                     Dados do Vínculo
                 </div>
@@ -57,7 +57,7 @@
             </div>
 
             <!-- Dados do Afastamento -->
-            <div class="card shadow-sm rounded-4 mb-4 border-0">
+            <div class="card shadow-lg rounded-4 mb-4 border-0">
                 <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
                     Afastamentos
                 </div>
@@ -92,24 +92,30 @@
             </div>
 
             <!-- Validação -->
-            <div class="card shadow-sm rounded-4 border-0">
+            <div class="card shadow-lg rounded-4 border-0">
                 <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
                     Validação
                 </div>
                 <div class="card-body">
+
+                    <input type="hidden" name="ferias_id" value="{{ dados.vinculo.ferias_id }}">
+
                     <div class="row g-4 mb-3">
                         <div class="col-md-6">
                             <label class="form-label mb-1"><b>Pré Análise: </b></label>
                             {% if dados.vinculo.pre_analise == True %}
                                 <span class="badge bg-success fw-semibold ">Tem direito.</span>
                             {% else %}
-                                <span class="badge bg-danger fw-semibold">Não tem direito.</span>
+                                <span class="badge bg-danger fw-semibold">Não tem direito. Motivo - {{ dados.vinculo.justificativa }}</span>
                             {% endif %}
                         </div>
                     </div>
 
-                    <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2"></textarea>
-
+                    <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2"></textarea>
+                    
+                    <div class="d-flex justify-content-center mb-2">
+                        <span class="fw-semibold">O servidor tem direito a férias coletivas?</span>
+                    </div>
                     <div class="d-flex justify-content-center gap-3">
                         <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Sim</button>
                         <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Não</button>

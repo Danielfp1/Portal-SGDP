@@ -1,0 +1,7 @@
+<script>
+    document.getElementById("regionais").addEventListener("change", function() {
+        // Guarda o valor do select de escolas no input hidden
+        regional = document.getElementById("regional");
+        regional.value = this.options[this.selectedIndex].text;
+    })
+</script>
