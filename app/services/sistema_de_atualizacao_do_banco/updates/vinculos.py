@@ -13,6 +13,7 @@ from sqlalchemy import or_
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Cargo import Cargo
@@ -201,7 +202,7 @@ def _atualizar_registro(row: pd.Series) -> None:
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None:
     """
-    Salva um log para verificar um registro no banco de dados.
+    Tenta verificar em outras tabelas porque o vínculo não aparece na folha de pagamento e salva um log para verificar um registro no banco de dados se não encontrar o motivo.
 
     Args:
         row (pd.Series): Linha do DataFrame com os dados a serem verificados.
@@ -209,16 +210,67 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
         mensagem (str): Mensagem a ser salva no log.
     """
 
+    # Busca uma ocorrência de suspende remuneração e remove o registro do DataFrame para não aparecer na tabela de diferenças e retorna
+    if Ocorrencia.query\
+    .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+    .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.tipo_de_ocorrencia == "Suspende Remuneração").first():
+        
+        # Apenas ignora
+        df.drop(row.Index, inplace=True)
+        return
+    
+    # Busca uma ocorrência de aposentadoria e finaliza o vínculo
+    aposentadoria = Ocorrencia.query\
+    .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+    .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Aposentadoria e Reforma").first()
+    if aposentadoria:
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
+        vinculo.data_fim = aposentadoria.data_de_inicio
+        df.loc[row.Index, "data_fim_folha"] = aposentadoria.data_de_inicio
+        return
+        
+    # Verifica se está cedido para outro órgão
+    if row.situacao_vinculo_banco == 'Cedido para Órgão do Sistema':
+
+        # Apenas ignora
+        df.drop(row.Index, inplace=True)
+        return
+    
+    # Verifica por exclusão e funções comissionadas
+    exclusoes = Ocorrencia.query\
+        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+        .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Exclusao")\
+        .order_by(Ocorrencia.data_de_inicio.asc())\
+        .all()
+    inclusoes = Ocorrencia.query\
+        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+        .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Inclusao").all()
+    if inclusoes and len(inclusoes) == len(exclusoes):
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
+        vinculo.data_fim = exclusoes[-1].data_de_inicio
+        df.loc[row.Index, "data_fim_folha"] = exclusoes[-1].data_de_inicio
+        return
+    
+    afastamento = Ocorrencia.query\
+        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+        .filter(Vinculo.vinculo == row.vinculo, 
+                or_(Ocorrencia.tipo_de_ocorrencia == "Licença por Motivo de Afastamento do Cônjuge", Ocorrencia.tipo_de_ocorrencia == "Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo", Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares", Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares - Decisão Judicial"),
+                Ocorrencia.data_de_termino > datetime.now().date())\
+        .first()
+    if afastamento:
+
+        # Apenas ignora
+        df.drop(row.Index, inplace=True)
+        return
+
     # Verifica se o registro já possui um log relacionado
     log_vinculo = SistemaAtualizacaoBancoLogVinculo.query.join(Vinculo).filter(Vinculo.vinculo == row.vinculo and SistemaAtualizacaoBancoLogVinculo.mensagem == "Verificar por data de exclusão.").first()
 
     # Se o log já existir, remove o registro do DataFrame para não aparecer na tabela de diferenças
     if log_vinculo:
 
-        # Remove o registro do DataFrame para não aparecer na tabela de diferenças
-        df.drop(row.Index, inplace=True)
-
-        # Retorna da função
+        # Apenas ignora
+        df.drop(row.Index, inplace=True) 
         return
 
     # Adiciona um log para verificar o registro

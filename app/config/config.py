@@ -210,7 +210,9 @@ def create_context():
     configure_logging()
     configure_socketio(app)
     configure_multiprocessing()
-
+    initialize_models()
+    configure_db(app)
+    
     # Retorna a aplicação
     return app
 
