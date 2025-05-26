@@ -32,7 +32,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 5
+num_processos = 10
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -62,7 +62,7 @@ def buscar_registros_db():
                 LEFT JOIN 
                     SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
                 WHERE
-                    vinculo.vinculo IS NOT NULL
+                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
                 GROUP BY 
                     vinculo.id, 
                     vinculo.vinculo, 
