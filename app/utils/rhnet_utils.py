@@ -22,13 +22,13 @@ from app.utils.selenium_utils import click, get_table_data, send_keys, clear, sw
 # Funções auxiliares
 # =================================================================================================================================================================
 
-def acessar_rhnet(driver: webdriver.Chrome):
+def acessar_rhnet(driver: webdriver.Chrome, portal: str = "Expresso"):
     """
     Acessa o sistema RHNet com uma instância do WebDriver já logada.
     """
     try:
         # Acessa a página do expresso
-        driver.get("https://aplicacoes.expresso.go.gov.br/")
+        driver.get("https://aplicacoes.expresso.go.gov.br/") if portal == "Expresso" else driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
 
         # Entra no sistema RHNet
         click(driver, (By.XPATH, '//*[text()="RHNet"]'))

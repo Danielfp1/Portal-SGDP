@@ -24,7 +24,7 @@ from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import Vincu
 from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.expresso_utils import realizar_login
+from app.utils.expresso_utils import realizar_login_portal_antigo
 from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
 from app.utils.multiprocessing_utils import split_ordered_data
 
@@ -32,7 +32,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 10
+num_processos = 1
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -91,8 +91,8 @@ def iniciar_driver():
         try: 
 
             driver = iniciar_chrome()
-            realizar_login(driver)
-            acessar_rhnet(driver)
+            realizar_login_portal_antigo(driver, goias_prev=True)
+            acessar_rhnet(driver, portal="Portal Goiás")
             login_sucesso = True
 
         except Exception as e:

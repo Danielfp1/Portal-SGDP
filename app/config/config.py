@@ -188,8 +188,9 @@ def configure_multiprocessing() -> None:
     """
 
     # Configura o multiprocessing para Windows
-    multiprocessing.freeze_support()
-    multiprocessing.set_start_method("spawn")
+    if multiprocessing.get_start_method(allow_none=True) is None:
+        multiprocessing.freeze_support()
+        multiprocessing.set_start_method("spawn")
 
 
 def create_context():
