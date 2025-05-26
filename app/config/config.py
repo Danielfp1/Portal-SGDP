@@ -250,6 +250,7 @@ def start_app(app):
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 
+
 def initialize_models():
     """
     Função para inicializar os modelos do banco de dados.
@@ -305,6 +306,7 @@ def initialize_models():
     from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
+    from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
 
 
 def configure_db(app) -> None:
