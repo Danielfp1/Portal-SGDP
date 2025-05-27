@@ -34,6 +34,12 @@ class DeclaracaoSUPONTO(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CADASTRO_PROCESSOS_PROCESSOS.id')) # Id do processo relacionado à declaração.
     email:                          Mapped[str] = mapped_column(String(255)) # Email do servidor.
+    numero_declaracao:              Mapped[Optional[int]] = mapped_column()  
+    declaracao_id:                  Mapped[Optional[int]] = mapped_column()
+    ficha_financeira_id:            Mapped[Optional[int]] = mapped_column()
+    numero_ficha_financeira:        Mapped[Optional[int]] = mapped_column()
+    email_id:                       Mapped[Optional[int]] = mapped_column()
+    numero_email:                   Mapped[Optional[int]] = mapped_column()
     situacao:                       Mapped[str] = mapped_column(String(255)) # Situação da declaração.
     excluido:                       Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag para indicar que o registro foi excluído.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.

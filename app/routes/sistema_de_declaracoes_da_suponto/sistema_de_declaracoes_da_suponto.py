@@ -15,7 +15,7 @@ from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.services.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import inserir_declaracao_service, buscar_periodos_service
+from app.services.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import *
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -176,7 +176,7 @@ def home_page_inserir_declaracao():
         redirect: Redireciona para a página inicial do Sistema de Declarações da SUPONTO.
     """
     # Busca os dados da requisição
-    declaracao_id = request.json.get("declaracao_id")
+    id = request.json.get("declaracao_id")
     numero_processo = request.json.get("numero_processo")
     cpf_servidor = request.json.get("cpf_servidor")
     nome_servidor = request.json.get("nome_servidor")
@@ -190,28 +190,25 @@ def home_page_inserir_declaracao():
 
     if not nao_possui_vinculos_temporarios_com_seduc and not periodos:
         return jsonify({"status": "error", "message": "Preencha os períodos."})
-
         
     try:
 
-        # Envia a requisição
-        inserir_declaracao_service(numero_processo, cpf_servidor, email, nome_servidor, nao_possui_vinculos_temporarios_com_seduc, periodos)
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/alterar_situacao", json={"declaracao_id": declaracao_id, "situacao": "Concluído"})
-        json = response.json()
+        # Apenas envia um e-mail notificando que não possui vínculos
+        if nao_possui_vinculos_temporarios_com_seduc:
+            enviar_email_service(id, numero_processo, "Declaração", "Não possui vínculo temporário com a SEDUC.", email)
+            registrar_log("info", f"Concluiu a declaração {id} no Sistema de Declarações da SUPONTO.")
+            return {"status": "success", "message": "Declaração concluída com sucesso."}, 200
 
-        # Registra o log quando a requisição é bem sucedida
-        if json["status"] == "success":
-            registrar_log("info", f"Concluiu a declaração {declaracao_id} no Sistema de Declarações da SUPONTO.")
-            
-        # Exibe a mensagem de status e redireciona para a página inicial
-        return jsonify({"status": json["status"], "message": json["message"]})
+        # Envia a requisição
+        inserir_declaracao_service(id, numero_processo, cpf_servidor, email, nome_servidor, periodos)
+        registrar_log("info", f"Concluiu a declaração {id} no Sistema de Declarações da SUPONTO.")
+        return {"status": "success", "message": "Declaração inserida no bloco."}, 200
 
     except Exception as e:
         
-        # Exibe a mensagem de status e redireciona para a página inicial
+        # Retorna mensagem de erro
         logging.error('Erro ao inserir a declaração: ' + str(e) + '\n' + traceback.format_exc())
-        return jsonify({"status": "error", "message": "Erro ao inserir a declaração."})
-    
+        return {"status": "error", "message": "Erro ao inserir a declaração."}, 500
 
 
 @sistema_de_declaracoes_da_suponto_blueprint.route("/concluir_declaracao", methods=["POST"])
