@@ -32,7 +32,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 1
+num_processos = 10
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -155,7 +155,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                 try:
                     acessar_rhnet(driver)
                 except:
-                    driver = finalizar_driver(driver)
+                    driver = finalizar_driver()
 
 
 def atualizar_db(result):
