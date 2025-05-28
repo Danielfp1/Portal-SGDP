@@ -26,6 +26,12 @@
         </li>
 
         <li class="nav-item">
+            <button class="nav-link text-black" type="button" data-bs-toggle="collapse" data-bs-target="#abaAtualizacoesDiariasOutrosSistemas" aria-expanded="true" aria-controls="abaAtualizacoesDiarias">
+                Atualizações diárias dos outros sistemas
+            </button>
+        </li>
+
+        <li class="nav-item">
             <button class="nav-link text-black" type="button" data-bs-toggle="collapse" data-bs-target="#abaVerificacoes" aria-expanded="true" aria-controls="abaVerificacoes">
                 Verificações
             </button>
@@ -50,6 +56,12 @@
         <div id="abaAtualizacoesDiarias" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
             <div class="accordion-body">
                 {% include 'sistema_de_atualizacao_do_banco/_atualizacoes_diarias/_atualizacoes_diarias.html' %}
+            </div>
+        </div>
+
+        <div id="abaAtualizacoesDiariasOutrosSistemas" class="accordion-collapse collapse" data-bs-parent="#accordionExample" style="transition: none !important;">
+            <div class="accordion-body">
+                {% include 'sistema_de_atualizacao_do_banco/_atualizacoes_diarias_outros_sistemas/_atualizacoes_diarias_outros_sistemas.html' %}
             </div>
         </div>
 
