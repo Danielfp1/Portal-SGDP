@@ -1339,3 +1339,125 @@ def buscar_detalhes_inscricao():
         # Retorna uma mensagem de erro
         logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
         return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao")
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def retificar_inscricao_page():
+
+    # Busca os dados da URL
+    processo_id = request.args.get("processo_id")
+
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/retificar_inscricao/retificar_inscricao.html",
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao_page_buscar_detalhes_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def retificar_inscricao_page_buscar_detalhes_inscricao():
+    """
+    Rota para buscar os detalhes uma inscrição.
+
+    - / (POST) - Rota para buscar os detalhes uma inscrição.
+
+    Returns:
+        jsonify: JSON com os detalhes uma inscrição.
+    """
+
+    # Busca os argumentos da requisição
+    processo_seletivo_id = request.args.get('processo_id')
+    inscricao = request.json.get('inscricao')
+
+    # Verifica se os parâmetros são válidos
+    if not processo_seletivo_id or not inscricao:
+        return {"message": "Informe todos os parâmetros.", "status": "error"}, 400
+
+    try:
+
+        # Busca os dados da inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_detalhes_inscricao_by_numero_inscricao", json={"inscricao": inscricao, "processo_seletivo_id": processo_seletivo_id})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna os dados da isncrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Retorna uma mensagem de erro
+        logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def retificar_inscricao_page_retificar_inscricao():
+
+    # Busca os dados do formulário
+    processo_id = request.form.get("processo_id")
+    inscricao = request.form.get("inscricao")
+    tipo_formacao = request.form.get("tipo_formacao")
+    pontuacao_formacao = request.form.get("pontuacao_formacao")
+    pontuacao_curso_complementar = request.form.get("pontuacao_curso_complementar")
+    pontuacao_experiencia = request.form.get("pontuacao_experiencia")
+    pontuacao_total = request.form.get("pontuacao_total")
+    posicao_ac = request.form.get("posicao_ac")
+    posicao_pcd = request.form.get("posicao_pcd")
+    posicao_rf = request.form.get("posicao_rf")
+    situacao = request.form.get("situacao")
+    documento = request.files.get("documento")
+    action = request.form.get("action")
+
+    # Verifica se os dados foram preenchidos
+    if not processo_id or not inscricao or not tipo_formacao or not pontuacao_formacao\
+    or not pontuacao_curso_complementar or not pontuacao_experiencia or not pontuacao_total\
+    or not posicao_ac or not action:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+    try:
+
+        # Insere o documento na pasta Z
+        base_path = "Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\ACAO_JUDICIAL_PSS_2024"
+        i = 1
+        while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+            i += 1
+        documento.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\ACAO_JUDICIAL_PSS_2024", f"{inscricao}_{i}.pdf"))
+
+        # Requisição para retificar a inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/retificar_inscricao", json={
+            "inscricao": inscricao,
+            "processo_id": processo_id,
+            "tipo_formacao": tipo_formacao,
+            "pontuacao_formacao": pontuacao_formacao,
+            "pontuacao_curso_complementar": pontuacao_curso_complementar,
+            "pontuacao_experiencia": pontuacao_experiencia,
+            "pontuacao_total": pontuacao_total,
+            "posicao_ac": posicao_ac,
+            "posicao_pcd": posicao_pcd,
+            "posicao_rf": posicao_rf,
+            "situacao": situacao,
+            "action": action})
+        data = response.json()
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a inscrição: {data['message']} - {data['traceback']}")
+            flash("Erro ao retificar a inscrição.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+        # Registra o log e retorna o resultado
+        registrar_log("info", f"Usuário {session['servidor']['nome']} alterou a inscrição do candidato de inscrição nº{inscricao}.")
+        flash("Inscrição alterada com sucesso.", "success")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+    except Exception as e:
+        logging.error('Erro ao retificar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao retificar a inscrição.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))

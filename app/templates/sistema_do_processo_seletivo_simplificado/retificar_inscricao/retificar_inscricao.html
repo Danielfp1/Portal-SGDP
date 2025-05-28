@@ -1,0 +1,84 @@
+{% extends 'base/template/template.html' %}
+
+{# Título da página #}
+{% block title %}Sistema do Processo Seletivo Simplificado{% endblock %}
+
+{# Conteúdo da página #}
+{% block content %}
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">RETIFICAR INSCRIÇÃO</h1>
+
+    {# Dados da inscrição #}
+    <form class="py-5 d-flex flex-wrap" action="{{ url_for('sistema_do_processo_seletivo_simplificado.retificar_inscricao_page_retificar_inscricao', **request.args) }}" method="POST" enctype="multipart/form-data">
+
+        <input type="hidden" class="form-control mb-4" id="processo_id" name="processo_id" value="{{ request.args.get('processo_id') }}" required>
+
+        <label for="inscricao" class="form-label">Inscrição</label>
+        <input type="text" class="form-control mb-4" id="inscricao" name="inscricao" required onchange="fetchInscricaoData(this.value)">
+
+        <label for="cpf" class="form-label">CPF</label>
+        <input type="text" class="form-control mb-4" id="cpf" name="cpf" required disabled>
+
+        <label for="nome" class="form-label">Nome</label>
+        <input type="text" class="form-control mb-4" id="nome" name="nome" required disabled>
+
+        <label for="disciplina" class="form-label">Disciplina</label>
+        <input type="text" class="form-control mb-4 " id="disciplina_disabled" name="disciplina_disabled" required disabled>
+        <input type="hidden" class="form-control mb-4 " id="disciplina" name="disciplina" required>
+
+        <label for="regiao" class="form-label">Região</label>
+        <input type="text" class="form-control mb-4 " id="regiao_disabled" name="regiao_disabled" required disabled>
+        <input type="hidden" class="form-control mb-4 " id="regiao" name="regiao" required>
+
+        <label for="tipo_formacao" class="form-label">Tipo de Formação</label>
+        <select name="tipo_formacao" id="tipo_formacao" class="form-select mb-4" required>
+            <option value="">Selecione</option>
+            <option value="Licenciatura">Licenciatura</option>
+            <option value="Bacharelado">Bacharelado</option>
+            <option value="Extensão">Extensão</option>
+            <option value="Sequencial">Sequencial</option>
+        </select>
+
+        <label for="pontuacao_formacao" class="form-label">Pontuação (Formação)</label>
+        <input type="number" class="form-control mb-4" id="pontuacao_formacao" name="pontuacao_formacao" required step="0.01">
+
+        <label for="pontuacao_curso_complementar" class="form-label">Pontuação (Cursos complementares)</label>
+        <input type="number" class="form-control mb-4" id="pontuacao_curso_complementar" name="pontuacao_curso_complementar" required step="0.01">
+
+        <label for="pontuacao_experiencia" class="form-label">Pontuação (Experiência)</label>
+        <input type="number" class="form-control mb-4" id="pontuacao_experiencia" name="pontuacao_experiencia" required step="0.01">
+
+        <label for="pontuacao_total" class="form-label">Pontuação Total</label>
+        <input type="number" class="form-control mb-4" id="pontuacao_total" name="pontuacao_total" required step="0.01">
+
+        <label for="posicao_ac" class="form-label">Posição (Ampla Concorrência)</label>
+        <input type="number" class="form-control mb-4" id="posicao_ac" name="posicao_ac" required>
+
+        <label for="posicao_pcd" class="form-label">Posição (PCD)</label>
+        <input type="number" class="form-control mb-4" id="posicao_pcd" name="posicao_pcd">
+
+        <label for="posicao_rf" class="form-label">Posição (RF)</label>
+        <input type="number" class="form-control mb-4" id="posicao_rf" name="posicao_rf">
+
+        <label for="situacao" class="form-label">Situação</label>
+        <select name="situacao" id="situacao" class="form-select mb-4">
+            <option value="">Selecione</option>
+            <option value="Habilitado(a)">Habilitado(a)</option>
+        </select>
+
+        <label for="documento" class="form-label">Documento comprobatório</label>
+        <input type="file" class="form-control mb-4" id="documento" name="documento" required>
+
+        <div class="d-flex justify-content-center w-100 gap-3">
+            <button type="submit" id="incluir" name="action" value="incluir" class="btn text-white w-100 mt-3 border-0 bg-secondary disabled ">Incluir</button>
+            <button type="submit" id="apto" name="action" value="apto" class="btn text-white w-100 mt-3 border-0 bg-secondary disabled">Apto</button>
+            <button type="submit" id="inapto" name="action" value="inapto" class="btn text-white w-100 mt-3 border-0 bg-secondary disabled">Inapto</button>
+        </div>
+        
+    </form>
+{% endblock %}
+
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/retificar_inscricao/_scripts.html' %}

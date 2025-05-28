@@ -70,6 +70,56 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     return False
 
 
+def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, socket: bool = True, goias_prev: bool = False) -> bool:
+    """
+    Realiza o login no sistema Expresso.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o login foi realizado com sucesso.
+    """
+
+    # Acessa a página de login
+    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
+
+    # Envia o usuário
+    clear(driver, (By.ID, "username"))
+    send_keys(driver, (By.ID, "username"), os.getenv("usuario_Expresso") if not goias_prev else os.getenv("usuario_ExpressoGoiasPrev"))
+
+    # Envia a senha
+    clear(driver, (By.ID, "password"))
+    send_keys(driver, (By.ID, "password"), os.getenv("senha_Expresso") if not goias_prev else os.getenv("senha_ExpressoGoiasPrev"))
+
+    # Clica no botão de login
+    click(driver, (By.NAME, 'submit'))
+
+    # # Verifica se o login foi realizado com sucesso
+    # WebDriverWait(driver, 5).until(EC.any_of(
+    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e senha e tente novamente."]')),
+    #     EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) == 1:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # # Envia mensagem de erro para o frontend de acordo com a flag socket
+    # if socket:
+    #     socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+
+    # # Se o login falhou, lança exceção
+    # if exception:
+    #     raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+    # Retorna False se o login falhou
+    return False
+
+
 def realizar_login_with_credentials(driver: webdriver, username: str, senha: str, exception: bool = True, socket: bool = True) -> bool:
     """
     Realiza o login no sistema Expresso com as credenciais fornecidas. Necessário quando trabalhando com processos fora do contexto do Flask.
