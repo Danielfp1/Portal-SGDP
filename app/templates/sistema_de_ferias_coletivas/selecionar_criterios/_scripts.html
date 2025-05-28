@@ -1,0 +1,209 @@
+<script>
+    /**
+    * Valida as entradas do campo CPF.
+    * 
+    * @returns {void}
+    */
+    document.getElementById("inputCpf").addEventListener("input", function() {
+
+       // Pega o valor do campo CPF
+       var cpf = document.getElementById("inputCpf").value;
+   
+       // Remove todos os caracteres não numéricos
+       cpf = cpf.replace(/\D/g, '');
+   
+       // Limita o tamanho do CPF
+       if (cpf.length > 11) 
+       {
+           cpf = cpf.slice(0, 11);
+       }
+   
+       // Formata o CPF no formato 000.000.000-00
+       if (cpf.length > 3 && cpf.length <= 6) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+       } 
+       else if (cpf.length > 6 && cpf.length <= 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+       } 
+       else if (cpf.length > 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+       }
+   
+       // Atualiza o campo CPF
+       document.getElementById("inputCpf").value = cpf;
+    });
+
+    document.getElementById("inputCpf").addEventListener("blur", async function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("inputCpf").value;
+
+        // Verifica se o CPF é válido
+        if (cpf.length === 14) 
+        {
+            // Faz a requisição para buscar os dados do servidor
+            let response = await fetch(`/sistema_de_ferias_coletivas/buscar_vinculos`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ cpf: cpf  }) // Envia o CPF sem formatação
+            });
+            
+            // Verifica se a requisição foi bem sucedida
+            if(!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // Pega os dados da resposta
+            const data = await response.json();
+
+            // Verifica o status da resposta
+            if(data['status'] === 'success') {
+                // Guarda em variavel global
+                servidorData = data;
+                
+                document.getElementById("inputNome").value = data['servidor']['nome'];
+                
+                // Pega o select de vinculos
+                let selectVinculo = document.getElementById("selectVinculo");
+
+                if(data['vinculos'].length > 1){
+                    // Tem mais de um vinculo então preenche o select
+                    data['vinculos'].forEach(vinculo => {
+                        selectVinculo.innerHTML += `<option value="${vinculo['id']}">${vinculo['vinculo']}</option>`;
+                    });
+                }else {
+                    // Tem só um vinculo então seleciona o vinculo e preenche os campos
+                    selectVinculo.innerHTML = `<option value="${data['vinculos'][0]['id']}" selected>${data['vinculos'][0]['vinculo']}</option>`;
+                    document.getElementById("inputCargo").value = data['vinculos'][0]['cargo'];
+                    document.getElementById("inputDataInicio").value = data['vinculos'][0]['data_inicio'];
+                    document.getElementById("inputUnidade").value = data['vinculos'][0]['lotacao'];
+                }
+            } else {
+                alert(data['message']);  
+            }
+        }else if(cpf.length === 0) {
+        }else {
+            alert("CPF inválido");
+        }
+    });
+    
+    document.getElementById('selectVinculo').addEventListener('change', function() {
+        // Pega o vinculo selecionado pelo usuário
+        let vinculoId = document.getElementById('selectVinculo').value;
+        
+        // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
+        servidorData['vinculos'].forEach(vinculo => {
+            if(vinculo['id'] == vinculoId){
+                document.getElementById("inputCargo").value = vinculo['cargo'];
+                document.getElementById("inputDataInicio").value = vinculo['data_inicio'];
+                document.getElementById("inputUnidade").value = vinculo['lotacao'];
+            }
+        });
+    });
+
+    document.getElementById('selectVinculo').addEventListener('change', function() {
+        // Pega o vinculo selecionado pelo usuário
+        let vinculoId = document.getElementById('selectVinculo').value;
+        
+        // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
+        servidorData['data']['vinculos'].forEach(vinculo => {
+            if(vinculo['id'] == vinculoId){
+                document.getElementById("inputCargo").value = vinculo['cargo'];
+                document.getElementById("inputFuncao").value = vinculo['funcao'];
+                document.getElementById("inputLotacao").value = vinculo['unidade'];
+            }
+        });
+    });
+
+    document.getElementById('regionais').addEventListener('change', async function() {
+        // Pega o valor do select regional
+        let regional = document.getElementById("regionais").value;
+
+        // Atualiza o campo regional
+        document.getElementById("regional").value = regional;
+
+        const data = await fetch(`/sistema_de_ferias_coletivas/buscar_municipios`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ regional_id: regional })
+        });
+        
+        // Guarda a resposta da requisição
+        const response = await data.json();
+
+        // Limpa o select de municípios
+        let selectMunicipio = document.getElementById("selectMunicipio");
+        selectMunicipio.innerHTML = `<option value="" disabled selected>Selecione um Município</option>`;
+
+        if (response['status'] == "success") {
+            response['municipios'].forEach(municipio => {
+                selectMunicipio.innerHTML += `<option value="${municipio.id}">${municipio.nome}</option>`;
+            });
+        } else {
+            alert("Não foi possível trazer os municípios.");
+            selectMunicipio.innerHTML += `<option value="" disabled>Não há municípios disponíveis</option>`;
+        }
+    });
+
+    document.getElementById("selectMunicipio").addEventListener("change", async function(){
+        // Pega o valor do select
+        let municipioId = this.value;
+
+        if(municipioId === "") {
+            // Se o valor for vazio, limpa o select de escolas
+            document.getElementById("escolas").innerHTML = "";
+            return;
+        }
+
+        // Guarda o valor do select de municipios no input hidden
+        municipio = document.getElementById("municipio");
+        municipio.value = this.options[this.selectedIndex].text;
+
+        // Faz a requisição para a api
+        let response = await fetch(`/sistema_de_ferias_coletivas/buscar_escolas`,{
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ municipio_id: municipioId })
+        });
+
+        // Verifica se a requisição foi bem sucedida            
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Busca os dados da resposta
+        const data = await response.json();
+        const escolasSelect = document.getElementById("selectEscola");
+
+        // Limpa o select das escolas
+        escolasSelect.innerHTML = "";
+
+        if(data["escolas"].length > 1){
+            escolasSelect.innerHTML = `<option value="" selected disabled>Selecione uma Escola</option>`;
+            data["escolas"].forEach(escola => {
+                escolasSelect.innerHTML += `<option value="${escola['id']}">${escola['nome']}</option>`;
+            })
+        }else {
+            escolasSelect.innerHTML = `<option value="${data["escolas"][0]['id']}" selected>${data["escolas"][0]['nome']}</option>`;
+            escola = document.getElementById("escola");
+            escola.value = data["escolas"][0]['nome'];
+        }
+    })
+
+    document.getElementById("selectEscola").addEventListener("change", function() {
+        // Pega o valor do select
+        let escolaId = this.value;
+
+        // Guarda o valor da escola no input hidden
+        escola = document.getElementById("escola");
+        escola.value = this.options[this.selectedIndex].text;
+    })
+</script>

@@ -194,9 +194,6 @@ def buscar_rh_vinculo_definido(dados, queue, datas_progressao):
                             pass
                         
                         # Enter CPF and search
-                        # browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").clear()
-                        # browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").send_keys(dado.cpf)
-                        # browser.find_element(By.XPATH,"//input[@value='Consultar CPF']").click()
                         
                         browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").clear()
                         browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").send_keys(dado.cpf)

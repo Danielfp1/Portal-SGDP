@@ -36,6 +36,7 @@ class VinculosFeriasColetivas(db.Model):
     analise_inicial:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo foi aprovado para a participação na Férias Coletivas na primeira análise pela CENTRALIZADA.
     analise_cre:                        Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo foi aprovado para a participação na Férias Coletivas na segunda análise pela CRE.
     analise_final:                      Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo foi aprovado para a participação na Férias Coletivas na última análise se houver discrepância entre as análises.
+    gozo_antecipado:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo vai gozar as férias sem receber 1/3.
     status:                             Mapped[Optional[str]] = mapped_column(String(255),default="PENDENTE CRE", server_default="PENDENTE CRE") # Usado para indicar o status do vínculo na Férias Coletivas. Os status possíveis são: PENDENTE CRE, APROVADO, REPROVADO, PENDENTE GEFOP.
     justificativa:                      Mapped[Optional[str]] = mapped_column(String(255)) # Justificativa para a não aprovação do vínculo para a participação na Férias Coletivas (CENTRALIZADA).
     ultima_verificacao_afastamentos:    Mapped[Optional[datetime]] = mapped_column(default=datetime.now()) # Data e hora da última verificação de afastamentos do vínculo.

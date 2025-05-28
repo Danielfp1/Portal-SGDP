@@ -102,7 +102,6 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
 
-
 def configure_dotenv() -> dict:
     """
     Função para carregar as variáveis de ambiente em desenvolvimento e produção após instalação com pyinstaller e Innosetup.

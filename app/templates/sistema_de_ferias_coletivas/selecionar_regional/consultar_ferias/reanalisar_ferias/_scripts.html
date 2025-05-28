@@ -1,0 +1,9 @@
+<script>
+    document.getElementById('justificativa').addEventListener('input', function(){
+        if (this.value.length > 0) {
+            document.getElementById('btnNao').disabled = false;
+        } else{
+            document.getElementById('btnNao').disabled = true;
+        }
+    })
+</script>

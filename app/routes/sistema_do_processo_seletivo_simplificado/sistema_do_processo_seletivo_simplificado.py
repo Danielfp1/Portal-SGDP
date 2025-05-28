@@ -353,7 +353,6 @@ def consultar_inscricoes_page():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     try:
-
         # Busca os dados da página
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_consultar_inscricoes_page_data", json={"processo_id": processo_id, "servidor_id": session["servidor"]["id"], "query": query, "page": page, "page_size": 15})
         data = response.json()

@@ -5,34 +5,192 @@
 # Imports padrões
 import os
 import logging
+import traceback
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
+from flask import flash, redirect, request, url_for, render_template, session, jsonify
 
 # Imports locais
-from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.utils.log_utils import registrar_log
-from app.utils.acessos_utils import get_nivel_acesso_usuario
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
 
-def buscar_ferias_coletivas(page: int, per_page: int):
+def buscar_ferias_coletivas(page, query, status, id, tipo):
     """
     Busca as férias coletivas de acordo com o usuário do sistema
     """
 
     try:
+        # Gera o json de acordo passando o ID da regional
+        json_payload = {
+            "servidor_id": session["servidor"]["id"],
+            "page": page,
+            "page_size": 15,
+            "query": query,
+            "status": status,
+            "id": id,
+            "tipo": tipo
+        }
 
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas", json={"unidade_id": session['modulacao']['unidade'], "page": page, "per_page": per_page})
-        return response.json()
+        #Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas",
+            json=json_payload
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
     
     except Exception as e:
 
-        logging.error(f"Erro ao buscar férias coletivas: {e}")
-        return []
+        # Exibe mensagem de erro e volta para a página inicial
+        return {
+            "status": "error",
+            "message": "Falha ao buscar os servidores.",
+            "traceback": traceback.format_exc(),
+            "error": str(e)
+        }
 
+def buscar_afastamentos_por_vinculo_id(vinculo_id):
+    """
+    Busca as ocorrências das férias coletivas por id do vinculo
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_afastamento/{vinculo_id}",
+            headers={"Content-Type": "application/json"}
+        )
+    
+        # Armazena os dados da resposta
+        data = response.json()
+        
+        # Return the parsed data
+        return data
+    
+    except Exception as e:
+        logging.error(f"Erro ao buscar ocorrências por vínculo: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar dados do modal."}, 500
+    
+def buscar_dados_por_vinculo_id(vinculo_id):
+    """
+    Busca as férias coletivas de acordo com o ID do vínculo
+    """
+    try:
+        # Chama a API
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas_por_vinculo_id/{vinculo_id}",
+            headers={"Content-Type": "application/json"}
+        )
 
+        data = response.json()
 
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+
+        # Devolve os dados
+        return data
+    
+    except Exception as e:
+        # Exibe mensagem de erro e volta para a página inicial
+        flash("Erro ao buscar dados do vínculo.", "error")
+        logging.error('Erro ao buscar os dados do vínculo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+    
+def validar_ferias(vinculo_id, resposta, ferias_id: int, usuario_id: int, analisado_por: int, justificativa: str = None):
+    """
+    Valida as férias coletivas de acordo com o ID do vínculo
+    """
+
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/validar_ferias_coletivas/{vinculo_id}",
+            json={"resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi aprovado na análise."},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena a respota em uma variável
+        data = response.json()
+
+        # Devolve os dados
+        return data
+    
+    except Exception as e:
+        # Exibe mensagem de erro e volta para a página inicial
+        flash("Erro ao validar férias coletivas.", "error")
+        logging.error('Erro ao validar férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+    
+def buscar_municipios(servidor_id):
+    """
+    Busca os municípios disponíveis.
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_municipios",
+            json={"servidor_id": servidor_id},
+            headers={"Content-Type": "application/json"}
+        )
+
+        data = response.json()
+
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar municípios: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar municípios."}
+    
+def buscar_regionais():
+    """
+    Busca as regionais que possuem analises disponíveis.
+    """
+    try:
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_regionais",
+            json={},
+            headers={"Content-Type": "application/json"}
+        )
+        
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar regionais: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar regionais."}
+    
+def buscar_escolas_por_municipio(municipio_id):
+    """
+    Busca as escolas de acordo com o município.
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_escolas_por_municipio",
+            json={"municipio_id": municipio_id},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data['status'] == 'error':
+            return jsonify({"status": "error", "message": data['message']})
+        
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar escolas: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar escolas."}

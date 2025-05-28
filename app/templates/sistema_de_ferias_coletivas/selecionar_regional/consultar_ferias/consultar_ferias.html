@@ -1,0 +1,99 @@
+{% extends 'base/template/template.html' %}
+{% set status_list=['TODOS','INDEFERIDO','REÁNALISE'] %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h2 class="text-center fw-bold my-3">{{ regional }}</h2>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page') }}" method="GET">
+        <select class="btn border text-start" style="width: 200px;" name="status">
+            {% for s in status_list %}
+                <option {% if status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        <input type="hidden" name="regional_id" value="{{ regional_id }}">
+        <input type="hidden" name="regional" value="{{ regional }}">
+        <input type="text" class="form-control" placeholder="Procurar por CPF, Vínculo ou Nome" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inscrições do processo #}
+    <div class="table-responsive my-3">
+        <style>.container {max-width: 90%;}</style>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th class="text-center">Nome</th>
+                    <th class="text-center">CPF</th>
+                    <th class="text-center">Vínculo</th>
+                    <th class="text-center">Pré Análise</th>
+                    <th class="text-center">Analise Regional</th>
+                    <th class="text-center">Análise Final</th>
+                    <th class="text-center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in ferias_coletivas %}
+                <tr>
+                    <td class="align-middle py-0">{{ item.nome }}</td>
+                    <td class="align-middle text-center py-0 ">{{ item.cpf }}</td>
+                    <td class="align-middle text-center py-0 ">{{ item.vinculo }}</td>
+                    <td class="align-middle text-center py-0 ">
+                        {% if item.pre_analise %}
+                            <span class="badge bg-success">TEM DIREITO</span>
+                        {% else %}
+                            <span class="badge bg-danger">NÃO TEM DIREITO</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle text-center py-0 ">
+                        {% if item.analise_regional == true and item.pre_analise == false %}
+                            <span class="badge bg-warning">REANÁLISE</span>
+                        {% else %}
+                            <span class="badge bg-danger">INDEFERIDO</span>
+                        {% endif %}
+                    </td>
+                    <td class="align-middle text-center py-0 ">
+                        {% if not item.status == "ANALISADO" %}
+                            <span class="badge bg-primary">PENDENTE</span>
+                        {% else %}
+                            {% if item.analise_final %}
+                                <span class="badge bg-success">FÉRIAS COLETIVAS</span>
+                            {% else %}
+                                <span class="badge bg-danger">CARTA DE FÉRIAS</span>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                    <td class="align-middle text-center py-0">
+                        <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_page', vinculo_id=item.vinculo_id, page=page-1, query=query, regional_id=regional_id, regional=regional) }}'">
+                            <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center">Nenhum dado encontrado.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', page=page-1, query=query, regional_id=regional_id) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', page=page+1, query=query, regional_id=regional_id) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+{% endblock %}
