@@ -34,7 +34,7 @@ def inserir_declaracao_service(id, numero_processo, cpf_servidor, email, nome_se
 
     declaracao = inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos)
     ficha = inserir_ficha(numero_processo, cpf_servidor)
-    disponibilizar_bloco(declaracao["data"]["DocumentoFormatado"])
+    incluir_documento_bloco(declaracao["data"]["DocumentoFormatado"])
     resultado = atualizar_dados(id, "Inserido no bloco", declaracao["data"]["IdDocumento"], declaracao["data"]["DocumentoFormatado"], ficha["data"]["IdDocumento"], ficha["data"]["DocumentoFormatado"])
     return resultado
 
@@ -44,7 +44,7 @@ def enviar_email_service(id: int, processo: str, assunto: str, mensagem: str, pa
     Serviço para concluir uma declaração de um servidor que não possui vínculo.
     """
 
-    email = enviar_email(processo, "Declaração", "Não possui vínculo temporário com a SEDUC.", para, None)
+    email = enviar_email(processo, assunto, mensagem, para)
     resultado = atualizar_dados(id, "Concluído", email_id=email["data"]["IdDocumento"], numero_email=email["data"]["DocumentoFormatado"])
     return resultado
 
@@ -61,16 +61,19 @@ def inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos):
     # Substitui os dados pessoais da pessoa em questão
     lista_vinculos = ""
     for periodo in periodos:
-        lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']}, no período de: {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')} a {datetime.strptime(periodo['data_fim'], '%Y-%m-%d').strftime('%d/%m/%Y')}, vínculo [{periodo['vinculo']}].</li>'
+        if periodo["data_fim"]:
+            lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']}, no período de: {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')} a {datetime.strptime(periodo['data_fim'], '%Y-%m-%d').strftime('%d/%m/%Y')}, vínculo [{periodo['vinculo']}].</li>'
+        else:
+            lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']}, no período de: {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')}, e está ativo(a) desde então, vínculo [{periodo['vinculo']}].</li>'
     corpo_texto = corpo_texto.replace("%LISTA_VINCULOS%", lista_vinculos)
     corpo_texto = corpo_texto.replace("%NOME%", nome_servidor)
     corpo_texto = corpo_texto.replace("%CPF%", cpf_servidor)
 
     # Requisição para inserir a declaração
-    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento", json={ #TODO: Teste
+    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento", json={
         "IdUnidade": 22416,
         "Documento": {
-            "IdProcedimento": 202500006017260,
+            "IdProcedimento": numero_processo,
             "Tipo": "G",
             "IdSerie":  457,
             "ConteudoSecoes": [
@@ -99,10 +102,10 @@ def inserir_ficha(numero_processo, cpf_servidor):
 
     # Requisição para inserir a ficha financeira
     response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento", json={
-        "IdUnidade": 15916, #TODO: Teste
+        "IdUnidade": 22416,
         "Documento": {
             "Tipo": "R",
-            "IdProcedimento": 202500006017260, #TODO: Teste
+            "IdProcedimento": numero_processo,
             "IdSerie":  613,
             "Data": datetime.now().strftime("%d/%m/%Y"),
             "Remetente": {
@@ -118,12 +121,12 @@ def inserir_ficha(numero_processo, cpf_servidor):
     return data
 
 
-def enviar_email(processo: str, assunto: str, mensagem: str, para: str, id_documentos: list):
+def enviar_email(numero_processo: str, assunto: str, mensagem: str, para: str):
 
     # Requisição para enviar o email
     response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/enviar_email", json={
-        "IdUnidade": 15916, #TODO: Teste
-        "ProtocoloProcedimento": 202500006017260, #TODO: Teste
+        "IdUnidade": 22416,
+        "ProtocoloProcedimento": numero_processo,
         "De": "sei-noreply@seduc.go.gov.br",
         "Para": para,
         "CCO": "",
@@ -137,16 +140,27 @@ def enviar_email(processo: str, assunto: str, mensagem: str, para: str, id_docum
     return data
 
 
-def disponibilizar_bloco(numero_documento):
+def incluir_documento_bloco(numero_documento):
 
     # Requisição para retificar a inscrição
     response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento_bloco", json={
-        "IdUnidade": 15916,
-        "IdBloco": 1673387,
+        "IdUnidade": 22416,
+        "IdBloco": 1382257,
         "ProtocoloDocumento": numero_documento
     })
-    response.raise_for_status()
     data = response.json()
+
+    # Tenta o segundo bloco caso o primeiro esteja indisponível
+    if data["status"] == "error" and "não pode estar disponibilizado." in data["traceback"]:
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento_bloco", json={
+            "IdUnidade": 22416,
+            "IdBloco": 1674009,
+            "ProtocoloDocumento": numero_documento
+        })
+        data = response.json()
+
+    # Gera um erro no caso de erro
+    response.raise_for_status()
 
     # Retorna a resposta
     return data
