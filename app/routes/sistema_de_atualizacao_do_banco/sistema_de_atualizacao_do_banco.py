@@ -18,6 +18,7 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     WEBSCRAPING_INFO,
     PREPROCESSING_INFO,
     ATUALIZACOES_DIARIAS,
+    ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS,
     VERIFICACOES_INFO,
 )
 
@@ -50,6 +51,8 @@ from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_sem_vinculos 
 from app.services.sistema_de_atualizacao_do_banco.updates.modulacoes_sem_vinculo import atualizar_modulacoes_sem_vinculo # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.vinculos import verificar_vinculos                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo import verificar_processo_seletivo      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -82,7 +85,7 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Procura a data da última atualização de cada tabela
-    for info in ATUALIZACOES_DIARIAS + VERIFICACOES_INFO:
+    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + VERIFICACOES_INFO:
         atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
         if atualizacao:
             info["ultima_atualizacao"] = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
@@ -90,7 +93,12 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Renderiza a página
-    return render_template("sistema_de_atualizacao_do_banco/home.html", webscraping=WEBSCRAPING_INFO, preprocessing=PREPROCESSING_INFO, atualizacoes_diarias=ATUALIZACOES_DIARIAS, verificacoes=VERIFICACOES_INFO)
+    return render_template("sistema_de_atualizacao_do_banco/home.html", 
+                           webscraping=WEBSCRAPING_INFO, 
+                           preprocessing=PREPROCESSING_INFO, 
+                           atualizacoes_diarias=ATUALIZACOES_DIARIAS, 
+                           atualizacoes_diarias_outros_sistemas=ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS, 
+                           verificacoes=VERIFICACOES_INFO)
 
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])

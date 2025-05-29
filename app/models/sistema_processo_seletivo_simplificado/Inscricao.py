@@ -56,9 +56,11 @@ class Inscricao(db.Model):
     posicao_cota_rf:                Mapped[Optional[int]] = mapped_column() # Posição do candidato no sistema de cotas para RF.
     situacao:                       Mapped[Optional[str]] = mapped_column(String(100)) # Situação da inscrição. Exemplo: Habilitado(a) ou NULL.
     processo_administrativo:        Mapped[Optional[bool]] = mapped_column() # Flag para: "4.4 Não possuir histórico de processo administrativo comum junto ao Sistema Eletrônico de Informações - SEI, que coadune com condutas tipificadas pelo art. 202, da Lei n.º 20.756, de 28 de janeiro de 2020."
+    flag_nao_retornar_banco:        Mapped[Optional[bool]] = mapped_column() # Flag que marca que o candidato não deve retornar ao banco de habilitados após a entrevista.
     flag_sub_judice:                Mapped[Optional[bool]] = mapped_column() # Flag que marca que a inscrição foi alterada sub judice.
     flag_apto:                      Mapped[Optional[bool]] = mapped_column() # Flag que marca que a ação foi removida do sub judice.
     flag_inapto:                    Mapped[Optional[bool]] = mapped_column() # Flag que marca que a ação foi removida
+    observacao:                     Mapped[Optional[str]] = mapped_column(String(100)) # Observação sobre a marcação das flags.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 

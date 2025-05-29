@@ -36,8 +36,6 @@ class DeclaracaoSUPONTO(db.Model):
     email:                          Mapped[str] = mapped_column(String(255)) # Email do servidor.
     numero_declaracao:              Mapped[Optional[int]] = mapped_column()  
     declaracao_id:                  Mapped[Optional[int]] = mapped_column()
-    ficha_financeira_id:            Mapped[Optional[int]] = mapped_column()
-    numero_ficha_financeira:        Mapped[Optional[int]] = mapped_column()
     email_id:                       Mapped[Optional[int]] = mapped_column()
     numero_email:                   Mapped[Optional[int]] = mapped_column()
     situacao:                       Mapped[str] = mapped_column(String(255)) # Situação da declaração.
