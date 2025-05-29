@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
+    from app.models.base.Unidade import Unidade
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -45,6 +46,7 @@ class Vinculo(db.Model):
     id:                           Mapped[int] = mapped_column(primary_key=True)
     vinculo:                      Mapped[Optional[int]] = mapped_column() # Número do vínculo. É opcional devido aos estagiários e servidores de outros órgãos que não temos acesso ao número do vínculo.
     servidor_id:                  Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao servidor da tabela SGDP_SERVIDORES.
+    unidade_id:                   Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Id referente à unidade da tabela SGDP_UNIDADES.
     cargo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id')) # Id referente ao cargo da tabela SGDP_CARGOS.
     situacao_vinculo:             Mapped[Optional[str]] = mapped_column(String(50)) # Descrição da situação do vínculo.
     data_inicio:                  Mapped[Optional[date]] = mapped_column() # Data de inclusão do vínculo.
@@ -57,6 +59,7 @@ class Vinculo(db.Model):
 # =================================================================================================================================================================
 
     servidor:                     Mapped["Servidor"] = db.relationship("Servidor", back_populates='vinculos')
+    unidade:                      Mapped["Unidade"] = db.relationship("Unidade", back_populates='vinculos')
     cargo:                        Mapped["Cargo"] = db.relationship("Cargo", back_populates='vinculos')
     modulacoes:                   Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='vinculo')
     aulas:                        Mapped[List["Aula"]] = db.relationship("Aula", back_populates='vinculo')
