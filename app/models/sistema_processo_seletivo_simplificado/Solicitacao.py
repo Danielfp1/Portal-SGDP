@@ -43,6 +43,7 @@ class Solicitacao(db.Model):
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id'))
     status_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_SOLICITACOES_STATUS.id'))
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação do analista.
+    florescer:                      Mapped[bool] = mapped_column(server_default=db.false()) # Flag para diferenciar as solicitações de Goiânia e do Florescer
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
