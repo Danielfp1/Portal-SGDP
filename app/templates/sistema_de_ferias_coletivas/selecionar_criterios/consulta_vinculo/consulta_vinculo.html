@@ -17,13 +17,17 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-4 mb-3">
-                        <div class="col-md-7">
+                        <div class="col-md-5">
                             <label class="form-label mb-1"><b>Nome do Servidor</b></label>
                             <div class="form-control-plaintext fw-semibold">{{ dados.servidor.nome }}</div>
                         </div>
                         <div class="col-md-5">
                             <label class="form-label mb-1"><b>Cargo</b></label>
                             <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.cargo }}</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>Data Início</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.data_inicio }}</div>
                         </div>
                     </div>
 
@@ -33,6 +37,7 @@
                                 <th>Cod. Função</th>
                                 <th>Função</th>
                                 <th>Data de Início da Função</th>
+                                <th>MDL</th>
                             </tr>
                         </thead>
                         <tbody id="modalFuncoesBody">
@@ -42,6 +47,7 @@
                                         <td class="text-primary-emphasis"><b>{{ f.cod_funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.data_inicio }}</b></td>
+                                        <td class="text-primary-emphasis" title="{{ f.unidade }}"><b>{{ f.mdl }}</b></td>
                                     </tr>
                                 {% endfor %}
                             {% else %}
@@ -105,12 +111,12 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label mb-1"><b>Pré Análise: </b></label>
+                            <label class="form-label mb-1"><b>Análise Final: </b></label>
                             {% if dados.vinculo.status == "ANALISADO" %}
                                 {% if dados.vinculo.pre_analise == True %}
-                                    <span class="badge bg-success fw-semibold ">Tem direito</span>
+                                    <span class="badge bg-success fw-semibold ">Férias Coletivas</span>
                                 {% else %}
-                                    <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                                    <span class="badge bg-danger fw-semibold">Carta de Férias</span>
                                 {% endif %}
                             {% else %}
                                     <span class="badge bg-primary fw-semibold">PENDENTE</span>
@@ -124,17 +130,25 @@
                             {% else %}
                                 <span class="badge bg-danger fw-semibold">Não tem direito</span>
                             {% endif %}
-                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{% if dados.vinculo.pre_analise == False  %}{{ dados.vinculo.justificativa }}{% else %}O servidor foi aprovado na pré análise.{% endif %}</textarea>
+                            {% if dados.vinculo.gozo_antecipado == True %}
+                                <span class="badge bg-primary fw-semibold">Gozo sem recebimento</span>
+                            {% endif %}
+                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{{ dados.vinculo.justificativa }}</textarea>
                         </div>
                         
                         <div class="col-md-6">
-                            <label class="form-label mb-1"><b>Justificativa CRE:</b></label>
-                            {% if dados.vinculo.analise_cre %}
-                                <span class="badge bg-success fw-semibold ">Tem direito</span>
+                            <label class="form-label mb-1"><b>CRE:</b></label>
+                            {% if dados.vinculo.status != "PENDENTE CRE"%}
+                                {% if dados.vinculo.analise_cre %}
+                                    <span class="badge bg-success fw-semibold">Tem direito</span>
+                                {% else %}
+                                    <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                                {% endif %}
+                                <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>{{ dados.vinculo.justificativa_cre }}</textarea>
                             {% else %}
-                                <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                                <span class="badge bg-primary fw-semibold">PENDENTE</span>
+                                <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>O servidor ainda não foi analisado.</textarea>
                             {% endif %}
-                            <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>{{ dados.vinculo.justificativa_cre }}</textarea>        
                         </div>
                     </div>
 
@@ -148,14 +162,14 @@
                             <textarea class="form-control mb-3" id="justificativa_gefop" name="justificativa_gefop" placeholder="Justificativa" rows="2"></textarea>         
                         </div>
                     </div>
-                    
-                    <div class="d-flex justify-content-center mb-2">
-                        <span class="fw-semibold">O servidor tem direito a férias coletivas?</span>
-                    </div>
-                    <div class="d-flex justify-content-center gap-3">
-                        <button type="submit" name="action" value="aprovar" class="btn btn-success px-4" id="btnSim">Sim</button>
-                        <button type="submit" name="action" value="rejeitar" class="btn btn-danger px-4" id="btnNao" disabled>Não</button>
-                    </div>
+                    {% if dados.vinculo.status == "ANALISADO" %}
+                        <div class="d-flex justify-content-center mb-2">
+                            <span class="fw-semibold">Deseja reabrir o pedido para análise novamente?</span>
+                        </div>
+                        <div class="d-flex justify-content-center gap-3">
+                            <button type="submit" name="action" value="aprovar" class="btn btn-warning px-4" id="btnSim">Sim</button>
+                        </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

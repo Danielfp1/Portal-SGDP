@@ -246,7 +246,7 @@ def buscar_escolas():
         municipio_id = dados['municipio_id']
 
         # Busca as escolas do município
-        escolas = buscar_escolas_por_municipio(municipio_id)
+        escolas = buscar_escolas_por_municipio(municipio_id, session['servidor']['id'])
 
         # Devolve a resposta da requisição
         return escolas
@@ -575,4 +575,4 @@ def ferias_vinculo_page(vinculo_id):
     except Exception as e:
         flash("Erro ao abrir página de férias do vínculo.", "error")
         logging.error('Erro ao abrir página de férias do vínculo: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_gefop_page", **request.args))
+        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))

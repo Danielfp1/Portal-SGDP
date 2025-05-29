@@ -172,7 +172,7 @@ def buscar_regionais(tipo: str = None):
         logging.error(f"Erro ao buscar regionais: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar regionais."}
     
-def buscar_escolas_por_municipio(municipio_id):
+def buscar_escolas_por_municipio(municipio_id, servidor_id):
     """
     Busca as escolas de acordo com o município.
     """
@@ -180,7 +180,7 @@ def buscar_escolas_por_municipio(municipio_id):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_escolas_por_municipio",
-            json={"municipio_id": municipio_id},
+            json={"municipio_id": municipio_id, "servidor_id": servidor_id},
             headers={"Content-Type": "application/json"}
         )
 

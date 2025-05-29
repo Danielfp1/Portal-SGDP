@@ -25,6 +25,10 @@
                             <label class="form-label mb-1"><b>Cargo</b></label>
                             <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.cargo }}</div>
                         </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>Data Início</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.data_inicio }}</div>
+                        </div>
                     </div>
 
                     <table class="table table-hover table-bordered align-middle mt-2">
@@ -33,6 +37,7 @@
                                 <th>Cod. Função</th>
                                 <th>Função</th>
                                 <th>Data de Início da Função</th>
+                                <th>MDL</th>
                             </tr>
                         </thead>
                         <tbody id="modalFuncoesBody">
@@ -42,6 +47,7 @@
                                         <td class="text-primary-emphasis"><b>{{ f.cod_funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.data_inicio }}</b></td>
+                                        <td class="text-primary-emphasis" title="{{ f.unidades }}"><b>{{ f.mdl }}</b></td>
                                     </tr>
                                 {% endfor %}
                             {% else %}
