@@ -33,9 +33,9 @@ def inserir_declaracao_service(id, numero_processo, cpf_servidor, email, nome_se
     """
 
     declaracao = inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos)
-    ficha = inserir_ficha(numero_processo, cpf_servidor)
+    # ficha = inserir_ficha(numero_processo, cpf_servidor)
     incluir_documento_bloco(declaracao["data"]["DocumentoFormatado"])
-    resultado = atualizar_dados(id, "Inserido no bloco", declaracao["data"]["IdDocumento"], declaracao["data"]["DocumentoFormatado"], ficha["data"]["IdDocumento"], ficha["data"]["DocumentoFormatado"])
+    resultado = atualizar_dados(id, "Inserido no bloco", declaracao["data"]["IdDocumento"], declaracao["data"]["DocumentoFormatado"])
     return resultado
 
 
