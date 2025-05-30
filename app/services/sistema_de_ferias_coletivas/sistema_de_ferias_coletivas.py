@@ -75,17 +75,19 @@ def buscar_afastamentos_por_vinculo_id(vinculo_id):
         logging.error(f"Erro ao buscar ocorrências por vínculo: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar dados do modal."}, 500
     
-def buscar_dados_por_vinculo_id(vinculo_id):
+def buscar_dados_por_vinculo_id(vinculo_id, escola_id = None):
     """
     Busca as férias coletivas de acordo com o ID do vínculo
     """
     try:
         # Chama a API
-        response = requests_session.get(
+        response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas_por_vinculo_id/{vinculo_id}",
+            json={"escola_id": escola_id if escola_id else None},
             headers={"Content-Type": "application/json"}
         )
 
+        # Armazena a resposta 
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -128,14 +130,15 @@ def validar_ferias(vinculo_id, resposta, ferias_id: int, usuario_id: int, analis
         logging.error('Erro ao validar férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
     
-def buscar_municipios(servidor_id):
+def buscar_municipios_service(tipo, id):
     """
     Busca os municípios disponíveis.
     """
     try:
-        response = requests_session.get(
+        
+        response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_municipios",
-            json={"servidor_id": servidor_id},
+            json={"tipo": tipo, "id": id},
             headers={"Content-Type": "application/json"}
         )
 
@@ -148,14 +151,14 @@ def buscar_municipios(servidor_id):
         logging.error(f"Erro ao buscar municípios: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar municípios."}
     
-def buscar_regionais():
+def buscar_regionais(tipo: str = None):
     """
     Busca as regionais que possuem analises disponíveis.
     """
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_regionais",
-            json={},
+            json={"tipo": tipo if tipo else None},
             headers={"Content-Type": "application/json"}
         )
         
@@ -169,7 +172,7 @@ def buscar_regionais():
         logging.error(f"Erro ao buscar regionais: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar regionais."}
     
-def buscar_escolas_por_municipio(municipio_id):
+def buscar_escolas_por_municipio(municipio_id, servidor_id):
     """
     Busca as escolas de acordo com o município.
     """
@@ -177,7 +180,7 @@ def buscar_escolas_por_municipio(municipio_id):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_escolas_por_municipio",
-            json={"municipio_id": municipio_id},
+            json={"municipio_id": municipio_id, "servidor_id": servidor_id},
             headers={"Content-Type": "application/json"}
         )
 
@@ -194,3 +197,25 @@ def buscar_escolas_por_municipio(municipio_id):
     except Exception as e:
         logging.error(f"Erro ao buscar escolas: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar escolas."}
+    
+def buscar_vinculos_por_cpf(cpf):
+    """
+    Busca os vínculos de acordo com o CPF do servidor.
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_vinculos",
+            json={"cpf": cpf},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar vínculos."}

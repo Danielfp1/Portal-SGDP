@@ -43,6 +43,8 @@
         // Verifica se o CPF é válido
         if (cpf.length === 14) 
         {
+            limpaCampos()
+
             // Faz a requisição para buscar os dados do servidor
             let response = await fetch(`/sistema_de_ferias_coletivas/buscar_vinculos`, {
                 method: 'POST',
@@ -83,13 +85,24 @@
                     document.getElementById("inputUnidade").value = data['vinculos'][0]['lotacao'];
                 }
             } else {
-                alert(data['message']);  
+                alert(data['message']);
+                limpaCampos()
             }
         }else if(cpf.length === 0) {
+            limpaCampos()
         }else {
             alert("CPF inválido");
+            limpaCampos()
         }
     });
+
+    function limpaCampos(){
+        document.getElementById("selectVinculo").innerHTML = `<option value="" disabled selected>Selecione um vínculo</option>`;
+        document.getElementById("inputNome").value = "";
+        document.getElementById("inputCargo").value = "";
+        document.getElementById("inputDataInicio").value = "";
+        document.getElementById("inputUnidade").value = "";      
+    }
     
     document.getElementById('selectVinculo').addEventListener('change', function() {
         // Pega o vinculo selecionado pelo usuário
@@ -139,7 +152,9 @@
 
         // Limpa o select de municípios
         let selectMunicipio = document.getElementById("selectMunicipio");
+        let selectEscola = document.getElementById('selectEscola');
         selectMunicipio.innerHTML = `<option value="" disabled selected>Selecione um Município</option>`;
+        selectEscola.innerHTML = `<option value="" disabled selected>Selecione uma Escola</option>`;
 
         if (response['status'] == "success") {
             response['municipios'].forEach(municipio => {
@@ -184,10 +199,9 @@
         const escolasSelect = document.getElementById("selectEscola");
 
         // Limpa o select das escolas
-        escolasSelect.innerHTML = "";
+        escolasSelect.innerHTML = `<option value="" selected disabled>Selecione uma Escola</option>`;
 
         if(data["escolas"].length > 1){
-            escolasSelect.innerHTML = `<option value="" selected disabled>Selecione uma Escola</option>`;
             data["escolas"].forEach(escola => {
                 escolasSelect.innerHTML += `<option value="${escola['id']}">${escola['nome']}</option>`;
             })
