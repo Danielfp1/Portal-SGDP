@@ -10,7 +10,12 @@
     <h1 class="text-center fw-bold my-3">SISTEMA DE DECLARAÇÕES DA SUPONTO</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_declaracoes_da_suponto.home_page', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_declaracoes_da_suponto.home_page') }}" method="GET">
+        <select class="btn border p-2 text-start ps-3" name="status">
+            <option {% if status == "Aguardando inserção no SEI" %}selected{% endif %}>Aguardando inserção no SEI</option>
+            <option {% if status == "Inserido no bloco" %}selected{% endif %}>Inserido no bloco</option>
+            <option {% if status == "Concluído" %}selected{% endif %}>Concluído</option>
+        </select>
         <input type="text" class="form-control" placeholder="Pesquisar processo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
@@ -78,10 +83,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_declaracoes_da_suponto.home_page', page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_declaracoes_da_suponto.home_page', page=page-1, status=status) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_declaracoes_da_suponto.home_page', page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_declaracoes_da_suponto.home_page', page=page+1, status=status) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

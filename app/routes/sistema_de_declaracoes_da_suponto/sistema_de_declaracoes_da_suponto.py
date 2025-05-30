@@ -43,16 +43,17 @@ def home_page():
     # Busca os parâmetros da URL
     query = request.args.get('query', default='', type=str)
     page = request.args.get("page", 1, type=int)
+    status = request.args.get("status", default="Aguardando inserção no SEI")
 
     try:
 
         # Busca os processos
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/get_home_page_data", json={"query": query, "page": page, "per_page": 15})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/get_home_page_data", json={"status": status, "query": query, "page": page, "per_page": 15})
         json = response.json()
 
         # Verifica se a requisição foi bem sucedida
         if json["status"] == "error":
-            logging.error(f"Erro ao buscar o processo seletivo: {json['message']} - {json['traceback']}")
+            logging.error(f"Não foi possível acessar a página: {json['message']} - {json['traceback']}")
             flash(json["message"], json["status"])
             return redirect(url_for("home_page.home", **request.args))
 
@@ -68,6 +69,7 @@ def home_page():
         hide_btn_voltar=True,
         page=page,
         query=query,
+        status=status,
         declaracoes=json["declaracoes"]["items"],
         pages=json["declaracoes"]["pages"],
         total=json["declaracoes"]["total"])
