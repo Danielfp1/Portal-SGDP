@@ -21,7 +21,8 @@ from app.services.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import
     buscar_municipios_service,
     buscar_escolas_por_municipio,
     buscar_regionais,
-    buscar_vinculos_por_cpf
+    buscar_vinculos_por_cpf,
+    retornar_ferias
 )
 
 ################################################################################################################################################################################################
@@ -390,9 +391,9 @@ def reanalisar_ferias_page(vinculo_id):
                 regional_id=request.args.get("regional_id"),
                 regional=request.args.get("regional"),
                 voltar_href=url_for(
-                    'sistema_de_ferias_coletivas.consultar_ferias_page',                     
+                    'sistema_de_ferias_coletivas.consultar_ferias_reanalise_page',                     
                     regional_id=request.args.get("regional_id"),
-                    regional=request.args.get("regional"),               
+                    regional=request.args.get("regional")
                 )
             )
 
@@ -571,8 +572,26 @@ def ferias_vinculo_page(vinculo_id):
                 regional_id=request.args.get("regional_id"),
                 regional=request.args.get("regional")
             )
+        
+        # Executa o serviço de retornar as férias
+        response = retornar_ferias(vinculo_id, session['usuario']['id'])
+
+        # Verifica se a requisição foi bem sucedida
+        if response['status'] == 'error':
+            logging.error(f"{response['message']} - {response['traceback']}")
+            flash(response['message'], 'error')
+            return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page"))
+        
+        # Exibe mensagem de sucesso
+        flash(response['message'], 'success')
+
+        # Registra o log da ação
+        registrar_log("info", f"Usuário {session['servidor']['nome']} - retornou - férias coletivas - Vínculo ID: {vinculo_id}")
+
+        # Redireciona para a página de consulta de férias
+        return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page"))
 
     except Exception as e:
         flash("Erro ao abrir página de férias do vínculo.", "error")
         logging.error('Erro ao abrir página de férias do vínculo: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+        return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page", **request.args))
