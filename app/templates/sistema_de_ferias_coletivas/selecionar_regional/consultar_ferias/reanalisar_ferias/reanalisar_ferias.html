@@ -2,12 +2,10 @@
 
 {% block content %}
 <div class="container py-4">
-    <form method="POST" action="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=dados.vinculo.id) }}"
+    <form method="POST" action="{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_page', vinculo_id=dados.vinculo.id) }}"
         <div id="ValidacaoFeriasForm">
-            <input type="hidden" name="escola_id" value="{{ escola_id }}">
-            <input type="hidden" name="municipio_id" value="{{ municipio_id }}">
-            <input type="hidden" name="municipio" value="{{ municipio }}">
-            <input type="hidden" name="escola" value="{{ escola }}">
+            <input type="hidden" name="regional_id" value="{{ regional_id }}">
+            <input type="hidden" name="regional" value="{{ regional }}">
             <div class="d-flex justify-content-center">
                 <h1 class="fs-3 fw-bold mb-4">Validar Solicitação de Férias</h1>
             </div>
@@ -19,13 +17,21 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-4 mb-3">
-                        <div class="col-md-7">
+                        <div class="col-md-4">
                             <label class="form-label mb-1"><b>Nome do Servidor</b></label>
                             <div class="form-control-plaintext fw-semibold">{{ dados.servidor.nome }}</div>
                         </div>
-                        <div class="col-md-5">
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>CPF</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.servidor.cpf }}</div>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label mb-1"><b>Cargo</b></label>
                             <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.cargo }}</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>Data Início</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.data_inicio }}</div>
                         </div>
                     </div>
 
@@ -35,6 +41,7 @@
                                 <th>Cod. Função</th>
                                 <th>Função</th>
                                 <th>Data de Início da Função</th>
+                                <th>MDL</th>
                             </tr>
                         </thead>
                         <tbody id="modalFuncoesBody">
@@ -44,6 +51,7 @@
                                         <td class="text-primary-emphasis"><b>{{ f.cod_funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.funcao }}</b></td>
                                         <td class="text-primary-emphasis"><b>{{ f.data_inicio }}</b></td>
+                                        <td class="text-primary-emphasis" title="{{ f.unidades }}"><b>{{ f.mdl }}</b></td>
                                     </tr>
                                 {% endfor %}
                             {% else %}
@@ -97,6 +105,9 @@
                     Validação
                 </div>
                 <div class="card-body">
+
+                    <input type="hidden" name="ferias_id" value="{{ dados.vinculo.ferias_id }}">
+
                     <div class="row g-4 mb-3">
                         <div class="col-md-6">
                             <label class="form-label mb-1"><b>Pré Análise: </b></label>
@@ -105,7 +116,7 @@
                             {% else %}
                                 <span class="badge bg-danger fw-semibold">Não tem direito</span>
                             {% endif %}
-                            <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>{% if dados.vinculo.pre_analise == False  %}{{ dados.vinculo.justificativa }}{% else %}O servidor foi aprovado na pré análise.{% endif %}</textarea>
+                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{% if dados.vinculo.pre_analise == False  %}{{ dados.vinculo.justificativa }}{% else %}O servidor foi aprovado na pré análise.{% endif %}</textarea>
                         </div>
                         
                         <div class="col-md-6">
@@ -126,7 +137,7 @@
                     <div class="row g-4 mb-3">
                         <div class="col-md-12">
                             <label class="form-label mb-1"><b>Justificativa GEFOP:</b></label>
-                            <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2"></textarea>         
+                            <textarea class="form-control mb-3" id="justificativa_gefop" name="justificativa_gefop" placeholder="Justificativa" rows="2"></textarea>         
                         </div>
                     </div>
                     

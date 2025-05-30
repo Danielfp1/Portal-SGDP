@@ -6,13 +6,18 @@
 {% set options = [
     {
         "label": "Validar Férias",
-        "nivel_acesso": 1,
+        "nivel_acesso": [1, 10],
         "url": url_for('sistema_de_ferias_coletivas.selecionar_escola_page'),
     },
     {
         "label": "Análise Decisão Regional",
-        "nivel_acesso": 2,
+        "nivel_acesso": [5, 10],
         "url": url_for('sistema_de_ferias_coletivas.selecionar_regional_page'),
+    },
+    {
+        "label": "Consultar Férias",
+        "nivel_acesso": [5, 10],
+        "url": url_for('sistema_de_ferias_coletivas.selecionar_criterio_page'),
     }
 ] %}
 
@@ -26,7 +31,7 @@
     <div class="p-5 d-flex flex-wrap gap-5">
 
         {% for o in options %}
-            {% if nivel_acesso >= o.nivel_acesso %}
+            {% if nivel_acesso in o.nivel_acesso %}
                 {{ option(o.label, o.url) }}
             {% endif %}
         {% endfor %}

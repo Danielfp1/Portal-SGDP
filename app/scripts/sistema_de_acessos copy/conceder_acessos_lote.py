@@ -52,17 +52,18 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Busca o id do sistema
-        sistema_id = Sistema.query.filter(Sistema.nome == "Sistema de Buscar Modulações").first().id
+        sistema_id = Sistema.query.filter(Sistema.nome == "Sistema de Férias Coletivas").first().id
         nivel_acesso_id = NivelAcesso.query.filter(NivelAcesso.descricao == "Usuário").first().id
 
-        # Busca todos os servidores na unidade especificada
+        # Busca todos os servidores na função 
         servidores = Servidor.query\
             .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
             .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
+            .join(Funcao, Funcao.id == Modulacao.funcao_id)\
             .join(Unidade, Unidade.id == Modulacao.unidade_id)\
             .join(Usuario, Usuario.servidor_id == Servidor.id)\
             .filter(
-                Unidade.mdl == 10994,
+                Funcao.id == 80,
                 Modulacao.data_aparicao <= datetime.now(), or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now())).all()
 
         # Concede acesso aos servidores que ainda não possuem acesso

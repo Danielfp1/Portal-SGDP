@@ -52,13 +52,16 @@
                         {% else %}
                             <span class="badge bg-danger">NÃO TEM DIREITO</span>
                         {% endif %}
+                        {% if item.gozo_antecipado == True %}
+                            <span class="badge bg-primary fw-semibold">Gozo sem recebimento</span>
+                        {% endif %}
                     </td>
                     <td class="align-middle text-center py-0 ">{{ item.status }}</td>
                     <td class="align-middle text-center py-0 ">
                         {% if not item.status == "ANALISADO"%}
                             <span class="badge bg-primary">PENDENTE</span>
                         {% else %}
-                            {% if item.analise_final %}
+                            {% if item.analise_final == True %}
                                 <span class="badge bg-success">FÉRIAS COLETIVAS</span>
                             {% else %}
                                 <span class="badge bg-danger">CARTA DE FÉRIAS</span>
