@@ -219,3 +219,25 @@ def buscar_vinculos_por_cpf(cpf):
     except Exception as e:
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
+    
+def retornar_ferias(vinculo_id, usuario_id):
+    """
+    Usado para retornar uma análise de férias para a regional
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/retornar_ferias",
+            json={"vinculo_id": vinculo_id, "usuario_id": usuario_id},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Devolve os dados
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar vínculos."}
