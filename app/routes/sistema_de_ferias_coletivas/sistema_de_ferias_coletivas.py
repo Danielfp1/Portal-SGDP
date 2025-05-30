@@ -570,7 +570,8 @@ def ferias_vinculo_page(vinculo_id):
                 dados=dados,
                 afastamentos=afastamentos,
                 regional_id=request.args.get("regional_id"),
-                regional=request.args.get("regional")
+                regional=request.args.get("regional"),
+                voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_criterio_page')
             )
         
         # Executa o serviço de retornar as férias
