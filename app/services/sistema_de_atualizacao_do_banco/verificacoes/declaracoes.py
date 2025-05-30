@@ -14,6 +14,7 @@ from app.config.db import db
 from app.config.requests import requests_session
 from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
 from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
 from app.utils.db_utils import set_ultima_atualizacao
 
@@ -26,7 +27,9 @@ def _obter_dados_banco():
     """Obtém os registros filtrados pelas convocações aprovadas na entrevista e que não possuem vínculo relacionado ainda."""
 
     return DeclaracaoSUPONTO.query\
-        .filter(DeclaracaoSUPONTO.situacao == "Inserido no bloco")\
+        .join(CadastroProcesso, CadastroProcesso.id == DeclaracaoSUPONTO.processo_id)\
+        .filter(DeclaracaoSUPONTO.situacao == "Inserido no bloco",
+                CadastroProcesso.excluido == False)\
         .all()
 
 
@@ -39,7 +42,6 @@ def _verificar_dados(dados: list):
         if blocos:
             _remover_blocos(declaracao, blocos)
             _concluir_processo(declaracao)
-            db.session.commit()
 
 
 def _verificar_assinatura(declaracao):
@@ -51,13 +53,18 @@ def _verificar_assinatura(declaracao):
         "SinRetornarAssinaturas": "S",
         "SinRetornarBlocos": "S"
     })
-    response.raise_for_status()
     json_declaracao = response.json()
+
+    # Verifica por erro
+    if json_declaracao["status"] == "error" and "não encontrado" in json_declaracao["traceback"]:
+        declaracao.situacao == "Conflito encontrado na conclusão do processo"
+        db.session.commit()
+        return False
 
     # Verifica se está assinado pela Tania
     for assinatura in json_declaracao["data"]["Assinaturas"]:
         if assinatura["Sigla"] == "taniacristina":
-            return json_declaracao["Blocos"]
+            return json_declaracao["data"]["Blocos"]
 
     return False
 
@@ -68,10 +75,10 @@ def _remover_blocos(declaracao, blocos):
     """
 
     for bloco in blocos:
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/retirarDocumentoBloco", json={
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/retirar_documento_bloco", json={
             "IdUnidade": "22416",
             "IdBloco": bloco["IdBloco"],
-            "ProtocoloDocumento": declaracao.numero_declaracao
+            "ProtocoloDocumento": str(declaracao.numero_declaracao)
         })
         response.raise_for_status()
         json_blocos = response.json()
