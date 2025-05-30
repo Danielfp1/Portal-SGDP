@@ -55,16 +55,6 @@ if __name__ == "__main__":
         sistema_id = Sistema.query.filter(Sistema.nome == "Sistema de Férias Coletivas").first().id
         nivel_acesso_id = NivelAcesso.query.filter(NivelAcesso.descricao == "Usuário").first().id
 
-        # Busca todos os servidores na unidade especificada
-        # servidores = Servidor.query\
-        #     .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
-        #     .join(Modulacao, Modulacao.vinculo_id == Vinculo.id)\
-        #     .join(Unidade, Unidade.id == Modulacao.unidade_id)\
-        #     .join(Usuario, Usuario.servidor_id == Servidor.id)\
-        #     .filter(
-        #         Unidade.mdl == 10994,
-        #         Modulacao.data_aparicao <= datetime.now(), or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now())).all()
-
         # Busca todos os servidores na função 
         servidores = Servidor.query\
             .join(Vinculo, Vinculo.servidor_id == Servidor.id)\

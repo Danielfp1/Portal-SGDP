@@ -1,0 +1,98 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<div class="container d-flex justify-content-center">
+    <div class="card shadow-lg p-4 my-3" style="width: 100%; max-width: 1500px;">
+
+        <form action="{{ url_for('sistema_de_ferias_coletivas.selecionar_criterio_page') }}" method="POST" class="row g-3">
+            <h3 class="text-center fw-bold mb-2">Consultar Servidor</h3>
+            <div class="row g-2">
+                
+                <div class="col-md-2">
+                    <label for="cpf" class="form-label">CPF do Servidor</label>
+                    <input type="text" class="form-control" name="inputCpf" id="inputCpf" placeholder="Digite o CPF do servidor" required>
+                </div>
+
+                <div class="col-md-5">
+                    <label for="cpf" class="form-label">Nome Servidor</label>
+                    <input type="text" class="form-control" name="inputNome" id="inputNome" readonly>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="vinculo" class="form-label">Vínculo</label>
+                    <select class="form-select col-md-6" name="selectVinculo" id="selectVinculo" required>
+                        <option value="" disabled selected>Selecione um Vínculo</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="cpf" class="form-label">Cargo</label>
+                    <input type="text" class="form-control" name="inputCargo" id="inputCargo" readonly>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="cpf" class="form-label">Data de Início</label>
+                    <input type="text" class="form-control" name="inputDataInicio" id="inputDataInicio" readonly>
+                </div>
+
+                <div class="col-md-5">
+                    <label for="cpf" class="form-label">Unidade</label>
+                    <input type="text" class="form-control" name="inputUnidade" id="inputUnidade" readonly>
+                </div>
+            </div>
+            <div class="col-12 text-center">
+                <button class="btn btn-primary mt-3 px-4" type="submit" name="form" value="servidor">Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="container d-flex justify-content-center">
+    <div class="card shadow-lg p-4 my-3" style="width: 100%; max-width: 1500px;">
+
+        <form action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page') }}" method="GET" class="row g-3">
+            <h3 class="text-center fw-bold mb-2">Consultar Escola</h3>
+            <div class="row g-2">
+
+                <div class="col-md-12">
+                    <label for="vinculo" class="form-label">Regional</label>
+                    <select class="form-select" name="regional_id" id="regionais" required>
+                    {% if regionais%}
+                        <option value="" disabled selected>Selecione uma Regional</option>
+                        {% for regional in regionais %}
+                            <option value="{{ regional.id }}">{{ regional.nome }}</option>
+                        {% endfor %}
+                    {% else %}
+                        <option value="" disabled selected>Não há regionais a ser analisadas</option>
+                    {% endif %}
+                    </select>
+                    <input type="hidden" name="regional" id="regional">                    
+                </div>
+                
+
+                <div class="col-md-12">
+                    <label for="municipio" class="form-label ">Município</label>
+                    <select class="form-select col-md-6" name="selectMunicipio" id="selectMunicipio" required>
+                        <option value="" disabled selected>Selecione um Município</option>
+                    </select>
+                    <input type="hidden" name="municipio" id="municipio">
+                </div>
+                
+                <div class="col-md-12">
+                    <label for="escola" class="form-label">Escola</label>
+                    <select class="form-select col-md-6" name="selectEscola" id="selectEscola" required>
+                        <option value="" disabled selected>Selecione uma Escola</option>
+                    </select>
+                    <input type="hidden" name="escola" id="escola">
+                </div>
+            </div>
+            <div class="col-12 text-center">
+                <button class="btn btn-primary mt-3 px-4" type="submit" name="form" value="escola">Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_ferias_coletivas/selecionar_criterios/_scripts.html' %}
+{% endblock %}

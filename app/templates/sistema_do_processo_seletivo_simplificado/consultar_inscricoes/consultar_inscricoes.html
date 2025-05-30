@@ -21,7 +21,6 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
             </thead>
@@ -41,7 +40,6 @@
                                 <td class="align-middle text-nowrap py-0">{{ inscricao.nome }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.disciplina }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ inscricao.regiao.regiao }}</td>
-                                <td class="align-middle text-nowrap py-0 text-center">{{ inscricao.status }}</td>
                                 <td class="align-middle text-nowrap py-0 text-center px-3">
 
                                     <button href="#" class="text-decoration-none btn btn-success px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalDetalhesInscricao" onclick="getInscricaoData('{{ inscricao.id }}')">

@@ -1,0 +1,32 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<div class="container d-flex justify-content-center">
+    <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
+        <h1 class="text-center fw-bold mb-4">Selecionar CRE</h1>
+
+        <form action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page') }}" method="GET" class="row g-3">
+            <div class="col-12">
+                <select class="form-select" name="regional_id" id="regionais" required>
+                    {% if regionais%}
+                        <option value="" disabled selected>Selecione uma Regional</option>
+                        {% for regional in regionais %}
+                            <option value="{{ regional.id }}">{{ regional.nome }}</option>
+                        {% endfor %}
+                    {% else %}
+                        <option value="" disabled selected>Não há regionais a ser analisadas</option>
+                    {% endif %}
+                </select>
+                <input type="hidden" name="regional" id="regional">
+            </div>
+
+            <div class="col-12 text-center">
+                <button class="btn btn-primary mt-3 px-4" type="submit">Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_ferias_coletivas/selecionar_regional/_scripts.html' %}
+{% endblock %}

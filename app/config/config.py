@@ -26,10 +26,8 @@ from app.routes.base.index import index_page
 from app.routes.base.login import login_page
 from app.routes.base.home import home_page
 from app.routes.sistema_do_processo_seletivo_simplificado.sistema_do_processo_seletivo_simplificado import sistema_do_processo_seletivo_simplificado_blueprint
-# from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_registro_de_admissao_tce.sistema_de_registro_de_admissao_tce import sistema_de_registro_de_admissao_tce_blueprint
 from app.routes.sistema_de_progressao_horizontal.sistema_de_progressao_horizontal import sistema_de_progressao_horizontal_blueprint
-# from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processos import sistema_de_cadastro_de_processos_blueprint
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
@@ -39,8 +37,10 @@ from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio impo
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
-
 from app.routes.sistema_de_ressarcimentos.sistema_de_ressarcimentos import sistema_de_ressarcimentos_blueprint
+from app.config.db import db
+from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
+from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -93,14 +93,14 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
-    # app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
-    # app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
     app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
     app.register_blueprint(sistema_de_ferias_coletivas_blueprint, url_prefix='/sistema_de_ferias_coletivas')
-
+    app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
+    app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
+    app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
 
 def configure_dotenv() -> dict:
     """
@@ -187,8 +187,9 @@ def configure_multiprocessing() -> None:
     """
 
     # Configura o multiprocessing para Windows
-    multiprocessing.freeze_support()
-    multiprocessing.set_start_method("spawn")
+    if multiprocessing.get_start_method(allow_none=True) is None:
+        multiprocessing.freeze_support()
+        multiprocessing.set_start_method("spawn")
 
 
 def create_context():
@@ -210,7 +211,9 @@ def create_context():
     configure_logging()
     configure_socketio(app)
     configure_multiprocessing()
-
+    initialize_models()
+    configure_db(app)
+    
     # Retorna a aplicação
     return app
 
@@ -247,6 +250,84 @@ def start_app(app):
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 
+
+def initialize_models():
+    """
+    Função para inicializar os modelos do banco de dados.
+    """
+    from app.models.sistema_de_acessos.Acesso import Acesso
+    from app.models.sistema_de_agendamentos.Agendamento import Agendamento
+    from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
+    from app.models.sistema_de_agendamentos.Indisponibilidade import Indisponibilidade
+    from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
+    from app.models.base.Aula import Aula
+    from app.models.base.Cargo import Cargo
+    from app.models.base.CargoGrupo import CargoGrupo
+    from app.models.base.Contato import Contato
+    from app.models.base.ContatoCoordenacaoRegional import ContatoCoordenacaoRegional
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+    from app.models.base.Endereco import Endereco
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Modulacao import Modulacao
+    from app.models.base.Municipio import Municipio
+    from app.models.base.Referencia import Referencia
+    from app.models.base.Rubrica import Rubrica
+    from app.models.base.RubricaGrupo import RubricaGrupo
+    from app.models.base.RubricaVinculo import RubricaVinculo
+    from app.models.base.Servidor import Servidor
+    from app.models.base.Unidade import Unidade
+    from app.models.base.UnidadeHistorico import UnidadeHistorico
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Log import Log
+    from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
+    from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.sistema_de_acessos.Sistema import Sistema
+    from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
+    from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
+    from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
+    from app.models.sistema_processo_seletivo_simplificado.ProcessoSeletivo import ProcessoSeletivo
+    from app.models.sistema_processo_seletivo_simplificado.ConvocacaoStatus import ConvocacaoStatus
+    from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
+    from app.models.sistema_de_registro_de_admissao_tce.RegistroAdmissaoTCE import RegistroAdmissaoTCE
+    from app.models.sistema_de_progressao_horizontal.ProgressaoHorizontal import ProgressaoHorizontal
+    from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
+    from app.models.sistema_de_gratificacao_formacao_avancada.Processo import Processo
+    from app.models.sistema_de_dossie.Dossie import Dossie
+    from app.models.sistema_de_dossie.DossieAuditoria import DossieAuditoria
+    from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
+    from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
+    from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
+    from app.models.sistema_de_declaracoes.LevantamentoPGE import LevantamentoPGE
+    from app.models.sistema_de_ressarcimentos.DadosCessao import DadosCessao
+    from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
+    from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
+    from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
+    from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
+    from app.models.base.Ocorrencia import Ocorrencia
+    from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
+    from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
+
+
+def configure_db(app) -> None:
+    """
+    Função para configurar o banco de dados.
+
+    Args:
+        app (Flask): Aplicação Flask
+    """
+
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URI') # String de conexão com o banco de dados
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False              # Remove warnings do SQLAlchemy sobre feature que não está sendo utilizada
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_recycle': 600,                                          # Recycle connections after 600 seconds
+        'pool_pre_ping': True                                         # Enable pre-ping to ensure connections are valid
+    }
+
+    db.init_app(app)                                                  # Coneta o banco de dados com a aplicação
+    migrate = Migrate(app, db)                                        # Inicializa o Migrate com a aplicação e o banco de dados
+
+
 # =================================================================================================================================================================
 # Função principal
 # =================================================================================================================================================================
@@ -268,6 +349,8 @@ def run(app) -> None:
     configure_logging()
     configure_socketio(app)
     configure_multiprocessing()
+    initialize_models()
+    configure_db(app)
 
     # Inicia a aplicação
     start_app(app)

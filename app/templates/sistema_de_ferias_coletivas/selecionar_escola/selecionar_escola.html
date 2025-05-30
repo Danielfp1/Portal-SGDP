@@ -1,0 +1,36 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<div class="container d-flex justify-content-center">
+    <div class="card shadow-lg p-4 my-5" style="width: 100%; max-width: 1500px;">
+        <h1 class="text-center fw-bold mb-4">Selecionar Escola</h1>
+
+        <form action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page') }}" method="GET" class="row g-3">
+            <div class="col-12">
+                <select class="form-select" name="municipio_id" id="municipios" required>
+                    <option value="" disabled selected>Selecione um Município</option>
+                    {% for municipio in municipios %}
+                        <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                    {% endfor %}
+                </select>
+                <input type="hidden" name="municipio" id="municipio">
+            </div>
+
+            <div class="col-12">
+                <select class="form-select" name="escola_id" id="escolas" required>
+                    <option value="" disabled selected>Selecione uma Escola</option>
+                </select>
+                <input type="hidden" name="escola" id="escola">
+            </div>
+
+            <div class="col-12 text-center">
+                <button class="btn btn-primary mt-3 px-4" type="submit">Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_ferias_coletivas/selecionar_escola/_scripts.html' %}
+
+{% endblock %}

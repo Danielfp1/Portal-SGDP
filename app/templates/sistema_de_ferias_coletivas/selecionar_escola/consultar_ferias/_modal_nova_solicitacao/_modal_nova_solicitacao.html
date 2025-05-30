@@ -1,0 +1,80 @@
+<div class="modal fade modal-xl" id="modalValidacaoFerias" tabindex="-1" aria-labelledby="modalValidacaoFerias" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div id="modalValidacaoFeriasForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalValidacaoFerias">Validar solicitação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="card shadow-sm rounded-4 mb-4">
+                        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Vínculo </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="visualizarNome" name="visualizarNome" placeholder="Nome" disabled>
+                                        <label for="visualizarNome">Nome</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-5" id="divCargo">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="visualizarCargo" name="visualizarCargo" placeholder="Cargo" disabled>
+                                        <label for="visualizarCargo">Cargo</label>
+                                    </div>
+                                </div>
+                                <table class="table">
+                                    <thead class="container">
+                                        <tr class="row-cols">
+                                            <th>Função</th>
+                                            <th>Data de Início da Função</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modalFuncoesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm rounded-4 mb-4">
+                        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Afastamento </div>
+                        <div class="card-body">
+                            <table class="table">
+                                <thead class="container">
+                                    <tr class="row-cols">
+                                        <th>Ocorrências</th>
+                                        <th>Data de Início</th>
+                                        <th>Data de Término</th>
+                                        <th>Data de Invalidação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modalOcorrenciasBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                
+                    
+                    {# Validar férias #}
+                    <div class="card shadow-sm rounded-4 mb-4">
+                        <div class="card-header bg-custom-green-1 text-white fw-bold">Validação </div>
+                        <div class="card-body">
+                            <div class="col-md-6">
+                                <button type="button" class="btn btn-success me-2" id="btnSim" onclick="handleValidation(true)">Sim</button>
+                                <button type="button" class="btn btn-danger" id="btnNao" onclick="handleValidation(false)">Não</button>
+                            </div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="form-floating">
+                                <textarea class="form-control" id="visualizarObservacao" name="visualizarObservacao" placeholder="Observação" required rows="8" style="height: 100px; max-height: 100px" disabled></textarea>
+                                <label for="visualizarObservacao">Justificativa</label>
+                            </div>
+                        </div>
+                    </div>
+                    </div> 
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_ferias_coletivas/validar_ferias/_modal_nova_solicitacao/_scripts.html' %}
