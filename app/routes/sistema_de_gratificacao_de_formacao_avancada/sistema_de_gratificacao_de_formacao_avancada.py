@@ -14,7 +14,7 @@ from flask import Blueprint, flash, redirect, render_template, jsonify, request,
 from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
-from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer import gerar_parecer
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_API import gerar_parecer
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao import gerar_concessao
 from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final import gerar_despacho_sei
