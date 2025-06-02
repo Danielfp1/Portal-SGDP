@@ -76,20 +76,25 @@ def gerar_parecer(data):
                     decisao = "contrariamente"
                     simnao = "não"
                 
-                assunto = "<p class=""Texto_Alinhado_Esquerda""> <b>Assunto: Gratificação de Formação Avançada</b></p>"
+                assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
                 # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
                 with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Parecer-Gratificacao.html", "r", encoding="utf-8") as f:
-                    corpoTexto = f.readlines()
+                    corpoTexto = f.read()
 
+                
+                # Tira as quebras de linha (\n) da string
+                corpoTexto = corpoTexto.replace("\n", "")
+                
                 # Remove trechos do texto conforme o modelo
                 if novoModelo:
                     trechos_remover = [
-                        "Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).",
-                        "Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024."
+                        '<p class="Texto_Justificado_Recuo_Primeira_Linha">Portanto, manifesta-se @decisao@ à concessão da Gratificação de Formação Avançada, em nível de @titulo@, na razão de @porcentagem@ sobre o vencimento na referência ocupada pelo(a) servidor(a).</p>',
+                        '<p class="Texto_Justificado_Recuo_Primeira_Linha">Nesse segmento, aplica-se o art. 3º, §1º, da Portaria n.º 594, de 03 de fevereiro de 2025 em que é aceito os diplomas de mestrado e doutorado nos moldes da Lei n.º 17.508, de 22 de dezembro de 2011, com certificado de conclusão até a data da publicação da Lei n.º 23.068, em 11 de novembro de 2024.</p>'
+                        
                     ]
                 else:
                     trechos_remover = [
-                        "Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com a&nbsp;área da educação</b>,&nbsp;conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se&nbsp;@decisao@</b>&nbsp;à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a)."
+                        '<p class="Texto_Justificado_Recuo_Primeira_Linha">Portanto, depreende-se que o título submetido à apreciação da Seduc, para fins de pleitear a Gratificação de Formação Avançada, <b>@simnao@ guarda relação com área da educação</b>,conforme estabelece a nova redação do artigo 63–D, da Lei n.º 13.909, de 25 de setembro de 2001, com alteração dada pela Lei n.º 23.068, de 11 de novembro de 2024, razão pela qual <b>manifesta-se @decisao@</b> à concessão da Gratificação de Formação Avançada, em nível de <b>@titulo@</b>, na razão de <b>@porcentagem@</b> sobre o vencimento na referência ocupada pelo(a) servidor(a).</p>'
                     ]
                 for trecho in trechos_remover:
                     corpoTexto = corpoTexto.replace(trecho, "")

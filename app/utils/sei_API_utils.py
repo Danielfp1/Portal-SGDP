@@ -74,7 +74,8 @@ def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, d
                 ],
                 "ConteudoSecoes": [
                     {"Nome": 'Endereçamento-assunto', 'Conteudo': assunto},
-                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto}
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data do Documento', 'Conteudo': ""}
                 ]
             }
         },
