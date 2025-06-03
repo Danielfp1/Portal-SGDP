@@ -61,7 +61,7 @@ def configure_flask(app) -> None:
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
-    app.config['Sistema de Atualização do Banco'] = '1.0.0'
+    app.config['Sistema de Atualização do Banco'] = '1.1.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.1.0'
@@ -77,7 +77,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.2'
-    app.config['Sistema de Férias Coletivas'] = '1.4.0'
+    app.config['Sistema de Férias Coletivas'] = '1.5.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
 
 

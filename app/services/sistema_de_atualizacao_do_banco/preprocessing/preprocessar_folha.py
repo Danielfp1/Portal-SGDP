@@ -4,16 +4,18 @@
 
 # Imports padrões
 import logging
-import pandas as pd
 from datetime import datetime
 
 # Imports de terceiros
+import pandas as pd
+import numpy as np
 
 # Imports locais
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_FOLHA,
     PATH_RUBRICAS, 
-    PATH_SERVIDORES_FOLHA, 
+    PATH_SERVIDORES_FOLHA,
+    PATH_UNIDADES, 
     PATH_VINCULOS_FOLHA, 
     PATH_CARGOS, 
     PATH_FOLHA_SEM_VINCULOS, 
@@ -75,6 +77,8 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "DESC CARGO CONTRATO TEMPORÁRIO": "cargo_contrato_temporario",
         "DATA EXERCÍCIO CARGO CONTRATO TEMPORÁRIO": "data_exercicio_cargo_contrato_temporario",
         "DATA EXCLUSÃO CARGO CONTRATO TEMPORÁRIO": "data_exclusao_cargo_contrato_temporario",
+        "UNID ADM DE LOTAÇÃO": "unidade",
+        "MUNICÍPIO LOTAÇÃO": "municipio_unidade"
     })
 
     df_sem_vinculo = df_sem_vinculo.rename(columns={
@@ -107,7 +111,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
     return df_servidores, df_sem_vinculo
 
 
-def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame, df_cargos: pd.DataFrame, df_rubricas) -> tuple:
+def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas, df_unidades) -> tuple:
     """
     Extrai relatórios do DataFrame.
 
@@ -161,8 +165,38 @@ def _extraindo_relatorios(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFr
     pessoas_sem_vinculo['source'] = 'folha'
 
     # Separando dados de servidores com vínculo
-    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario",]].copy()
+    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade"]].copy()
     
+    # Trata o nome das unidades
+    vinculos["unidade"] = vinculos["unidade"].str.replace(r'\s+', ' ', regex=True)
+    vinculos["municipio_unidade"] = vinculos["municipio_unidade"].replace({"SAO JOAO D ALIANCA": "SAO JOAO D´ALIANCA",
+                                                                           "SITIO D ABADIA": "SITIO D´ABADIA"})
+    vinculos["unidade"] = vinculos["unidade"].replace({"C.E. DOM ABEL S.U.": "C.E. DOM ABEL (S.U.)",
+                                                       "C. E.DR DORIVAL BRANDÃO DE ANDRADE": "C. E.DRº DORIVAL BRANDÃO DE ANDRADE",
+                                                       "C.E. FREDERICO BERNARDES RABELO": "C.E. FREDERICO BERNARDES RABELO",
+                                                       "GERÊNCIA DE TRANSPORTE ESCOLAR LOGÍSTICA E SERVIÇOS": "GERÊNCIA DE TRANSPORTE ESCOLAR, LOGÍSTICA E SERVIÇOS",
+                                                       "E.E. DE ARTULÃNDIA": "COLÉGIO ESTADUAL DE EDUCAÇÃO DO CAMPO DE ARTULÂNDIA",
+                                                       "C.E. HERTA LEYSER O DWYER": "C.E. HERTA LEYSER O'DWYER",
+                                                       "CENTRO DE EDUCAÇÃO DE JOVENS E ADULTOS PROF ALZIRA DE SOUZA CAMPOS": "CENTRO DE EDUCAÇÃO DE JOVENS E ADULTOS PROFª ALZIRA DE SOUZA CAMPOS",
+                                                       "C.E. DOM ABEL S.P.L.": "C.E. DOM ABEL (S.P.L.)",
+                                                       "E.E. DR ANTÔNIO DI RAMOS CAIADO": "E.E. DRº ANTÔNIO DI RAMOS CAIADO",
+                                                       "LYCEU DE GOIÂNIA": "CENTRO DE ENSINO EM PERÍODO INTEGRAL BILÍNGUE LYCEU DE GOIÂNIA",
+                                                       "C.E. DR ANTÔNIO RAIMUNDO GOMES DA FROTA": "C.E. DRº ANTÔNIO RAIMUNDO GOMES DA FROTA",
+                                                       "C. E. DR MARCO AURELIO": "C. E. DRº MARCO AURELIO",
+                                                       "COORDENAÇÃO PEDAGÓGICA DE DESPORTO ARTE E EDUCAÇÃO": "COORDENAÇÃO PEDAGÓGICA DE DESPORTO, ARTE E EDUCAÇÃO",
+                                                       "CENTRO DE ATENDIMENTO EDUCACIONAL DE BELA VISTA DE GOIAS PESTALOZZI": "CENTRO DE ATENDIMENTO EDUCACIONAL DE BELA VISTA DE GOIAS (PESTALOZZI)",
+                                                       "CENTRO DE ESTUDOS PESQUISA E FORMAÇÃO DOS PROFISSIONAIS DA EDUCAÇÃO": "CENTRO DE ESTUDOS, PESQUISA E FORMAÇÃO DOS PROFISSIONAIS DA EDUCAÇÃO",
+                                                       "C.E. D GENOVEVA REZENDE CARNEIRO": "C.E. Dª GENOVEVA REZENDE CARNEIRO",
+                                                       "COLÉGIO ESTADUAL VALDERI SANTOS MIMI": "COLÉGIO ESTADUAL VALDERI SANTOS (MIMI)",
+                                                       "GERÊNCIA DE EDUCAÇÃO DO CAMPO INDÍGENA E QUILOMBOLA": "GERÊNCIA DE EDUCAÇÃO DO CAMPO, INDÍGENA E QUILOMBOLA",
+                                                       "SUPERINTENDÊNCIA DE DESPORTO EDUCACIONAL ARTE E EDUCAÇÃO": "SUPERINTENDÊNCIA DE DESPORTO EDUCACIONAL, ARTE E EDUCAÇÃO"})
+    vinculos.loc[(vinculos["unidade"] == "E.E. SANTA TEREZINHA") & (vinculos["municipio_unidade"] == "ITAPACI"), "unidade"] = "CENTRO DE ENSINO EM PERÍODO INTEGRAL SANTA TEREZINHA"
+    # vinculos["unidade"] = np.where((vinculos["unidade"] == "E.E. SANTA TEREZINHA") & (vinculos["municipio_unidade"] == "ITAPACI"), "CENTRO DE ENSINO EM PERÍODO INTEGRAL SANTA TEREZINHA", vinculos["unidade"])
+
+    # Pega o MDL da unidade
+    vinculos = vinculos.merge(df_unidades[["mdl", "nome_folha", "municipio"]], how="left", left_on=["unidade", "municipio_unidade"], right_on=["nome_folha", "municipio"])
+    vinculos = vinculos.drop(columns=["nome_folha", "municipio", "unidade", "municipio_unidade"])
+
     # Adiciona origem dos dados para posterior comparação
     vinculos['source'] = 'folha'
 
@@ -253,12 +287,13 @@ def preprocessar_folha() -> dict:
     df_sem_vinculo = pd.read_csv(PATH_FOLHA_SEM_VINCULOS, skiprows=1, sep=';', encoding='latin1', dtype='str')
     df_cargos = pd.read_excel(PATH_CARGOS, dtype='str')
     df_rubricas = pd.read_excel(PATH_RUBRICAS, dtype='str')
+    df_unidades = pd.read_excel(PATH_UNIDADES, dtype="str")
 
     logging.info("Renomeando colunas.")
     df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
 
     logging.info("Extraindo relatórios.")
-    servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas)
+    servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas, df_unidades)
 
     logging.info("Salvando dados.")
     servidores.to_excel(PATH_SERVIDORES_FOLHA, index=False)
