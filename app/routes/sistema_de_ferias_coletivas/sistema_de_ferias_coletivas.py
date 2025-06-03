@@ -595,3 +595,55 @@ def ferias_vinculo_page(vinculo_id):
         flash("Erro ao abrir página de férias do vínculo.", "error")
         logging.error('Erro ao abrir página de férias do vínculo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page", **request.args))
+    
+@sistema_de_ferias_coletivas_blueprint.route('/consulta_ferias_escola', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
+def consulta_ferias_escola_page():
+    """
+    Rota para a página de férias coletivas de uma escola.
+
+    Returns:
+        render_template: Template HTML da página de férias coletivas de uma escola.
+    """
+    # Buscar função de requisição da API em serviços
+    try:
+        status = request.args.get('status', default="PENDENTE CRE", type=str)
+        query = request.args.get('query', default=None, type=str)
+        page = request.args.get('page', default=1, type=int)
+        escola_id = request.args.get('escola_id', type=int)
+        municipio_id = request.args.get('municipio_id', type=int)
+        escola = request.args.get('escola', type=str)
+        municipio = request.args.get('municipio', type=str)
+
+        data = buscar_ferias_coletivas(page, query, status, escola_id, tipo="regional")
+    
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page", **request.args))
+        
+        # Armazena os dados
+        ferias_coletivas = data.get("ferias_coletivas", [])
+        current_page = data.get('page', page)
+        total_pages = data.get('pages', 1)
+
+        return render_template(
+            "sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/consulta_escola.html",
+            ferias_coletivas=ferias_coletivas,
+            page=current_page,
+            pages=total_pages,
+            query=query,
+            escola_id=escola_id,    
+            status=status,
+            municipio_id=municipio_id,
+            escola=escola,
+            municipio=municipio,
+            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_criterio_page', **request.args),
+        )
+
+    except Exception as e:
+        flash("Erro ao buscar as férias coletivas.", "error")
+        logging.error('Erro ao buscar os dados das férias coletivas: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ferias_coletivas.selecionar_criterio_page", **request.args))

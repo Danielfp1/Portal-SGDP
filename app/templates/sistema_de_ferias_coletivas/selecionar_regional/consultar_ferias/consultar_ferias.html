@@ -87,10 +87,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', page=page-1, query=query, regional_id=regional_id) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', status=status, page=page-1, query=query, regional_id=regional_id) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', page=page+1, query=query, regional_id=regional_id) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page', status=status, page=page+1, query=query, regional_id=regional_id) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

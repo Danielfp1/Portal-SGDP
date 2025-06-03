@@ -51,7 +51,7 @@
 <div class="container d-flex justify-content-center">
     <div class="card shadow-lg p-4 my-3" style="width: 100%; max-width: 1500px;">
 
-        <form action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page') }}" method="GET" class="row g-3">
+        <form action="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page') }}" method="GET" class="row g-3">
             <h3 class="text-center fw-bold mb-2">Consultar Escola</h3>
             <div class="row g-2">
 
@@ -77,6 +77,7 @@
                         <option value="" disabled selected>Selecione um Município</option>
                     </select>
                     <input type="hidden" name="municipio" id="municipio">
+                    <input type="hidden" name="municipio_id" id="municipio_id">
                 </div>
                 
                 <div class="col-md-12">
@@ -85,6 +86,7 @@
                         <option value="" disabled selected>Selecione uma Escola</option>
                     </select>
                     <input type="hidden" name="escola" id="escola">
+                    <input type="hidden" name="escola_id" id="escola_id">
                 </div>
             </div>
             <div class="col-12 text-center">
