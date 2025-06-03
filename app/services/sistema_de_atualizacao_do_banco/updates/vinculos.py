@@ -132,7 +132,7 @@ def _atualizar_dados(diff):
             _verificar_registro(row, diff, "Verificar por data de exclusão.")  
 
     # Envia as alterações para o banco de dados
-    # db.session.commit()
+    db.session.commit()
 
 
 def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
