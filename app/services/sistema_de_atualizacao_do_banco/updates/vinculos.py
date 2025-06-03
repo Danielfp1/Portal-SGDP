@@ -15,6 +15,7 @@ from sqlalchemy import or_
 from app.config.db import db
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Servidor import Servidor
+from app.models.base.Unidade import Unidade
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Cargo import Cargo
 from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
@@ -37,8 +38,10 @@ def _obter_dados_banco():
             Vinculo.situacao_vinculo,
             Vinculo.data_inicio,
             Vinculo.data_fim,
-            Vinculo.cargo_id)
+            Vinculo.cargo_id,
+            Unidade.mdl)
         .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
+        .outerjoin(Unidade, Unidade.id == Vinculo.unidade_id)
         .filter(Vinculo.vinculo.is_not(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())))
     
     # Converte a query para um DataFrame
@@ -74,6 +77,7 @@ def _formatar_dados(df):
     # Remove as casas decimais de colunas numéricas inteiras tratadas como string
     df["vinculo"] = df["vinculo"].str.split('.').str[0]
     df["cargo_id"] = df["cargo_id"].str.split('.').str[0]
+    df["mdl"] = df["mdl"].str.split('.').str[0]
 
     # Retorna o DataFrame
     return df
@@ -83,7 +87,7 @@ def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], ("_banco", "_folha"))
+    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl"], ("_banco", "_folha"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
@@ -166,8 +170,11 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     # Busca o servidor no banco de dados
     servidor = Servidor.query.filter(Servidor.cpf == row.cpf_folha).first()
 
+    # Busca a unidade no banco de dados
+    unidade = Unidade.query.filter(Unidade.mdl == row.mdl).first()
+
     # Cria o vínculo
-    vinculo = Vinculo(vinculo=row.vinculo, servidor_id=servidor.id, cargo_id=row.cargo_id_folha, situacao_vinculo=row.situacao_vinculo_folha, data_inicio=row.data_inicio_folha, data_fim=row.data_fim_folha)
+    vinculo = Vinculo(vinculo=row.vinculo, servidor_id=servidor.id, cargo_id=row.cargo_id_folha, situacao_vinculo=row.situacao_vinculo_folha, data_inicio=row.data_inicio_folha, data_fim=row.data_fim_folha, unidade_id=unidade.id)
 
     # Verifica se o registro possui data de início
     if not row.data_inicio_folha:
@@ -193,11 +200,15 @@ def _atualizar_registro(row: pd.Series) -> None:
     # Procura o vínculo no banco de dados
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
 
+    # Busca a unidade no banco de dados
+    unidade = Unidade.query.filter(Unidade.mdl == row.mdl).first()
+
     # Atualiza os dados
     vinculo.cargo_id = row.cargo_id_folha
     vinculo.situacao_vinculo = row.situacao_vinculo_folha
     vinculo.data_inicio = row.data_inicio_folha
     vinculo.data_fim = row.data_fim_folha
+    vinculo.unidade_id = unidade.id if unidade else None
 
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None:
@@ -312,6 +323,6 @@ def atualizar_vinculos():
 
     logging.info("Atualização de vínculos finalizada.")
     return {
-        "html": update_to_html(diff, "vinculo", ("_banco", "_folha"), ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge"),
+        "html": update_to_html(diff, "vinculo", ("_banco", "_folha"), ["cpf", "mdl", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge"),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }

@@ -69,11 +69,11 @@
                         {% endif %}
                     </td>
                     <td class="align-middle text-center py-0">
-                        <button class="text-decoration-none btn btn-primary px-3 py-0" style="height: 28px;" title="Visualizar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=item.vinculo_id, page=page, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}'">
+                        <button class="text-decoration-none btn btn-primary px-3 py-0" style="height: 28px;" title="Visualizar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_vinculo_page', vinculo_id=item.vinculo_id, page=page, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}'">
                             <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/olho.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                         </button>
                         {% if item.status == "ANALISADO" %}
-                            <button class="text-decoration-none btn btn-warning px-3 py-0" style="height: 28px;" title="Retornar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=item.vinculo_id, page=page, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}'">
+                            <button class="text-decoration-none btn btn-warning px-3 py-0" style="height: 28px;" title="Retornar" data-bs-toggle="modal" data-bs-target="#modalRetornarFerias" onclick="abrirModalRetornarFerias('{{ item.vinculo_id }}', '{{ item.nome }}')">
                                 <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/arrow.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                             </button>
                         {% else %}
@@ -108,4 +108,6 @@
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
+    
+    {% include 'sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/_modal_retornar_ferias/_modal_retornar_ferias.html' %}
 {% endblock %}
