@@ -42,9 +42,56 @@ def get_token():
     return token
 
 
+def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarAssuntos="N", SinRetornarInteressados="N", SinRetornarObservacoes="N", SinRetornarAndamentoGeracao="N", SinRetornarAndamentoConclusao="N", SinRetornarUltimoAndamento="N", SinRetornarUnidadesProcedimentoAberto="N", SinRetornarProcedimentosRelacionados="N", SinRetornarProcedimentosAnexados="N"):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_procedimento',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": protocoloProcedimento,
+            "SinRetornarAssuntos": SinRetornarAssuntos,
+            "SinRetornarInteressados": SinRetornarInteressados,
+            "SinRetornarObservacoes": SinRetornarObservacoes,
+            "SinRetornarAndamentoGeracao": SinRetornarAndamentoGeracao,
+            "SinRetornarAndamentoConclusao": SinRetornarAndamentoConclusao,
+            "SinRetornarUltimoAndamento": SinRetornarUltimoAndamento,
+            "SinRetornarUnidadesProcedimentoAberto": SinRetornarUnidadesProcedimentoAberto,
+            "SinRetornarProcedimentosRelacionados": SinRetornarProcedimentosRelacionados,
+            "SinRetornarProcedimentosAnexados": SinRetornarProcedimentosAnexados
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
+def requisicao_reabrir_processo(idUnidade, processo):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/reabrir_processo',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": processo
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
+def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, anotacao ="Documento inserido no bloco via API"):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento_bloco',
+        json={
+            "IdUnidade": idUnidade,
+            "IdBloco": idBloco,
+            "ProtocoloDocumento": protocoloDocumento,
+            "Anotacao": anotacao
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response    
+
+
 def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="N"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api',
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_documento',
         json={
             "IdUnidade": idUnidade,
             "ProtocoloDocumento": protocoloDocumento,
