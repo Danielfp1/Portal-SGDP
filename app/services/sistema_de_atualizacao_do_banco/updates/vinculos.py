@@ -171,10 +171,16 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     servidor = Servidor.query.filter(Servidor.cpf == row.cpf_folha).first()
 
     # Busca a unidade no banco de dados
-    unidade = Unidade.query.filter(Unidade.mdl == row.mdl).first()
+    unidade = Unidade.query.filter(Unidade.mdl == row.mdl_folha).first() if row.mdl_folha else None
 
     # Cria o vínculo
-    vinculo = Vinculo(vinculo=row.vinculo, servidor_id=servidor.id, cargo_id=row.cargo_id_folha, situacao_vinculo=row.situacao_vinculo_folha, data_inicio=row.data_inicio_folha, data_fim=row.data_fim_folha, unidade_id=unidade.id)
+    vinculo = Vinculo(vinculo=row.vinculo, 
+                      servidor_id=servidor.id, 
+                      cargo_id=row.cargo_id_folha, 
+                      situacao_vinculo=row.situacao_vinculo_folha, 
+                      data_inicio=row.data_inicio_folha, 
+                      data_fim=row.data_fim_folha, 
+                      unidade_id=unidade.id if unidade else None)
 
     # Verifica se o registro possui data de início
     if not row.data_inicio_folha:
@@ -201,14 +207,15 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
 
     # Busca a unidade no banco de dados
-    unidade = Unidade.query.filter(Unidade.mdl == row.mdl).first()
+    unidade = Unidade.query.filter(Unidade.mdl == row.mdl_folha).first()
 
     # Atualiza os dados
     vinculo.cargo_id = row.cargo_id_folha
     vinculo.situacao_vinculo = row.situacao_vinculo_folha
     vinculo.data_inicio = row.data_inicio_folha
     vinculo.data_fim = row.data_fim_folha
-    vinculo.unidade_id = unidade.id if unidade else None
+    if unidade:
+        vinculo.unidade_id = unidade.id
 
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None:
