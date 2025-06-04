@@ -154,6 +154,145 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
 
 
+
+def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link, link_pagina_convocacao):
+    
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
+    EMAIL=os.getenv("EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
+    edital_link = "https://www.selecao.go.gov.br/edital/edital-0202024seadseduc_processo-seletivo-simplificado_secretaria-da-educacao%7C71"
+    link_seduc = "https://goias.gov.br/educacao/processos-seletivos-simplificados-com-inscricoes-abertas/"
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
+    
+    # Dados do e-mail
+    msg = EmailMessage()
+    msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
+    msg['To'] = destinatario
+    msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
+    email_html = f'''
+    <html>
+    <body>
+        <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
+        <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao} - {modalidade}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
+        Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link <a href="{link}" target="_blank">{link}</a>, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
+        </p>
+        
+        <p>Você também pode visualizar sua <a href="{link_pagina_convocacao}" target="_blank">convocação</a> no site oficial.</p>
+
+        <p>Apesar da convocação mencionar a entrevista on-line, essa etapa final acontecerá <b>presencialmente</b>.</p>
+
+        <p>Ressaltamos que esta medida é excepcional, adotada para garantir a finalização do processo seletivo em tempo hábil para a inclusão dos aprovados na folha de pagamento de junho/2025.</p>
+
+        <p>Em anexo, seguem dois documentos: um para formalizar a desistência do processo seletivo e outro para informar afastamento por licença médica. Caso opte por preencher um desses documentos, favor responder este email com o documento em anexo.</p>
+        
+        <p>Não havendo nada mais a informar, encerro o expediente.</p>
+
+        <p>Atenciosamente,</p>
+        <p><b>Superintendência de Gestão e Desenvolvimento de Pessoas</b><br>
+        Secretaria de Estado da Educação de Goiás<br>
+        (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
+
+        <img src="cid:imagem_final" alt="Imagem Final" width="600">
+    </body>
+    </html>
+    '''
+    msg.add_alternative(email_html, subtype='html')
+
+    # Adicionar imagem embutida no corpo do email
+    if imagem_path:
+        with open(imagem_path, 'rb') as img:
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
+
+    # Anexa arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            return{"status": "success", "message": f"Email encaminhado com sucesso para {destinatario}!"}
+
+    except Exception as e:
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
+    
+
+def encaminhar_email_afin_alterado(destinatario, processo, dia, inicio, link, nome_candidato):
+
+    # Configurações do servidor SMTP
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
+    EMAIL=os.getenv("EMAIL_PSS")
+    SENHA=os.getenv("EMAIL_PSS_KEY")
+    imagem_path = "app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg" if os.getenv("AMBIENTE") == "DEV" else "_internal/app/services/sistema_do_processo_seletivo_simplificado/imagens/SGDP.jpg"
+    dataInicio =  datetime.strptime(dia, "%Y-%m-%d").strftime("%d/%m/%Y")
+
+    # Dados do e-mail
+    msg = EmailMessage()
+    msg['From'] = "convocacaoprocessoseletivo@seduc.go.gov.br"
+    msg['To'] = destinatario
+    msg['Subject'] = f"2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024"
+    email_html = f'''
+    <html>
+    <body>  
+        <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
+        <p>Foi convocado o candidato {nome_candidato} para a 2ª fase do Processo Seletivo Simplificado referente ao Processo SEI <b>{processo}</b>.</p>
+
+        <p><b>Data:</b> {dataInicio}<br>
+        <b>Horário de Início:</b> {inicio}<br>
+        <b>Acesso à Reunião:</b>A entrevista ocorrerá, excepcionalmente, de forma presencial na CRE.</p>
+
+        <p>Não havendo nada mais a informar, encerro o expediente.</p>
+
+        <p>Atenciosamente,</p>
+        <p><b>Superintendência de Gestão e Desenvolvimento de Pessoas</b><br>
+        Secretaria de Estado da Educação de Goiás<br>
+        (62) 3220 9587 | <a href="mailto:convocacaoprocessoseletivo@seduc.go.gov.br">convocacaoprocessoseletivo@seduc.go.gov.br</a></p>
+
+        <img src="cid:imagem_final" alt="Imagem Final" width="600">
+    </body>
+    </html>
+    '''
+    msg.add_alternative(email_html, subtype='html')
+
+    # Adicionar imagem embutida no corpo do email
+    if imagem_path:
+        with open(imagem_path, 'rb') as img:
+            msg.get_payload()[0].add_related(img.read(), maintype='image', subtype='jpeg', cid='imagem_final')
+
+    # Anexar arquivos
+    anexos = ["app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"] if os.getenv("AMBIENTE") == "DEV" else ["_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_de_desistencia.pdf", "_internal/app/services/sistema_do_processo_seletivo_simplificado/documentos/declaracao_afastamento_provisorio.pdf"]
+    if anexos:
+        for arquivo in anexos:
+            with open(arquivo, 'rb') as f:
+                file_data = f.read()
+                file_name = arquivo.split('/')[-1]
+                msg.add_attachment(file_data, maintype='application', subtype='octet-stream', filename=file_name)
+
+    # Envia o email
+    try:
+
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+            server.starttls()  # Ativa criptografia TLS
+            server.login(EMAIL, SENHA)
+            server.send_message(msg)
+            return{"status": "success", "message": f"Email encaminhado com sucesso."}
+
+    except Exception as e:
+        raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
+    
+
 def encaminhar_email_convocacao_interprete(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, link_pagina_convocacao):
     
     # Configurações do servidor SMTP
