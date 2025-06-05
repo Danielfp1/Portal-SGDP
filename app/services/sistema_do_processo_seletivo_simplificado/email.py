@@ -177,7 +177,7 @@ def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato
     <body>
         <p>2ª FASE DO PROCESSO SELETIVO SIMPLIFICADO N.º 020/2024</p>
         <p>A Secretaria de Estado da Educação, diante da aprovação na 1ª Fase do Processo Seletivo Simplificado n.º 020/2024, CONVOCA para a 2ª fase do Processo Seletivo Simplificado, o candidato <b>{nome_candidato}</b>, inscrição n.º <b>{inscricao}</b>, classificado em <b>{classificacao} - {modalidade}</b>, disciplina <b>{disciplina}</b>, município <b>{municipio}</b>, Coordenação Regional de Educação de <b>{cre}</b>, visando cumprimento do item 10, do <a href="{edital_link}" target="_blank">Edital n.º 020/2024</a>.
-        Sendo assim, convoca o candidato acima, a comparecer à entrevista on-line, por intermédio de acesso ao link <a href="{link}" target="_blank">{link}</a>, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
+        Sendo assim, convoca o candidato acima, a comparecer na sede da Coordenação Regional de Educação do seu município, a ser realizada no dia <b>{dataInicio}</b>, às <b>{inicio}</b>.
         </p>
         
         <p>Você também pode visualizar sua <a href="{link_pagina_convocacao}" target="_blank">convocação</a> no site oficial.</p>
