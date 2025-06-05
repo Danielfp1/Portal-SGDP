@@ -90,11 +90,28 @@ def buscar_dados_por_vinculo_id(vinculo_id, escola_id = None):
         # Armazena a resposta 
         data = response.json()
 
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"{data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+        # Devolve os dados
+        return data
+    
+    except Exception as e:
+        # Exibe mensagem de erro e volta para a página inicial
+        flash("Erro ao buscar dados do vínculo.", "error")
+        logging.error('Erro ao buscar os dados do vínculo: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
+
+def buscar_dados_sem_mdl_por_vinculo_id(vinculo_id):
+    """
+    Busca as férias coletivas de acordo com o ID do vínculo
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas_sem_mdl_por_vinculo_id/{vinculo_id}",
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena a resposta 
+        data = response.json()
 
         # Devolve os dados
         return data
@@ -135,13 +152,14 @@ def buscar_municipios_service(tipo, id):
     Busca os municípios disponíveis.
     """
     try:
-        
+        # FAz a requisição para a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_municipios",
             json={"tipo": tipo, "id": id},
             headers={"Content-Type": "application/json"}
         )
-
+        
+        # Busca os JSON da resposta
         data = response.json()
 
         # Devolve os dados
@@ -241,3 +259,29 @@ def retornar_ferias(vinculo_id, usuario_id):
     except Exception as e:
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
+
+def buscar_servidores_sem_modulacao(servidor_id, query: str, status, page):
+    """
+    Busca os servidores que não possuem modulação de acordo com a regional do usuário
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_servidores_sem_modulacao",
+            json={"servidor_id": servidor_id, "query": query, "status": status, "page": page},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data['status'] == "error":
+            logging.error(f"Erro ao buscar servidores sem modulação: {data['traceback']}")
+            return {"status": "error", "message": data['message']}
+        
+        return data
+    
+    except Exception as e:
+        logging.error(f"Erro ao buscar servidores sem modulação: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar servidores sem modulação."}
