@@ -255,7 +255,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/cancelar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
             data = response.json()
         elif request.form.get("action") == "concluir_solicitacao":
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao")})
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao"), "status": request.form.get("status")})
             data = response.json()
 
         # Verifica se a requisição foi bem sucedida
