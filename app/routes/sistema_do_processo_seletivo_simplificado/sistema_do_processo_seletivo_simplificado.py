@@ -698,42 +698,42 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Encaminha os emails de convocação e aviso
-            encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
-                                        request.form.get('inscricao'), 
-                                        dados_inscricao["data"]["inscricoes"][0]['nome'], 
-                                        dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
-                                        dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
-                                        dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-                                        request.form.get('posicao'),
-                                        request.form.get('modalidade'),
-                                        request.form.get('diaReuniao'),
-                                        request.form.get('horaInicio'),
-                                        None,
-                                        url_page_convocacao)
-            encaminhar_email_afin_alterado(contato['afin']['contato'], 
-                                    request.form.get('processo_sei'), 
-                                    request.form.get('diaReuniao'), 
-                                    request.form.get('horaInicio'), 
-                                    None, 
-                                    dados_inscricao["data"]["inscricoes"][0]['nome'])
+            if('Libras' in request.form.get('disciplina')):
+                encaminhar_email_convocacao_interprete(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                            request.form.get('inscricao'), 
+                                            dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                            dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                            request.form.get('posicao'),
+                                            request.form.get('modalidade'),
+                                            url_page_convocacao)
+                encaminhar_email_afin_interprete(contato['afin']['contato'], 
+                                      request.form.get('processo_sei'), 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
+                encaminhar_email_afin_interprete("casgoiania@seduc.go.gov.br", 
+                                      request.form.get('processo_sei'), 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
+            else:
+                encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                            request.form.get('inscricao'), 
+                                            dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                            dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                            request.form.get('posicao'),
+                                            request.form.get('modalidade'),
+                                            request.form.get('diaReuniao'),
+                                            request.form.get('horaInicio'),
+                                            None,
+                                            url_page_convocacao)
+                encaminhar_email_afin_alterado(contato['afin']['contato'], 
+                                        request.form.get('processo_sei'), 
+                                        request.form.get('diaReuniao'), 
+                                        request.form.get('horaInicio'), 
+                                        None, 
+                                        dados_inscricao["data"]["inscricoes"][0]['nome'])
 
-            # if('Libras' in request.form.get('disciplina')):
-            #     encaminhar_email_convocacao_interprete(dados_inscricao["data"]["inscricoes"][0]['email'], 
-            #                                 request.form.get('inscricao'), 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['nome'], 
-            #                                 dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-            #                                 request.form.get('posicao'),
-            #                                 request.form.get('modalidade'),
-            #                                 url_page_convocacao)
-            #     encaminhar_email_afin_interprete(contato['afin']['contato'], 
-            #                           request.form.get('processo_sei'), 
-            #                           dados_inscricao["data"]["inscricoes"][0]['nome'])
-            #     encaminhar_email_afin_interprete("casgoiania@seduc.go.gov.br", 
-            #                           request.form.get('processo_sei'), 
-            #                           dados_inscricao["data"]["inscricoes"][0]['nome'])
-            # else:
             #     encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
             #                                 request.form.get('inscricao'), 
             #                                 dados_inscricao["data"]["inscricoes"][0]['nome'], 
