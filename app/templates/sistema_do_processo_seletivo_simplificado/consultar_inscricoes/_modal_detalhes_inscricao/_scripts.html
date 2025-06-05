@@ -54,12 +54,16 @@
         document.getElementById('regiao').innerHTML = '<strong>Região:</strong> ' + data.data.inscricao.regiao;
         document.getElementById('status').innerHTML = '<strong>Status:</strong> ' + data.data.inscricao.status;
         let observacao = '-';
-        if (data.data.inscricao.flag_apto) {
-            observacao = 'Ação judicial deferida';
-        } else if (data.data.inscricao.flag_inapto) {
+        if (data.data.inscricao.flag_inapto) {
             observacao = 'Ação judicial indeferida';
+        } else if (data.data.inscricao.flag_nao_retornar_banco) {
+            observacao = data.data.inscricao.observacao + " (Inapto)";
+        } else if (data.data.inscricao.processo_administrativo) {
+            observacao = data.data.inscricao.observacao + " (Inapto)";
         } else if (data.data.inscricao.flag_sub_judice) {
             observacao = 'Aguardando decisão judicial';
+        } else if (data.data.inscricao.flag_apto) {
+            observacao = 'Ação judicial deferida';
         }
         document.getElementById('observacao').innerHTML = '<strong>Observação:</strong> ' + observacao;
 
