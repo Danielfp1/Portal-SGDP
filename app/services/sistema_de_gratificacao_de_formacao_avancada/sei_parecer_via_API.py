@@ -43,6 +43,9 @@ def gerar_parecer(data):
             # Áreas voltadas para educação/ensino
             if "educacao" in areaConhecimento or "ensino" in areaConhecimento:
                 novoModelo = True
+                educacao = "guarda relação com a área da educação"
+            else:
+                educacao = "guarda relação com a área de conhecimento e aprovação no concurso"
             
             # Definição do modelo e do "antes/depois" da legislação
             if estrangeiro:
@@ -119,6 +122,7 @@ def gerar_parecer(data):
             corpoTextoProcessado = corpoTextoProcessado.replace('@data_conclusao@', dateObjConclusao.strftime('%d/%m/%Y'))
             corpoTextoProcessado = corpoTextoProcessado.replace('@antesdepois@', antesdepois)
             corpoTextoProcessado = corpoTextoProcessado.replace('@simnao@', simnao)
+            corpoTextoProcessado = corpoTextoProcessado.replace('@educacao@', educacao)
             corpoTextoProcessado = corpoTextoProcessado.replace('@decisao@', decisao)
             corpoTextoProcessado = corpoTextoProcessado.replace('@porcentagem@', porcentagem)
             corpoTextoProcessado = corpoTextoProcessado.replace('@data_reconhecimento@', dateObjReconhecimento.strftime('%d/%m/%Y') if dateObjReconhecimento else '')
