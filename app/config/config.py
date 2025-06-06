@@ -76,7 +76,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.2'
+    app.config['Sistema de Buscar Modulações'] = '1.0.3'
     app.config['Sistema de Férias Coletivas'] = '1.9.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
 
