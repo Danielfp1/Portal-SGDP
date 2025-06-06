@@ -19,7 +19,7 @@ from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
 
 # Imports locais
-from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
+from app.utils.selenium_utils import clear, select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
@@ -186,9 +186,14 @@ def baixar_modulacoes(vinculos: list):
             select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=vinculo['vinculo'])
 
             # Muda a data da modulação
-            data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-            data_modulacao.clear()
-            data_modulacao.send_keys(data)
+            while True:
+                try:
+                    WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                    break
+                except StaleElementReferenceException as e:
+                    pass
+            clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+            send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data)
             
             # Clica no botão de consultar e exporta modulação
             click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
