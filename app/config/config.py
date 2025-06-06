@@ -307,6 +307,7 @@ def initialize_models():
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
+    from app.models.base.AutoLog import AutoLog
 
 
 def configure_db(app) -> None:
