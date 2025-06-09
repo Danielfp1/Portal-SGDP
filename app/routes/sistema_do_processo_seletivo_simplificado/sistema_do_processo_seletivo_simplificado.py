@@ -9,13 +9,18 @@ from datetime import datetime
 import logging
 import traceback
 import os
-from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-
+from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
+from app.services.sistema_do_processo_seletivo_simplificado.email import *
+from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
+from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
+from app.utils.email_utils import testar_conexao_smtp
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -160,10 +165,6 @@ def criar_solicitacoes_page():
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
-
         # Busca os municípios do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
         data = response.json()
@@ -226,7 +227,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
     Returns:
         redirect: Redireciona para a página de criar solicitações.
     """
-
+    
     # Valida a ação
     if request.form.get("action") not in ["criar_solicitacao", "editar_solicitacao", "cancelar_solicitacao", "concluir_solicitacao"]:
         flash("Ação inválida.", "error")
@@ -254,7 +255,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/cancelar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
             data = response.json()
         elif request.form.get("action") == "concluir_solicitacao":
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao")})
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao"), "status": request.form.get("status")})
             data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -286,7 +287,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_inscricao_convocacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def criar_solicitacoes_page_buscar_inscricao_convocacao():
     """
     Rota para buscar a inscrição relacionada à última convocação de uma solicitação.
@@ -322,9 +323,9 @@ def criar_solicitacoes_page_buscar_inscricao_convocacao():
         return {"message": "Erro ao buscar a inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
     
 
-@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET", "POST"])
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/consultar_inscricoes", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def consultar_inscricoes_page():
     """
     Rota para a página de consulta do processo seletivo.
@@ -336,45 +337,6 @@ def consultar_inscricoes_page():
         render_template: Template HTML da página de consulta do processo seletivo.
     """
 
-    # Requisição para editar uma inscrição
-    if request.method == "POST":
-
-        # Valida os parâmetros
-        if not request.form.get("id") or not request.form.get("municipio"):
-            flash("Preencha todos os campos.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-
-        try:
-
-            # Requisição para editar uma inscrição
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_inscricao", json={"inscricao_id": request.form.get("id"), "municipio_id": request.form.get("municipio")})
-            data = response.json()
-            
-            # Verifica se a requisição foi bem sucedida
-            if data["status"] == "error":
-                logging.error(f"Erro ao atualizar a inscrição: {data['message']} - {data['traceback']}")
-                flash(data["message"], data["status"])
-                return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-            
-            # Registra log
-            registrar_log("info", f"Usuário {session['servidor']['nome']} editou a inscrição {request.form.get('id')} no sistema do processo seletivo simplificado.")
-
-            # Exibe modal com resultado e prossegue para a página de consulta de inscrições
-            flash(data["message"], data["status"])
-
-            # Redireciona para a página de consulta de inscrições
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-
-        except Exception as e:
-
-            # Exibe mensagem de erro
-            flash("Erro ao atualizar a inscrição.", "error")
-
-            # Loga o erro
-            logging.error('Erro ao atualizar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
-
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
-
     # Busca os argumentos da URL
     processo_id = request.args.get('processo_id', default=None, type=str)
     query = request.args.get('query', default=None, type=str)
@@ -383,67 +345,53 @@ def consultar_inscricoes_page():
     # Verifica se um processo foi selecionado
     if not processo_id:
         flash("Selecione um processo seletivo.", "warning")
-        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+    
+    # Verifica o acesso à pasta Z:\SUPGDP\PSS_REGIONAIS
+    if not os.path.exists(r"Z:\SUPGDP\PSS_REGIONAIS"):
+        flash("Verifique o seu acesso à pasta Z.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
     try:
-
-        # Busca o processo seletivo
-        response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/ProcessoSeletivo/{processo_id}")
+        # Busca os dados da página
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_consultar_inscricoes_page_data", json={"processo_id": processo_id, "servidor_id": session["servidor"]["id"], "query": query, "page": page, "page_size": 15})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
-            logging.error(f"Erro ao buscar o processo seletivo: {data['message']} - {data['traceback']}")
+            logging.error(f"{data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
-        # Processo seletivo
-        processo = data["record"]
+        # Busca os dados da página
+        processo = data["processo"]
+        regioes = data["regioes"]
+        inscricoes_paginated = data["inscricoes"]
+        pages = data["pages"]
+        page = data["page"]
 
-        # Busca os municípios do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar os municípios do processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-
-        # Municípios
-        municipios = data["data"]
-
-        # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": query, "page": page, "page_size": 15})
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"Erro ao buscar as inscrições do processo seletivo: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Inscrições paginadas
-        inscricoes_paginated = data["data"]
-
+        # Verificação de declaração de bom comportamento cadastrada para cada inscrição na pasta Z
+        for inscricao in inscricoes_paginated:
+            arquivo = os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao['inscricao']}.pdf")
+            if os.path.exists(arquivo):
+                inscricao["declaracao"] = True
+                
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/consultar_inscricoes/consultar_inscricoes.html", 
                             processo=processo,
-                            municipios=municipios, 
-                            inscricoes=inscricoes_paginated["inscricoes"], 
-                            pages=inscricoes_paginated["pages"], 
-                            page=inscricoes_paginated["page"], 
+                            regioes=regioes,
+                            query=query if query else "",
+                            nivel_acesso=get_nivel_acesso_usuario("Sistema do Processo Seletivo Simplificado"),
+                            inscricoes=inscricoes_paginated, 
+                            pages=pages, 
+                            page=page,
                             voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
     
     except Exception as e:
 
-        # Exibe mensagem de erro
+        # Exibe mensagem de erro e volta para a página inicial
         flash("Erro ao buscar os dados para a inscrição.", "error")
-
-        # Loga o erro
         logging.error('Erro ao buscar os dados para a inscrição: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página inicial
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
 
 
@@ -475,8 +423,10 @@ def analisar_solicitacoes_page():
 
         try:
 
+            # FIXME: Adicionar resposta do deferimento/indeferimento no SEI
+
             # Requisição para buscar a solicitação
-            response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/Solicitacao/{request.form.get('id')}")
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("id")})
             data = response.json()
 
             # Verifica se a requisição foi bem sucedida
@@ -486,7 +436,7 @@ def analisar_solicitacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
             
             # Solicitação
-            solicitacao = data["record"]
+            solicitacao = data["data"]
 
             # Verifica se a solicitação já foi analisada
             if solicitacao["status"]["status"] != "Em análise":
@@ -566,7 +516,7 @@ def analisar_solicitacoes_page():
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "analise": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -577,10 +527,6 @@ def analisar_solicitacoes_page():
         
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
-
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
 
         # Busca os municípios do processo seletivo
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/municipios_by_lotacao_usuario", json={"servidor_id": session["servidor"]["id"]})
@@ -635,7 +581,7 @@ def analisar_solicitacoes_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/lancar_convocacoes", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def lancar_convocacoes_page():
     """
     Rota para a página de lançamento de convocações do processo seletivo.
@@ -650,41 +596,205 @@ def lancar_convocacoes_page():
     # Requisição para criar uma nova solicitação
     if request.method == "POST":
 
-        # Valida a ação
-        if request.form.get("action") not in ["lancar_convocacao"]:
-            flash("Ação inválida.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-        
-        # Valida os parâmetros de acordo com a ação
-        if request.form.get("action") == "lancar_convocacao" and (not request.form.get("solicitacao_id") or not request.form.get("inscricao_id")):
-            flash("Preencha todos os campos.", "error")
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
-
         try:
 
-            # Cria a solicitação de acordo com a ação
-            if request.form.get("action") == "lancar_convocacao":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "inscricao_id": request.form.get("inscricao_id")})
-                data = response.json()
+            # Valida a ação
+            if request.form.get("action") not in ["lancar_convocacao", "apenas_concluir"]:
+                flash("Ação inválida.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
-            # Registra log
-            registrar_log("info", f"Usuário {session['servidor']['nome']} realizou a ação {request.form.get('action')} no sistema do processo seletivo simplificado.")
+            # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
+            if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção."})
+                data = response.json()
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Apenas conclui a solicitação
+            if request.form.get("action") == "apenas_concluir":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id_concluir_sem_convocacao"), "motivo": "Solicitação concluída a pedido."})
+                data = response.json()
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Valida a inscrição
+            if request.form.get("inscricao") == "Erro ao selecionar inscrição.":
+                flash(request.form.get("inscricao"), "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Verifica o entrevistador
+            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
+                flash("Entrevistador inválido.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            # Verifica os parâmetros
+            if not request.form.get("disciplina") and not request.form.get("inscricao") or not request.form.get("modalidade") or not request.form.get("entrevistador") or not request.form.get("posicao") or not request.form.get("referencia"):
+                flash("Preencha todos os campos.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            if request.form.get("disciplina") != "Intérprete de Libras" and (not request.form.get("diaReuniao") or not request.form.get("horaInicio")):
+                flash("Preencha a data da entrevista.", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Testa a conexão para ver se o usuário está apto a encminhar o email
+            linksReuniao = None
+            testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('EMAIL_PSS_KEY'))
+
+            # Busca os dados do candidato
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
+            dados_inscricao = response.json()
+            
+            if dados_inscricao["status"] == "error":
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+            # Publica a convocação no site da SEDUC no WordPress
+            url_page_convocacao = publica_convocacao(nome_convocado = dados_inscricao["data"]["inscricoes"][0]['nome'],
+                                                     nro_inscricao = dados_inscricao["data"]["inscricoes"][0]['inscricao'],
+                                                     posicao = str(request.form.get("posicao")),
+                                                     modalidade = request.form.get("modalidade"),
+                                                     data = request.form.get('diaReuniao'),
+                                                     hora = request.form.get('horaInicio'),
+                                                     materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
+                                                     url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
+            
+            # # Gera a sala de reunião no Zoom
+            # linksReuniao = None
+            entrevistador = request.form.get('entrevistador')
+            # if entrevistador == 'SEDUC':
+            #     linksReuniao = agendar_entrevista_convocado(
+            #         request.form.get('diaReuniao'), 
+            #         request.form.get('horaInicio'), 
+            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
+            #         os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID'),
+            #         os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET'),
+            #         os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID'))
+            # elif entrevistador == 'Stefania':
+            #     linksReuniao = agendar_entrevista_convocado(
+            #         request.form.get('diaReuniao'), 
+            #         request.form.get('horaInicio'), 
+            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
+            #         os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID'),
+            #         os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET'),
+            #         os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID'))
+            # elif entrevistador == 'Suzete':
+            #     linksReuniao = agendar_entrevista_convocado(
+            #         request.form.get('diaReuniao'), 
+            #         request.form.get('horaInicio'), 
+            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
+            #         os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
+            #         os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
+            #         os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
+            # elif entrevistador == 'Florescer':
+            #     pass
+            # else:
+            #     raise ErroCriarReuniao('Entrevistador inválido.')
+
+            # Busca os contatos da coordenação regional
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
+            contato = response.json()
+            if contato["status"] == "error":
+                flash(data["message"], data["status"])
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+            
+            # Encaminha os emails de convocação e aviso
+            if('Libras' in request.form.get('disciplina')):
+                encaminhar_email_convocacao_interprete(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                            request.form.get('inscricao'), 
+                                            dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                            dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                            request.form.get('posicao'),
+                                            request.form.get('modalidade'),
+                                            url_page_convocacao)
+                encaminhar_email_afin_interprete(contato['afin']['contato'], 
+                                      request.form.get('processo_sei'), 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
+                encaminhar_email_afin_interprete("casgoiania@seduc.go.gov.br", 
+                                      request.form.get('processo_sei'), 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
+            else:
+                encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                            request.form.get('inscricao'), 
+                                            dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                            dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                            request.form.get('posicao'),
+                                            request.form.get('modalidade'),
+                                            request.form.get('diaReuniao'),
+                                            request.form.get('horaInicio'),
+                                            None,
+                                            url_page_convocacao)
+                encaminhar_email_afin_alterado(contato['afin']['contato'], 
+                                        request.form.get('processo_sei'), 
+                                        request.form.get('diaReuniao'), 
+                                        request.form.get('horaInicio'), 
+                                        None, 
+                                        dados_inscricao["data"]["inscricoes"][0]['nome'])
+
+            #     encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
+            #                                 request.form.get('inscricao'), 
+            #                                 dados_inscricao["data"]["inscricoes"][0]['nome'], 
+            #                                 dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+            #                                 dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+            #                                 dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+            #                                 request.form.get('posicao'),
+            #                                 request.form.get('modalidade'),
+            #                                 request.form.get('diaReuniao'),
+            #                                 request.form.get('horaInicio'),
+            #                                 linksReuniao['linkCandidato'],
+            #                                 url_page_convocacao)
+            #     encaminhar_email_afin(contato['afin']['contato'], 
+            #                           request.form.get('processo_sei'), 
+            #                           request.form.get('diaReuniao'), 
+            #                           request.form.get('horaInicio'), 
+            #                           linksReuniao['linkCandidato'], 
+            #                           dados_inscricao["data"]["inscricoes"][0]['nome'])
+
+            # Registra as alterações no banco de dados
+            if request.form.get("action") == "lancar_convocacao":
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", 
+                                                 json={
+                                                        "solicitacao_id": request.form.get("solicitacao_id"), 
+                                                        "inscricao": request.form.get("inscricao"), 
+                                                        "dia_reuniao": request.form.get('diaReuniao'), 
+                                                        "horario_entrevista": request.form.get('horaInicio'), 
+                                                        "link_entrevistador": linksReuniao['linkEntrevistador'] if linksReuniao else None,
+                                                        "entrevistador": entrevistador,
+                                                        "processo_id": request.args.get('processo_id'),
+                                                        "referencia": request.form.get("referencia"),
+                                                       })
+                data = response.json()
             
             # Exibe modal com resultado e prossegue para a página de solicitações
+            registrar_log("info", f"Usuário {session['servidor']['nome']} convocou o candidato {request.form.get('inscricao')} para o(a) {entrevistador} no dia {request.form.get('diaReuniao')} às {request.form.get('horaInicio')}.")
             flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+        
+        except (ErroEncaminharEmail, ErroCriarReuniao) as e:
 
-            # Redireciona para a página de solicitações
+            # Deleta a sala de reunião caso ocorra algum erro
+            if(linksReuniao and linksReuniao.get("idReuniao")):
+                excluir_reuniao_zoom(linksReuniao["idReuniao"])
+
+            # Exibe mensagem de erro e volta para a página de lançar convocações
+            flash(str(e), "error")
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+            registrar_log("error", f"Usuário {session['servidor']['nome']} tentou convocar o candidato {request.form.get('inscricao')} mas houve um erro: {str(e)} - {traceback.format_exc()}")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
         
         except Exception as e:
 
-            # Exibe mensagem de erro
-            flash("Erro ao criar a solicitação.", "error")
+            # # Deleta a sala de reunião caso ocorra algum erro
+            if(linksReuniao and linksReuniao.get("idReuniao")):
+                excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
-            # Loga o erro
-            logging.error('Erro ao criar a solicitação: ' + str(e) + '\n' + traceback.format_exc())
-
-            # Volta para a página de lançar convocações
+            # Exibe mensagem de erro e volta para a página de lançar convocações
+            flash(f"Erro ao criar a solicitação.", "error")
+            logging.error('Erro ao convocar candidato: ' + str(e) + '\n' + traceback.format_exc())
+            registrar_log("error", f"Usuário {session['servidor']['nome']} tentou convocar o candidato {request.form.get('inscricao')} mas houve um erro: {str(e)} - {traceback.format_exc()}")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
     # Busca os argumentos da URL
@@ -700,20 +810,16 @@ def lancar_convocacoes_page():
 
     try:
 
-        # Busca a lista de status de solicitação
+        # Busca a lista de status de solicitação e verifica se os parâmetros são válidos
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacao_status_list")
         data = response.json()
 
-        # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a lista de status de solicitação: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
         
-        # Lista de status de solicitação
         status_list = data["data"]
-
-        # Verifica se os parâmetros são válidos
         if status not in status_list:
             flash("Parâmetros inválidos.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
@@ -722,33 +828,26 @@ def lancar_convocacoes_page():
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/crud/ProcessoSeletivo/{processo_id}")
         data = response.json()
 
-        # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar o processo seletivo: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
         
-        # Processo seletivo
         processo = data["record"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "convocacao": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
-        # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar as solicitações do processo seletivo: {data['message']} - {data['traceback']}")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
         
-        # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
-        for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
-
         # Renderiza a página
+        registrar_log("info", f"Usuário {session['servidor']['nome']} acessou a página de lançamento de convocações do processo seletivo {processo_id}")
         return render_template("sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar_convocacoes.html", 
                             processo=processo,
                             solicitacoes=solicitacoes_paginated["solicitacoes"],
@@ -761,19 +860,16 @@ def lancar_convocacoes_page():
     
     except Exception as e:
 
-        # Exibe mensagem de erro
+        # Exibe mensagem de erro e volta para a página de lançar convocações
         flash("Erro ao buscar os dados para a solicitação.", "error")
-
-        # Loga o erro
         logging.error('Erro ao buscar os dados para a solicitação: ' + str(e) + '\n' + traceback.format_exc())
-
-        # Volta para a página inicial
+        registrar_log("error", f"Usuário {session['servidor']['nome']} tentou acessar a página de lançamento de convocações do processo seletivo {processo_id} mas houve um erro: {str(e)} - {traceback.format_exc()}")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
     
-
+    
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/proxima_inscricao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
 def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
     Rota para buscar a próxima inscrição a ser convocada.
@@ -785,29 +881,25 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
     """
 
     # Busca os argumentos da requisição
-    data = request.get_json()
+    json = request.get_json()
 
     # Verifica se os parâmetros são válidos
-    if not data["processo_seletivo_id"] or not data["municipio"] or not data["disciplina"]:
+    if not json["processo_seletivo_id"] or not json["municipio"] or not json["disciplina"]:
         return {"message": "Parâmetros inválidos.", "status": "error"}, 400
 
     try:
 
         # Busca a próxima inscrição
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": data["processo_seletivo_id"], "municipio_id": data["municipio"], "disciplina": data["disciplina"]})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/selecionar_inscricao", json={"processo_id": json["processo_seletivo_id"], "regiao": json["municipio"], "disciplina": json["disciplina"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
-        
-        # Próxima inscrição
-        proxima_inscricao = data["data"]
+            return data, 404
 
         # Retorna a próxima inscrição
-        return proxima_inscricao, 200
+        return data, 200
     
     except Exception as e:
 
@@ -820,7 +912,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/entrevistar_convocados", methods=['GET'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def entrevistar_convocados_page():
     """
     Rota para a página de análise de entrevistados do processo seletivo.
@@ -838,6 +930,11 @@ def entrevistar_convocados_page():
     query = request.args.get('query', default=None, type=str)
     page = request.args.get('page', default=1, type=int)
 
+    # Verifica o acesso à pasta Z:\SUPGDP\PSS_REGIONAIS
+    if not os.path.exists(r"Z:\SUPGDP\PSS_REGIONAIS"):
+        flash("Verifique o seu acesso à pasta Z.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page"))
+
     try:
 
         # Busca o processo seletivo
@@ -867,7 +964,7 @@ def entrevistar_convocados_page():
         status_list = data["data"]
 
         # Busca as solicitações do processo seletivo
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/solicitacoes_com_convocacao_by_processo_id_and_query", json={"processo_id": processo_id, "status": status, "query": query, "page": page, "page_size": 15, "entrevista": True, "usuario_id": session["usuario"]["id"]})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -879,10 +976,13 @@ def entrevistar_convocados_page():
         # Solicitações paginadas
         solicitacoes_paginated = data["data"]
 
-        # Formata a data da solicitação
+        # Ajusta os dados recebidos da API
         for solicitacao in solicitacoes_paginated["solicitacoes"]:
-            solicitacao["data_solicitacao"] = datetime.strptime(solicitacao["data_solicitacao"], '%a, %d %b %Y %H:%M:%S %Z').strftime("%d/%m/%Y")
-
+            
+            # Verifica se a solicitação possui uma declaração
+            if solicitacao.get("ultima_convocacao") and os.path.exists(os.path.join(f"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{solicitacao['ultima_convocacao']['inscricao']['inscricao']}.pdf")):
+                    solicitacao["declaracao"] = True
+                
         # Renderiza a página
         return render_template("sistema_do_processo_seletivo_simplificado/entrevistar_convocados/entrevistar_convocados.html", 
                             processo=processo, 
@@ -907,7 +1007,7 @@ def entrevistar_convocados_page():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/concluir_convocacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
 def entrevistar_convocados_page_concluir_convocacao():
     """
     Rota para concluir a convocação de uma inscrição.
@@ -918,16 +1018,44 @@ def entrevistar_convocados_page_concluir_convocacao():
         redirect: Redireciona para a página de criar solicitações.
     """
 
+    # Busca os argumentos da requisição
+    processo_id = request.form.get('conclusao_processo_id')
+    solicitacao_id = request.form.get('conclusao_solicitacao_id')
+    processo_sei = request.form.get('conclusao_processo_sei')
+    inscricao = request.form.get('conclusao_inscricao_hidden')
+    status_convocacao = request.form.get('conclusao_status_convocacao')
+    motivo = request.form.get('conclusao_motivo')
+    termino_licenca = request.form.get('conclusao_licenca')
+    documento_comprobatorio_licenca = request.files.get("conclusao_documento")
+
     # Valida os parâmetros
-    if not request.form.get("conclusao_solicitacao_id") or not request.form.get("conclusao_status_convocacao"):
+    if not solicitacao_id or not status_convocacao:
         flash("Preencha todos os campos.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
 
-    if request.form.get("conclusao_status_convocacao") != "Aprovado na entrevista" and not (request.form.get("conclusao_motivo") or request.form.get("conclusao_licenca")):
+    if status_convocacao != "Aprovado na entrevista" and status_convocacao != "Desistência formal" and not (motivo or termino_licenca):
         flash("Preencha o documento da conclusão.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
     
     try:
+
+        # Salva o documento comprobatória se for uma licença
+        if status_convocacao == "Licença médica, paternidade ou maternidade" or status_convocacao == "Desistência formal":
+
+            # Verifica se o arquivo é um PDF
+            if documento_comprobatorio_licenca.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+                flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+                return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+            # Salva o arquivo
+            if status_convocacao == "Licença médica, paternidade ou maternidade":
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\LICENÇAS_PSS_2024"
+            else:
+                base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DESISTENCIAS_PSS_2024"
+            i = 1
+            while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+                i += 1
+            documento_comprobatorio_licenca.save(os.path.join(base_path, f"{inscricao}_{i}.pdf"))
 
         # Busca a lista de status de solicitação
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/convocacao_status_list")
@@ -943,12 +1071,39 @@ def entrevistar_convocados_page_concluir_convocacao():
         status_list = data["data"]
 
         # Valida o status de convocação
-        if request.form.get("conclusao_status_convocacao") not in status_list:
+        if status_convocacao not in status_list:
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+
+        # FIXME: Corrigir bot do SEI
+        # resposta_sei = None
+        # # Confere o resultado para enviar para o SEI
+        # if status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista":
+        #     resposta_sei = despacho_entrevista_sei(processo_sei, solicitacao_id, status_convocacao, motivo if motivo else None)
         
+        # if not resposta_sei and (status_convocacao == "Aprovado na entrevista" or status_convocacao == "Reprovado na entrevista"):
+        #     logging.error(f"Erro ao criar documento SEI: {data['message']} - {data['traceback']}")
+        #     flash(data["message"], data["status"])
+        #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+        
+        # Busca os dados do candidato
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": inscricao, "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
+        dados_inscricao = response.json()
+        
+        if dados_inscricao["status"] == "error":
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
+        # Busca os contatos da coordenação regional
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
+        contato = response.json()
+        
+        if contato["status"] == "error":
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
         # Requisição para concluir a convocação
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": request.form.get("conclusao_solicitacao_id"), "status_convocacao": request.form.get("conclusao_status_convocacao"), "conclusao_motivo": request.form.get("conclusao_motivo"), "termino_licenca": request.form.get("conclusao_licenca")})
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_convocacao", json={"solicitacao_id": solicitacao_id, "status_convocacao": status_convocacao, "conclusao_motivo": motivo, "termino_licenca": termino_licenca})
         data = response.json()
 
         # Verifica se a requisição foi bem sucedida
@@ -959,7 +1114,7 @@ def entrevistar_convocados_page_concluir_convocacao():
 
         # Registra log
         registrar_log("info", f"Usuário {session['servidor']['nome']} concluiu a entrevista relacionada à solicitação {request.form.get('conclusao_solicitacao_id')} no sistema do processo seletivo simplificado.")
-
+        
         # Exibe modal com resultado e prossegue para a página de solicitações
         flash(data["message"], data["status"])
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
@@ -970,3 +1125,358 @@ def entrevistar_convocados_page_concluir_convocacao():
         flash("Erro ao concluir solicitação.", "error")
         logging.error('Erro ao concluir solicitação: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
+    
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_declaracao", methods=['GET','POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def anexar_declaracao():
+    
+    # Busca os dados do servidor para salvar o arquivo
+    nome = request.form.get("txtNome")
+    cpf = request.form.get("txtCpf")
+    id_inscricao = request.form.get("txtIdInscricao")
+    inscricao = request.form.get("txtInscricao")
+    arquivo = request.files["inputDeclaracao"]
+
+    # Verifica se o arquivo foi enviado
+    if arquivo.filename == "":
+        flash("Selecione um arquivo.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Verifica se o arquivo é um PDF
+    if arquivo.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+        flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Valida os parâmetros
+    if not nome or not cpf or not id_inscricao or not inscricao:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    try:
+
+        # Salva o arquivo em um diretório e exibe mensagem de sucesso
+        arquivo.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\DECLARACOES_PSS_2024", f"{inscricao}.pdf"))
+        registrar_log("info", f"Usuário {session['servidor']['nome']} anexou a declaração de {nome} com o ID {id_inscricao} e inscrição {inscricao} no sistema do processo seletivo simplificado.")
+        flash("Declaração anexada com sucesso.", "success")
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao salvar a declaração.", "error")
+        logging.error('Erro ao salvar a declaração na pasta Z: ' + str(e) + '\n' + traceback.format_exc())
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/anexar_mudanca_municipio", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def anexar_mudanca_municipio():
+    
+    # Busca os dados do servidor para salvar o arquivo
+    id = request.form.get("id_modal_editar_inscricao")
+    inscricao = request.form.get("inscricao_modal_editar_inscricao")
+    municipio = request.form.get("municipio_modal_editar_inscricao")
+    documento_mudanca_municipio = request.files["documento_modal_editar_inscricao"]
+
+    # Verifica se o arquivo foi enviado
+    if documento_mudanca_municipio.filename == "":
+        flash("Selecione um arquivo.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+    
+    # Verifica se o arquivo é um PDF
+    if documento_mudanca_municipio.mimetype not in {'application/pdf', 'image/png', 'image/jpeg'}:
+        flash("O arquivo deve ser PDF ou imagem (png/jpeg).", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    # Valida os parâmetros
+    if not id or not municipio:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+    try:
+
+        # Salva o arquivo em um diretório e exibe mensagem de sucesso
+        base_path = r"Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\MUDANCA_MUNICIPIOS_PSS_2024"
+        i = 1
+        while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+            i += 1
+        documento_mudanca_municipio.save(os.path.join(base_path, f"{inscricao}_{i}.pdf"))
+
+        # Requisição para editar uma inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_inscricao", json={"inscricao_id": id, "regiao_id": municipio})
+        data = response.json()
+        
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao atualizar a inscrição: {data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+        
+        # Registra o log
+        flash("Declaração anexada com sucesso.", "success")
+        registrar_log("info", f"Usuário {session['servidor']['nome']} mudou o município da inscrição {inscricao} para {municipio} no sistema do processo seletivo simplificado.")
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        flash("Erro ao alterar o município.", "error")
+        logging.error('Erro ao alterar o município: ' + str(e) + '\n' + traceback.format_exc())
+
+    return redirect(url_for("sistema_do_processo_seletivo_simplificado.consultar_inscricoes_page", **request.args))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/declaracao/<inscricao>")
+# Não adicionar as verificações de acesso nessa rota.
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario") 
+def abrir_arquivo(inscricao):
+    """
+    Rota para abrir o arquivo de declaração.
+
+    - /declaracao/<inscricao> (GET) - Rota para abrir o arquivo de declaração.
+
+    Args:
+        inscricao (str): Inscrição do candidato.
+
+    Returns:
+        send_file: Arquivo de declaração.
+    """
+
+    # Abre o arquivo
+    return send_from_directory(r"Z:\SUPGDP\PSS_REGIONAIS\DOCUMENTOS\DECLARACOES_PSS_2024", f'{inscricao}.pdf')
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/get_cargo_atual_servidor", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuario")
+def get_cargo_atual_servidor():
+    
+    # Busca os dados do servidor
+    cpf = request.json.get("cpf")
+
+    # Verifica se o cpf foi informado
+    if not cpf:
+        logging.error("CPF não informado na rota get_cargo_atual_servidor.")
+        return jsonify({"status": "error", "message": "CPF não informado."})
+
+    try:
+
+        # Busca o cargo atual do servidor
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_cargo_atual_servidor", json={"cpf": cpf})
+        return response.json()
+
+    except Exception as e:
+
+        # Exibe mensagem de erro
+        logging.error('Erro ao buscar o cargo atual do servidor: ' + str(e) + '\n' + traceback.format_exc())
+        return jsonify({"status": "error", "message": "Erro ao buscar o cargo atual do servidor."})
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/quantidade_de_convocacoes_por_horario_service", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
+def quantidade_de_convocacoes_por_horario():
+    """
+    Rota para buscar a próxima inscrição a ser convocada.
+
+    - / (POST) - Rota para buscar a próxima inscrição a ser convocada.
+
+    Returns:
+        jsonify: JSON com a próxima inscrição a ser convocada.
+    """
+
+    # Busca os argumentos da requisição
+    data = request.json.get('data')
+    hora = request.json.get('hora')
+    entrevistador = request.json.get('entrevistador')
+
+    # Verifica se os parâmetros são válidos
+    if not data or not hora or not entrevistador:
+        return {"message": "Parâmetros inválidos.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/quantidade_de_convocacoes_por_horario", json={"data": data, "hora": hora, "entrevistador": entrevistador})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna a próxima inscrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Loga o erro
+        logging.error('Erro ao buscar a próxima inscrição: ' + str(e) + '\n' + traceback.format_exc())
+
+        # Retorna mensagem de erro
+        return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_detalhes_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def buscar_detalhes_inscricao():
+    """
+    Rota para buscar os detalhes uma inscrição.
+
+    - / (POST) - Rota para buscar os detalhes uma inscrição.
+
+    Returns:
+        jsonify: JSON com os detalhes uma inscrição.
+    """
+
+    # Busca os argumentos da requisição
+    inscricao_id = request.json.get('inscricao_id')
+
+    # Verifica se os parâmetros são válidos
+    if not inscricao_id:
+        return {"message": "Informe todos os parâmetros.", "status": "error"}, 400
+
+    try:
+
+        # Busca a próxima inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_detalhes_inscricao", json={"inscricao_id": inscricao_id})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna a próxima inscrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Retorna uma mensagem de erro
+        logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao")
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def retificar_inscricao_page():
+
+    # Busca os dados da URL
+    processo_id = request.args.get("processo_id")
+
+    # Renderiza a página
+    return render_template("sistema_do_processo_seletivo_simplificado/retificar_inscricao/retificar_inscricao.html",
+                           voltar_href=url_for("sistema_do_processo_seletivo_simplificado.home_page", processo_id=processo_id))
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao_page_buscar_detalhes_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def retificar_inscricao_page_buscar_detalhes_inscricao():
+    """
+    Rota para buscar os detalhes uma inscrição.
+
+    - / (POST) - Rota para buscar os detalhes uma inscrição.
+
+    Returns:
+        jsonify: JSON com os detalhes uma inscrição.
+    """
+
+    # Busca os argumentos da requisição
+    processo_seletivo_id = request.args.get('processo_id')
+    inscricao = request.json.get('inscricao')
+
+    # Verifica se os parâmetros são válidos
+    if not processo_seletivo_id or not inscricao:
+        return {"message": "Informe todos os parâmetros.", "status": "error"}, 400
+
+    try:
+
+        # Busca os dados da inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_detalhes_inscricao_by_numero_inscricao", json={"inscricao": inscricao, "processo_seletivo_id": processo_seletivo_id})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a inscrição: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna os dados da isncrição
+        return data, 200
+    
+    except Exception as e:
+
+        # Retorna uma mensagem de erro
+        logging.error('Erro ao buscar os detalhes da inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        return {"message": "Erro ao buscar os detalhes da inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/retificar_inscricao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Administrador")
+def retificar_inscricao_page_retificar_inscricao():
+
+    # Busca os dados do formulário
+    processo_id = request.form.get("processo_id")
+    inscricao = request.form.get("inscricao")
+    tipo_formacao = request.form.get("tipo_formacao")
+    pontuacao_formacao = request.form.get("pontuacao_formacao")
+    pontuacao_curso_complementar = request.form.get("pontuacao_curso_complementar")
+    pontuacao_experiencia = request.form.get("pontuacao_experiencia")
+    pontuacao_total = request.form.get("pontuacao_total")
+    posicao_ac = request.form.get("posicao_ac")
+    posicao_pcd = request.form.get("posicao_pcd")
+    posicao_rf = request.form.get("posicao_rf")
+    situacao = request.form.get("situacao")
+    documento = request.files.get("documento")
+    action = request.form.get("action")
+
+    # Verifica se os dados foram preenchidos
+    if not processo_id or not inscricao or not tipo_formacao or not pontuacao_formacao\
+    or not pontuacao_curso_complementar or not pontuacao_experiencia or not pontuacao_total\
+    or not posicao_ac or not action:
+        flash("Preencha todos os campos.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+    try:
+
+        # Insere o documento na pasta Z
+        base_path = "Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\ACAO_JUDICIAL_PSS_2024"
+        i = 1
+        while os.path.exists(os.path.join(base_path, f"{inscricao}_{i}.pdf")):
+            i += 1
+        documento.save(os.path.join("Z:\\SUPGDP\\PSS_REGIONAIS\\DOCUMENTOS\\ACAO_JUDICIAL_PSS_2024", f"{inscricao}_{i}.pdf"))
+
+        # Requisição para retificar a inscrição
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/retificar_inscricao", json={
+            "inscricao": inscricao,
+            "processo_id": processo_id,
+            "tipo_formacao": tipo_formacao,
+            "pontuacao_formacao": pontuacao_formacao,
+            "pontuacao_curso_complementar": pontuacao_curso_complementar,
+            "pontuacao_experiencia": pontuacao_experiencia,
+            "pontuacao_total": pontuacao_total,
+            "posicao_ac": posicao_ac,
+            "posicao_pcd": posicao_pcd,
+            "posicao_rf": posicao_rf,
+            "situacao": situacao,
+            "action": action})
+        data = response.json()
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar a inscrição: {data['message']} - {data['traceback']}")
+            flash("Erro ao retificar a inscrição.", "error")
+            return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+        # Registra o log e retorna o resultado
+        registrar_log("info", f"Usuário {session['servidor']['nome']} alterou a inscrição do candidato de inscrição nº{inscricao}.")
+        flash("Inscrição alterada com sucesso.", "success")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+    except Exception as e:
+        logging.error('Erro ao retificar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao retificar a inscrição.", "error")
+        return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))

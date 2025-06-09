@@ -1,0 +1,112 @@
+<script>
+
+    /*
+    * Busca os dados da inscrição ao terminar de preencher o campo
+    * de inscrição e preenche os campos de CPF, Nome e Disciplina
+    */
+    async function fetchInscricaoData(inscricao) {
+
+        try {
+
+            // Limpa os campos
+            document.getElementById('cpf').value = '';
+            document.getElementById('nome').value = '';
+            document.getElementById('disciplina').value = '';
+            document.getElementById('regiao').value = '';
+            document.getElementById('disciplina_disabled').value = '';
+            document.getElementById('regiao_disabled').value = '';
+            document.getElementById('tipo_formacao').value = '';
+            document.getElementById('pontuacao_formacao').value = '';
+            document.getElementById('pontuacao_curso_complementar').value = '';
+            document.getElementById('pontuacao_experiencia').value = '';
+            document.getElementById('pontuacao_total').value = '';
+            document.getElementById('posicao_ac').value = '';
+            document.getElementById('posicao_pcd').value = '';
+            document.getElementById('posicao_rf').value = '';
+            document.getElementById('situacao').value = '';
+            document.getElementById('observacao').value = '';
+            document.getElementById('incluir').classList.add('disabled');
+            document.getElementById('incluir').classList.add('bg-secondary');
+            document.getElementById('inapto').classList.add('disabled');
+            document.getElementById('inapto').classList.add('bg-secondary');
+            document.getElementById('apto').classList.add('disabled');
+            document.getElementById('apto').classList.add('bg-secondary');
+            document.getElementById('incluir').classList.remove('bg-custom-green-1');
+            document.getElementById('inapto').classList.remove('bg-danger');
+            document.getElementById('apto').classList.remove('bg-success');
+            document.getElementById('tipo_formacao').readOnly = false;
+            document.getElementById('pontuacao_formacao').readOnly = false;
+            document.getElementById('pontuacao_curso_complementar').readOnly = false;
+            document.getElementById('pontuacao_experiencia').readOnly = false;
+            document.getElementById('pontuacao_total').readOnly = false;
+            document.getElementById('posicao_ac').readOnly = false;
+            document.getElementById('posicao_pcd').readOnly = false;
+            document.getElementById('posicao_rf').readOnly = false;
+            document.getElementById('situacao').readOnly = false;
+
+            // Consulta os dados da inscrição
+            const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.retificar_inscricao_page_buscar_detalhes_inscricao', **request.args) }}",
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        "inscricao": inscricao
+                    })
+                });
+            const data = await response.json();
+
+            // Atualiza os campos com os dados retornados
+            document.getElementById('cpf').value = data.data.cpf;
+            document.getElementById('nome').value = data.data.nome;
+            document.getElementById('disciplina').value = data.data.disciplina;
+            document.getElementById('regiao').value = data.data.regiao;
+            document.getElementById('disciplina_disabled').value = data.data.disciplina;
+            document.getElementById('regiao_disabled').value = data.data.regiao;
+            document.getElementById('tipo_formacao').value = data.data.tipo_formacao;
+            document.getElementById('pontuacao_formacao').value = data.data.pontuacao_formacao;
+            document.getElementById('pontuacao_curso_complementar').value = data.data.pontuacao_curso_complementar;
+            document.getElementById('pontuacao_experiencia').value = data.data.pontuacao_experiencia;
+            document.getElementById('pontuacao_total').value = data.data.pontuacao_total;
+            document.getElementById('posicao_ac').value = data.data.posicao_ampla_concorrencia;
+            document.getElementById('posicao_pcd').value = data.data.posicao_cota_pcds || '';
+            document.getElementById('posicao_rf').value = data.data.posicao_cota_rf || '';
+            document.getElementById('situacao').value = data.data.situacao || '';
+            document.getElementById('observacao').value = data.data.observacao || '';
+
+            if (!data.data.flag_sub_judice) {
+
+                // Formata o botão de incluir
+                document.getElementById('incluir').classList.remove('disabled');
+                document.getElementById('incluir').classList.remove('bg-secondary');
+                document.getElementById('incluir').classList.add('bg-custom-green-1');
+
+            } else if (!data.data.flag_inapto && !data.data.flag_apto) {
+
+                // Formata os botões apto e inapto
+                document.getElementById('inapto').classList.remove('disabled');
+                document.getElementById('inapto').classList.remove('bg-secondary');
+                document.getElementById('inapto').classList.add('bg-danger');
+                document.getElementById('apto').classList.remove('disabled');
+                document.getElementById('apto').classList.remove('bg-secondary');
+                document.getElementById('apto').classList.add('bg-success');
+
+                // Coloca todos os campos como readonly
+                document.getElementById('tipo_formacao').readOnly = true;
+                document.getElementById('pontuacao_formacao').readOnly = true;
+                document.getElementById('pontuacao_curso_complementar').readOnly = true;
+                document.getElementById('pontuacao_experiencia').readOnly = true;
+                document.getElementById('pontuacao_total').readOnly = true;
+                document.getElementById('posicao_ac').readOnly = true;
+                document.getElementById('posicao_pcd').readOnly = true;
+                document.getElementById('posicao_rf').readOnly = true;
+                document.getElementById('situacao').readOnly = true;
+            }
+
+        } catch (error) {
+            console.error(error);
+        }
+
+    }
+</script>

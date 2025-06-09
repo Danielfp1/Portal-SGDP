@@ -1,0 +1,54 @@
+<script>
+    document.getElementById("municipios").addEventListener("change", async function(){
+        // Pega o valor do select
+        let municipioId = this.value;
+
+        if(municipioId === "") {
+            // Se o valor for vazio, limpa o select de escolas
+            document.getElementById("escolas").innerHTML = "";
+            return;
+        }
+
+        // Guarda o valor do select de municipios no input hidden
+        municipio = document.getElementById("municipio");
+        municipio.value = this.options[this.selectedIndex].text;
+
+        // Faz a requisição para a api
+        let response = await fetch(`/sistema_de_ferias_coletivas/buscar_escolas`,{
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ municipio_id: municipioId })
+        });
+
+        // Verifica se a requisição foi bem sucedida            
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Busca os dados da resposta
+        const data = await response.json();
+        const escolasSelect = document.getElementById("escolas");
+
+        // Limpa o select das escolas
+        escolasSelect.innerHTML = "";
+
+        if(data["escolas"].length > 1){
+            escolasSelect.innerHTML = `<option value="" selected disabled>Selecione uma Escola</option>`;
+            data["escolas"].forEach(escola => {
+                escolasSelect.innerHTML += `<option value="${escola['id']}">${escola['nome']}</option>`;
+            })
+        }else {
+            escolasSelect.innerHTML = `<option value="${data["escolas"][0]['id']}" selected>${data["escolas"][0]['nome']}</option>`;
+            escola = document.getElementById("escola");
+            escola.value = data["escolas"][0]['nome'];
+        }
+    })
+
+    document.getElementById("escolas").addEventListener("change", function(){
+        // Guarda o valor do select de escolas no input hidden
+        escola = document.getElementById("escola");
+        escola.value = this.options[this.selectedIndex].text;
+    })
+</script>

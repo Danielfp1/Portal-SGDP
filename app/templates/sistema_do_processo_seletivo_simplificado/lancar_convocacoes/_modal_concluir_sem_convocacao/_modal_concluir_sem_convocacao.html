@@ -1,0 +1,30 @@
+<div class="modal fade" id="modalConcluirSemConvocacao" tabindex="-1" aria-labelledby="modalConcluirSemConvocacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page', **request.args) }}" method="POST" id="modalConcluirSemConvocacaoForm">
+                
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalConcluirSemConvocacao">Concluir</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="action" value="apenas_concluir">
+                    <input type="text" class="d-none" id="solicitacao_id_concluir_sem_convocacao" name="solicitacao_id_concluir_sem_convocacao" required readonly>
+                    Concluir essa solicitação sem uma convocação?
+
+                </div>
+
+                <div class="modal-footer">
+                    <button id="btnFecharSemConvocacao" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button id="SemConvocacao" type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+                
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/lancar_convocacoes/_modal_concluir_sem_convocacao/_scripts.html' %}

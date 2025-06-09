@@ -1,0 +1,236 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
+import logging
+
+# Imports de terceiros
+import pandas as pd
+import numpy as np
+from sqlalchemy import or_
+
+# Imports locais
+from app.config.db import db
+from app.models.base.Servidor import Servidor
+from app.models.base.Vinculo import Vinculo
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_SEM_VINCULOS_ANALITICO, PATH_CONTRATOS_SEM_VINCULOS_FOLHA
+from app.utils.db_utils import set_ultima_atualizacao
+from app.utils.pandas_utils import return_updates, update_to_html
+
+# =================================================================================================================================================================
+# Funções auxiliares
+# =================================================================================================================================================================
+
+def _obter_dados_banco():
+    """Obtém as funções do banco de dados."""
+
+    # Cria a query
+    query = (Vinculo.query\
+        .with_entities(
+            Vinculo.vinculo,
+            Servidor.cpf,
+            Vinculo.situacao_vinculo,
+            Vinculo.data_inicio,
+            Vinculo.data_fim,
+            Vinculo.cargo_id)
+        .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
+        .filter(Vinculo.vinculo.is_(None), or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())))
+    
+    # Converte a query para um DataFrame
+    df = pd.read_sql(query.statement, con=db.engine, dtype="str")
+    
+    # Adiciona a fonte dos dados
+    df['source'] = 'banco'
+
+    # Retorna o DataFrame
+    return df
+
+
+def _obter_dados_datasource():
+    """Obtém os dados extraídos das fontes de dados."""
+    
+    # Carregando os DataFrames
+    df_analitico = pd.read_excel(PATH_SEM_VINCULOS_ANALITICO, dtype="str")
+    df_folha = pd.read_excel(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, dtype="str")
+
+    # Verificando por duplicatas antes de juntar os DataFrames
+    apenas_no_analitico = df_analitico[df_analitico['cpf'].isin(set(df_analitico['cpf']) - set(df_folha['cpf']))]
+
+    # Concatenando os DataFrames
+    df_folha = pd.concat([df_folha, apenas_no_analitico], ignore_index=True)
+
+    # Retornando o DataFrame
+    return df_folha
+
+
+def _calcular_diferencas(df_banco, df_folha):
+    """Calcula as diferenças entre os DataFrames."""
+
+    # Retorna as diferenças entre os DataFrames
+    diff = return_updates(df_banco, df_folha, "cpf", ["vinculo", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], ("_banco", "_folha"))
+
+    # Substitui os valores nulos por None
+    diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
+
+    # Renomeia a coluna _merge para merge
+    diff = diff.rename(columns={"_merge": "merge"})
+
+    # Retorna as diferenças
+    return diff
+
+
+def _atualizar_dados(diff):
+    """Atualiza os vínculos no banco de dados de acordo com as diferenças."""
+
+    # Lista para armazenar os novos vínculos
+    novos_vinculos = []
+
+    # Itera sobre as diferenças
+    for row in diff.itertuples():
+
+        # Verifica se o vínculo ainda não existe no banco de dados
+        if row.merge == "right_only":
+
+            # Cria um registro a ser adicionado ao banco de dados
+            vinculo = _adicionar_novo_registro(row, diff)
+
+            # Adiciona o registro à lista de vínculos a serem adicionados
+            if vinculo:
+                novos_vinculos.append(vinculo)
+
+        # Verifica se o vínculo já existe no banco de dados, mas foi modificada
+        elif row.merge == "both":
+
+            # Atualiza o registro
+            _atualizar_registro(row)
+
+        # Verifica se o vínculo está ativo no banco de dados, mas não apareceu na folha
+        else:
+
+            # Finaliza o registro
+            _finalizar_registro(row, diff)
+            
+    # Adiciona os novos vínculos ao banco de dados
+    if novos_vinculos:
+        db.session.add_all(novos_vinculos)
+
+    # Envia as alterações para o banco de dados
+    db.session.commit()
+
+
+def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
+    """
+    Adiciona um novo registro ao banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem adicionados.
+        df (pd.DataFrame): DataFrame com as diferenças.
+
+    Returns:
+        Vinculo: Objeto Vinculo criado.
+    """
+
+    # Verifica se o vínculo já existe no banco de dados (pode não ter sido buscado devido à já estar inativo)
+    vinculo = Vinculo.query.join(Servidor, Vinculo.servidor_id == Servidor.id).filter(Servidor.cpf == row.cpf).first()
+
+    # Verifica se o vínculo já existe no banco de dados
+    if vinculo:
+
+        # Verifica se já possui data de exclusão
+        if vinculo.data_fim:
+                
+            # Remove o registro do DataFrame para não aparecer na tabela de diferenças
+            df.drop(row.Index, inplace=True)
+
+        else:
+
+            # Finaliza o registro
+            _finalizar_registro(row, df)
+
+        # Retorna None
+        return None
+
+    # Busca o servidor no banco de dados
+    servidor = Servidor.query.filter(Servidor.cpf == row.cpf).first()
+
+    # Cria o vínculo
+    vinculo = Vinculo(servidor_id=servidor.id, cargo_id=row.cargo_id_folha, situacao_vinculo=row.situacao_vinculo_folha, data_inicio=row.data_inicio_folha, data_fim=row.data_fim_folha)
+
+    # Retorna o servidor
+    return vinculo
+
+
+def _atualizar_registro(row: pd.Series) -> None:
+    """
+    Atualiza um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
+    """
+    
+    # Procura o vínculo no banco de dados
+    vinculo = Vinculo.query.join(Servidor, Vinculo.servidor_id == Servidor.id).filter(Servidor.cpf == row.cpf).first()
+
+    # Verifica se está tratando do mesmo vínculo da pessoa pelo CPF e data de início visto que não há vínculo
+    if not vinculo:
+        return
+
+    # Atualiza os dados
+    vinculo.cargo_id = row.cargo_id_folha
+    vinculo.situacao_vinculo = row.situacao_vinculo_folha
+    vinculo.data_fim = row.data_fim_folha
+
+
+def _finalizar_registro(row: pd.Series, df: pd.DataFrame) -> None:
+    """
+    Finaliza (adiciona data fim) um registro no banco de dados.
+
+    Args:
+        row (pd.Series): Linha do DataFrame com os dados a serem finalizados.
+        df (pd.DataFrame): DataFrame com as diferenças.
+    """
+
+    # Copia os dados do banco para mostrar na tabela de diferenças
+    df.loc[row.Index, "cargo_id_folha"] = row.cargo_id_banco
+    df.loc[row.Index, "situacao_vinculo_folha"] = row.situacao_vinculo_banco
+    df.loc[row.Index, "data_inicio_folha"] = row.data_inicio_banco
+
+    # Adiciona a data fim
+    data_fim = datetime.now().strftime('%Y-%m-%d')
+    df.loc[row.Index, "data_fim_folha"] = data_fim
+
+    # Procura o vínculo no banco de dados
+    vinculo = Vinculo.query.join(Servidor, Vinculo.servidor_id == Servidor.id).filter(Servidor.cpf == row.cpf).first()
+
+    # Finaliza o vínculo
+    vinculo.data_fim = data_fim
+
+
+# =================================================================================================================================================================
+# Função principal
+# =================================================================================================================================================================
+
+def atualizar_sem_vinculos():
+    """
+    Função para atualizar os vínculos no banco de dados.
+
+    Returns:
+        dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
+    """
+
+    logging.info("Carregando dados.")
+    df_banco = _obter_dados_banco()
+    df_folha = _obter_dados_datasource()
+
+    logging.info("Corrigindo as inconsistências.")
+    diff = _calcular_diferencas(df_banco, df_folha)
+    _atualizar_dados(diff)
+    set_ultima_atualizacao("SGDP_VINCULOS (sem vínculos)")
+
+    logging.info("Atualização de vínculos finalizada.")
+    return {
+        "html": update_to_html(diff, "cpf", ("_banco", "_folha"), ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id"], "merge"),
+        "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+    }

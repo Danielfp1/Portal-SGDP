@@ -22,19 +22,39 @@ Scripts
 #}
 
 <script>
+    /* */
+    socket.on('teste', () => {
+        console.log('Conectado ao servidor de WebSocket');
+    });
+
+
     /*
-    * Função para impossibilitar o usuário de interagir com a página.
+    * Função para impossibilitar o usuário de interagir com a página e modais.
     */
     function travarPagina() {
+
+        // Trava a página
         document.body.classList.add('pe-none');
         document.body.classList.add('opacity-50');
+
+        // Trava todos os modais
+        document.querySelectorAll('.modal, .modal-dialog, .modal-content').forEach(element => {
+            element.classList.add('pe-none');
+        });
     }
 
     /*
-    * Função para desbloquear a página.
+    * Função para desbloquear a página e modais.
     */
     function destravarPagina() {
+
+        // Libera a página
         document.body.classList.remove('pe-none');
         document.body.classList.remove('opacity-50');
+
+        // Libera todos os modais
+        document.querySelectorAll('.modal, .modal-dialog, .modal-content').forEach(element => {
+            element.classList.remove('pe-none');
+        });
     }
 </script>

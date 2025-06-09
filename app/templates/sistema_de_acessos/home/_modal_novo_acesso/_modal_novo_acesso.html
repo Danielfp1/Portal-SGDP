@@ -1,0 +1,40 @@
+<div class="modal fade" id="modalNovoAcesso" tabindex="-1" aria-labelledby="modalNovoAcesso" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_acessos.home_page_criar_acesso', **request.args) }}" method="POST" id="modalNovoAcessoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovoAcesso">Novo acesso</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="cpf" class="form-label">Informe o CPF do servidor.</label>
+                    <input type="text" class="form-control" id="cpf" name="cpf" placeholder="Informe o CPF do servidor" required>
+                    <div class="position-relative mb-4">
+                        <div id="resultado-pessoas" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                    </div>
+
+                    <label for="sistema" class="form-label">Selecione o sistema.</label>
+                    <select class="form-select mb-4" id="sistema" name="sistema" required>
+                        <option value="" selected>Selecione o sistema.</option>
+                        {% for sistema in sistemas %}
+                            <option value="{{ sistema.id }}">{{ sistema.nome }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="nivel_acesso" class="form-label">Selecione o nível de acesso.</label>
+                    <select class="form-select mb-4" id="nivel_acesso" name="nivel_acesso" required>
+                        <option value="" selected>Selecione o nível de acesso.</option>
+                        {% for nivel in niveis_acesso %}
+                            <option value="{{ nivel.id }}">{{ nivel.descricao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

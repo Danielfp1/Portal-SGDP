@@ -139,3 +139,48 @@ def remover_caracteres_especiais(nome: str):
     nome = re.sub(r'[^\w\s]', '', nome)
 
     return nome
+
+
+def formatar_data_referencia(codigo: str):
+    """
+    Converte uma string no formato Myyyy ou MMyyyy (ex: '42025') para formato por extenso: 'mês/ANO' (ex: 'abril/2025')
+
+    Args:
+        codigo: String no formato MMyyyy (1 ou 2 dígitos para mês)
+
+    Returns:
+        formato_extenso: String no formato "mês_por_extenso/AAAA" 
+
+    Exemplos:
+        >>> formatar_mes_ano('42025')
+        ('04/2025', 'abril/2025')
+        
+        >>> formatar_mes_ano('22023')
+        ('02/2023', 'fevereiro/2023')
+    """
+    MESES = {
+    1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril",
+    5: "maio", 6: "junho", 7: "julho", 8: "agosto",
+    9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"
+    }
+    
+    # Extrai mês e ano da string
+    if len(codigo) == 5:  # Formato 1 dígito para mês (MMyyy)
+        mes = int(codigo[0])
+        ano = int(codigo[1:5])
+    elif len(codigo) == 6:  # Formato 2 dígitos para mês (MMyyyy)
+        mes = int(codigo[:2])
+        ano = int(codigo[2:6])
+    else:
+        raise ValueError("Formato inválido. Use Myyyy (5 caracteres) ou MMyyyy (6 caracteres)")
+
+    # Validações
+    if not (1 <= mes <= 12):
+        raise ValueError("Mês inválido (deve ser entre 1 e 12)")
+
+    if ano < 1000:  # Ano mínimo razoável
+        raise ValueError("Ano inválido")
+
+    formato_extenso = f"{MESES[mes]}-{ano}"  # abril-2025
+
+    return formato_extenso

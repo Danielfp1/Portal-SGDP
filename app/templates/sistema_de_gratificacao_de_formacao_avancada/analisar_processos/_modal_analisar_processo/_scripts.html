@@ -1,0 +1,23 @@
+<script>
+    async function abrirModalAnalisarProcesso(id, processo, acao){
+        // Pega o valor de ID pelo atributo do input
+        const botaoConfirmar = document.getElementById("btnAnalisarProcessoModal");
+        document.getElementById("inputProcessoAnalisar").value = processo
+        document.getElementById("inputIdProcessoAnalisar").value = id
+       
+        // Verifica qual ação o usuário está executando
+       if(acao == "deferir"){
+            document.getElementById("labelProcessoAnalisar").innerText = "Deferimento do processo: " + processo;
+            document.getElementById("labelResposta").innerText = "Preencha o Histórico RHNet";
+            document.getElementById("txtResposta").value = "";
+            document.getElementById("inputAcao").value = acao;
+            botaoConfirmar.classList.replace("btn-danger", "btn-success");
+        }else{
+            document.getElementById("labelProcessoAnalisar").innerText = "Indeferimento do processo: " + processo;
+            document.getElementById("labelResposta").innerText = "Preencha o motivo do Indeferimento";
+            document.getElementById("txtResposta").value = "INDEFERIDO - (Motivo do indeferimento)";
+            document.getElementById("inputAcao").value = acao;
+            botaoConfirmar.classList.replace("btn-success", "btn-danger");
+        }
+    }
+</script>

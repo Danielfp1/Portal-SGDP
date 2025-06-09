@@ -7,10 +7,10 @@
         <img src="{{ url_for('static', filename='base/template/_navbar/logo_seduc.png') }}" alt="" height="80"
           class="d-none d-lg-block">
         <span class="text-white fs-4 me-2 fw-semibold">
-          {% if not session.sistema_atual %}
-              Portal SGDP
-          {% else %}
+          {% if session.sistema_atual != 'Portal SGDP' %}
               {{ session.sistema_atual.nome }}
+          {% else %}
+              Portal SGDP
           {% endif %}
         </span>
       </a>
@@ -46,6 +46,9 @@
     
             {# Menu dropdown do usuário #}
             <ul class="dropdown-menu dropdown-menu-end">
+              <button class="dropdown-item" onclick="exibirModalAtualizacao('Deseja reinstalar o sistema?', false)">
+                Atualizar sistema
+              </button>
               <button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modalAlterarSenha">
                 Alterar senha
               </button>

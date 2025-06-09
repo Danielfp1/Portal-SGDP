@@ -1,0 +1,76 @@
+<script>
+    /**
+    * Mostra as opções dos CPFs encontrados de usuários cadastrados ao digitar no campo de CPF.
+    */
+    document.getElementById('cpf').addEventListener('input', async function () {
+        const cpfValor = this.value.trim();
+
+        if (cpfValor.length >= 3) {
+            // Envia requisição de busca para o servidor
+            const response = await fetch("{{ url_for('sistema_de_acessos.home_page_criar_acessos_opcoes_api') }}", {
+                method: 'POST',
+                body: JSON.stringify({ cpf: cpfValor }),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao enviar dados');
+            }
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Pega o elemento de resultados
+            const resultadoDiv = document.getElementById('resultado-pessoas');
+
+            // Limpa o elemento de resultados
+            resultadoDiv.innerHTML = '';
+
+            // Verifica se existem resultados
+            if (data.length > 0)
+            {
+                // Adiciona as opções para cada resultado encontrdao
+                data.forEach(pessoa => {
+                    const item = document.createElement('a');
+                    item.href = "#";
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
+                    item.addEventListener('click', () => {
+                        document.getElementById('cpf').value = pessoa.cpf;
+                        resultadoDiv.style.display = 'none';
+                    });
+                    resultadoDiv.appendChild(item);
+                });
+
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'block';
+            }
+            else
+            {
+                // Esconde o elemento de resultados
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    });
+
+    /*
+    * Esconde o dropdown de resultados ao clicar fora do campo de CPF.
+    */
+    document.addEventListener('click', function (e) {
+
+        // Pega o campo de CPF e o dropdown de resultados
+        const cpfInput = document.getElementById('cpf');
+        const resultadoDiv = document.getElementById('resultado-pessoas');
+
+        // Verifica se o clique foi fora do campo de CPF e do dropdown de resultados
+        if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+
+            // Esconde o dropdown de resultados
+            resultadoDiv.style.display = 'none';
+        }
+    });
+</script>

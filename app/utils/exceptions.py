@@ -1,0 +1,59 @@
+class ErroBuscarProcessoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao buscar o processo no SEI."):
+        super().__init__(mensagem)
+
+class ErroRealizarLoginSei(Exception):
+    """Usado para erros ao tentar logar no SEI"""
+    def __init__(self, mensagem="Erro ao realizar login no sistema SEI."):
+        super().__init__(mensagem)
+
+class ErroTrocarUnidadeSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao trocar de unidade no SEI."):
+        super().__init__(mensagem)
+
+class ErroReabrirProcessoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao reabrir o processo."):
+        super().__init__(mensagem)
+
+class ErroIncluirDocumentoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao incluir documento no processo."):
+        super().__init__(mensagem)
+
+class ErroLinkDocumentoSei(Exception):
+    """Usado para erros ao buscar processos no SEI"""
+    def __init__(self, mensagem="Erro ao buscar link de documento na arvore."):
+        super().__init__(mensagem)        
+
+class ErroEnviarProcessoSei(Exception):
+    """Usado para erros ao encaminhar processos no SEI"""
+    def __init__(self, mensagem="Erro ao enviar processo."):
+        super().__init__(mensagem)
+
+class ErroEncaminharEmail(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao encaminhar email."):
+        super().__init__(mensagem)
+
+class ErroLogarZoom(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao logar no zoom."):
+        super().__init__(mensagem)
+
+class ErroCriarReuniao(Exception):
+    """Usado para erros ao encaminhar email"""
+    def __init__(self, mensagem="Erro ao criar a sala de reunião."):
+        super().__init__(mensagem)
+        
+class ErroTirarPrintContracheque(Exception):
+    """Usado para erros durante a captura de prints"""
+    def __init__(self, mensagem="Erro ao capturar print do contracheque."):
+        super().__init__(mensagem)
+
+class ErroAnexarDocumento(Exception):
+    """Usado para erros durante a captura de prints"""
+    def __init__(self, mensagem="Erro ao anexar o documento no processo."):
+        super().__init__(mensagem)

@@ -57,15 +57,7 @@ py -3.12 -m venv venv
 venv/Scripts/activate
 ```
 
-3. Define as variáveis de ambiente no arquivo `.env`, preenchendo os valores vazios e substituindo `user` e `password` pelo usuário e senha do banco de dados.
-
-```bash
-WEBVIEW=True
-DEBUG=False
-SECRET_KEY=secret_key
-GEVENT_SUPPORT=True
-API_BASE_URL=https://sgdp.educacao.go.gov.br/
-```
+3. Define as variáveis de ambiente no arquivo `.env`, de acordo com o arquivo disponibilizado no Teams.
 
 Obs: A SECRET_KEY pode ser gerada com:
 
@@ -88,7 +80,7 @@ python main.py
 
 ## Instalação do Executável
 
-1. Setar as variáveis de ambiente `DEBUG` e `WEBVIEW` corretamente para o ambiente de produção e iniciar a aplicação para atualizar as chaves de `.key`.
+1. Setar as variáveis de ambiente `DEBUG` e `HABILITAR_WEBVIEW` corretamente para o ambiente de produção e iniciar a aplicação para atualizar as chaves de `.key`.
 2. Execute o comando abaixo para gerar o executável em `dist`.
 
 ```bash
@@ -101,3 +93,5 @@ pyinstaller --noconfirm --onedir --windowed `
 ```
 
 3. Pelo programa `Inno Setup`, execute o script `installer.iss` para gerar o instalador em `Output`.
+
+4. Substitua os instaladores antigos em `Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup.exe` e `Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe`.

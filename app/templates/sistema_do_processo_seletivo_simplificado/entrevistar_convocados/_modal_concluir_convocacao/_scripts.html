@@ -4,84 +4,119 @@
     */
     document.getElementById('conclusao_status_convocacao').addEventListener('change', function() {
         if (this.value === 'Licença médica, paternidade ou maternidade') {
-            // Mostra o campo de data de término da licença
+            // Mostra o campo de data de término da licença e anexo documento
             document.getElementById('conclusao_licenca').classList.remove('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.remove('d-none');
             document.getElementById('conclusao_licenca').required = true;
+            document.getElementById('conclusao_documento').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento').required = true;
 
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
             document.getElementById('conclusao_motivo').required = false;
         }
-        else if (this.value !== 'Aprovado na entrevista' && this.value !== '') {
+        else if (this.value === 'Desistência formal') {
+            // Mostra o campo de data de término da licença
+            document.getElementById('conclusao_documento').classList.remove('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.remove('d-none');
+            document.getElementById('conclusao_documento').required = true;
+
+            // Esconde o campo de motivo e data de término da licença
+            document.getElementById('conclusao_licenca').classList.add('d-none');
+            document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
+            document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_motivo').classList.add('d-none');
+            document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
+            document.getElementById('conclusao_motivo').required = false;
+        } 
+        else if (this.value == 'Reprovado na entrevista') {
             // Mostra o campo de motivo
             document.getElementById('conclusao_motivo').classList.remove('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.remove('d-none');
             document.getElementById('conclusao_motivo').required = true;
+            document.querySelector('select[name="conclusao_motivo"]').value = '';
 
-            // Esconde o campo de data de término da licença
+            // Esconde o campo de data de término da licença e anexo
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_documento').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+            document.getElementById('conclusao_documento').required = false;
         } else {
             // Esconde o campo de motivo
             document.getElementById('conclusao_motivo').classList.add('d-none');
             document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
             document.getElementById('conclusao_motivo').required = false;
 
-            // Esconde o campo de data de término da licença
+            // Esconde o campo de data de término da licença  e anexo
             document.getElementById('conclusao_licenca').classList.add('d-none');
             document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
             document.getElementById('conclusao_licenca').required = false;
+            document.getElementById('conclusao_documento').classList.add('d-none');
+            document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+            document.getElementById('conclusao_documento').required = false;
         }
     });
 
     /*
     * Função para abrir o modal para concluir uma solicitação com os dados da solicitação selecionada.
     */
-    function setConcluirConvocacao(solicitacao_id, municipio, disciplina, processo_sei, inscricao_candidato) {
+    async function setConcluirConvocacao(solicitacao_id, municipio, disciplina, processo_sei, inscricao_candidato, cpf_candidato, nome_candidato) {
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="conclusao_solicitacao_id"]').value = solicitacao_id;
         document.querySelector('input[name="conclusao_disciplina"]').value = disciplina;
         document.querySelector('input[name="conclusao_municipio"]').value = municipio;
         document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
+        document.querySelector('input[name="conclusao_processo_sei"]').value = processo_sei;
+        document.querySelector('input[name="conclusao_processo"]').value = processo_sei;
         document.querySelector('input[name="conclusao_inscricao"]').value = inscricao_candidato;
+        document.querySelector('input[name="conclusao_inscricao_hidden"]').value = inscricao_candidato;
+        document.querySelector('input[name="conclusao_cpf"]').value = cpf_candidato;
+        document.querySelector('input[name="conclusao_nome"]').value = nome_candidato;
+        document.querySelector('select[name="conclusao_situacao"]').innerHTML = "<option disabled>Procurando por vínculos ativos.</option>";
 
         // Limpa os campos do modal
         document.querySelector('select[name="conclusao_status_convocacao"]').value = '';
-        document.querySelector('input[name="conclusao_motivo"]').value = '';
         document.getElementById('conclusao_motivo').classList.add('d-none');
         document.querySelector('label[for="conclusao_motivo"]').classList.add('d-none');
         document.querySelector('input[name="conclusao_licenca"]').value = '';
         document.getElementById('conclusao_licenca').classList.add('d-none');
         document.querySelector('label[for="conclusao_licenca"]').classList.add('d-none');
-    }
+        document.querySelector('input[name="conclusao_documento"]').value = '';
+        document.getElementById('conclusao_documento').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
+        document.getElementById('conclusao_motivo').value = '';
+        document.getElementById('conclusao_status_convocacao').value = '';
+        document.querySelector('input[name="conclusao_documento"]').value = '';
+        document.getElementById('conclusao_documento').classList.add('d-none');
+        document.querySelector('label[for="conclusao_documento"]').classList.add('d-none');
 
-    /* 
-    *  Event listener para formatar automaticamente a data de término da licença
-    *  no formato dd/mm/aaaa.
-    */
-    document.getElementById("conclusao_licenca").addEventListener("input", function() {
-        // Pega o valor do campo de data
-        var date = document.getElementById("conclusao_licenca").value;
+        // Requisição para verificar por vínculos ativos
+        const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.get_cargo_atual_servidor') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cpf: cpf_candidato })
+        });
+
+        const data = await response.json();
+        document.querySelector('select[name="conclusao_situacao"]').innerHTML = 
+            data.status === 'error' ? "<option disabled>Erro ao buscar vínculos ativos.</option>" :
+            data.message === 'Nenhum vínculo ativo encontrado.' ? "<option disabled>Nenhum vínculo ativo encontrado.</option>" :
+            data.vinculos.map(vinculo => 
+                `<option disabled value="${vinculo.data_inicio}">${vinculo.data_inicio} - ${vinculo.cargo.descricao}</option>`
+            ).join('\n');
+    }
     
-        // Remove todos os caracteres não numéricos
-        date = date.replace(/\D/g, '');
-    
-        // Limita o tamanho da data a 8 caracteres (ddmmyyyy)
-        if (date.length > 8) {
-            date = date.slice(0, 8);
-        }
-    
-        // Formata a data no formato dd/mm/yyyy
-        if (date.length > 2 && date.length <= 4) {
-            date = date.replace(/^(\d{2})(\d+)/, '$1/$2');
-        } else if (date.length > 4) {
-            date = date.replace(/^(\d{2})(\d{2})(\d+)/, '$1/$2/$3');
-        }
-    
-        // Atualiza o campo de data
-        document.getElementById("conclusao_licenca").value = date;
+    document.getElementById("modalConcluirConvocacaoForm").addEventListener('submit', function (event) {
+        // Transforma o botão de confirmar em um spinner e trava a página
+        document.getElementById('botao_confirmar').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Aguarde...';
+        document.getElementById('botao_confirmar').disabled = true;
+        document.getElementById('botao_fechar').disabled = true;
+        travarPagina()
+
+        this.submit();
     });
 </script>

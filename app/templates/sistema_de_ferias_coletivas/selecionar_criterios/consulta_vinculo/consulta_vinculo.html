@@ -1,0 +1,184 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <form method="POST" action="{{ url_for('sistema_de_ferias_coletivas.ferias_vinculo_page', vinculo_id=dados.vinculo.id) }}"
+        <div id="ValidacaoFeriasForm">
+            <input type="hidden" name="regional_id" value="{{ regional_id }}">
+            <input type="hidden" name="regional" value="{{ regional }}">
+            <div class="d-flex justify-content-center">
+                <h1 class="fs-3 fw-bold mb-4">Consultar Solicitação de Férias</h1>
+            </div>
+
+            <!-- Dados do Vínculo -->
+            <div class="card shadow-lg rounded-4 mb-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Dados do Vínculo
+                </div>
+                <div class="card-body">
+                    <div class="row g-4 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label mb-1"><b>Nome do Servidor</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.servidor.nome }}</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>CPF</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.servidor.cpf }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1"><b>Cargo</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.cargo }}</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1"><b>Data Início</b></label>
+                            <div class="form-control-plaintext fw-semibold">{{ dados.vinculo.data_inicio }}</div>
+                        </div>
+                    </div>
+
+                    <table class="table table-hover table-bordered align-middle mt-2">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Cod. Função</th>
+                                <th>Função</th>
+                                <th>Data de Início da Função</th>
+                                <th>MDL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalFuncoesBody">
+                            {% if dados.funcoes %}
+                                {% for f in dados.funcoes %}
+                                    <tr>
+                                        <td class="text-primary-emphasis"><b>{{ f.cod_funcao }}</b></td>
+                                        <td class="text-primary-emphasis"><b>{{ f.funcao }}</b></td>
+                                        <td class="text-primary-emphasis"><b>{{ f.data_inicio }}</b></td>
+                                        <td class="text-primary-emphasis" title="{{ f.unidade }}"><b>{{ f.mdl }}</b></td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">Nenhuma função encontrada.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dados do Afastamento -->
+            <div class="card shadow-lg rounded-4 mb-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Afastamentos
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ocorrência</th>
+                                <th>Data de Início</th>
+                                <th>Data de Término</th>
+                                <th>Data de Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalOcorrenciasBody">
+                            {% if afastamentos.afastamentos %}
+                                {% for a in afastamentos.afastamentos %}
+                                    <tr>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.tipo_de_ocorrencia }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_inicio }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_termino }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_invalidacao }}</b></td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">Nenhum afastamento encontrado.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Validação -->
+            <div class="card shadow-lg rounded-4 border-0">
+                <div class="card-header bg-custom-green-1 text-white fw-semibold fs-5 rounded-top-4">
+                    Validação
+                </div>
+                <div class="card-body">
+
+                    <input type="hidden" name="ferias_id" value="{{ dados.vinculo.ferias_id }}">
+
+                    <div class="row g-4 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label mb-1"><b>Status: </b></label>
+                            <span class="px-1 fw-semibold">{{ dados.vinculo.status }}</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label mb-1"><b>Análise Final: </b></label>
+                            {% if dados.vinculo.status == "ANALISADO" %}
+                                {% if dados.vinculo.pre_analise == True %}
+                                    <span class="badge bg-success fw-semibold ">Férias Coletivas</span>
+                                {% else %}
+                                    <span class="badge bg-danger fw-semibold">Carta de Férias</span>
+                                {% endif %}
+                            {% else %}
+                                    <span class="badge bg-primary fw-semibold">PENDENTE</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label mb-1"><b>Pré Análise: </b></label>
+                            {% if dados.vinculo.pre_analise == True %}
+                                <span class="badge bg-success fw-semibold ">Tem direito</span>
+                            {% else %}
+                                <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                            {% endif %}
+                            {% if dados.vinculo.gozo_antecipado == True %}
+                                <span class="badge bg-primary fw-semibold">Gozo sem recebimento</span>
+                            {% endif %}
+                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{{ dados.vinculo.justificativa }}</textarea>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label mb-1"><b>CRE:</b></label>
+                            {% if dados.vinculo.status != "PENDENTE CRE"%}
+                                {% if dados.vinculo.analise_cre %}
+                                    <span class="badge bg-success fw-semibold">Tem direito</span>
+                                {% else %}
+                                    <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                                {% endif %}
+                                <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>{{ dados.vinculo.justificativa_cre }}</textarea>
+                            {% else %}
+                                <span class="badge bg-primary fw-semibold">PENDENTE</span>
+                                <textarea class="form-control mb-3" id="justificativa_cre" name="justificativa_cre" placeholder="Justificativa" rows="2" readonly>O servidor ainda não foi analisado.</textarea>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="text-center my-4">
+                        <hr class="w-75 mx-auto">
+                    </div>
+
+                    <div class="row g-4 mb-3">
+                        <div class="col-md-12">
+                            <label class="form-label mb-1"><b>Justificativa GEFOP:</b></label>
+                            <textarea class="form-control mb-3" id="justificativa_gefop" name="justificativa_gefop" placeholder="Justificativa" rows="2"></textarea>         
+                        </div>
+                    </div>
+                    {% if dados.vinculo.status == "ANALISADO" %}
+                        <div class="d-flex justify-content-center mb-2">
+                            <span class="fw-semibold">Deseja reabrir o pedido para análise novamente?</span>
+                        </div>
+                        <div class="d-flex justify-content-center gap-3">
+                            <button type="submit" name="action" value="aprovar" class="btn btn-warning px-4" id="btnSim">Sim</button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% include 'sistema_de_ferias_coletivas/selecionar_regional/consultar_ferias/reanalisar_ferias/_scripts.html' %}
+{% endblock %}

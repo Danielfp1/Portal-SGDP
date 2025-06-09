@@ -43,18 +43,18 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                 {% if solicitacao.status.status != "Em análise" %}
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.observacao %}data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.municipio_id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status.status }}', '{{ solicitacao.observacao }}')" title="Verificar observação"{% else %}disabled{% endif %}>
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.observacao %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.observacao %}data-bs-toggle="modal" data-bs-target="#modalVerificarObservacao" onclick="setReadItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.id }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.status.status }}', '{{ solicitacao.observacao }}')" title="Verificar observação"{% else %}disabled{% endif %}>
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% else %}
-                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Analisar solicitação">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}')" title="Analisar solicitação">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/analisar_solicitacoes/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
                                     </button>
                                 {% endif %}

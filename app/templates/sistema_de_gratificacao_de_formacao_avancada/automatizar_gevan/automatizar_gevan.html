@@ -1,0 +1,96 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+    <div class="container py-4">
+        <h1 class="text-center fw-bold my-4">AUTOMAÇÃO DOCUMENTOS SEI</h1>
+
+        <div class="table-responsive shadow rounded-4 overflow-hidden">
+            <style>.container {max-width: 90%;}</style>
+            <table class="table table-striped table-bordered align-middle text-center">
+                <thead>
+                    <tr>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">
+                            <Button type="button" id="btnSelecionarTodos" class="btn btn-sm btn-outline-secondary px-2 py-1" >
+                                <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/select_all.svg') }}" alt="Selecionar todos" style="width: 20px; height: 20px;">
+                            </Button>
+                        </th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">ID</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">PROCESSO</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">CPF</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">NOME</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 2%;">VINCULO(S)</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">DECISÃO</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">PORCENTAGEM</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">TIPO DIPLOMA</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PARECER</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CONCESSÃO</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap"style="width: 1%;">AÇÕES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if processos|length == 0%}
+                        <tr>
+                            <td colspan="12" class="text-center">Nenhum processo encontrado.</td>
+                        </tr>
+                    {% else %}
+                        {% for processo in processos %}
+                            <tr>
+                                <td><input class="form-check-input" type="checkbox" name="ids" value="{{ processo.id }}"></td>
+                                <td>{{ processo['id'] }}</td>
+                                <td>{{ processo['processo'] }}</td>
+                                <td class="text-nowrap">{{ processo['cpf'] }}</td>
+                                <td>{{ processo['nome'] }}</td>
+                                <td>{{ processo['vinculos'] }}</td>
+                                <td class="text-uppercase fw-bold {% if processo['resposta_comissao'] == 'favoravel' %}text-success{% else %}text-danger{% endif %}">
+                                    {% if processo['resposta_comissao'] == 'favoravel' %}FAVORÁVEL{% else %}CONTRÁRIA{% endif %}
+                                </td>
+                                <td>{{ processo['porcentagem'] }}</td>
+                                <td class="text-uppercase">{{ processo['tipo_diploma'] }}</td>
+                                <td class="fw-semibold {% if not processo.resposta_sei_parecer %}{% elif 'sucesso' in processo.resposta_sei_parecer %}text-success{% else %} text-danger {% endif %}">
+                                    {% if processo.resposta_sei_parecer %}
+                                        {{ processo.resposta_sei_parecer }}
+                                    {% else %}
+                                        Aguardando criação
+                                    {% endif %}
+                                </td>
+                                <td class="fw-semibold {% if not processo.resposta_sei_concessao %}{% elif 'sucesso' in processo.resposta_sei_concessao %}text-success{% else %} text-danger {% endif %}">
+                                    {% if processo.resposta_sei_concessao %}
+                                        {{ processo.resposta_sei_concessao }}
+                                    {% else %}
+                                        Aguardando criação
+                                    {% endif %}
+                                </td>
+                                <td class="text-center align-middle">
+                                    <Button type="button" class="btn btn-outline-primary btn-sm">SEI</Button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="d-flex justify-content-center gap-4 my-4">
+            <button type="button" class="btn btn-secondary shadow-sm" onclick="automatizarSei('parecer')">PARECER</button>
+            <button type="button" value="concessao" class="btn btn-secondary shadow-sm" onclick="automatizarSei('concessao')">CONCESSÃO</button>
+        </div>
+    </div>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {# Script #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/_scripts.html' %}
+
+{% endblock %}

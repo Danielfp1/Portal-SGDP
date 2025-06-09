@@ -2,6 +2,9 @@
 
 {% block content %}
 
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 90%;}</style>
+
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">ENTREVISTAR CONVOCADOS</h1>
 
@@ -13,7 +16,7 @@
             {% endfor %}
         </select>
         <input type="hidden" name="processo_id" value="{{ processo.id }}">
-        <input type="text" class="form-control" placeholder="Procurar por id, município, disciplina ou processo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <input type="text" class="form-control" placeholder="Procurar por processo, município, disciplina, candidato ou entrevistador" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -22,12 +25,14 @@
         <table class="table table-striped table-bordered">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Entrevistador</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data Entrevista</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
             </thead>
@@ -35,25 +40,45 @@
             <tbody>
                 {% if solicitacoes|length == 0 %}
                     <tr>
-                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                        <td colspan="9" class="text-center">Nenhuma solicitação encontrada.</td>
                     </tr>
                 {% else %}
                     {% for solicitacao in solicitacoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.inscricao.inscricao }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ solicitacao.ultima_convocacao.inscricao.nome }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{% if solicitacao.ultima_convocacao.entrevistador %}{{ solicitacao.ultima_convocacao.entrevistador }}{% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{% if solicitacao.ultima_convocacao.data_entrevista != '01/01/1900' %}{{ solicitacao.ultima_convocacao.data_entrevista }} - {{ solicitacao.ultima_convocacao.horario_entrevista }}{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if solicitacao.status.status == 'Candidato convocado' %}
-                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.id }}')" title="Inserir documento">
+                                        <button class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirConvocacao" onclick="setConcluirConvocacao('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '{{ solicitacao.ultima_convocacao.inscricao.cpf }}', '{{ solicitacao.ultima_convocacao.inscricao.nome }}')" title="Inserir documento">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
+                                        <button class="text-decoration-none btn btn-secondary px-3 py-0 disabled">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/document.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
+                                    {% if solicitacao.declaracao %}
+                                        <button class="text-decoration-none btn btn-danger px-3 py-0" title="Visualizar documento" onclick="window.open('declaracao/{{ solicitacao.ultima_convocacao.inscricao.inscricao }}', '_blank')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Visualizar documento">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/file_pdf.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
+                                    {% if solicitacao.status.status == 'Candidato convocado' %}
+                                        <button class="text-decoration-none btn px-3 py-0 {% if not solicitacao.ultima_convocacao.link_entrevistador %}disabled btn-secondary{% else %}btn-info{% endif %}" title="Abrir link de Reunião" onclick="window.open('{{ solicitacao.ultima_convocacao.link_entrevistador }}', '_blank')">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button class="text-decoration-none btn btn-secondary px-3 py-0 disabled" title="Abrir link de Reunião">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/entrevistar_convocados/camera.svg') }}" alt="Enviar documento" style="width: 16px; height: 16px;">
                                         </button>
                                     {% endif %}
                                 </td>
@@ -71,10 +96,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page', status=status, processo_id=processo.id, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

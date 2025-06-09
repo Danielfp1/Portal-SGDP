@@ -1,0 +1,112 @@
+<script>
+    async function visualizarCessao(id) {
+        try {
+            // Faz a requisição para a API
+            const response = await fetch(`/sistema_de_ressarcimentos/buscar_dados_cessao/${id}`);
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            // Pega os dados da resposta
+            const data = await response.json();
+
+            if (data['status'] == "success") {
+                // Formatar Data da Função para YYYY-MM-DD
+
+                const formatDate = (dateString) => {
+                    if (!dateString) return "";
+                    const date = new Date(dateString);
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                };
+
+                // Tipo Cadastro
+                const tipoCadastroElement = document.getElementById("visualizarTipoCadastro");
+                const tipoCadastroValue = data['data']['tipo_processo'];
+                if ([...tipoCadastroElement.options].some(option => option.value === tipoCadastroValue)) {
+                    tipoCadastroElement.value = tipoCadastroValue;
+                } else {
+                    console.warn(`Value "${tipoCadastroValue}" not found in visualizarDiplomaLegal options.`);
+                    tipoCadastroElement.value = ""; // Set to default or empty if not found
+                }
+
+                document.getElementById("visualizarOrigem").value = data['data']['origem'];
+                document.getElementById("visualizarCessionario").value = data['data']['cessionario'];
+
+                // Modalidade de Pagamento
+                document.getElementById("visualizarModalidadePagamento").value = data['data']['onus'];
+                const modalidadePagamentoElement = document.getElementById("visualizarModalidadePagamento");
+                const modalidadePagamentoValue = data['data']['onus'];
+                if ([...modalidadePagamentoElement.options].some(option => option.value === modalidadePagamentoValue)) {
+                    modalidadePagamentoElement.value = modalidadePagamentoValue;
+                } else {
+                    console.warn(`Value "${modalidadePagamentoValue}" not found in visualizarDiplomaLegal options.`);
+                    modalidadePagamentoElement.value = ""; // Set to default or empty if not found
+                }
+
+                // Tipo Diploma Legal
+                const diplomaLegalElement = document.getElementById("visualizarDiplomaLegal");
+                const diplomaLegalValue = data['data']['ato'];
+                if ([...diplomaLegalElement.options].some(option => option.value === diplomaLegalValue)) {
+                    diplomaLegalElement.value = diplomaLegalValue;
+                } else {
+                    console.warn(`Value "${diplomaLegalValue}" not found in visualizarDiplomaLegal options.`);
+                    diplomaLegalElement.value = ""; // Set to default or empty if not found
+                }
+                document.getElementById("visualizarNumero").value = data['data']['ato_numero'];
+                document.getElementById("visualizarDataAto").value = formatDate(data['data']['ato_data']);
+                document.getElementById("visualizarNumProcesso").value = data['data']['processo_cessao'];
+                document.getElementById("visualizarNumeroDO").value = data['data']['numero_diario_oficial'];
+                document.getElementById("visualizarDataDO").value = formatDate(data['data']['data_diario_oficial']);
+                document.getElementById("visualizarObservacao").value = data['data']['observacao_diario_oficial'];
+                document.getElementById("visualizarDataInicio").value = formatDate(data['data']['data_inicio_cessao']);
+                document.getElementById("visualizarDataFim").value = formatDate(data['data']['data_fim_cessao']);
+                document.getElementById("visualizarNumeroRessarcimento").value = data['data']['processo_ressarcimento'];
+                document.getElementById("visualizarNumOficio").value = data['data']['numero_casa_civil'];
+                document.getElementById("visualizarDataOficio").value = formatDate(data['data']['data_casa_civil']);
+                document.getElementById("visualizarNumRetorno").value = data['data']['numero_ato_retorno'];
+                document.getElementById("visualizarAtoRetorno").value = data['data']['ato_retorno'];
+                document.getElementById("visualizarProcessoRetorno").value = data['data']['processo_retorno'];
+                document.getElementById("visualizarDataRetorno").value = formatDate(data['data']['data_retorno']);
+
+                if (data['data']["tipo_processo"] === 'entrada') {
+                    document.getElementById("casaCivilSection").hidden = false;
+                    document.querySelector("label[for='visualizarCargoExternoOrigem']").textContent = "Cargo/Função Interno";
+                    document.querySelector("label[for='visualizarCargoInternoCadastro']").textContent = "Cargo/Função Externo";
+                } else {
+                    document.getElementById("casaCivilSection").hidden = true;
+                    document.querySelector("label[for='visualizarCargoExternoOrigem']").textContent = "Cargo/Função Externo";
+                    document.querySelector("label[for='visualizarCargoInternoCadastro']").textContent = "Cargo Interno";
+                }
+
+                if (data['data']['vinculo_externo_id']) {
+                    document.getElementById("visualizarVinculoExterno").value = data['data']['vinculo'];
+                    document.getElementById("visualizarCpf").value = data['data']['cpf'];
+                    document.getElementById("visualizarNome").value = data['data']['nome'];
+                    document.getElementById("visualizarLotacao").value = data['data']['lotacao'];
+                    document.getElementById("visualizarCargoExternoOrigem").value = data['data']['cargo_vinculo_externo'];
+                    document.getElementById("visualizarCargoInternoCadastro").value = data['data']['cargo_dados_cessao'];
+                } else {
+                    document.getElementById("visualizarVinculoExterno").value = data['data']['vinculo'];
+                    document.getElementById("visualizarCpf").value = data['data']['cpf'];
+                    document.getElementById("visualizarNome").value = data['data']['nome'];
+                    document.getElementById("visualizarLotacao").value = data['data']['lotacao'];
+                    document.getElementById("visualizarCargoExternoOrigem").value = data['data']['cargo_dados_cessao'];
+                    document.getElementById("visualizarCargoInternoCadastro").value = data['data']['cargo_relacionado'];
+                }
+
+            } else {
+                modalAviso("error", "Erro ao editar processo", data['message']);
+                location.reload();
+            }
+        } catch (error) {
+            console.error('Erro ao buscar dados da cessão:', error);
+            modalAviso("error", "Erro ao buscar dados da cessão", error.message);
+        }
+    }
+
+</script>

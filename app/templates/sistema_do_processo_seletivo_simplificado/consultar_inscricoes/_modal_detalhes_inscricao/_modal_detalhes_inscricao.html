@@ -1,0 +1,73 @@
+<div class="modal fade" id="modalDetalhesInscricao" tabindex="-1" aria-labelledby="modalDetalhesInscricaoLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-custom-green-1 text-white">
+                    <h5 class="modal-title" id="modalDetalhesInscricaoLabel">Dados do Candidato</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Dados do candidato #}
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p id="inscricao"><strong>Inscrição:</strong></p>
+                                    <p id="nome"><strong>Nome:</strong></p>
+                                    <p id="concorrencia"><strong>Concorrência:</strong></p>
+                                    <p id="disciplina"><strong>Disciplina:</strong></p>
+                                    <p id="regiao"><strong>Região:</strong></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p id="posicao-ac"><strong>Posição AC:</strong></p>
+                                    <p id="posicao-pcd"><strong>Posição PCD:</strong></p>
+                                    <p id="posicao-rf"><strong>Posição RF:</strong></p>
+                                    <p id="status"><strong>Status:</strong></p>
+                                    <p id="observacao"><strong>Observação:</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {# Tabela de Ranking #}
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
+                        <table class="table table-hover">
+                            <thead style="position: sticky; top: 0;">
+                                <tr>
+                                    <th scope="col">Posição AC</th>
+                                    <th scope="col">Posição PCD</th>
+                                    <th scope="col">Posição RF</th>
+                                    <th scope="col">Inscrição</th>
+                                    <th scope="col">Nome</th>
+                                    <th scope="col">Nota Final</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ranking">
+                                <tr>
+                                    <td>1</td>
+                                    <td>Ana Carolina Oliveira</td>
+                                    <td>52.00</td>
+                                    <td>38.50</td>
+                                    <td>10.00</td>
+                                    <td>90.50</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="small mt-1">
+                    <span class="badge bg-danger">Vermelho</span> Inapto ·
+                    <span class="badge bg-success">Verde</span> Convocado ·
+                    <span class="badge bg-primary">Azul</span> Incluído em folha ·
+                    <span class="badge bg-secondary">Cinza</span> Licença médica
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_do_processo_seletivo_simplificado/consultar_inscricoes/_modal_detalhes_inscricao/_scripts.html' %}

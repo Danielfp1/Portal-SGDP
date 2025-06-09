@@ -46,7 +46,32 @@ def _split_list_into_chunks(list, num_chunks):
     return chunks
 
 
-def criar_threads(func, list, num_threads, args=None):
+def split_ordered_data(list_, num_chunks):
+    """
+    Divide a lista no número de pedaços especificado de forma ordenada.
+
+    Args:
+        list (list): Lista a ser dividida.
+        num_chunks (int): Número de pedaços.
+
+    Returns:
+        list: Lista de listas divididas.
+
+    Exemplo:
+    split_ordered_data([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3) -> [[1, 4, 7, 10], [2, 5, 8], [3, 6, 9]]
+    """
+
+    # Create empty chunks
+    chunks = [[] for _ in range(num_chunks)]
+    
+    # Distribute items across chunks
+    for i, value in enumerate(list_):
+        chunks[i % num_chunks].append(value)
+        
+    return chunks
+
+
+def criar_threads(func, list, num_threads, args={}) -> list:
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo.
 
@@ -85,7 +110,7 @@ def criar_threads(func, list, num_threads, args=None):
     return list
 
 
-def criar_processos(func: callable, lista: list, num_processos: int, args: dict = None):
+def criar_processos(func: callable, lista: list, num_processos: int, args: dict = {}) -> list:
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo usando processos.
 

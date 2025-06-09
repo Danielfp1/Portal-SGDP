@@ -30,13 +30,21 @@
                     <label for="inscricao_id-concluir-solicitacao" class="form-label">Inscrição</label>
                     <input type="text" class="form-control mb-4" id="inscricao_id-concluir-solicitacao" name="inscricao_id-concluir-solicitacao" required readonly>
 
-                    {# Posição na ampla concorrência #}
-                    <label for="posicao-concluir-solicitacao" class="form-label">Posição na ampla concorrência</label>
-                    <input type="text" class="form-control mb-4" id="posicao-concluir-solicitacao" name="posicao-concluir-solicitacao" readonly>
+                    {# Próxima inscrição CPF #}
+                    <label for="inscricao_cpf-concluir-solicitacao" class="form-label">CPF</label>
+                    <input type="text" class="form-control mb-4" id="inscricao_cpf-concluir-solicitacao" name="inscricao_cpf-concluir-solicitacao" required readonly>
 
-                    {# Posição no sistema de cotas #}
-                    <label for="posicao_cotas-concluir-solicitacao" class="form-label">Posição no sistema de cotas</label>
-                    <input type="text" class="form-control mb-4" id="posicao_cotas-concluir-solicitacao" name="posicao_cotas-concluir-solicitacao" readonly>
+                    {# Próxima inscrição Nome #}
+                    <label for="inscricao_nome-concluir-solicitacao" class="form-label">Nome</label>
+                    <input type="text" class="form-control mb-4" id="inscricao_nome-concluir-solicitacao" name="inscricao_nome-concluir-solicitacao" required readonly>
+                
+                    {# Situação da solicitação #}
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select mb-4" id="status" name="status" required>
+                        <option value="" selected>Selecione o status da solicitação.</option>
+                        <option value="Concluído">Concluído</option>
+                        <option value="Candidato desistiu ou não compareceu">Candidato desistiu ou não compareceu</option>
+                    </select>
                 </div>
 
                 <div class="modal-footer">

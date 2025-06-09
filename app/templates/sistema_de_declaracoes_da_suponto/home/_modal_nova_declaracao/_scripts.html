@@ -1,0 +1,135 @@
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        /* Validação do número do processo para habilitar o botão de adicionar */
+        function validarFormulario() {
+
+            const cpf = document.getElementById('cpf_nova_declaracao').value;
+            const numero = document.getElementById('numero_nova_declaracao').value;
+            const btn = document.getElementById('botao_submit');
+            const data = document.getElementById('data_nova_declaracao').value;
+            const email = document.getElementById('email_nova_declaracao').value;
+
+            // Verifica o tamanho do número do processo
+            if (numero.length !== 15) {
+                btn.classList.add('disabled');
+                return;
+            }
+
+            // Verifica se a data é maior que a data atual ou se a data é invalida
+            const dataAtual = new Date();
+            const dataProcesso = new Date(data);
+            if (dataProcesso > dataAtual || isNaN(dataProcesso.getTime())) {
+                btn.classList.add('disabled');
+                return;
+            }
+
+            // Verifica se o CPF é válido
+            if (cpf.length !== 14) {
+                btn.classList.add('disabled');
+                return;
+            }
+
+            // Verifica se o email é válido
+            if (email.length === 0) {
+                btn.classList.add('disabled');
+                return;
+            }
+
+            // Habilita o botão de adicionar
+            btn.classList.remove('disabled');
+        }
+
+        /**
+        * Valida as entradas do campo CPF.
+        * 
+        * @returns {void}
+        */
+        document.getElementById("cpf_nova_declaracao").addEventListener("input", async function() {
+            // Pega o valor do campo CPF
+            var cpf = document.getElementById("cpf_nova_declaracao").value;
+        
+            // Remove todos os caracteres não numéricos
+            cpf = cpf.replace(/\D/g, '');
+        
+            // Limita o tamanho do CPF
+            if (cpf.length > 11) 
+            {
+                cpf = cpf.slice(0, 11);
+            }
+        
+            // Formata o CPF no formato 000.000.000-00
+            if (cpf.length > 3 && cpf.length <= 6) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+            } 
+            else if (cpf.length > 6 && cpf.length <= 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+            } 
+            else if (cpf.length > 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+            }
+        
+            // Atualiza o campo CPF
+            document.getElementById("cpf_nova_declaracao").value = cpf;
+
+            // Valida o formulário
+            validarFormulario();
+        });
+
+        /**
+        * Valida as entradas do campo número do processo.
+        *
+        * @returns {void}
+        */
+        document.getElementById("numero_nova_declaracao").addEventListener("input", function() {
+
+            // Limita o tamanho do número do processo a 15 caracteres
+            if (document.getElementById("numero_nova_declaracao").value.length > 15) {
+                document.getElementById("numero_nova_declaracao").value = document.getElementById("numero_nova_declaracao").value.slice(0, 15);
+            }
+
+            // Valida o formulário
+            validarFormulario();
+        });
+
+        /**
+        * Chama o validador para a data do processo.
+        *
+        * @returns {void}
+        */
+        document.getElementById("data_nova_declaracao").addEventListener("input", function() {
+
+            // Não permite datas futuras
+            const dataAtual = new Date();
+            const dataProcesso = new Date(document.getElementById("data_nova_declaracao").value);
+            if (dataProcesso > dataAtual) {
+                document.getElementById("data_nova_declaracao").value = "";
+            }
+
+            // Valida o formulário
+            validarFormulario();
+        });
+
+        /**
+        * Chama o validador para o email.
+        *
+        * @returns {void}
+        */
+        document.getElementById("email_nova_declaracao").addEventListener("input", function() {
+            const email = document.getElementById('email_nova_declaracao').value;
+
+            // Verifica se o email contém pelo menos um @
+            if (!email.includes('@')) {
+                btn.classList.add('disabled');
+                return;
+            }
+
+            // Valida o formulário
+            validarFormulario();
+        });
+    });
+</script>

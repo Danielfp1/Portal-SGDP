@@ -28,20 +28,53 @@
 
                     {# Próxima inscrição #}
                     <label for="inscricao_id" class="form-label">Inscrição</label>
-                    <input type="text" class="form-control mb-4" id="inscricao_id" name="inscricao_id" required readonly>
+                    <input type="text" class="form-control mb-4" id="inscricao" name="inscricao" required readonly>
 
                     {# Posição na ampla concorrência #}
-                    <label for="posicao" class="form-label">Posição na ampla concorrência</label>
+                    <label for="posicao" class="form-label">Posição</label>
                     <input type="text" class="form-control mb-4" id="posicao" name="posicao" readonly>
 
-                    {# Posição no sistema de cotas #}
-                    <label for="posicao_cotas" class="form-label">Posição no sistema de cotas</label>
-                    <input type="text" class="form-control mb-4" id="posicao_cotas" name="posicao_cotas" readonly>
+                    {# Modalidade de competição #}
+                    <label for="modalidade" class="form-label">Modalidade</label>
+                    <input type="text" class="form-control mb-4" id="modalidade" name="modalidade" readonly>
+
+                    {# Entrevistador #}
+                    <label for="entrevistador" class="form-label">Entrevistador</label>
+                    <select class="form-select mb-4" id="entrevistador" name="entrevistador" required>
+                        <option value="" selected>Selecione o entrevistador</option>
+                        <option value="SEDUC">SEDUC</option>
+                        <option value="Stefania">Stefania</option>
+                        <option value="Suzete">Suzete</option>
+                        <option value="Florescer">Florescer</option>
+                    </select>
+                    
+                    {# Referência #}
+                    <label for="referencia" class="form-label">Referência</label>
+                    <select class="form-select mb-4" id="referencia" name="referencia" required>
+                        <option value="" selected>Selecione a referência</option>
+                    </select>
+
+                    {# Horário da entrevista #}
+                    <div class="row g-3">
+                        <div class="col-md">
+                            <label for="diaReuniao" class="form-label">Dia Reunião</label>
+                            <input type="date" class="form-control mb-4" id="diaReuniao" name="diaReuniao" required>
+                        </div>
+                        <div class="col-md">
+                            <label for="horaInicio" class="form-label">Horário Início</label>
+                            <input type="time" class="form-control mb-4" id="horaInicio" name="horaInicio" required>
+                        </div>
+                    </div>
+
+                    {# Aviso quanto ao horário #}
+                    <div id="alerta" class="alert alert-danger d-none" role="alert">
+                        Já existe uma convocação nesse horário.
+                    </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                    <button id="btnFechar" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button id="btnConfirmar" type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
                 </div>
             </form>
         </div>

@@ -1,0 +1,34 @@
+<script>
+    async function editarProcesso(id){
+        // Faz a requisição para a API
+        response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
+
+        // Verifica se a requisição foi bem sucedida
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Pega os dados da resposta
+        const data = await response.json();
+
+        if(data['status'] == "success"){
+            document.getElementById("editProcesso").value = data['data']['processo']
+            document.getElementById("editEventoRequerimento").value = data['data']['eventoRequerimento']
+            document.getElementById("editEventoConcessao").value = data['data']['eventoConcessao']
+            document.getElementById("editPorcentagem").value = data['data']['porcentagem']
+            document.getElementById("editObservacao").value = data['data']['observacao']
+            document.getElementById("editTipoDiploma").value = data['data']['tipo_diploma']
+            document.getElementById("editDecisao").value = data['data']['respostaComissao'] == 'favoravel' ? 'Favorável' : 'Contrária'
+            document.getElementById("editIdProcesso").value = id
+            document.getElementById("editStatus").value = data['data']['status']
+            document.getElementById("editCurso").value = data['data']['curso']
+            document.getElementById("editInstituicao").value = data['data']['instituicao']
+            document.getElementById("editProgramaPos").value = data['data']['programaPos']
+            document.getElementById("editAreaConhecimento").value = data['data']['areaConhecimento']
+            document.getElementById("editDataConclusao").value = new Date(data['data']['dataConclusao']).toISOString().split("T")[0];
+        }else{
+            modalAviso("error", "Erro ao editar processo", data['message']);
+            location.reload();
+        }
+    }
+</script>

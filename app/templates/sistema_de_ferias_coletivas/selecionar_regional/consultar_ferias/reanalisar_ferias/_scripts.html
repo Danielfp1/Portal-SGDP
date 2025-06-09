@@ -1,0 +1,9 @@
+<script>
+    document.getElementById('justificativa_gefop').addEventListener('input', function(){
+        if (this.value.length > 10) {
+            document.getElementById('btnNao').disabled = false;
+        } else{
+            document.getElementById('btnNao').disabled = true;
+        }
+    })
+</script>

@@ -1,0 +1,20 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalRetornarFerias" aria-labelledby="modalRetornarFeriasLabel" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="labelFeriasRetornar">Tem certeza que deseja retornar as férias coletivas?</h5>
+      </div>
+      <div class="modal-footer">
+        <form action="{{ url_for('sistema_de_ferias_coletivas.retornar_ferias_route') }}" method="POST">
+          <input type="text" class="form-control" id="inputNomeServidor" name="inputNomeServidor" hidden>
+          <input type="text" class="form-control" id="inputVinculoIdFerias" name="inputVinculoIdFerias" hidden>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-primary" id="btnExcluirProcessoModal">RETORNAR</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/_modal_retornar_ferias/_scripts.html' %}

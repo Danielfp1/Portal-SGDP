@@ -2,9 +2,10 @@
     /*
     * Função para abrir o modal com os dados da inscrição selecionada para edição.
     */
-    function setUpdateInscricao(id, municipio) {
+    function setUpdateInscricao(id, inscricao, municipio) {
         // Atualiza os campos do modal com os dados da inscrição selecionada
-        document.querySelector('input[name="id"]').value = id;
-        document.querySelector('select[name="municipio"]').value = municipio;
+        document.querySelector('input[name="id_modal_editar_inscricao"]').value = id;
+        document.querySelector('input[name="inscricao_modal_editar_inscricao"]').value = inscricao;
+        document.querySelector('select[name="municipio_modal_editar_inscricao"]').value = municipio;
     }
 </script>

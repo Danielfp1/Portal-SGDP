@@ -1,0 +1,37 @@
+<script>
+    /* Abre o instalador do sistema */
+    function atualizarSistema() {
+
+        // Altera o texto do botão para um spinner sem mudar a largura
+        var btn = document.getElementById('btnAtualizar');
+        var btnWidth = btn.offsetWidth;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        btn.style.width = btnWidth + 'px';
+
+        // Envia uma requisição GET para a rota /update
+        fetch('/update', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        })
+    }
+
+    /* Exibe o modal de atualização */
+    function exibirModalAtualizacao(alterar_mensagem = "O seu sistema está desatualizado. Por favor, atualize para a última versão.", static_backdrop = true) {
+        // Altera o texto da mensagem do modal
+        document.getElementById('modalAtualizacao').getElementsByClassName('modal-body')[0].innerHTML = alterar_mensagem;
+
+        // Altera o backdrop do modal
+        if (static_backdrop) {
+            document.getElementById('modalAtualizacao').setAttribute('data-bs-backdrop', 'static');
+        } else {
+            document.getElementById('modalAtualizacao').removeAttribute('data-bs-backdrop');
+        }
+
+        // Exibe o modal
+        var updateModal = new bootstrap.Modal(document.getElementById("modalAtualizacao"));
+        updateModal.show();
+    }
+</script>
+

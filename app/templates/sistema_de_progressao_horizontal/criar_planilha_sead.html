@@ -1,0 +1,56 @@
+{% extends 'base/template/template.html' %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_progressao_horizontal/_card/customizacao.css') }}" />
+{% endblock %}
+{% block content %}
+<div class="container mt-2"></div>
+<h1 class="text-center fw-bold my-3 p-3">CRIAÇÃO DA PLANILHA DA SEAD</h1>
+<form action="{{ url_for('sistema_de_progressao_horizontal.criar_planilha_formatada_sead') }}" method="POST">
+  </ul>
+  <div class=" mt-3 text-center">
+    <label class="form-label">Data de início da ocorrência:</label>
+    <div class="d-flex justify-content-center mb-3">
+        <input style="width: 250px;" type="text" class="form-control" name="data_inicio_ocorrencia">
+    </div>
+    <label class="form-label">Tipo de ocorrência:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="tipo_ocorrencia">
+    </div>
+    <label class="form-label">Tipo do diploma legal:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="tipo_diploma_legal">
+    </div>
+    <label class="form-label">Número do diploma legal:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="num_diploma_legal">
+    </div>
+    <label class="form-label">Data de publicação do diploma legal:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="data_publicacao_diploma">
+    </div>
+    <label class="form-label">Data de vigência do diploma legal:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="data_vigencia_diploma">
+    </div>
+    <label class="form-label">Data de enquadramento:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="data_enquadramento">
+    </div>
+    <label class="form-label">Código do grupo do cargo:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="cod_grupo_cargo">
+    </div>
+    <label class="form-label">Data de direito à evolução:</label>
+    <div class="d-flex justify-content-center">
+        <input style="width: 250px;" type="text" class="form-control" name="data_direito_a_evolucao">
+    </div>
+  </div>
+  <div class="d-flex justify-content-center">
+      <button type="submit" class="btn bg-custom-green-1 mt-5 text-white" style="width: 250px;">Criar planilha</button>
+  </div>
+</form>
+</div>
+{# Modais #}
+{% include 'sistema_do_processo_seletivo_simplificado/entrevistar_convocados/_modal_concluir_convocacao/_modal_concluir_convocacao.html' %}
+
+{% endblock %}

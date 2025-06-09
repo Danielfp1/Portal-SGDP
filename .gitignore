@@ -5,6 +5,8 @@ tmp/
 .user
 _internal/
 output/
+teste.py
+teste.txt
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudiocode,python,flask
@@ -288,3 +290,5 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,python,flask
+
+teste.py

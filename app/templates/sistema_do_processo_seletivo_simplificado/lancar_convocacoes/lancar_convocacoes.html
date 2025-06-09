@@ -2,6 +2,9 @@
 
 {% block content %}
 
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 85%;}</style>
+
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">LANÇAR CONVOCAÇÕES</h1>
 
@@ -44,15 +47,18 @@
                     {% for solicitacao in solicitacoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.municipio.nome }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.status.status if solicitacao.ultima_convocacao else "" }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.status.status if solicitacao.ultima_convocacao else "" }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Aguardando convocação' %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Aguardando convocação' %}data-bs-toggle="modal" data-bs-target="#modalLancarConvocacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.municipio.nome }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ processo.id }}')" title="Lancar convocação"{% else %}disabled{% endif %}>
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Aguardando convocação' %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Aguardando convocação' %}data-bs-toggle="modal" data-bs-target="#modalLancarConvocacao" onclick="setUpdateItem('{{ solicitacao.id }}', '{{ solicitacao.regiao.regiao }}', '{{ solicitacao.disciplina }}', '{{ solicitacao.processo_sei }}', '{{ processo.id }}')" title="Lancar convocação"{% else %}disabled{% endif %}>
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/lancar_convocacoes/lancar.svg') }}" alt="Lancar" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button href="#" class="text-decoration-none btn px-3 py-0 {% if solicitacao.status.status == 'Aguardando convocação' %}btn-primary{% else %}btn-secondary{% endif %}" {% if solicitacao.status.status == 'Aguardando convocação' %}data-bs-toggle="modal" data-bs-target="#modalConcluirSemConvocacao" onclick="setUpdateItemSemConvocacao('{{ solicitacao.id }}')" title="Concluir solicitação"{% else %}disabled{% endif %}>
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/lancar_convocacoes/ok.svg') }}" alt="Lancar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
                             </tr>
@@ -80,4 +86,5 @@
 
     {# Modais #}
     {% include 'sistema_do_processo_seletivo_simplificado/lancar_convocacoes/_modal_lancar_convocacao/_modal_lancar_convocacao.html' %}
+    {% include 'sistema_do_processo_seletivo_simplificado/lancar_convocacoes/_modal_concluir_sem_convocacao/_modal_concluir_sem_convocacao.html' %}
 {% endblock %}

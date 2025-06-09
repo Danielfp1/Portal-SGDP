@@ -1,7 +1,7 @@
 <div class="modal fade" id="modalConcluirConvocacao" tabindex="-1" aria-labelledby="modalConcluirConvocacao" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm">
+            <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page_concluir_convocacao', **request.args) }}" method="POST" id="modalConcluirConvocacaoForm" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="modalConcluirConvocacao">Concluir convocação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -12,7 +12,13 @@
                     <input type="hidden" name="conclusao_processo_id" value="{{ request.args.get('processo_id') }}">
 
                     {# Input para o ID da solicitação #}
-                    <input type="hidden" name="conclusao_solicitacao_id" value="">
+                    <input type="hidden" name="conclusao_solicitacao_id">
+                    
+                    {# Input para o ID da solicitação #}
+                    <input type="hidden" name="conclusao_processo_sei">
+
+                    {# Input para a inscrição do candidato #}
+                    <input type="hidden" name="conclusao_inscricao_hidden">
 
                     {# Município da solicitação #}
                     <label for="conclusao_municipio" class="form-label">Município</label>
@@ -30,6 +36,20 @@
                     <label for="conclusao_inscricao" class="form-label">Inscrição</label>
                     <input type="text" class="form-control mb-4" id="conclusao_inscricao" name="conclusao_inscricao" required disabled>
 
+                    {# CPF #}
+                    <label for="conclusao_cpf" class="form-label">CPF</label>
+                    <input type="text" class="form-control mb-4" id="conclusao_cpf" name="conclusao_cpf" required disabled>
+
+                    {# Nome #}
+                    <label for="conclusao_nome" class="form-label">Nome</label>
+                    <input type="text" class="form-control mb-4" id="conclusao_nome" name="conclusao_nome" required disabled>
+
+                    {# Situação #}
+                    <label for="conclusao_situacao" class="form-label">Situação</label>
+                    <select class="form-select mb-4" multiple aria-label="Multiple select example" id="conclusao_situacao" name="conclusao_situacao">
+                        <option disabled>Procurando por vínculos ativos.</option>
+                    </select>
+
                     {# Selecionar novo status da convocação #}
                     <label for="conclusao_status_convocacao" class="form-label">Status da convocação</label>
                     <select class="form-select mb-4" id="conclusao_status_convocacao" name="conclusao_status_convocacao" required>
@@ -37,22 +57,36 @@
                         <option value="Aprovado na entrevista">Aprovado na entrevista</option>
                         <option value="Reprovado na entrevista">Reprovado na entrevista</option>
                         <option value="Desistência formal">Desistência formal</option>
-                        <option value="Desistência informal">Desistência informal</option>
                         <option value="Licença médica, paternidade ou maternidade">Licença médica, paternidade ou maternidade</option>
                     </select>
 
                     {# Motivo #}
                     <label for="conclusao_motivo" class="form-label d-none">Motivo</label>
-                    <input type="text" class="form-control mb-4 d-none" id="conclusao_motivo" name="conclusao_motivo" required>
+                    <select class="form-select mb-4 d-none" id="conclusao_motivo" name="conclusao_motivo" required>
+                        <option value="" selected>Selecione o motivo da reprovação na entrevista.</option>
+                        <option value="Não compareceu" title="Item 10.2.2.3 do edital">Não compareceu</option>
+                        <option value="Não compareceu na CRE" title="Item 10.2.2.3 do edital">Não compareceu na CRE</option>
+                        <option value="Requisitos" title="Item 10.2.2.4 do edital">Requisitos</option>
+                        <option value="Requisitos Contrato" title="Item 4 - Dos Requisitos para Contratação Temporária">Requisitos Contrato</option>
+                        <option value="Documentos inválidos" title="Documentos comprobatórios falsos ou inválidos">Documentos inválidos</option>
+                        <option value="Não comprovou graduação" title="Item 13.1.5 do edital">Não comprovou graduação</option>
+                        <option value="Improbidade administrativa" title="Item 16.2 do edital">Improbidade administrativa</option>
+                    </select>
 
                     {# Data de término da licença #}
                     <label for="conclusao_licenca" class="form-label d-none">Data de Término da Licença</label>
-                    <input type="text" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
+                    <input type="date" class="form-control mb-4 d-none" id="conclusao_licenca" name="conclusao_licenca" required>
+                
+                    {# Documento comprobatório da licença ou desistencia formal#}
+                    <label for="conclusao_documento" class="form-label d-none">Anexe o documento abaixo.</label>
+                    <div class="input-group mb-4">
+                        <input type="file" class="form-control d-none" id="conclusao_documento" name="conclusao_documento" aria-describedby="inputGroupFileAddon04" aria-label="Upload" required>
+                    </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
-                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="botao_fechar">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover" id="botao_confirmar">Confirmar</button>
                 </div>
             </form>
         </div>
