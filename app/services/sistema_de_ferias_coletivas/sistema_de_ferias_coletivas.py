@@ -260,7 +260,7 @@ def retornar_ferias(vinculo_id, usuario_id):
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
 
-def buscar_servidores_sem_modulacao(servidor_id, query: str, status, page):
+def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, page: int, tipo: str):
     """
     Busca os servidores que não possuem modulação de acordo com a regional do usuário
     """
@@ -268,7 +268,12 @@ def buscar_servidores_sem_modulacao(servidor_id, query: str, status, page):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_servidores_sem_modulacao",
-            json={"servidor_id": servidor_id, "query": query, "status": status, "page": page},
+            json={"servidor_id": servidor_id, 
+                  "query": query, 
+                  "status": status, 
+                  "page": page,
+                  "tipo": tipo
+                },
             headers={"Content-Type": "application/json"}
         )
 
