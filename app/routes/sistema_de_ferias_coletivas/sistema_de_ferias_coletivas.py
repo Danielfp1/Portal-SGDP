@@ -170,7 +170,17 @@ def validar_ferias_page(vinculo_id):
         if request.method == 'GET':
             # Busca os dados do servidor e os afastamentos
             dados = buscar_dados_por_vinculo_id(vinculo_id, escola_id=request.args.get("escola_id"))
+
+            # Verifica se a requisição foi bem sucedida
+            if dados["status"] == "error":
+                logging.error(f"{dados['message']} - {dados['traceback']}")
+                flash(dados["message"], dados["status"])
+                return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_reanalise_page", **request.args))
+            
+            # Busca os afastamentos do servidor
             afastamentos = buscar_afastamentos_por_vinculo_id(vinculo_id)
+
+
             
             # Renderiza a página de validação de férias
             return render_template(
@@ -736,7 +746,7 @@ def sem_modulacao_page():
         page = request.args.get('page', default=1, type=int)
 
         # Busca os servidores sem modulação de acordo com a regional do usuário
-        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page)
+        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, "regional")
 
         if(data["status"] == "error"):
             logging.error(f"{data['message']} - {data['traceback']}")
@@ -836,3 +846,116 @@ def validar_ferias_sem_mdl_page(vinculo_id):
         logging.error(f"Erro ao validar férias: {str(e)}")
         flash("Erro ao validar férias.", "error")
         return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **request.args))
+    
+@sistema_de_ferias_coletivas_blueprint.route('/sem_modulacao_reanalise', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
+def sem_modulacao_reanalise_page():
+    """
+    Rota para exibir vinculos sem modulação para reanálise.
+    """
+    try:
+        status = request.args.get('status', default="TODOS", type=str)
+        query = request.args.get('query', default=None, type=str)
+        page = request.args.get('page', default=1, type=int)
+
+        # Busca os servidores sem modulação de acordo com a regional do usuário
+        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, "gefop")
+
+        if(data["status"] == "error"):
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_ferias_coletivas.selecionar_regional_page", **request.args))
+
+        # Armazena os dados
+        ferias_coletivas = data.get("ferias_coletivas", [])
+        current_page = data.get('page', page)
+        total_pages = data.get('pages', 1)
+
+        return render_template(
+            "sistema_de_ferias_coletivas/selecionar_regional/consultar_ferias/consultar_ferias_sem_mdl.html",
+            ferias_coletivas=ferias_coletivas,
+            page=current_page,
+            pages=total_pages,
+            query=query,
+            status=status,
+            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_regional_page', **request.args),
+        )
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar vínculos sem modulação: {str(e)}")
+        flash("Erro ao buscar vínculos sem modulação.", "error")
+        return redirect(url_for("sistema_de_ferias_coletivas.selecionar_regional_page", **request.args))
+  
+
+@sistema_de_ferias_coletivas_blueprint.route('/consultar_ferias/reanalisar_ferias_sem_mdl/<int:vinculo_id>', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
+def reanalisar_ferias_sem_mdl_page(vinculo_id):
+    """
+    Rota para a página de validação de férias coletivas.
+
+    - /validar_ferias (GET) - Rota para a página de reananálise de férias coletivas p/ servidor sem mdl.
+
+    Returns:
+        render_template: Template HTML da página de validação de férias coletivas.
+    """
+    try:
+        # Verifica qual metodo foi chamada
+        if request.method == 'GET':
+            # Busca os dados do servidor e os afastamentos
+            dados = buscar_dados_sem_mdl_por_vinculo_id(vinculo_id)
+            
+            # Verifica se a requisição foi bem sucedida
+            if dados["status"] == "error":
+                logging.error(f"{dados['message']} - {dados['traceback']}")
+                flash(dados["message"], dados["status"])
+                return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page", **request.args))
+            
+            # Busca os afastamentos do serivdor
+            afastamentos = buscar_afastamentos_por_vinculo_id(vinculo_id)
+            
+            # Verifica se a requisição foi bem sucedida
+            if afastamentos["status"] == "error":
+                logging.error(f"{afastamentos['message']} - {afastamentos['traceback']}")
+                flash(afastamentos["message"], afastamentos["status"])
+                return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page", **request.args))
+
+            # Renderiza a página de validação de férias
+            return render_template(
+                "sistema_de_ferias_coletivas/selecionar_regional/consultar_ferias/reanalisar_ferias/reanalisar_ferias_sem_mdl.html",
+                dados=dados,
+                afastamentos=afastamentos,
+                page=request.args.get("page"),
+                voltar_href=url_for('sistema_de_ferias_coletivas.sem_modulacao_reanalise_page')
+            )
+
+        # Busca a ação do formulário    
+        action = request.form.get('action')
+        ferias_id = request.form.get('ferias_id')
+        
+        # Verifica se a ação é de aprovar ou reprovar
+        if action == 'aprovar':
+            response = validar_ferias(vinculo_id, action, ferias_id, session['usuario']['id'], "GEFOP")
+        else:
+            response = validar_ferias(vinculo_id, action, ferias_id, session['usuario']['id'], "GEFOP", request.form.get('justificativa_gefop'))
+
+        # Verifica se a requisição foi bem sucedida
+        if response['status'] == 'error':
+            logging.error(f"{response['message']} - {response['traceback']}")
+            flash(response['message'], 'error')
+            return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page"))
+
+        # Exibe mensagem de sucesso
+        flash(response['message'], 'success')
+
+        # Registra o log da ação
+        registrar_log("info", f"Usuário {session['servidor']['nome']} - {action} - férias coletivas - Vínculo ID: {vinculo_id}")
+
+        # Redireciona para a página de consulta de férias
+        return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page"))
+    
+    except Exception as e:
+        logging.error(f"Erro ao validar férias: {str(e)}")
+        flash("Erro ao validar férias.", "error")
+        return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page", **request.args))
