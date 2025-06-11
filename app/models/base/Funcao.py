@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Aula import Aula
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
 # =================================================================================================================================================================
 # Model de Funcao
@@ -44,3 +45,4 @@ class Funcao(db.Model):
 
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')
+    inclusoes:                  Mapped["Inclusao"] = db.relationship("Inclusao", back_populates='funcao')

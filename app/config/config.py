@@ -308,7 +308,8 @@ def initialize_models():
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
     from app.models.base.AutoLog import AutoLog
-
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_inclusao.Vaga import Vaga
 
 def configure_db(app) -> None:
     """
