@@ -41,6 +41,7 @@ from app.routes.sistema_de_ressarcimentos.sistema_de_ressarcimentos import siste
 from app.config.db import db
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
+from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -76,8 +77,8 @@ def configure_flask(app) -> None:
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
+    app.config['Sistema de Férias Coletivas'] = '1.10.0'
     app.config['Sistema de Buscar Modulações'] = '1.0.3'
-    app.config['Sistema de Férias Coletivas'] = '1.9.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
 
 
@@ -101,6 +102,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
+    app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
+
 
 def configure_dotenv() -> dict:
     """
@@ -308,7 +311,8 @@ def initialize_models():
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
     from app.models.base.AutoLog import AutoLog
-
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_inclusao.Vaga import Vaga
 
 def configure_db(app) -> None:
     """

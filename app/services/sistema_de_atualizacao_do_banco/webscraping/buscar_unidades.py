@@ -14,7 +14,7 @@ from selenium.common import exceptions
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_chrome, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
+from app.utils.selenium_utils import iniciar_firefox, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
 from app.utils.expresso_utils import realizar_login, realizar_login_with_credentials
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_UNIDADES
 from app.utils.multiprocessing_utils import criar_processos, criar_threads
@@ -33,7 +33,7 @@ def _extrair_unidades() -> list:
     """
 
     # Iniciando o driver
-    with iniciar_chrome(headless=False) as driver:
+    with iniciar_firefox(headless=False) as driver:
 
         # Realiza login no Expresso
         realizar_login(driver)
@@ -94,7 +94,7 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
     """
 
     # Iniciando o driver
-    driver = iniciar_chrome(headless=False)
+    driver = iniciar_firefox(headless=False)
 
     # Realiza login no Expresso
     realizar_login_with_credentials(driver, username, password)
@@ -179,7 +179,7 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
                 driver.quit()
 
                 # Iniciando o driver
-                driver = iniciar_chrome()
+                driver = iniciar_firefox()
 
                 # Realiza login no Expresso
                 realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))

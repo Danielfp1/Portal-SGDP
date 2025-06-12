@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.CargoGrupo import CargoGrupo
     from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -46,3 +47,4 @@ class Cargo(db.Model):
 
     cargo_grupo:   Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
     vinculos:      Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')
+    vaga:          Mapped["Vaga"] = db.relationship("Vaga", back_populates='cargo')

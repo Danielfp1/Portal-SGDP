@@ -12,4 +12,91 @@
             tab.classList.add('active');
         }
     }));
+
+    /*
+    * Função do botão atualizar tudo para chamar todas as atualizações simultaneamente.
+    */
+    async function atualizarTudo() {
+        try 
+        {
+            // Trava a página para evitar cliques múltiplos
+            travarPagina();
+
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('Expresso'))
+            {
+                return;
+            }
+
+            if (!await getCredentials('Goias360'))
+            {
+                return;
+            }
+
+            if (!await getCredentials('Modulacao'))
+            {
+                return;
+            }
+
+            // Atualiza os botões
+            btns = document.getElementsByTagName("button");
+            Array.from(btns).forEach(btn => {
+                if (btn.id.startsWith("btn-")) {
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+                    btn.disabled = true;
+                }
+            });
+
+            // Faz uma requisição
+            fetch("{{ url_for('sistema_de_atualizacao_do_banco.update_all') }}",
+            {
+                method: 'GET',
+            });
+
+        }
+        catch (error) 
+        {
+            // Exibe o erro no console
+            console.error(error);
+        }
+        finally
+        {
+            // Destrava a página
+            destravarPagina();
+        }
+    }
+
+    /*
+    * Função para atualizar os botões de acordo com a mensagem do socket.
+    */
+    socket.on('update', (data) => {
+
+        // Atualiza o botão
+        btn = document.getElementById('btn-' + data.btn)
+        btn.innerHTML = data.text
+        btn.disabled = false;
+        btn.classList.add('btn-success');
+
+        // Atualiza o horário mostrado
+        document.getElementById('ultima-atualizacao-' + data.update).innerHTML = data.datetime
+
+    });
+    
+
+    /*
+    * Função para atualizar os botões de acordo com a mensagem do socket.
+    */
+    socket.on('update_error', (data) => {
+
+        // Adiciona erro em todos os botões não atualizados
+        btns = document.getElementsByTagName("button");
+        data.atualizacoes.forEach(atualizacao => {
+            btn = document.getElementById('btn-' + atualizacao.btn)
+            btn.innerHTML = "Erro"
+            btn.classList.add("btn-danger")
+            btn.disabled = false;
+        });
+
+    });
+
 </script>
