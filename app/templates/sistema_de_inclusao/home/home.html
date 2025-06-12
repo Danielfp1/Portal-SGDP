@@ -5,7 +5,22 @@
 {# Opções do usuário com base no nível de acesso #}
 {% set options_especificas = [
     {
-        "label": "Inclusão",
+        "label": "Inclusão (CRE)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Inclusão (SUCOT)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Rescisão",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Consultar Vagas",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_inclusao.home_page', **request.args),
     },
@@ -14,7 +29,27 @@
 
 {% set options_admin = [
     {
-        "label": "Inclusão",
+        "label": "Inclusão (CRE)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Inclusão (SUCOT)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Rescisão",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Consultar Vagas",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+    },
+    {
+        "label": "Incluir Vagas",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_inclusao.home_page', **request.args),
     },
