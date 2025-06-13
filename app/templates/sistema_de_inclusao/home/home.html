@@ -7,22 +7,22 @@
     {
         "label": "Inclusão (CRE)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.criar_inclusao_cre_page', **request.args),
+    },
+    {
+        "label": "Análise (GEMOS)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.analise_gemos_page', **request.args),
     },
     {
         "label": "Inclusão (SUCOT)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.criar_inclusao_sucot_page', **request.args),
     },
     {
-        "label": "Rescisão",
+        "label": "Rescisão (SUCOT)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
-    },
-    {
-        "label": "Consultar Vagas",
-        "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.rescisao_page', **request.args),
     },
     ]
 %}
@@ -31,27 +31,32 @@
     {
         "label": "Inclusão (CRE)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.criar_inclusao_cre_page', **request.args),
+    },
+    {
+        "label": "Análise (GEMOS)",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_inclusao.analise_gemos_page', **request.args),
     },
     {
         "label": "Inclusão (SUCOT)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.criar_inclusao_sucot_page', **request.args),
     },
     {
-        "label": "Rescisão",
+        "label": "Rescisão (SUCOT)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.rescisao_page', **request.args),
     },
     {
-        "label": "Consultar Vagas",
+        "label": "Consultar Vagas (SGDP)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.consultar_vagas_page', **request.args),
     },
     {
-        "label": "Incluir Vagas",
+        "label": "Incluir Vagas (SGDP)",
         "nivel_acesso": 1,
-        "url": url_for('sistema_de_inclusao.home_page', **request.args),
+        "url": url_for('sistema_de_inclusao.criar_vagas_page', **request.args),
     },
     ]
 %}
@@ -75,7 +80,6 @@
             {% for o in options_admin %}
                 {{ option(o.label, o.url) }}
             {% endfor %}
-
         
         {% else %}
 
@@ -99,4 +103,5 @@
         <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
         <span>Voltar</span>
     </a>
+
 {% endblock %}
