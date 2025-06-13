@@ -77,3 +77,156 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     # Renderiza a página
     return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+
+
+@sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def analise_gemos_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def analise_gemos_page_analisar_inclusao():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_sucot_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_sucot_page_nova_inclusao():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/rescisao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def rescisao_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/rescisao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def rescisao_page_rescindir():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/consultar_vagas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def consultar_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_vagas_page_criar_vaga():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
