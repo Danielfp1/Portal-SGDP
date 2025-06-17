@@ -31,15 +31,17 @@ class Vaga(db.Model):
     __tablename__ = 'SGDP_SISTEMA_INCLUSAO_VAGAS'
 
     # Define as colunas da tabela
-    id:                     Mapped[int] = mapped_column(primary_key=True)
-    cargo_id:               Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
-    observacao:             Mapped[Optional[str]] = mapped_column(String(100))
-    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    id:                         Mapped[int] = mapped_column(primary_key=True)
+    cargo_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
+    coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
+    unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
+    observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    cargo:           Mapped["Cargo"] = db.relationship("Cargo", back_populates='vaga')
-    inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')
+    # cargo:           Mapped["Cargo"] = db.relationship("Cargo", back_populates='vaga')
+    # inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')

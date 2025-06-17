@@ -54,6 +54,6 @@ class Inclusao(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    vaga:                   Mapped["Vaga"] = db.relationship("Vaga", back_populates='inclusoes')
-    funcao:                 Mapped["Funcao"] = db.relationship("Funcao", back_populates='inclusoes')
-    unidade:                Mapped["Unidade"] = db.relationship("Unidade", back_populates='inclusoes')
+    # vaga:                   Mapped["Vaga"] = db.relationship("Vaga", back_populates='inclusoes')
+    # funcao:                 Mapped["Funcao"] = db.relationship("Funcao", back_populates='inclusoes')
+    # unidade:                Mapped["Unidade"] = db.relationship("Unidade", back_populates='inclusoes')

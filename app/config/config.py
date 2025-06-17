@@ -313,6 +313,12 @@ def initialize_models():
     from app.models.base.AutoLog import AutoLog
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.sistema_de_inclusao.InstituicaoEnsino import InstituicaoEnsino
+    from app.models.sistema_de_inclusao.Pais import Pais
+    from app.models.sistema_de_inclusao.UF import UF
+    from app.models.sistema_de_inclusao.Curso import Curso
+    
 
 def configure_db(app) -> None:
     """
