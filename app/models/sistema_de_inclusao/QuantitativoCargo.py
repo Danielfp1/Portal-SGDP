@@ -42,5 +42,5 @@ class QuantitativoCargo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    # cargo:           Mapped["Cargo"] = db.relationship("Cargo", back_populates='vaga')
+    cargo:           Mapped["Cargo"] = db.relationship("Cargo")
     # inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')

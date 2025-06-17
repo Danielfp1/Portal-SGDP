@@ -198,10 +198,10 @@ def consultar_vagas_page():
     return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
 
 
-@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["GET"])
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def criar_vagas_page():
+def alterar_vagas_page():
     """
     Rota para a página inicial do sistema de inclusão.
 
@@ -211,14 +211,19 @@ def criar_vagas_page():
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    quantitativos = QuantitativoCargo.query.all()
+    quantitativos_serializable = [{**quantitativo.to_dict(), "cargo": {**quantitativo.cargo.to_dict()}} for quantitativo in quantitativos]
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), quantitativos=quantitativos_serializable)
 
 
-@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def criar_vagas_page_criar_vaga():
+def alterar_vagas_page_criar_vaga():
     """
     Rota para a página inicial do sistema de inclusão.
 
