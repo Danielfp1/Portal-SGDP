@@ -210,14 +210,39 @@ def alterar_vagas_page():
     Returns:
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
+    
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
 
     # Dados de desenvolvimento
     from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
-    quantitativos = QuantitativoCargo.query.all()
-    quantitativos_serializable = [{**quantitativo.to_dict(), "cargo": {**quantitativo.cargo.to_dict()}} for quantitativo in quantitativos]
+    from app.models.base.Cargo import Cargo
+    from sqlalchemy import or_
+    quantitativos = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .order_by(QuantitativoCargo.cargo_id)
+    
+    # Filtra de acordo com a query do usuário
+    if query:
+        quantitativos = quantitativos.filter(or_(Cargo.id.ilike(f"%{query}%"),Cargo.descricao.ilike(f"%{query}%")))
+
+    # Busca e serializa os dados
+    quantitativos = quantitativos.paginate(page=page, per_page=15)
+    quantitativos_serializable = [{
+            **quantitativo.to_dict(), 
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            }
+        } for quantitativo in quantitativos]
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), quantitativos=quantitativos_serializable)
+    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+                           quantitativos=quantitativos_serializable,
+                           page=page,
+                           pages=quantitativos.pages,
+                           query=query)
 
 
 @sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])

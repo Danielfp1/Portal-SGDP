@@ -6,11 +6,7 @@
     <h1 class="text-center fw-bold my-3">ALTERAR VAGAS (SGDP)</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start ps-3" name="status">
-            <option>Pendentes</option>
-            <option>Concluídas</option>
-        </select>
+    <form class="input-group my-3" action="{{ url_for('sistema_de_inclusao.alterar_vagas_page', **request.args) }}" method="GET">
         <input type="text" class="form-control" placeholder="Procurar inclusão" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
@@ -22,8 +18,7 @@
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cód. Cargo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Total</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo</th>
                 </tr>
             </thead>
 
@@ -37,8 +32,7 @@
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ quantitativo.cargo.id }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ quantitativo.cargo.descricao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase"></td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ quantitativo.qtd }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ quantitativo.cargo.cargo_grupo.tipo }}</td>
                             </tr>
                     {% endfor %}
                 {% endif %}
@@ -53,10 +47,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.alterar_vagas_page', page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page') }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.alterar_vagas_page', page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
