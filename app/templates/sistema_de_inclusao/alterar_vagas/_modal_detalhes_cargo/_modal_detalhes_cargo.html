@@ -1,0 +1,65 @@
+<div class="modal fade" id="modalDetalhesCargo" tabindex="-1" aria-labelledby="modalDetalhesCargoLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-custom-green-1 text-white">
+                    <h5 class="modal-title" id="modalDetalhesCargoLabel">Dados do Candidato</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Dados do candidato #}
+                    <h1 class="fs-5 mb-3">Dados do Cargo</h1>
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p id="inscricao"><strong>Cargo:</strong></p>
+                                    <p id="inscricao"><strong>Grupo:</strong></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p id="posicao-ac"><strong>Total por lei:</strong></p>
+                                    <p id="posicao-ac"><strong>Total em folha:</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {# Tabela de Ranking #}
+                    <h1 class="fs-5 mb-3">Vagas</h1>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
+                        <table class="table table-hover">
+                            <thead style="position: sticky; top: 0;">
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">Unidade</th>
+                                    <th scope="col">Coordenação Regional</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ranking" id="accordionExample">
+                                 <tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                                    <td>1</td>
+                                    <td>Sup...............</td>
+                                    <td>Centr............</td>
+                                </tr>
+                                <tr class="accordion-content">
+                                    <td colspan="3" class="p-0 border-0">
+                                        <div id="collapseOne" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+                                            <div class="accordion-body bg-light p-3">
+                                                <strong>This is the first item's accordion body.</strong> It is shown by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions. You can modify any of this with custom CSS or overriding our default variables. It's also worth noting that just about any HTML can go within the <code>.accordion-body</code>, though the transition does limit overflow.
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_scripts.html' %}
