@@ -12,6 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.base.Unidade import Unidade
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -20,6 +21,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Cargo import Cargo
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -43,5 +45,5 @@ class Vaga(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    # cargo:           Mapped["Cargo"] = db.relationship("Cargo", back_populates='vaga')
-    # inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')
+    unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
+    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")

@@ -245,6 +245,57 @@ def alterar_vagas_page():
                            query=query)
 
 
+@sistema_de_inclusao_blueprint.route("/consultar_cargo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page_consultar_cargo():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+
+    # Busca os dados
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    cargo = Cargo.query.filter(Cargo.id == cargo_id).first()
+    cargo_serializable = {
+        **cargo.to_dict(),
+        "cargo_grupo": cargo.cargo_grupo.to_dict()
+    }
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    vagas = Vaga.query.filter(Vaga.cargo_id == cargo_id).all()
+    quantitativo_serializable = {
+            **quantitativo.to_dict(), 
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            },
+            "vagas": [{
+                **vaga.to_dict(),
+                "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
+                "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
+            } 
+                for vaga in vagas]
+        }
+
+    # Retorna os dados
+    return quantitativo_serializable, 200
+
+
 @sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")

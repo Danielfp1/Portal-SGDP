@@ -29,7 +29,7 @@
                     </tr>
                 {% else %}
                     {% for quantitativo in quantitativos %}
-                        <tr role="button" data-bs-toggle="modal" data-bs-target="#modalDetalhesCargo">
+                        <tr role="button" data-bs-toggle="modal" data-bs-target="#modalDetalhesCargo" onclick="consultarCargo('{{ quantitativo.cargo.id }}')">
                             <td class="text-center align-middle text-nowrap py-0">{{ quantitativo.cargo.id }}</td>
                             <td class="align-middle text-nowrap py-0">{{ quantitativo.cargo.descricao }}</td>
                             <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ quantitativo.cargo.cargo_grupo.tipo }}</td>
