@@ -45,4 +45,3 @@ class Funcao(db.Model):
 
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')
-    inclusoes:                  Mapped["Inclusao"] = db.relationship("Inclusao", back_populates='funcao')
