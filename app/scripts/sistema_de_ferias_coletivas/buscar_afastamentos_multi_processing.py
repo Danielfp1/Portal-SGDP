@@ -208,6 +208,13 @@ def atualizar_db(result):
                 data_de_invalidacao=datetime.strptime(ocorrencia_rhnet["Data_de_Invalidacao"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Invalidacao"] != "-" else None,
                 dados_da_invalidacao=ocorrencia_rhnet["Dados_da_Invalidacao"]))
 
+        # Remove do dicionário para posterior verificação
+        ocorrencias_db_dict.pop(ocorrencia_rhnet["Identificador"])
+
+    # Remove os registros que por algum motivo sumiram do RHNet
+    for identificador in ocorrencias_db_dict:
+        db.session.delete(ocorrencias_db_dict[identificador])
+
     # Adiciona as ocorrências ao banco de dados
     db.session.commit()
 
