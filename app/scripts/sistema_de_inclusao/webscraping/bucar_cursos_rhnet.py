@@ -92,7 +92,6 @@ if __name__ == "__main__":
                 # Seleciona o tipo de curso
                 driver.find_element(By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody/tr[" + str(i) + "]/td[1]/input").click()
             
-            
                 #Clicar no botão (OK)
                 driver.find_element(By.CLASS_NAME, "botao").click()
                 
