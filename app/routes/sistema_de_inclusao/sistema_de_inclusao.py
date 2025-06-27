@@ -277,7 +277,7 @@ def alterar_vagas_page_consultar_cargo():
     quantitativo = QuantitativoCargo.query\
         .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
         .filter(Cargo.id == cargo_id).first()
-    vagas = Vaga.query.filter(Vaga.cargo_id == cargo_id).all()
+    # vagas = Vaga.query.filter(Vaga.cargo_id == cargo_id).all()
     quantitativo_serializable = {
             **quantitativo.to_dict(), 
             "cargo": {
@@ -289,7 +289,7 @@ def alterar_vagas_page_consultar_cargo():
                 "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
                 "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
             } 
-                for vaga in vagas]
+                for vaga in quantitativo.vagas]
         }
 
     # Retorna os dados
