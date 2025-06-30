@@ -12,7 +12,7 @@ from dateutil import parser
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco, enviar_processo_analise
 
 def gerar_concessao(data):
     """
@@ -88,36 +88,6 @@ def gerar_concessao(data):
             # ID da Comissão Especial de Avaliação de Títulos e Requisitos: SEDUC/CEAT-23073 
             # ID da SUPVF: 12482 !!! DEIXAR SUPVF POR ENQUANTO !!!
             idUnidade = '12482'
-
-            # Pega o corpo do assunto
-            assunto = get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
-
-            # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
-                corpoTexto = f.read()
-
-            # Tira as quebras de linha (\n) da string
-            corpoTexto = corpoTexto.replace("\n", "")
-            
-            # Gera uma tag a para o link do requerimento
-            response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
-            response_requerimento_data = response_requerimento.json()
-            link_requerimento = response_requerimento_data['data']['LinkAcesso']
-            tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
-
-            # Substitui os dados pessoais
-            corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@CPF@", processo['cpf'])
-            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(vinculo))
-            corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
-            corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
-            corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
-            corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes.encode('latin1').decode('utf-8'))
-            corpoTextoProcessado = corpoTextoProcessado.replace("@ano_ref@", str(ano))
-            corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
-                            
-            
-            # Chama a API do SEI
             
             # Verifica se o processo está aberto
             response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
@@ -138,12 +108,42 @@ def gerar_concessao(data):
                 atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo o SEI: {e}")
                 continue
             
+            # Pega o corpo do assunto
+            assunto = get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
+
+            # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
+                corpoTexto = f.read()
+
+            # Tira as quebras de linha (\n) da string
+            corpoTexto = corpoTexto.replace("\n", "")
+            
+            # Gera uma tag a para o link do requerimento
+            response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
+            response_requerimento_data = response_requerimento.json()
+            link_requerimento = response_requerimento_data['data']['LinkAcesso']
+            if not link_requerimento:
+                raise Exception("Erro: Não foi possível obter o link do documento de requerimento no SEI.")
+            tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
+
+            # Substitui os dados pessoais
+            corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@CPF@", processo['cpf'])
+            corpoTextoProcessado = corpoTextoProcessado.replace("@vinculo@", str(vinculo))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
+            corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes.encode('latin1').decode('utf-8'))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@ano_ref@", str(ano))
+            corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
+                            
             # Troca a frase contida no documento
             if processo['porcentagem'] == "10%":
                 corpoTextoProcessado = corpoTextoProcessado.replace("@", "uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),")
             else:
                 corpoTextoProcessado = corpoTextoProcessado.replace("@", "")
             
+            # Chama a API do SEI
             # Insere o concessão no SEI
             response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], assunto, corpoTextoProcessado, "", "Concessão inserida via API")
             try:
@@ -170,20 +170,32 @@ def gerar_concessao(data):
                 continue
             
             # Inclui documento recém gerado no bloco
-            
             # Gratificação de Formação Avançada - Concessão Bloco - 1450448
             idBloco = '1450448'
             
             response_incluir_bloco = requisicao_incluir_documento_bloco(idUnidade, idBloco, idDocumento)
-            
             try:
                 response_incluir_bloco_data = response_incluir_bloco.json()
                 status_incluir_bloco = response_incluir_bloco_data.get("status", "").lower()
-
-                if status_incluir_bloco not in ["success", "sucesso"]:
-                    mensagem_erro = response_incluir_bloco_data.get("message", "Erro ao incluir documento no bloco.")
-                    atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
-                    continue
+                
+                if status_incluir_bloco in ["success", "sucesso"]:
+                    continuar = atualizar_registro(
+                        processo['id'],
+                        processo['processo'],
+                        "Documento inserido no bloco com sucesso"
+                    )
+                    if not continuar:
+                        return {"status": "error", "message": "Erro ao atualizar registro na API"}
+                    
+                else:
+                    mensagem_erro = response_incluir_data.get("message", "Erro ao incluir documento no bloco.")
+                    mensagem_erro = "Documento gerado; " + mensagem_erro
+                    atualizar_registro(processo['id'], processo['processo'],  mensagem_erro)
+                
+                # Se já tiver o parecer, tenta enviar para análise
+                if processo['respostaParecer']:
+                    if enviar_processo_analise(processo['id'], processo['processo']):
+                        registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
                 
             except Exception as e:
                 atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao inserir documento no bloco: {e}")
@@ -221,7 +233,7 @@ def atualizar_registro(id: str, processo: str, resposta_sei_concessao: str, docu
         
         # Registra o log 
         if "sucesso" in resposta_sei_concessao:
-            registrar_log('info', f'Foi gerado o parecer do processo {processo} de ID {id}.')
+            registrar_log('info', f'Foi gerado a concessão do processo {processo} de ID {id}.')
 
         return True
             

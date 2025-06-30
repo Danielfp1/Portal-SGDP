@@ -1,5 +1,5 @@
 {% extends 'base/template/template.html' %}
-{% set status_list=['Todos','Aguardando criação dos documentos iniciais','Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha']%}
+{% set status_list=['Todos','Aguardando criação dos documentos iniciais', 'Aguardando envio para análise', 'Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha', 'Finalizado']%}
 
 {% block content %}
     {# Título da coordenação regional #}
@@ -67,7 +67,7 @@
                                         <button href="#" id="excluirProcesso" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalExluirProcessoFormacaoAvancada" onclick="abrirModalExcluirProcesso('{{ processo.id }}', '{{ processo.processo }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                         </button>
-                                        <button href="#" id="enviarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" {% if processo.status == "Aguardando criação dos documentos iniciais" and ( processo.documento_concessao and processo.documento_concessao|length > 3) %}data-bs-toggle="modal" data-bs-target="#modalEnviarProcessoFormacaoAvancada" onclick="abrirModalEnviarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
+                                        <button href="#" id="enviarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" {% if processo.status == "Aguardando envio para análise" and ( processo.documento_concessao and processo.documento_concessao|length > 3) %}data-bs-toggle="modal" data-bs-target="#modalEnviarProcessoFormacaoAvancada" onclick="abrirModalEnviarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                         </button>
                                         <button href="#" id="assinarProcesso" class="text-decoration-none btn btn-success px-3 py-0" {% if processo.status == "Aguardando assinaturas" %}data-bs-toggle="modal" data-bs-target="#modalAssinarProcessoFormacaoAvancada" onclick="abrirModalAssinarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
