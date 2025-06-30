@@ -45,8 +45,8 @@ class Inclusao(db.Model):
     ch_horas:               Mapped[Optional[int]] = mapped_column()
     ch_aulas:               Mapped[Optional[int]] = mapped_column()
     tipo_inclusao:          Mapped[Optional[str]] = mapped_column(String(100))
-    data_inicio:            Mapped[Optional[str]] = mapped_column(String(100))
-    data_fim:               Mapped[Optional[str]] = mapped_column(String(100))
+    data_inicio:            Mapped[Optional[date]] = mapped_column()
+    data_fim:               Mapped[Optional[date]] = mapped_column()
     status:                 Mapped[Optional[str]] = mapped_column(String(100))
     observacao:             Mapped[Optional[str]] = mapped_column(String(100))
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.

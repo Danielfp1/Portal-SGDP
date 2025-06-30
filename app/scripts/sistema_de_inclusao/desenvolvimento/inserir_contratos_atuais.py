@@ -12,6 +12,7 @@
 import os
 import sys
 from datetime import datetime
+import logging
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
@@ -26,6 +27,7 @@ from app.models.base.Cargo import Cargo
 from app.models.sistema_de_inclusao.Vaga import Vaga
 from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
 from app.models.sistema_de_inclusao.Inclusao import Inclusao
+from app.models.base.Modulacao import Modulacao
 
 # =================================================================================================================================================================
 # Script
@@ -48,10 +50,17 @@ if __name__ == "__main__":
         # Insere nas inclusões
         for vinculo in vinculos:
 
+            # Verifica se já existe
+            inclusao = Inclusao.query.filter(vinculo.id == Inclusao.vinculo_id).first()
+            if inclusao:
+                logging.info(f"Inclusão já encontrada para {vinculo.servidor.nome} - {vinculo.vinculo}")
+                continue
+
             # Busca as chaves estrangeiras
-            cargo = Cargo.query.filter(Cargo.id == vinculo.cargo_id).first()
+            cargo = vinculo.cargo
             vaga = Vaga.vagas_disponiveis(cargo_id=cargo.id).first()
-            modulacao = vinculo.modulacoes_ativas[0] if vinculo.modulacoes_ativas else vinculo.modulacoes[-1]
+            modulacoes_ativas = vinculo.modulacoes_ativas
+            modulacao = modulacoes_ativas[0] if modulacoes_ativas else vinculo.modulacoes[-1]
             funcao = modulacao.funcao
             unidade = modulacao.unidade
     
@@ -68,8 +77,10 @@ if __name__ == "__main__":
                         data_inicio=vinculo.data_inicio,
                         data_fim=vinculo.data_fim)
             db.session.add(inclusao)
-            print(vinculo.servidor.nome)
+
+            # Envia as alterações para o banco
+            db.session.commit()
+            logging.info(f"Inclusão criada para {vinculo.servidor.nome} - {vinculo.vinculo}")
         
-        # Envia as alterações para o banco
-        db.session.commit()
+
                     
