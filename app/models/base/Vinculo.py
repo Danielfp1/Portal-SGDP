@@ -73,7 +73,8 @@ class Vinculo(db.Model):
     registro_diario_oficiais:    Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
     ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
-    inclusao:                     Mapped["Inclusao"] = db.relationship("Inclusao")
+    inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
+    inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
 
 # =================================================================================================================================================================
 # Métodos da classe
