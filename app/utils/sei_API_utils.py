@@ -65,6 +65,28 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
     return response
 
 
+def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
+    # Usa essa função pra transformar de uma lista normal em python para uma string que será usada no json
+    
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/enviar_processo',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": protocoloProcedimento,
+            "UnidadesDestino": unidadesDestino,
+            "SinManterAbertoUnidade": SinManterAbertoUnidade,
+            "SinRemoverAnotacao": SinRemoverAnotacao,
+            "SinEnviarEmailNotificacao": SinEnviarEmailNotificacao,
+            "DataRetornoProgramado": "",
+            "DiasRetornoProgramado": "",
+            "SinDiasUteisRetornoProgramado": SinDiasUteisRetornoProgramado,
+            "SinReabrir": SinReabrir
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
 def requisicao_reabrir_processo(idUnidade, processo):
     response = requests.post(
         'https://sgdp.dev.educacao.go.gov.br/api/sei_api/reabrir_processo',
