@@ -62,7 +62,7 @@ if __name__ == "__main__":
 
             # Busca as chaves estrangeiras
             cargo = vinculo.cargo
-            vaga = Vaga.vagas_disponiveis(cargo_id=cargo.id).first()
+            vaga = Vaga.vagas_disponiveis(cargo_id=cargo.id).first() # TODO: Filtrar também pela unidade.
             modulacoes_ativas = vinculo.modulacoes_ativas
             if vinculo.modulacoes:
                 modulacao = modulacoes_ativas[0] if modulacoes_ativas else vinculo.modulacoes[-1]
