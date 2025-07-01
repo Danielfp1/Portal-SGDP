@@ -198,10 +198,57 @@ def consultar_vagas_page():
     return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
 
 
-@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["GET"])
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def criar_vagas_page():
+def alterar_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+    
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from sqlalchemy import or_
+    quantitativos = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .order_by(QuantitativoCargo.cargo_id)
+    
+    # Filtra de acordo com a query do usuário
+    if query:
+        quantitativos = quantitativos.filter(or_(Cargo.id.ilike(f"%{query}%"),Cargo.descricao.ilike(f"%{query}%")))
+
+    # Busca e serializa os dados
+    quantitativos = quantitativos.paginate(page=page, per_page=15)
+    quantitativos_serializable = [{
+            **quantitativo.to_dict(), 
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            }
+        } for quantitativo in quantitativos]
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+                           quantitativos=quantitativos_serializable,
+                           page=page,
+                           pages=quantitativos.pages,
+                           query=query)
+
+
+@sistema_de_inclusao_blueprint.route("/consultar_cargo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page_consultar_cargo():
     """
     Rota para a página inicial do sistema de inclusão.
 
@@ -211,14 +258,59 @@ def criar_vagas_page():
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+
+    # Organiza os dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    
+    # Organiza as vagas
+    vagas = []
+    qtd_em_folha = 0
+    for vaga in quantitativo.vagas:
+
+        inclusoes = []
+        for inclusao in vaga.inclusoes:
+            inclusoes.append({
+                **inclusao.to_dict(), 
+                "vinculo": inclusao.vinculo.vinculo if inclusao.vinculo else "",
+                "data_inicio": inclusao.data_inicio.strftime("%d/%m/%Y"), 
+                "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
+            })
+
+            if inclusao.data_fim is None or inclusao.data_fim > datetime.now().date():
+                qtd_em_folha += 1
+
+        vagas.append({
+            **vaga.to_dict(),
+            "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
+            "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
+            "inclusoes": inclusoes
+        })
+
+    quantitativo_serializable = {
+            **quantitativo.to_dict(),
+            "qtd_em_folha": qtd_em_folha,
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            },
+            "vagas": vagas
+        }
+
+    # Retorna os dados
+    return quantitativo_serializable, 200
 
 
-@sistema_de_inclusao_blueprint.route("/criar_vagas", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def criar_vagas_page_criar_vaga():
+def alterar_vagas_page_criar_vaga():
     """
     Rota para a página inicial do sistema de inclusão.
 

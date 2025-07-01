@@ -374,3 +374,50 @@ def tirar_print_contracheque(driver: webdriver, cpf: str, vinculo: str, caminho:
     except Exception as e:
         raise ErroTirarPrintContracheque()
     
+
+def consulta_servidor_pensionista_previdenciario(
+    driver: webdriver,
+    cpf: str
+) -> dict:
+    """
+    Retorna os dados da consulta Consulta_Servidor_Pensionista_Previdenciário do RHNet.
+    
+    Args:
+        driver: Instância do Selenium WebDriver.
+        cpf: CPF a ser consultado.
+    
+    Returns:
+        dict: dicionário com os dados encontrados no RHNet.
+    """
+
+    # Muda para o frame principal e depois para o frame 'principal'
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Acessa a tela de consulta de ocorrências
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Servidor / Pensionista Previdenciário"]'))
+    
+    # Busca o CPF
+    send_keys(driver, (By.NAME, "CPF"), cpf)
+    click(driver, (By.NAME, 'pesquisar'))
+    
+    if alert_is_present(driver):
+        alert = driver.switch_to.alert.text
+        driver.switch_to.alert.accept()
+        raise Exception(alert)
+
+    # Seleciona o registro na tabela
+    table = WebDriverWait(driver, 2).until(EC.presence_of_element_located((By.CLASS_NAME, "gridRh")))
+    driver.find_element(By.NAME, "selRegistro").click()
+    click(driver, (By.NAME, 'Consultar'))
+
+    # Extrai os dados
+    estado_civil = Select(driver.find_element(By.NAME, "estadoCivil")).first_selected_option.text
+
+    # Retorna à pagina inicial
+    click(driver, (By.NAME, 'OK'))
+
+    # Retorna os dados
+    return {
+        "estado_civil": estado_civil,
+    }

@@ -62,4 +62,3 @@ class Unidade(db.Model):
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='unidade')
     assuntos:                   Mapped[List["AssuntoUnidade"]] = db.relationship("AssuntoUnidade", back_populates='unidade')
     vinculos:                   Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='unidade')
-    inclusoes:                    Mapped["Inclusao"] = db.relationship("Inclusao", back_populates='unidade')

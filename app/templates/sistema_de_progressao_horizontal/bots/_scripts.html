@@ -102,6 +102,7 @@
             .then(data => {
                 document.getElementById('busca_manual-count').textContent = data.busca_manual;
                 document.getElementById('tempo_afastamento-count').textContent = data.tempo_afastamento;
+                document.getElementById('calculo_impacto-count').textContent = data.calculo_impacto;
             })
             .catch(error => console.error('Error refreshing counts:', error));
     }
