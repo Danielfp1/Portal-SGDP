@@ -42,6 +42,7 @@ from app.config.db import db
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
+from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -104,6 +105,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
 
+    app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
 
 def configure_dotenv() -> dict:
     """
