@@ -41,6 +41,7 @@ class Inclusao(db.Model):
     vaga_id:                Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_INCLUSAO_VAGAS.id'))
     funcao_id:              Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id'))
     unidade_id:             Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
+    substituicao_vinculo_id: Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
     vinculo_id:             Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
     ch_horas:               Mapped[Optional[int]] = mapped_column()
     ch_aulas:               Mapped[Optional[int]] = mapped_column()
