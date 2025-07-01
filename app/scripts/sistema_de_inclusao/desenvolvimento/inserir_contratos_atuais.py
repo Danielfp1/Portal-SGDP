@@ -56,23 +56,26 @@ if __name__ == "__main__":
                 logging.info(f"Inclusão já encontrada para {vinculo.servidor.nome} - {vinculo.vinculo}")
                 continue
 
+            # Pula os cargos de acerto
+            if vinculo.cargo_id == 3129:
+                continue
+
             # Busca as chaves estrangeiras
             cargo = vinculo.cargo
             vaga = Vaga.vagas_disponiveis(cargo_id=cargo.id).first()
             modulacoes_ativas = vinculo.modulacoes_ativas
-            modulacao = modulacoes_ativas[0] if modulacoes_ativas else vinculo.modulacoes[-1]
-            funcao = modulacao.funcao
-            unidade = modulacao.unidade
+            if vinculo.modulacoes:
+                modulacao = modulacoes_ativas[0] if modulacoes_ativas else vinculo.modulacoes[-1]
     
             # Cria o registro
             inclusao = Inclusao(
                         cpf=vinculo.servidor.cpf,
                         nome=vinculo.servidor.nome,
                         vaga_id=vaga.id,
-                        funcao_id=funcao.id,
-                        unidade_id=unidade.id,
+                        funcao_id=modulacao.funcao.id if vinculo.modulacoes else None,
+                        unidade_id=modulacao.unidade.id if vinculo.modulacoes else None,
                         vinculo_id=vinculo.id,
-                        ch_horas=modulacao.carga_horaria,
+                        ch_horas=modulacao.carga_horaria if vinculo.modulacoes else None,
                         tipo_inclusao=vinculo.situacao_vinculo,
                         data_inicio=vinculo.data_inicio,
                         data_fim=vinculo.data_fim)
