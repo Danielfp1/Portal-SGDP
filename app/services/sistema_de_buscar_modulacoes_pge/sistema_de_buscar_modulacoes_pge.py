@@ -831,8 +831,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
 <br>
 <p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>{nome_assinante}</b></p>
 <p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Analista</p>
-<br>
-<p class='Texto_Justificado_Recuo_Primeira_Linha'>Assim, encaminhe-se simultaneamente os autos ao(à) interessado(a) para ciência, e à Supervisão de Cadastro Ativo e Inativo para fins de arquivamento no dossiê digital do(a) servidor(a).</p>"""
+<br>"""
 
         # 🔧 PAYLOAD CORRIGIDO
         payload = {
