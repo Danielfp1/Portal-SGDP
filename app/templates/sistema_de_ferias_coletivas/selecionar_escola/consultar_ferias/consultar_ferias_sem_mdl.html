@@ -68,7 +68,7 @@
                     </td>
                     <td class="align-middle text-center py-0">
                         {% if item.status == "PENDENTE CRE" %}
-                            <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page-1, query=query, regional=regional, regional_id=regional_id) }}'">
+                            <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page, query=query, regional=regional, regional_id=regional_id) }}'">
                                 <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                             </button>
                         {% else %}
@@ -94,10 +94,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page', status=status, page=page-1, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', status=status, page=page-1, query=query, regional=regional, regional_id=regional_id) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_page', status=status, page=page+1, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', status=status, page=page+1, query=query, regional=regional, regional_id=regional_id) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

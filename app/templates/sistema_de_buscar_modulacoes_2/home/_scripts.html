@@ -1,0 +1,228 @@
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        /**
+         * Função para buscar os vínculos do servidor e exibir na tabela
+         */
+        document.getElementById('form-buscar-vinculos').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            try
+            {
+                // Trava a página para evitar cliques múltiplos
+                travarPagina();
+                document.getElementById('btn-buscar-vinculos').innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
+
+                // Para a execução se as credenciais não estiverem setadas
+                if (!await getCredentials('Expresso'))
+                {
+                    return;
+                }
+
+                // Pega o CPF do servidor
+                const cpf = document.getElementById('cpf').value;
+
+                // Limpa a tabela
+                document.getElementById('lista-vinculos').innerHTML = '';
+
+                // Busca os vínculos do servidor
+                const response = await fetch("{{ url_for('sistema_de_buscar_modulacoes_2.buscar_vinculos') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ cpf: cpf })
+                });
+
+                // Converte a resposta em JSON
+                const data = await response.json();
+
+                // Se a busca foi realizada com sucesso
+                if (data.status == 'success')
+                {
+                    // Exibe os vínculos
+                    data.vinculos.forEach(vinculo => {
+                        adicionarVinculo(vinculo);
+                    });
+                }
+                else
+                {
+                    modalAviso(data.status, 'Erro', data.message);
+                }
+
+            }
+            catch (error)
+            {
+                // Exibe o erro
+                console.error(error);
+            }
+            finally
+            {
+                // Libera a página
+                destravarPagina();
+                document.getElementById('btn-buscar-vinculos').innerHTML = 'Procurar';
+            }
+        });
+
+        /**
+         * Função para adicionar um vínculo à tabela
+         */
+        function adicionarVinculo(vinculo)
+        {
+            // Cria uma nova linha na tabela
+            const linha = document.createElement('tr');
+
+            // Adiciona as colunas à linha
+            linha.innerHTML = `
+                <td contenteditable="true">${vinculo.vinculo}</td>
+                <td contenteditable="true">${vinculo.cargo}</td>
+                <td contenteditable="true">${vinculo.cpf}</td>
+                <td contenteditable="true">${vinculo.nome}</td>
+                <td contenteditable="true">${vinculo.data_inicio}</td>
+                <td contenteditable="true">${vinculo.data_fim || ''}</td>
+                <td><button class="btn btn-danger border-0">Remover</button></td>
+            `;
+
+            // Adiciona o evento de clique ao botão de remover
+            linha.querySelector('button').addEventListener('click', function() {
+                linha.remove();
+            });
+
+            // Adiciona a linha à tabela
+            document.getElementById('lista-vinculos').appendChild(linha);
+        }
+
+
+        /**
+        * Valida as entradas do campo CPF.
+        */
+        document.getElementById("cpf").addEventListener("input", function() {
+            // Pega o valor do campo CPF
+            var cpf = document.getElementById("cpf").value;
+        
+            // Remove todos os caracteres não numéricos
+            cpf = cpf.replace(/\D/g, '');
+        
+            // Limita o tamanho do CPF
+            if (cpf.length > 11) 
+            {
+                cpf = cpf.slice(0, 11);
+            }
+        
+            // Formata o CPF no formato 000.000.000-00
+            if (cpf.length > 3 && cpf.length <= 6) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+            } 
+            else if (cpf.length > 6 && cpf.length <= 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+            } 
+            else if (cpf.length > 9) 
+            {
+                cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+            }
+        
+            // Atualiza o campo CPF
+            document.getElementById("cpf").value = cpf;
+        });
+
+        /**
+         * Função para adicionar um vínculo à tabela
+         */
+        document.getElementById('btn-adicionar-vinculos').addEventListener('click', function() {
+            // Cria uma nova linha na tabela
+            const linha = document.createElement('tr');
+
+            // Adiciona as colunas à linha
+            linha.innerHTML = `
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td contenteditable="true"></td>
+                <td><button class="btn btn-danger border-0">Remover</button></td>
+            `;
+            
+            // Adiciona o evento de clique ao botão de remover
+            linha.querySelector('button').addEventListener('click', function() {
+                linha.remove();
+            });
+
+            // Adiciona a linha à tabela
+            document.getElementById('lista-vinculos').appendChild(linha);
+        });
+
+        /**
+         * Função para confirmar os vínculos que serão buscados na modulação.
+         */
+        document.getElementById('btn-confirmar').addEventListener('click', async function() {
+            
+            try
+            {
+                // Trava a página para evitar cliques múltiplos
+                travarPagina();
+                btnConfirmar = document.getElementById('btn-confirmar');
+                htmlBtnConfirmar = btnConfirmar.innerHTML;
+                btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Buscando...';
+
+                // Para a execução se as credenciais não estiverem setadas
+                if (!await getCredentials('Modulacao'))
+                {
+                    return;
+                }
+
+                // Organiza os vínculos da tabela para enviar ao servidor
+                const vínculos = [];
+                document.querySelectorAll('#lista-vinculos tr').forEach(linha => {
+                    vínculos.push({
+                        vinculo: linha.querySelector('td:nth-child(1)').textContent,
+                        cargo: linha.querySelector('td:nth-child(2)').textContent,
+                        cpf: linha.querySelector('td:nth-child(3)').textContent,
+                        nome: linha.querySelector('td:nth-child(4)').textContent,
+                        data_inicio: linha.querySelector('td:nth-child(5)').textContent,
+                        data_fim: linha.querySelector('td:nth-child(6)').textContent
+                    });
+                });
+
+                // Envia os vínculos para o servidor
+                const response = await fetch("{{ url_for('sistema_de_buscar_modulacoes_2.buscar_modulacoes') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ vínculos: vínculos })
+                });
+
+                // Converte a resposta em JSON
+                const data = await response.json();
+
+                // Se a busca foi realizada com sucesso
+                if (data.status == 'success')
+                {
+                    // Exibe o modal para download do arquivo
+                    document.getElementById('filename').value = data.filename;
+                    const modal = new bootstrap.Modal(document.getElementById('modalDownloadModulacoes'));
+                    modal.show()
+                }
+                else
+                {
+                    modalAviso(data.status, 'Erro', data.message);
+                }
+            }
+            catch (error)
+            {
+                // Exibe o erro
+                console.error(error);
+            }
+            finally
+            {
+                // Libera a página
+                destravarPagina();
+                btnConfirmar.innerHTML = htmlBtnConfirmar;
+            }
+        });
+    });
+</script>

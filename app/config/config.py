@@ -32,6 +32,7 @@ from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processo
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
+from app.routes.sistema_de_buscar_modulacoes_2.sistema_de_buscar_modulacoes_2 import sistema_de_buscar_modulacoes_2_blueprint
 from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
 from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio import sistema_de_estagio_probatorio_blueprint
 from app.routes.base.update import update_page
@@ -66,7 +67,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atualização do Banco'] = '1.1.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '2.1.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '2.1.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.3.0'
     app.config['Sistema de Contratos'] = '0.1.0'
@@ -78,8 +79,9 @@ def configure_flask(app) -> None:
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.2'
     app.config['Sistema de Férias Coletivas'] = '1.10.0'
+    app.config['Sistema de Buscar Modulações'] = '1.0.3'
+    app.config['Sistema de Buscar Modulações 2'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
 
 
@@ -103,6 +105,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
+    app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_2')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
 
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
@@ -192,7 +195,7 @@ def configure_multiprocessing() -> None:
     """
 
     # Configura o multiprocessing para Windows
-    if multiprocessing.get_start_method(allow_none=True) is None:
+    if multiprocessing.get_start_method() is None:
         multiprocessing.freeze_support()
         multiprocessing.set_start_method("spawn")
 
