@@ -29,7 +29,7 @@ sistema_de_buscar_modulacoes_2_blueprint = Blueprint('sistema_de_buscar_modulaco
 
 @sistema_de_buscar_modulacoes_2_blueprint.route("/")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Buscar Modulações 2", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Buscar Modulações de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do Sistema de Declarações da SUPONTO.
@@ -49,7 +49,7 @@ def home_page():
 
 @sistema_de_buscar_modulacoes_2_blueprint.route("/buscar_vinculos", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Buscar Modulações 2", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Buscar Modulações de Aposentadoria", descricao_nivel_minimo="Usuário")
 def buscar_vinculos():
     """
     Rota para buscar vínculos.
@@ -67,7 +67,7 @@ def buscar_vinculos():
 
 @sistema_de_buscar_modulacoes_2_blueprint.route("/buscar_modulacoes", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Buscar Modulações 2", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Buscar Modulações de Aposentadoria", descricao_nivel_minimo="Usuário")
 def buscar_modulacoes():
     """
     Rota para fazer download das modulações.
@@ -85,7 +85,7 @@ def buscar_modulacoes():
 
 @sistema_de_buscar_modulacoes_2_blueprint.route("/download_modulacoes", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Buscar Modulações 2", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Buscar Modulações de Aposentadoria", descricao_nivel_minimo="Usuário")
 def download_modulacoes():
     """
     Rota para fazer o download das modulações encontradas.

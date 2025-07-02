@@ -104,7 +104,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
-    app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_2')
+    app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_de_aposentadoria')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
 
 
