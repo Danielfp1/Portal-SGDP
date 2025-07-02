@@ -4,6 +4,7 @@
 
 # Imports padrões
 import os
+from typing import Optional
 import logging
 import zipfile
 import time
@@ -129,3 +130,68 @@ def juntar_pdfs(search_dir: str, output_file: str) -> str:
     # Salva o arquivo final
     with open(output_file, 'wb') as out:
         pdf_writer.write(out)
+
+
+def contar_arquivos_2(folder: str, extension: Optional[str] = None) -> int:
+    """
+    Conta o número de arquivos em um diretório.
+    """
+    if not os.path.isdir(folder):
+        return 0
+
+    count = 0
+    for filename in os.listdir(folder):
+        if os.path.isfile(os.path.join(folder, filename)):
+            if extension:
+                if filename.lower().endswith(extension.lower()):
+                    count += 1
+            else:
+                count += 1
+    return count
+
+
+def juntar_pdfs_2(search_dir: str, output_file: str) -> bool:
+    """
+    Junta arquivos PDFs em determinada pasta em um único arquivo.
+
+    Args:
+        search_dir (str): O diretório onde os arquivos PDFs estão localizados.
+        output_file (str): O nome completo do arquivo de saída com o caminho.
+    Returns: # MODIFIED
+        bool: True se a junção for bem-sucedida, False caso contrário.
+    """
+
+    try:
+        if not os.path.isdir(search_dir): 
+            return False
+
+        files = [os.path.join(search_dir, f) for f in os.listdir(search_dir)]
+        files = [f for f in files if os.path.isfile(f) and f.lower().endswith('.pdf') and os.path.abspath(f) != os.path.abspath(output_file)]
+        
+        if not files:
+            return False 
+
+        files.sort(key=lambda x: os.path.getmtime(x))
+
+        pdf_writer = PyPDF2.PdfWriter()
+        pages_were_added = False
+        for file_path in files:
+            try:
+                with open(file_path, 'rb') as f_pdf:
+                    pdf_reader = PyPDF2.PdfReader(f_pdf)
+                    if pdf_reader.pages:
+                        for page_num in range(len(pdf_reader.pages)):
+                            page = pdf_reader.pages[page_num]
+                            pdf_writer.add_page(page)
+                            pages_were_added = True
+            except Exception:
+                continue
+
+        if not pages_were_added:
+            return False
+
+        with open(output_file, 'wb') as out:
+            pdf_writer.write(out)
+        return True
+    except Exception:
+        return False
