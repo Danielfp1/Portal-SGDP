@@ -2,7 +2,9 @@
     /*
     * Busca as informações do cargo no banco de dados para carregar no front.
     */
-    async function consultarCargo(cargo_id) {
+    let global_cargo_id;
+    async function consultarCargo(cargo_id, paginate=true, pagina=1) {
+        global_cargo_id = cargo_id;
 
         // Spinner enquanto os dados carregam
         document.getElementById("vagas_tbody").innerHTML = `
@@ -18,6 +20,8 @@
                 'Content-Type': 'application/json',},
                 body: JSON.stringify({
                     "cargo_id": cargo_id,
+                    "paginate": paginate,
+                    "page": pagina
                 })
             });
         const data = await response.json();
@@ -31,50 +35,59 @@
 
         // Atualiza as vagas na tabela
         let tbody_html = '';
-        for (vaga of data.vagas) {
+        if (!data.vagas || data.vagas.length === 0) {
+            tbody_html = `<tr>
+                            <td colspan="3" class="text-center text-muted py-4">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Nenhuma vaga encontrada.
+                            </td>
+                        </tr>`;
+        } else {
+            for (vaga of data.vagas) {
 
-            // Inclusões de cada vaga
-            inclusoes_html = '';
-            for (inclusao of vaga.inclusoes) {
-                inclusoes_html += `                                                
-                <tr>
-                    <td>${inclusao.cpf}</th>
-                    <td>${inclusao.nome}</td>
-                    <td>${inclusao.vinculo}</td>
-                    <td>${inclusao.data_inicio}</td>
-                    <td>${inclusao.data_fim}</td>
-                </tr>`
-            }
+                // Inclusões de cada vaga
+                inclusoes_html = '';
+                for (inclusao of vaga.inclusoes) {
+                    inclusoes_html += `                                                
+                    <tr>
+                        <td>${inclusao.cpf}</th>
+                        <td>${inclusao.nome}</td>
+                        <td>${inclusao.vinculo}</td>
+                        <td>${inclusao.data_inicio}</td>
+                        <td>${inclusao.data_fim}</td>
+                    </tr>`
+                }
 
-            // Tabela
-            tbody_html += `<tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapse-${vaga.id}" aria-expanded="false" aria-controls="collapse-${vaga.id}">
-                                    <td>${vaga.id}</td>
-                                    <td>${vaga.unidade ? vaga.unidade.nome_analitico : ""}</td>
-                                    <td>${vaga.coordenacao_regional? vaga.coordenacao_regional.nome : ""}</td>
-                            </tr>
-                            <tr class="accordion-content">
-                                <td colspan="3" class="p-0 border-0">
-                                    <div id="collapse-${vaga.id}" class="accordion-collapse collapse" data-bs-parent="#accordionVagas">
-                                        <div class="accordion-body bg-light p-3">
-                                            <table class="table">
-                                            <thead>
-                                                <tr>
-                                                <th scope="col">CPF</th>
-                                                <th scope="col">Nome</th>
-                                                <th scope="col">Vínculo</th>
-                                                <th scope="col">D. Início</th>
-                                                <th scope="col">D. Término</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                ${inclusoes_html}
-                                            </tbody>
-                                            </table>                                        
+                // Tabela
+                tbody_html += `<tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapse-${vaga.id}" aria-expanded="false" aria-controls="collapse-${vaga.id}">
+                                        <td>${vaga.id}</td>
+                                        <td>${vaga.unidade ? vaga.unidade.nome_analitico : ""}</td>
+                                        <td>${vaga.coordenacao_regional? vaga.coordenacao_regional.nome : ""}</td>
+                                </tr>
+                                <tr class="accordion-content">
+                                    <td colspan="3" class="p-0 border-0">
+                                        <div id="collapse-${vaga.id}" class="accordion-collapse collapse" data-bs-parent="#accordionVagas">
+                                            <div class="accordion-body bg-light p-3">
+                                                <table class="table">
+                                                <thead>
+                                                    <tr>
+                                                    <th scope="col">CPF</th>
+                                                    <th scope="col">Nome</th>
+                                                    <th scope="col">Vínculo</th>
+                                                    <th scope="col">D. Início</th>
+                                                    <th scope="col">D. Término</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    ${inclusoes_html}
+                                                </tbody>
+                                                </table>                                        
+                                            </div>
                                         </div>
-                                    </div>
-                                </td>
-                            </tr>
-                            `        
+                                    </td>
+                                </tr>
+                                `        
+            }
         }
         document.getElementById("vagas_tbody").innerHTML = tbody_html;
     }

@@ -27,7 +27,7 @@
                     
                     {# Tabela de Ranking #}
                     <h1 class="fs-5 mb-3">Vagas</h1>
-                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto; border: 1px solid #ccc;">
                         <table class="table table-hover">
                             <thead style="position: sticky; top: 0;">
                                 <tr>
@@ -53,6 +53,19 @@
                                 </tr>
                             </tbody>
                         </table>
+                        <nav aria-label="Page navigation example">
+                            <ul class="pagination justify-content-center m-0">
+                                <li class="{% if page == 1 %}disabled{% endif %}">
+                                    <button class="page-link border-0" href="#" tabindex="-1" aria-disabled="true" onclick="decremento()">&laquo;</a>
+                                </li>
+                                <li class="page-link border-0">
+                                    <input id="page_input" type="number" value="1" style="max-width: 50px;"> de ?
+                                </li>
+                                <li class="{% if page == pages %}disabled{% endif %}">
+                                    <button class="page-link border-0" href="#" onclick="incremento()">&raquo;</a>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
                 <div class="modal-footer">
