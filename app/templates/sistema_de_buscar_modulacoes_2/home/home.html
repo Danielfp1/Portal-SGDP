@@ -1,0 +1,57 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 85%;}</style>
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">SISTEMA DE BUSCAR MODULAÇÕES 2</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_buscar_modulacoes_2.buscar_vinculos') }}" method="POST" id="form-buscar-vinculos">
+        <input type="text" class="form-control" placeholder="Pesquisar CPF do servidor" aria-label="Procurar" name="cpf" id="cpf" value="{% if cpf %}{{ cpf }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" id="btn-buscar-vinculos">Procurar</button>
+    </form>
+
+    {# Tabela de vínculos #}
+    <div class="container-table mt-3">
+        <table class="table table-hover table-bordered">
+            <thead>
+                <tr>
+                    <th scope="col">Vínculo</th>
+                    <th scope="col">Cargo</th>
+                    <th scope="col">CPF</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Data de Início</th>
+                    <th scope="col">Data de Término</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="lista-vinculos">
+            </tbody>
+        </table>
+
+        <button class="btn btn-primary bg-custom-green-1 border-0" id="btn-adicionar-vinculos">+</button>
+
+    </div>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_buscar_modulacoes_2/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" id="btn-confirmar">
+            <span>Confirmar</span>
+            <img src="{{ url_for('static', filename='sistema_de_buscar_modulacoes_2/home/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
+        </button>
+    </div>
+    
+    {# Scripts #}
+    {% include 'sistema_de_buscar_modulacoes_2/home/_scripts.html' %}
+    {% include 'sistema_de_buscar_modulacoes_2/home/_modal_download_modulacoes_2/_modal_download_modulacoes_2.html' %}
+
+{% endblock %}
