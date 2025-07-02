@@ -1,0 +1,58 @@
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Gráfico 1 - Empilhado por coordenação
+        const dados1 = JSON.parse(document.getElementById("dados-grafico-1").textContent);
+        const ctx1 = document.getElementById("grafico1").getContext("2d");
+
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: dados1.regionais,
+                datasets: [
+                    {
+                        label: "Aprovados",
+                        data: dados1.analizado,
+                        backgroundColor: "#2ecc71"
+                    },
+                    {
+                        label: "Reanalisando",
+                        data: dados1.reanalisado,
+                        backgroundColor: "#f1c40f"
+                    },
+                    {
+                        label: "Pendente",
+                        data: dados1.pendente_cre,
+                        backgroundColor: "#e74c3c"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    datalabels: {
+                        display: function(context) {
+                            // Só mostra no topo do último dataset
+                            return context.datasetIndex === context.chart.data.datasets.length - 1;
+                        },
+                        formatter: function(value, context) {
+                            const index = context.dataIndex;
+                            return dados1.total[index];
+                        },
+                        color: "#000",
+                        font: {
+                            weight: "bold",
+                            size: 11
+                        },
+                        anchor: "end",
+                        align: "start"
+                    }
+                },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+    });
+</script>

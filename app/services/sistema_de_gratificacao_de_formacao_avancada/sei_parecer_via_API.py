@@ -20,6 +20,9 @@ def gerar_parecer(data):
     """
     Função para gerar pareceres técnicos com base nos dados fornecidos.
     """
+    educacao = ["educacao", "ensino"]
+    educacao = [normalizar_texto(area) for area in educacao]
+
     for processo in data["data"]:
         try:
             # Pula processos já processados com sucesso
@@ -41,7 +44,7 @@ def gerar_parecer(data):
                 dateObjReconhecimento = parser.parse(processo['dataReconhecimentoGraduacao'])
 
             # Áreas voltadas para educação/ensino
-            if "educacao" in areaConhecimento or "ensino" in areaConhecimento:
+            if areaConhecimento in educacao:
                 novoModelo = True
                 educacao = "guarda relação com a área da educação"
             else:
