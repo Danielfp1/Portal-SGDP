@@ -23,6 +23,7 @@ from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Cargo import Cargo
 from app.models.sistema_de_inclusao.Vaga import Vaga
+from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
 
 # =================================================================================================================================================================
 # Constantes a serem ajustadas
@@ -39,38 +40,9 @@ if __name__ == "__main__":
     app = create_context()
     with app.app_context():
 
-        # Lê os dados com o Pandas
-        df = pd.read_sql("""
-                        SELECT
-                            cargo.id AS cargo_id,
-                            unidade.id AS unidade_id,
-                            unidade.coordenacao_regional_id
-                        FROM SGDP_VINCULOS vinculo
-                        JOIN SGDP_CARGOS cargo ON vinculo.cargo_id = cargo.id
-                        JOIN SGDP_CARGOS_GRUPOS grupo_cargo ON grupo_cargo.id = cargo.cargos_grupos_id
-                        JOIN SGDP_UNIDADES unidade ON unidade.id = vinculo.unidade_id
-                        JOIN SGDP_COORDENACOES_REGIONAIS coordenacao_regional ON coordenacao_regional.id = unidade.coordenacao_regional_id
-                        WHERE
-                                cargo.id <> 3129
-                            AND
-                                grupo_cargo.tipo = 'Contrato Temporario'
-                            AND
-                                vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
-                        """, db.engine, dtype="str")
-        
-        # Popula os dados do quantitativo
-        for index, row in df.iterrows():
-
-            # Preenche a vaga
-            vaga = Vaga.query\
-                .filter(Vaga.cargo_id == row["cargo_id"], Vaga.unidade_id.is_(None))\
-                .first()
-            
-            vaga.unidade_id = row["unidade_id"]
-            vaga.coordenacao_regional_id = row["coordenacao_regional_id"]
-            print(f'{row['cargo_id']} - {row['unidade_id']} - {row['coordenacao_regional_id']}')
-
-
-        # Commita as alterações no banco
+        vagas = Vaga.query.all()
+        for vaga in vagas:
+            quantitativo = QuantitativoCargo.query.filter(QuantitativoCargo.cargo_id == vaga.cargo_id).first()
+            vaga.quantitativo_id = quantitativo.id
+            print(vaga.cargo_id)
         db.session.commit()
-        

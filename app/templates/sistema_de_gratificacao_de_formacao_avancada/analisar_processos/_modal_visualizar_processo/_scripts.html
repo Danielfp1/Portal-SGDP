@@ -28,4 +28,29 @@
             location.reload();
         }
     }
+    async function abrirDocumentoNoSEI(){
+        const nroConcessao = document.getElementById('visuDocConcessao').value;
+        fetch('/sistema_de_gratificacao_de_formacao_avancada/get_link_documento', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ numero: nroConcessao })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "success") {
+                window.open(
+                data.link,
+                '_blank', 
+                'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
+            );
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(() => {
+            alert("Erro inesperado. Tente novamente.");
+        });
+    }
 </script>

@@ -7,12 +7,14 @@ from datetime import datetime
 import json
 import time
 import re
-
-# Imports de terceiros
 import os
 import requests
+import base64
+
+# Imports de terceiros
 
 # Imports locais
+from app.config.requests import requests_session
 
 
 def requisicao_login(usuario, senha):
@@ -57,6 +59,28 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
             "SinRetornarUnidadesProcedimentoAberto": SinRetornarUnidadesProcedimentoAberto,
             "SinRetornarProcedimentosRelacionados": SinRetornarProcedimentosRelacionados,
             "SinRetornarProcedimentosAnexados": SinRetornarProcedimentosAnexados
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
+def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
+    # Usa essa função pra transformar de uma lista normal em python para uma string que será usada no json
+    
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/enviar_processo',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": protocoloProcedimento,
+            "UnidadesDestino": unidadesDestino,
+            "SinManterAbertoUnidade": SinManterAbertoUnidade,
+            "SinRemoverAnotacao": SinRemoverAnotacao,
+            "SinEnviarEmailNotificacao": SinEnviarEmailNotificacao,
+            "DataRetornoProgramado": "",
+            "DiasRetornoProgramado": "",
+            "SinDiasUteisRetornoProgramado": SinDiasUteisRetornoProgramado,
+            "SinReabrir": SinReabrir
         },
         headers={'Authorization': f'Bearer {get_token()}'}
     )
@@ -181,3 +205,58 @@ def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo,
     )
 
     return response
+
+
+def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArquivo, nomeArvore, caminhoArquivo):
+    
+    if not os.path.exists(caminhoArquivo):
+        raise Exception(f"Arquivo não encontrado: {caminhoArquivo}")
+
+    # Monta a string em base 64 a partir do arquivo 
+    with open(caminhoArquivo, "rb") as f:
+        file_content = f.read()
+    base64_string = base64.b64encode(file_content).decode("utf-8")
+
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "Tipo": tipo,
+                "IdProcedimento": idProcedimento,
+                "IdSerie": idSerie,
+                "NomeArvore": nomeArvore,
+                "Data": datetime.now().strftime("%d/%m/%Y"),
+                "Descricao": "Documento inserido via API",
+                "Remetente": {"Nome": "PSGDP"},
+                "NomeArquivo": nomeArquivo,
+                "Conteudo": base64_string
+            }
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+
+    return response
+
+
+def enviar_processo_analise(id, processo):
+
+    try:
+        # Faz a requisição para a API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "processo": processo
+        })
+
+        # Busca a resposta da API
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            return False
+        else:
+            return True
+            
+    
+    except Exception as e:
+        return False

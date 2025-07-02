@@ -23,7 +23,7 @@ from app.services.sistema_de_progressao_horizontal.bots.busca_manual import busc
 from app.services.sistema_de_progressao_horizontal.bots.tempo_afastamento import calculo_tempo_afastamento
 from app.services.sistema_de_progressao_horizontal.bots.sql_server_db import get_engine
 from app.services.sistema_de_progressao_horizontal.bots.calculo_impacto import menu_impacto
-from app.services.sistema_de_progressao_horizontal.bots.registro_bots import get_record_count, get_tempo_afastamento_count, get_busca_manual_count
+from app.services.sistema_de_progressao_horizontal.bots.registro_bots import get_record_count, get_tempo_afastamento_count, get_busca_manual_count, get_busca_manual_total, get_tempo_afastamento_total, get_calculo_impacto_count, get_calculo_impacto_total
 import pyodbc
 from app.config.requests import requests_session
 from datetime import datetime
@@ -52,9 +52,14 @@ bot_status = {
         'message': '',
         'processed': 0,
         'total': 0
+    },
+    'calculo_impacto': {
+        'running': False,
+        'message': '',
+        'processed': 0,
+        'total': 0
     }
 }
-
 
 @sistema_de_progressao_horizontal_blueprint.route("/")
 @login_requerido()
@@ -294,20 +299,13 @@ def run_busca_process():
 
         buscar_rh_multiprocessamento()
 
-        # example of post-processing result
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
-        conn = pyodbc.connect(connection_string)
-        cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos WHERE ok IS NULL")
-        remaining = cursor.fetchone()[0]
-        cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos")
-        total = cursor.fetchone()[0]
-        conn.close()
-
         with bot_status_lock:
             bot_status['busca_manual']['running'] = False
+
             bot_status['busca_manual']['processed'] = get_busca_manual_count()
-            bot_status['busca_manual']['total'] = get_record_count("BuscarAfastamentos")
+
+            bot_status['busca_manual']['total'] = get_busca_manual_total()
+
             bot_status['busca_manual']['message'] = "Finalizado com sucesso."
 
     except Exception as e:
@@ -323,52 +321,43 @@ def run_busca_process():
 @sistema_de_progressao_horizontal_blueprint.route("/check_status", methods=["GET"])
 def check_status():
     bot_name = request.args.get('bot')
+    
+    # 🔍 DEBUG temporário
+    print(f"🔍 Checking status for bot: {bot_name}")
+    print(f"🔍 Available bots: {list(bot_status.keys())}")
 
     if bot_name not in bot_status:
-        return jsonify({"error": "Invalid bot name"}), 400
+        return jsonify({
+            "error": "Invalid bot name", 
+            "requested": bot_name, 
+            "available": list(bot_status.keys())
+        }), 400
 
     with bot_status_lock:
         status = bot_status[bot_name].copy()
 
     try:
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
-        with pyodbc.connect(connection_string) as conn:
-            cursor = conn.cursor()
+        if bot_name == 'tempo_afastamento':
+            status['total'] = get_tempo_afastamento_total()
+            status['processed'] = get_tempo_afastamento_count()
 
-            if bot_name == 'tempo_afastamento':
-                cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos")
-                status['total'] = cursor.fetchone()[0]
-
-                cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos WHERE ok IS NOT NULL")
-                status['processed'] = cursor.fetchone()[0]
-
-            elif bot_name == 'busca_manual':
-                cursor.execute("SELECT COUNT(*) FROM BuscarAfastamentos")
-                status['total'] = cursor.fetchone()[0]
-
-                cursor.execute("""
-                    SELECT COUNT(*) FROM (
-                        SELECT cpf FROM BuscarAfastamentos WHERE ok = 'ok' GROUP BY cpf
-                    ) AS grouped
-                """)
-                status['processed'] = cursor.fetchone()[0]
+        elif bot_name == 'busca_manual':
+            status['total'] = get_busca_manual_total()
+            status['processed'] = get_busca_manual_count()
+        
+        elif bot_name == 'calculo_impacto':
+            # 🔧 CORRIGIR - estava invertido
+            status['total'] = get_calculo_impacto_total()
+            status['processed'] = get_calculo_impacto_count()
+            
+            # 🔍 DEBUG
+            print(f"🔍 Calculo impacto - Total: {status['total']}, Processed: {status['processed']}")
 
     except Exception as e:
         status['error'] = f"Database error: {str(e)}"
+        print(f"🔍 Error in check_status: {str(e)}")
 
     return jsonify(status)
-
-# def get_engine():
-#     """
-#     Function to get a engine
-
-#     Returns a engine from the DB in .env BIGDATA_DB_CONNECTION_STRING
-#     """
-#     connection_string = os.getenv('BIGDATA_DB_CONNECTION_STRING')
-
-#     engine = create_engine(connection_string)
-#     return engine
-
 @sistema_de_progressao_horizontal_blueprint.route("/tempo_afastamento", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
@@ -392,42 +381,18 @@ def tempo_afastamento():
 def run_afastamento_process():
     global bot_status
     try:
-        db_path = r"C:\Users\70462036103\Documents\Database1.accdb"
-
-
-        connection_string = (
-            r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};"
-            f"DBQ={db_path};"
-        )
-        quoted_conn_str = urllib.parse.quote_plus(connection_string)
-        engine = create_engine(f"access+pyodbc:///?odbc_connect={quoted_conn_str}")
-
         with bot_status_lock:
+
             bot_status['tempo_afastamento']['running'] = True
             bot_status['tempo_afastamento']['message'] = "Executando cálculo de tempo de afastamento..."
             bot_status['tempo_afastamento']['processed'] = 0
 
         calculo_tempo_afastamento()
-
-        # example of post-processing result
-        connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
-        conn = pyodbc.connect(connection_string)
-        cursor = conn.cursor()
-        # cursor.execute("SELECT COUNT(*) FROM ResultadoBuscarAfastamentos")
-        # 1. Query for remaining records
-        cursor.execute("SELECT COUNT(*) FROM ResultadoBuscarAfastamentos")
-        remaining = cursor.fetchone()[0]
-        
-        # 2. Query for total records
-        cursor.execute("SELECT COUNT(*) FROM ResultadoBuscarAfastamentos")
-        total = cursor.fetchone()[0]
-
-        conn.close()
-
+    
         with bot_status_lock:
             bot_status['tempo_afastamento']['running'] = False
             bot_status['tempo_afastamento']['processed'] = get_tempo_afastamento_count()
-            bot_status['tempo_afastamento']['total'] = get_record_count("ResultadoBuscarAfastamentos")
+            bot_status['tempo_afastamento']['total'] = get_tempo_afastamento_total()
             bot_status['tempo_afastamento']['message'] = "Finalizado com sucesso."
 
     except Exception as e:
@@ -444,13 +409,48 @@ def run_afastamento_process():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def calculo_impacto():
-    engine = get_engine()
     try:
-        menu_impacto(engine)
-        return jsonify({"message": "Cálculo de impacto concluído!"}), 200
+        from threading import Thread
+        Thread(target=run_impacto_process).start()  # 🔧 Usar Thread como os outros
+        return jsonify({"message": "Cálculo de impacto iniciado!"}), 200
     except Exception as e:
         return jsonify({"error": f"Erro ao executar: {str(e)}"}), 500
 
+def run_impacto_process():
+    global bot_status
+    try:
+        print("🔍 Starting run_impacto_process...")
+        
+        with bot_status_lock:
+            bot_status['calculo_impacto']['running'] = True
+            bot_status['calculo_impacto']['message'] = "Executando cálculo de impacto..."
+            bot_status['calculo_impacto']['processed'] = 0
+
+        # 🔧 Executar com parâmetros corretos
+        engine = get_engine()
+        menu_impacto(engine, None)  # Segundo parâmetro = None para processar todos
+
+        with bot_status_lock:
+            bot_status['calculo_impacto']['running'] = False
+            bot_status['calculo_impacto']['processed'] = get_calculo_impacto_count()
+            bot_status['calculo_impacto']['total'] = get_calculo_impacto_total()
+            bot_status['calculo_impacto']['message'] = "Cálculo de impacto concluído com sucesso."
+
+        print("🔍 run_impacto_process completed successfully")
+
+    except Exception as e:
+        print(f"❌ Error in run_impacto_process: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        
+        with bot_status_lock:
+            bot_status['calculo_impacto'] = {
+                'running': False,
+                'message': f"Erro: {str(e)}",
+                'processed': 0,
+                'total': 0,
+                'error': str(e)
+            }
 #Registro de execução dos bots
 @sistema_de_progressao_horizontal_blueprint.route("/menu_bots_calculo")
 @login_requerido()
@@ -458,6 +458,7 @@ def menu_bots_calculo():
     counts = {
         'busca_manual': get_busca_manual_count(),
         'tempo_afastamento': get_tempo_afastamento_count(),
+        'calculo_impacto': get_calculo_impacto_count()
 
     }
     
@@ -471,8 +472,11 @@ def menu_bots_calculo():
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
 def update_counts():
     counts = {
-        'busca_manual': get_record_count('BuscarAfastamentos'),
-        'tempo_afastamento': get_record_count('ResultadoBuscarAfastamentos'),
+        'busca_manual': get_busca_manual_count(),
+        'tempo_afastamento': get_tempo_afastamento_count(),
+        'calculo_impacto': get_calculo_impacto_count()
     }
     return jsonify(counts)
+
+
 

@@ -7,19 +7,22 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, or_
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+from app.models.sistema_de_inclusao.Inclusao import Inclusao
+from app.models.base.Cargo import Cargo
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.base.Cargo import Cargo
-    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+    from app.models.base.Unidade import Unidade
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -32,10 +35,11 @@ class Vaga(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    cargo_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
+    quantitativo_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_INCLUSAO_QUANTITATIVOS_CARGOS.id'))
     coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
     unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
+    extinta:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a vaga foi extinta.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
@@ -43,5 +47,33 @@ class Vaga(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    # cargo:           Mapped["Cargo"] = db.relationship("Cargo", back_populates='vaga')
-    # inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')
+    unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
+    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
+    quantitativos:              Mapped[List["QuantitativoCargo"]] = db.relationship("QuantitativoCargo")
+    inclusoes:                  Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')
+
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+
+    @property
+    def esta_ocupada(self) -> bool:
+        """Retorna um boolean indicando se a vaga está disponível."""
+        inclusao_ativa = Inclusao.query.filter(Inclusao.vaga_id == self.id, Inclusao.data_fim.is_(None)).first()
+
+        if inclusao_ativa:
+            return True
+        
+        return False
+    
+    @staticmethod
+    def vagas_disponiveis(cargo_id: int) -> List["Vaga"]:
+        return Vaga.query\
+            .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+            .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+            .outerjoin(Inclusao, Inclusao.vaga_id == Vaga.id)\
+            .filter(
+                Vaga.extinta == False,
+                Cargo.id == cargo_id,
+                or_(Inclusao.id.is_(None), Inclusao.data_fim < datetime.now().date()))
+                

@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Cargo import Cargo
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_inclusao.Vaga import Vaga
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -35,6 +36,7 @@ class QuantitativoCargo(db.Model):
     cargo_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
     qtd:                        Mapped[int] = mapped_column()
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
+    extinto:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o cargo já foi extinto
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
@@ -43,4 +45,4 @@ class QuantitativoCargo(db.Model):
 # =================================================================================================================================================================
 
     cargo:           Mapped["Cargo"] = db.relationship("Cargo")
-    # inclusoes:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vaga')
+    vagas:           Mapped[List["Vaga"]] = db.relationship("Vaga", back_populates='quantitativos')

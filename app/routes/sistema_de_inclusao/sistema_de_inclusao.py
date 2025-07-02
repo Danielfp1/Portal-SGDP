@@ -245,6 +245,68 @@ def alterar_vagas_page():
                            query=query)
 
 
+@sistema_de_inclusao_blueprint.route("/consultar_cargo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page_consultar_cargo():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+
+    # Organiza os dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    
+    # Organiza as vagas
+    vagas = []
+    qtd_em_folha = 0
+    for vaga in quantitativo.vagas:
+
+        inclusoes = []
+        for inclusao in vaga.inclusoes:
+            inclusoes.append({
+                **inclusao.to_dict(), 
+                "vinculo": inclusao.vinculo.vinculo if inclusao.vinculo else "",
+                "data_inicio": inclusao.data_inicio.strftime("%d/%m/%Y"), 
+                "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
+            })
+
+            if inclusao.data_fim is None or inclusao.data_fim > datetime.now().date():
+                qtd_em_folha += 1
+
+        vagas.append({
+            **vaga.to_dict(),
+            "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
+            "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
+            "inclusoes": inclusoes
+        })
+
+    quantitativo_serializable = {
+            **quantitativo.to_dict(),
+            "qtd_em_folha": qtd_em_folha,
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            },
+            "vagas": vagas
+        }
+
+    # Retorna os dados
+    return quantitativo_serializable, 200
+
+
 @sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
