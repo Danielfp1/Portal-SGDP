@@ -118,7 +118,7 @@ def cadastrar_processo():
     eventoRequerimento = request.form.get("inputEventoRequerimento")
     porcentagem = request.form.get("radioPorcentagem")
     tipoDiploma = request.form.get("selectTipoDiploma")
-    vinculos = request.form.getlist("selectVinculo")
+    vinculos = request.form.getlist("vinculosSelecionados")
     curso = request.form.get("inputCurso")
     instituicao = request.form.get("inputInstituicao")
     areaConhecimento = request.form.get("inputAreaConhecimento")
