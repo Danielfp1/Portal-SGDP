@@ -16,7 +16,7 @@ from selenium.webdriver.support import expected_conditions as EC
 # Imports locais
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroTirarPrintContracheque
-from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present
+from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -421,3 +421,100 @@ def consulta_servidor_pensionista_previdenciario(
     return {
         "estado_civil": estado_civil,
     }
+
+
+def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
+    """
+    Busca os dados de período aquisitivo e de gozo do servidor.
+    
+    Args:
+        driver: Instância do WebDriver.
+        cpf: CPF a ser consultado.
+        vinculo: Vínculo a ser consultado.
+
+    Returns:
+        dict: dicionário com os dados encontrados.
+    """
+
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca o CPF e seleciona o vínculo
+    driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Vínculo"]')[1])
+    send_keys(driver, (By.NAME, "txtCPF"), cpf)
+    click(driver, (By.XPATH, "/html/body/form/table/tbody/tr[1]/td[2]/input[2]"))
+    if alert_is_present(driver):
+        text = driver.switch_to.alert.text
+        driver.switch_to.alert.accept()
+        return [{
+            "periodo_aquisitivo": None,
+            "data_de_inicio": None,
+            "data_de_termino": None,
+            "numero_de_parcelas": None,
+            "gozos": [],
+            "observacao": text
+        }]
+    click(driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'))
+    click(driver, (By.NAME, 'Consultar'))
+
+    #  Verifica os períodos
+    click(driver, (By.XPATH, '//*[text()="Manter Programação de Férias - NOVO"]'))
+    switch_to_window(driver, 1)
+    select_option(driver, (By.XPATH, '//*[@id="frmSolicitacaoFerias:tblPeriodos_paginator_bottom"]/select'), option_value="50")
+    time.sleep(1)
+    while find(driver, (By.ID, "ajaxStatusPanelGeral_start")).is_displayed():
+        time.sleep(1)
+    tbody_aquisitivo = driver.find_element(By.ID, "frmSolicitacaoFerias:tblPeriodos_data")
+    trs_aquisitivo = tbody_aquisitivo.find_elements(By.TAG_NAME, "tr")
+    aquisitivos = []
+    for tr_aquisitivo in trs_aquisitivo:
+
+        # Extrai o período aquisitivo
+        tds_aquisitivo = tr_aquisitivo.find_elements(By.TAG_NAME, "td")
+        aquisitivo = {
+            "periodo_aquisitivo": tds_aquisitivo[0].text,
+            "data_de_inicio": tds_aquisitivo[1].text,
+            "data_de_termino": tds_aquisitivo[2].text,
+            "numero_de_parcelas": tds_aquisitivo[3].text,
+            "gozos": [],
+            "observacao": None,
+        }
+
+        # Verifica se possui gozos
+        if len(remove_implicit_wait_for(driver, tds_aquisitivo[0].find_elements, By.TAG_NAME, "div")) == 0:
+            aquisitivos.append(aquisitivo)
+            continue
+
+        # Abre a tabela de gozo de ferias
+        tds_aquisitivo[0].click()
+        while len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[starts-with(@id, 'frmSolicitacaoFerias:tblPeriodos:') and contains(@id, '_data')]")) == 0:
+            time.sleep(0.5)
+
+        # Extrai os dados do gozo de férias
+        tabela_gozo = WebDriverWait(tr_aquisitivo, 10).until(EC.presence_of_element_located((By.XPATH, "//*[starts-with(@id, 'frmSolicitacaoFerias:tblPeriodos:') and contains(@id, '_data')]")))
+        trs_gozo = tabela_gozo.find_elements(By.TAG_NAME, "tr")
+        for tr_gozo in trs_gozo:
+            tds_gozo = tr_gozo.find_elements(By.TAG_NAME, "td")
+            aquisitivo["gozos"].append({
+                "periodo_gozo": tds_gozo[0].text,
+                "data_de_inicio_gozo": tds_gozo[1].text,
+                "data_de_termino_gozo": tds_gozo[2].text,
+                "dias_de_gozo": tds_gozo[3].text,
+                "status": tds_gozo[4].text,
+            })
+
+        # Fecha a tabela de gozo de férias
+        tds_aquisitivo[0].click()
+        while len(remove_implicit_wait_for(driver, tr_aquisitivo.find_elements, By.XPATH, "//*[starts-with(@id, 'frmSolicitacaoFerias:tblPeriodos:') and contains(@id, '_data')]")) != 0:
+            time.sleep(0.5)
+
+        # Adiciona os dados a lista
+        aquisitivos.append(aquisitivo)
+
+    # Retorna para a janela anterior
+    driver.close()
+    switch_to_window(driver, 0)
+
+    # Retorna os dados encontrados
+    return aquisitivos
