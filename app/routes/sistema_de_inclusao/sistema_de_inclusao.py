@@ -265,15 +265,26 @@ def alterar_vagas_page_consultar_cargo():
     page = int(request.json.get("page", 1))
 
     # Organiza os dados de desenvolvimento
+    from datetime import date
     from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
     from app.models.base.Cargo import Cargo
     from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
     quantitativo = QuantitativoCargo.query\
         .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
         .filter(Cargo.id == cargo_id).first()
+    
+    qtd_em_folha = Inclusao.query\
+        .join(Vaga, Vaga.id == Inclusao.vaga_id)\
+        .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+        .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
+
     vagas = Vaga.query\
         .filter(Vaga.quantitativo_id == quantitativo.id)\
         .order_by(Vaga.id)
+    
     if paginate:
         try:
             vagas = vagas\
@@ -283,7 +294,6 @@ def alterar_vagas_page_consultar_cargo():
     
     # Organiza as vagas
     vagas_serializable = []
-    qtd_em_folha = 0
     for vaga in vagas:
 
         inclusoes = []
@@ -294,9 +304,6 @@ def alterar_vagas_page_consultar_cargo():
                 "data_inicio": inclusao.data_inicio.strftime("%d/%m/%Y"), 
                 "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
             })
-
-            if inclusao.data_fim is None or inclusao.data_fim > datetime.now().date():
-                qtd_em_folha += 1
 
         vagas_serializable.append({
             **vaga.to_dict(),

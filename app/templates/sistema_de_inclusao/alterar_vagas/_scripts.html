@@ -30,7 +30,7 @@
         document.getElementById('codigo_cargo').innerHTML = "<strong>Código:</strong> " + data.cargo.id;
         document.getElementById('nome_cargo').innerHTML = "<strong>Cargo:</strong> " + data.cargo.descricao;
         document.getElementById('grupo_cargo').innerHTML = "<strong>Grupo:</strong> " + data.cargo.cargo_grupo.descricao;
-        document.getElementById('quantitativo_lei').innerHTML = "<strong>Total por lei:</strong> " + data.qtd;
+        document.getElementById('total_por_lei').value = data.qtd;
         document.getElementById('quantitativo_folha').innerHTML = "<strong>Total em folha:</strong> " + data.qtd_em_folha;
 
         // Atualiza as vagas na tabela
@@ -60,9 +60,9 @@
 
                 // Tabela
                 tbody_html += `<tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapse-${vaga.id}" aria-expanded="false" aria-controls="collapse-${vaga.id}">
-                                        <td>${vaga.id}</td>
                                         <td>${vaga.unidade ? vaga.unidade.nome_analitico : ""}</td>
                                         <td>${vaga.coordenacao_regional? vaga.coordenacao_regional.nome : ""}</td>
+                                        <td class="text-center align-middle"><input class="form-check-input" type="checkbox"></td>
                                 </tr>
                                 <tr class="accordion-content">
                                     <td colspan="3" class="p-0 border-0">

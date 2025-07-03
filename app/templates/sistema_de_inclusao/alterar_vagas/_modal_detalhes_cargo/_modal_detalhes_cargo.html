@@ -18,8 +18,8 @@
                                     <p id="grupo_cargo"><strong>Grupo:</strong></p>
                                 </div>
                                 <div class="col-md-6">
-                                    <p id="quantitativo_lei"><strong>Total por lei:</strong></p>
-                                    <p id="quantitativo_folha"><strong>Total em folha:</strong></p>
+                                    <p id="quantitativo_lei"><strong>Total por decreto: </strong><input type="text" id="total_por_lei" class="border-0"></p>
+                                    <p id="quantitativo_folha"><strong>Total em folha: </strong></p>
                                 </div>
                             </div>
                         </div>
@@ -31,16 +31,16 @@
                         <table class="table table-hover">
                             <thead style="position: sticky; top: 0;">
                                 <tr>
-                                    <th scope="col">ID</th>
                                     <th scope="col">Unidade</th>
                                     <th scope="col">Local</th>
+                                    <th scope="col" class="text-center align-middle">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="vagas_tbody" id="accordionVagas">
                                  <tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
-                                    <td>1</td>
                                     <td>Sup...............</td>
                                     <td>Centr............</td>
+                                    <td>Marcar..........</td>
                                 </tr>
                                 <tr class="accordion-content">
                                     <td colspan="3" class="p-0 border-0">
@@ -69,6 +69,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-danger">Salvar</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
