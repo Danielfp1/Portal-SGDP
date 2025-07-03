@@ -4,12 +4,17 @@
         var page = document.querySelector("#page_input").value;
         consultarCargo(global_cargo_id, paginate=true, pagina=page)
     })
+
     function incremento() {
+        if (ultima_pagina) {
+            return;
+        }
         var page = parseInt(document.querySelector("#page_input").value);
         page++;
         document.querySelector("#page_input").value = page;
         consultarCargo(global_cargo_id, paginate=true, pagina=page)
     }
+    
     function decremento() {
         var page = parseInt(document.querySelector("#page_input").value);
         if (page === 1) {
