@@ -7,7 +7,7 @@
         <div class="table-responsive shadow rounded-4 overflow-hidden">
             <style>.container {max-width: 90%;}</style>
             <table class="table table-striped table-bordered align-middle text-center">
-                <thead>
+                <thead id="ancora-inicio">
                     <tr>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="width: 1%;">
                             <Button type="button" id="btnSelecionarTodos" class="btn btn-sm btn-outline-secondary px-2 py-1" >
@@ -61,7 +61,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-center align-middle">
-                                    <Button type="button" class="btn btn-outline-primary btn-sm">SEI</Button>
+                                    <Button type="button" class="btn btn-outline-primary btn-sm" onclick="abrirProcessoNoSEI('{{ processo.processo }}')">SEI</Button>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -70,11 +70,22 @@
             </table>
         </div>
         
-        <div class="d-flex justify-content-center gap-4 my-4">
+        <div id="ancora-final" class="d-flex justify-content-center gap-4 my-4">
             <button type="button" class="btn btn-secondary shadow-sm" onclick="automatizarSei('parecer')">PARECER</button>
             <button type="button" value="concessao" class="btn btn-secondary shadow-sm" onclick="automatizarSei('concessao')">CONCESSÃO</button>
         </div>
     </div>
+
+    {# Botão Flutuante Ir ao Início/Fim #}
+    <button 
+        id="toggleScrollButton"
+        type="button"
+        class="btn btn-success shadow-lg position-fixed"
+        style="bottom: 32px; right: 32px; z-index: 1050; border-radius: 50%; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;"
+        title="Ir para o final/início"
+    >
+        <span id="toggleScrollIcon" class="bi bi-arrow-down-circle" style="font-size: 2rem;"></span>
+    </button>
 
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">
