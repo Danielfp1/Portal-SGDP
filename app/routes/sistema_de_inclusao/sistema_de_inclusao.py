@@ -10,6 +10,7 @@ import logging
 import traceback
 import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+from werkzeug.exceptions import NotFound
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -260,19 +261,40 @@ def alterar_vagas_page_consultar_cargo():
 
     # Busca os parâmetros da URL
     cargo_id = request.json.get("cargo_id")
+    paginate = request.json.get("paginate", True)
+    page = int(request.json.get("page", 1))
 
     # Organiza os dados de desenvolvimento
+    from datetime import date
     from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
     from app.models.base.Cargo import Cargo
     from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
     quantitativo = QuantitativoCargo.query\
         .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
         .filter(Cargo.id == cargo_id).first()
     
+    qtd_em_folha = Inclusao.query\
+        .join(Vaga, Vaga.id == Inclusao.vaga_id)\
+        .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+        .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
+
+    vagas = Vaga.query\
+        .filter(Vaga.quantitativo_id == quantitativo.id)\
+        .order_by(Vaga.id)
+    
+    if paginate:
+        try:
+            vagas = vagas\
+            .paginate(page=page, per_page=10)
+        except NotFound:
+            vagas = []
+    
     # Organiza as vagas
-    vagas = []
-    qtd_em_folha = 0
-    for vaga in quantitativo.vagas:
+    vagas_serializable = []
+    for vaga in vagas:
 
         inclusoes = []
         for inclusao in vaga.inclusoes:
@@ -283,10 +305,7 @@ def alterar_vagas_page_consultar_cargo():
                 "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
             })
 
-            if inclusao.data_fim is None or inclusao.data_fim > datetime.now().date():
-                qtd_em_folha += 1
-
-        vagas.append({
+        vagas_serializable.append({
             **vaga.to_dict(),
             "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
             "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
@@ -300,7 +319,11 @@ def alterar_vagas_page_consultar_cargo():
                 **quantitativo.cargo.to_dict(),
                 "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
             },
-            "vagas": vagas
+            "vagas": vagas_serializable,
+            "pagination": {
+                "page": page,
+                "pages": vagas.pages
+            } if paginate and vagas else None
         }
 
     # Retorna os dados

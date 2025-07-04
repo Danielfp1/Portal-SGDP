@@ -290,3 +290,24 @@ def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, p
     except Exception as e:
         logging.error(f"Erro ao buscar servidores sem modulação: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar servidores sem modulação."}
+
+def buscar_quantitativos_por_regional_service(ano):
+    """
+    Busca os quantitativos de férias coletivas por coordenação regional.
+    """
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/relatorio_por_regional",
+            json={"ano": ano},
+            headers={"Content-Type": "application/json"}
+        )
+
+        # Armazena os dados da resposta
+        data = response.json()
+
+        return data
+
+    except Exception as e:
+        logging.error(f"Erro ao buscar quantitativos por regional: {str(e)}\n{traceback.format_exc()}")
+        return {"status": "error", "message": "Erro ao buscar quantitativos por regional."}

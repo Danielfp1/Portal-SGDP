@@ -24,7 +24,8 @@ from app.services.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import
     buscar_vinculos_por_cpf,
     retornar_ferias,
     buscar_servidores_sem_modulacao,
-    buscar_dados_sem_mdl_por_vinculo_id
+    buscar_dados_sem_mdl_por_vinculo_id,
+    buscar_quantitativos_por_regional_service
 )
 
 ################################################################################################################################################################################################
@@ -959,3 +960,26 @@ def reanalisar_ferias_sem_mdl_page(vinculo_id):
         logging.error(f"Erro ao validar férias: {str(e)}")
         flash("Erro ao validar férias.", "error")
         return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_reanalise_page", **request.args))
+    
+@sistema_de_ferias_coletivas_blueprint.route('/relatorios', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Analista")
+def relatorios_page():
+    """
+    Rota para acessar a página de relatórios do sistema de férias coletivas.
+    """
+    anos = [2025, 2026]
+
+    # Busca os dados na API
+    dados = buscar_quantitativos_por_regional_service(2025)
+
+    # Verifica se a requisição foi bem sucedida
+    if( dados["status"] == "error"):
+        logging.error(f"{dados['message']} - {dados['traceback']}")
+        flash(dados["message"], dados["status"])
+        return redirect(url_for("sistema_de_ferias_coletivas.home_page", **request.args))
+    
+    # Armazena os dados na variavel
+    dados_grafico_1 = dados.get("data", [])
+
+    return render_template("sistema_de_ferias_coletivas/relatorios/selecionar_relatorios.html", dados_grafico_1=dados_grafico_1, anos=anos, ano_selecionado=2025, voltar_href=url_for('sistema_de_ferias_coletivas.home_page'))

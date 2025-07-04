@@ -9,7 +9,7 @@ import unicodedata
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, enviar_processo_analise
+from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, enviar_processo_analise, requisicao_enviar_processo
 
 # Imports de terceiro
 
@@ -20,6 +20,9 @@ def gerar_parecer(data):
     """
     Função para gerar pareceres técnicos com base nos dados fornecidos.
     """
+    educacao = ["educacao", "ensino"]
+    educacao = [normalizar_texto(area) for area in educacao]
+
     for processo in data["data"]:
         try:
             # Pula processos já processados com sucesso
@@ -41,7 +44,7 @@ def gerar_parecer(data):
                 dateObjReconhecimento = parser.parse(processo['dataReconhecimentoGraduacao'])
 
             # Áreas voltadas para educação/ensino
-            if "educacao" in areaConhecimento or "ensino" in areaConhecimento:
+            if areaConhecimento in educacao:
                 novoModelo = True
                 educacao = "guarda relação com a área da educação"
             else:
@@ -80,7 +83,9 @@ def gerar_parecer(data):
             
             # ID da Comissão Especial de Avaliação de Títulos e Requisitos: SEDUC/CEAT-23073 
             # ID da SUPVF: 12482 !!! DEIXAR SUPVF POR ENQUANTO !!!
-            idUnidade = '12482'
+            idUnidade = '23073'
+            unidades_enviar = []
+            unidades_enviar.append(idUnidade)
             
             # Verifica se o processo está aberto
             response_consultar = requisicao_consultar_processo(idUnidade, processo['processo'], SinRetornarUnidadesProcedimentoAberto='S')
@@ -88,17 +93,34 @@ def gerar_parecer(data):
 
             try:
                 response_consultar_data = response_consultar.json()
-                for unidade in response_consultar_data['data']['UnidadesProcedimentoAberto']:
-                    if str(idUnidade) == unidade['Unidade']['IdUnidade']:
-                        aberto = True
-                        break
+                if response_consultar_data['status'] != 'error':
+                    for unidade in response_consultar_data['data']['UnidadesProcedimentoAberto']:
+                        if str(idUnidade) == unidade['Unidade']['IdUnidade']:
+                            aberto = True
+                            break
+                    if not aberto:
+                        response_reabrir = requisicao_reabrir_processo(idUnidade, processo['processo'])
+                        response_reabrir_data = response_reabrir.json()
+                        if response_reabrir_data['status'] == 'error':
+                            if "não tramitou pela unidade" in response_reabrir_data['traceback']:
+                                response_enviar = requisicao_enviar_processo(12482, processo['processo'], unidades_enviar)
+                                response_enviar_data = response_enviar.json()
+                                if response_enviar_data['status'] == 'error':
+                                    raise Exception(f"Não foi possível tramitar processo na unidade {idUnidade}")
+
+                # Tenta reabrir o processo se a unidade não estiver na lista de unidades abertas
+                else:
+                    if 'não possui acesso ao processo' in response_consultar_data['traceback']:
+                        # Envia o processo da SUPFV para a CEAT:
+                        response_enviar = requisicao_enviar_processo(12482, processo['processo'], unidades_enviar)
+                        response_enviar_data = response_enviar.json()
+                        if response_enviar_data['status'] == 'error':
+                            raise Exception(f"Não foi possível enviar processo para a unidade {idUnidade}")
+                    else:
+                        raise Exception("Erro ao consultar processo via API")
                     
-                # Se não está aberto, ele reabre na unidade
-                if not aberto:
-                    requisicao_reabrir_processo(idUnidade, processo['processo'])
-                        
             except Exception as e:
-                atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo o SEI: {e}")
+                atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo no SEI: {e}")
                 continue
             
             assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
@@ -108,6 +130,8 @@ def gerar_parecer(data):
 
             # Tira as quebras de linha (\n) da string
             corpoTexto = corpoTexto.replace("\n", "")
+            while ("  " in corpoTexto):
+                corpoTexto = corpoTexto.replace("  ", " ")
             
             # Remove trechos do texto conforme o modelo
             if novoModelo:
@@ -170,8 +194,9 @@ def gerar_parecer(data):
                 continue
             
             # Inclui documento recém gerado no bloco
-            # Gratificação de Formação Avançada - Comissão Parecer: 1450436
-            idBloco = '1450436'
+            # Gratificação de Formação Avançada - SUPFV: 1450436
+            # Bloco de assinatura de pareceres: 1677109
+            idBloco = '1677109'
             
             response_incluir_bloco = requisicao_incluir_documento_bloco(idUnidade, idBloco, idDocumento, "")
             

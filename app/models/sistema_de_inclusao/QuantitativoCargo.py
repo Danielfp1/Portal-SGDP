@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, or_
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
