@@ -31,7 +31,7 @@ class InstituicaoEnsino(db.Model):
 
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
-    nome:                   Mapped[str] = mapped_column(String(100))
+    nome:                   Mapped[str] = mapped_column(String(200))
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:              Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 

@@ -52,34 +52,34 @@ if __name__ == "__main__":
             click_on_invisible_element(driver, (By.XPATH, '//*[text()="Servidor / Pensionista Previdenciário"]'))
             
             # Digita o CPF
-            driver.find_element(By.NAME, "CPF").send_keys("06343161171")
+            send_keys(driver, (By.NAME, "CPF"), ("063.431.611-71"))
             
             # Clica no botão de pesquisa
-            driver.find_element(By.NAME, "pesquisar").click()
+            click(driver, (By.NAME, "pesquisar"))
             
             # Seleciona o servidor
-            driver.find_element(By.NAME, "selRegistro").click()
+            click(driver, (By.NAME, "selRegistro"))
             
             # Clica no botão de Alterar
-            driver.find_element(By.NAME, "Alterar").click()
+            click(driver, (By.NAME, "Alterar"))
             
             # Clica no botão Manter Formação Escolar
-            driver.find_element(By.XPATH, "/html/body/center[2]/form/table[8]/tbody/tr[1]/td[2]/a").click()
+            click(driver, (By.XPATH, "/html/body/center[2]/form/table[8]/tbody/tr[1]/td[2]/a"))
             
             # trocar para a janela que acabou de abrir
             driver.switch_to.window(driver.window_handles[-1])
             
             # Clicar no botão de Incluir Formação Escolar            
-            driver.find_element(By.NAME, "incluir").click()
+            click(driver, (By.NAME, "incluir"))
             
             #Clicar no botão (...) do curso
-            driver.find_element(By.NAME, "browserCurso").click()
+            click(driver, (By.NAME, "browserCurso"))
             
             # trocar para a janela que acabou de abrir
             driver.switch_to.window(driver.window_handles[-1])
             
             #Clicar no botão(...) Tipos de Curso
-            driver.find_element(By.NAME, "browser1").click()
+            click(driver, (By.NAME, "browser1"))
             
             cursos = []
             tipo_cursos = [ "Graduação", "Especialização", "Mestrado", "Doutorado", "Pós - Doutorado", "Mestrado Profissionalizante",]
