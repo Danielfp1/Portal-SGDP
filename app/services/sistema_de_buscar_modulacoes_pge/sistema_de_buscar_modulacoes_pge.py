@@ -225,82 +225,82 @@ def consultar_modulacoes(vinculos: list):
     🔧 VERSÃO COM DEBUG COMPLETO
     """
     try:
-        print(f"🔍 === DEBUG SERVICE CONSULTAR MODULAÇÕES ===")
-        print(f"🔍 Service chamado com {len(vinculos)} vínculos")
-        print(f"🔍 Vínculos recebidos: {vinculos}")
+        # print(f"=== DEBUG SERVICE CONSULTAR MODULAÇÕES ===")
+        # print(f"Service chamado com {len(vinculos)} vínculos")
+        # print(f"Vínculos recebidos: {vinculos}")
         
         # 🔧 VALIDAR DADOS DE ENTRADA
         if not vinculos or len(vinculos) == 0:
-            print("❌ Nenhum vínculo fornecido")
+            print("Nenhum vínculo fornecido")
             return []
         
         # 🔧 VERIFICAR ESTRUTURA DO PRIMEIRO VÍNCULO
         primeiro_vinculo = vinculos[0]
-        print(f"🔍 Primeiro vínculo: {primeiro_vinculo}")
-        print(f"🔍 Tipo: {type(primeiro_vinculo)}")
-        print(f"🔍 Campos: {list(primeiro_vinculo.keys()) if isinstance(primeiro_vinculo, dict) else 'N/A'}")
+        # print(f"Primeiro vínculo: {primeiro_vinculo}")
+        # print(f"Tipo: {type(primeiro_vinculo)}")
+        # print(f"Campos: {list(primeiro_vinculo.keys()) if isinstance(primeiro_vinculo, dict) else 'N/A'}")
         
         # 🔧 VERIFICAR CPF
         cpf = primeiro_vinculo.get('cpf', '')
         if not cpf:
-            print("❌ CPF não encontrado no vínculo")
+            print("CPF não encontrado no vínculo")
             return []
         
-        print(f"🔍 CPF encontrado: {cpf}")
+        print(f"CPF encontrado: {cpf}")
         
         # Lista para armazenar todas as modulações encontradas
         modulacoes_encontradas = []
 
-        print(f"🔍 Iniciando Chrome...")
+        # print(f"Iniciando Chrome...")
         
         # 🔧 TENTAR INICIAR CHROME (pode falhar aqui)
         try:
             driver = iniciar_chrome()
-            print(f"✅ Chrome iniciado com sucesso")
+            # print(f"Chrome iniciado com sucesso")
         except Exception as chrome_error:
-            print(f"❌ Erro ao iniciar Chrome: {str(chrome_error)}")
+            print(f"Erro ao iniciar Chrome: {str(chrome_error)}")
             raise Exception(f"Erro ao iniciar Chrome: {str(chrome_error)}")
         
         try:
-            print(f"🔍 Fazendo login no MDL...")
+            # print(f"Fazendo login no MDL...")
             realizar_login_mdl(driver)
-            print(f"✅ Login no MDL realizado")
+            # print(f"Login no MDL realizado")
         except Exception as login_error:
-            print(f"❌ Erro no login MDL: {str(login_error)}")
+            print(f"Erro no login MDL: {str(login_error)}")
             driver.quit()
             raise Exception(f"Erro no login MDL: {str(login_error)}")
         
         try:
-            print(f"🔍 Navegando para consulta de modulação...")
+            # print(f"Navegando para consulta de modulação...")
             WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
             WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))).click()
-            print(f"✅ Navegação realizada")
+            print(f"Navegação realizada")
         except Exception as nav_error:
-            print(f"❌ Erro na navegação: {str(nav_error)}")
+            print(f"Erro na navegação: {str(nav_error)}")
             driver.quit()
             raise Exception(f"Erro na navegação: {str(nav_error)}")
 
         try:
-            print(f"🔍 Preenchendo CPF: {cpf}")
+            print(f"Preenchendo CPF: {cpf}")
             WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).clear()
             WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_txtServidor_TxtCodigo'))).send_keys(cpf)
             WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()
-            print(f"✅ CPF preenchido")
+            print(f"CPF preenchido")
         except Exception as cpf_error:
-            print(f"❌ Erro ao preencher CPF: {str(cpf_error)}")
+            print(f"Erro ao preencher CPF: {str(cpf_error)}")
             driver.quit()
             raise Exception(f"Erro ao preencher CPF: {str(cpf_error)}")
 
         try:
-            print(f"🔍 Processando {len(vinculos)} vínculos...")
+            print(f"Processando {len(vinculos)} vínculos...")
             
             # Seleciona cada vínculo nos intervalos de tempo
             for vinculo_idx, vinculo in enumerate(vinculos):
-                print(f"🔍 Processando vínculo {vinculo_idx + 1}: {vinculo}")
+                print(f"Processando vínculo {vinculo_idx + 1}: {vinculo}")
                 
                 # 🔧 VERIFICAR DADOS DO VÍNCULO
                 if not vinculo.get('dataInicio') and not vinculo.get('data_inicio'):
-                    print(f"❌ Vínculo {vinculo_idx + 1} sem data de início")
+                    print(f"Vínculo {vinculo_idx + 1} sem data de início")
                     continue
                 
                 # 🔧 TENTAR DIFERENTES FORMATOS DE DATA
@@ -315,7 +315,7 @@ def consultar_modulacoes(vinculos: list):
                     data_fim = datetime.strptime(data_fim_str, '%d/%m/%Y') if data_fim_str else datetime.now()
                     print(f"  - Período válido: {data_inicio} a {data_fim}")
                 except Exception as date_error:
-                    print(f"❌ Erro ao parsear datas do vínculo {vinculo_idx + 1}: {str(date_error)}")
+                    print(f"Erro ao parsear datas do vínculo {vinculo_idx + 1}: {str(date_error)}")
                     continue
 
                 # 🔧 CRIAR INTERVALOS (limitado para teste)
@@ -338,7 +338,7 @@ def consultar_modulacoes(vinculos: list):
                         # 🔧 SELECIONAR VÍNCULO
                         numero_vinculo = vinculo.get('vinculo') or vinculo.get('numero_vinculo', '')
                         if not numero_vinculo:
-                            print(f"      ❌ Número do vínculo não encontrado")
+                            print(f"Número do vínculo não encontrado")
                             continue
                         
                         print(f"      - Selecionando vínculo: {numero_vinculo}")
@@ -361,10 +361,10 @@ def consultar_modulacoes(vinculos: list):
                         modulacoes_intervalo = coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta)
                         modulacoes_encontradas.extend(modulacoes_intervalo)
                         
-                        print(f"      ✅ {len(modulacoes_intervalo)} modulações coletadas neste intervalo")
+                        print(f"{len(modulacoes_intervalo)} modulações coletadas neste intervalo")
                         
                     except Exception as intervalo_error:
-                        print(f"      ❌ Erro no intervalo {data_consulta}: {str(intervalo_error)}")
+                        print(f"Erro no intervalo {data_consulta}: {str(intervalo_error)}")
                         
                         # Tentar fechar modal de erro
                         try:
@@ -375,25 +375,25 @@ def consultar_modulacoes(vinculos: list):
                         continue
 
         except Exception as process_error:
-            print(f"❌ Erro no processamento dos vínculos: {str(process_error)}")
+            print(f"Erro no processamento dos vínculos: {str(process_error)}")
             import traceback
-            print(f"❌ Traceback: {traceback.format_exc()}")
+            print(f"Traceback: {traceback.format_exc()}")
             raise process_error
 
         finally:
-            print(f"🔍 Fechando driver...")
+            print(f"Fechando driver...")
             try:
                 driver.quit()
-                print(f"✅ Driver fechado")
+                print(f"Driver fechado")
             except:
                 pass
 
-        print(f"🔍 Total de modulações encontradas: {len(modulacoes_encontradas)}")
+        print(f"Total de modulações encontradas: {len(modulacoes_encontradas)}")
         
         if len(modulacoes_encontradas) > 0:
-            print(f"🔍 Agrupando modulações por função...")
+            print(f"Agrupando modulações por função...")
             funcoes_agrupadas = agrupar_modulacoes_por_funcao(modulacoes_encontradas)
-            print(f"✅ {len(funcoes_agrupadas)} funções agrupadas")
+            print(f"{len(funcoes_agrupadas)} funções agrupadas")
             
             # 🔧 DEBUG DAS FUNÇÕES AGRUPADAS
             for idx, funcao in enumerate(funcoes_agrupadas):
@@ -401,18 +401,18 @@ def consultar_modulacoes(vinculos: list):
             
             return funcoes_agrupadas
         else:
-            print(f"⚠️ Nenhuma modulação encontrada")
+            print(f"Nenhuma modulação encontrada")
             return []
 
     except Exception as e:
-        print(f"❌ ERRO GERAL no service: {str(e)}")
+        print(f"ERRO GERAL no service: {str(e)}")
         import traceback
-        print(f"❌ Traceback completo: {traceback.format_exc()}")
+        print(f"Traceback completo: {traceback.format_exc()}")
         raise Exception(f"Erro no service consultar_modulacoes: {str(e)}")
 def agrupar_modulacoes_por_funcao(modulacoes):
     """
     Agrupa modulações por código de função e calcula período consolidado
-    🔧 CORRIGIDO: Inclui descrição da função
+    CORRIGIDO: Inclui descrição da função
     """
     funcoes_dict = {}
     
@@ -487,26 +487,26 @@ def agrupar_modulacoes_por_funcao(modulacoes):
 
 def buscar_descricao_funcao(codigo_funcao):
     """
-    🔧 NOVA FUNÇÃO: Busca descrição da função pelo código
+    NOVA FUNÇÃO: Busca descrição da função pelo código
     """
     try:
         from app.models.base.Funcao import Funcao
         
-        print(f"🔍 Buscando descrição para função: {codigo_funcao}")
+        print(f"Buscando descrição para função: {codigo_funcao}")
         
         # Buscar função pelo ID (codigo_funcao é o ID na tabela)
         funcao = Funcao.query.filter_by(id=int(codigo_funcao)).first()
         
         if funcao:
             descricao = funcao.descricao
-            print(f"✅ Descrição encontrada: {descricao}")
+            print(f"Descrição encontrada: {descricao}")
             return descricao
         else:
-            print(f"❌ Função {codigo_funcao} não encontrada")
+            print(f"Função {codigo_funcao} não encontrada")
             return f"Função {codigo_funcao}"
     
     except Exception as e:
-        print(f"❌ Erro ao buscar descrição da função {codigo_funcao}: {str(e)}")
+        print(f"Erro ao buscar descrição da função {codigo_funcao}: {str(e)}")
         return f"Função {codigo_funcao}"
 
 def coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta):
@@ -529,19 +529,19 @@ def coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta):
         }
     ]
     
-    print(f"🔍 Buscando modulações em TODAS as tabelas para {vinculo['vinculo']}")
+    print(f"Buscando modulações em TODAS as tabelas para {vinculo['vinculo']}")
     
     # 🔧 COLETAR DE TODAS AS TABELAS (não parar na primeira)
     for config in tabelas_config:
         try:
-            print(f"🔍 Tentando tabela: {config['nome']} ({config['id']})")
+            print(f"Tentando tabela: {config['nome']} ({config['id']})")
             
             # Aguarda a tabela aparecer (timeout menor)
             tabela = WebDriverWait(driver, 5).until(
                 EC.presence_of_element_located((By.ID, config['id']))
             )
             
-            print(f"✅ Tabela {config['nome']} encontrada")
+            print(f"Tabela {config['nome']} encontrada")
             
             # 🔧 PROCESSAR ESTA TABELA
             modulacoes_tabela = processar_tabela_modulacao(
@@ -551,11 +551,11 @@ def coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta):
                 data_consulta
             )
             
-            print(f"✅ {config['nome']}: {len(modulacoes_tabela)} modulações encontradas")
+            print(f"{config['nome']}: {len(modulacoes_tabela)} modulações encontradas")
             modulacoes_todas.extend(modulacoes_tabela)
             
         except Exception as e:
-            print(f"❌ Tabela {config['nome']} não encontrada: {str(e)}")
+            print(f"Tabela {config['nome']} não encontrada: {str(e)}")
             continue  # 🔧 CONTINUAR para próxima tabela
     
     print(f"🔍 TOTAL de modulações coletadas: {len(modulacoes_todas)}")
@@ -796,10 +796,10 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
     Corrigido para usar IdUnidade como STRING (não int) e nome do usuário logado
     """
     try:
-        print(f"🔍 === INSERINDO DECLARAÇÃO NO SEI ===")
-        print(f"🔍 ID Unidade: '{id_unidade}' (tipo: {type(id_unidade)})")
-        print(f"🔍 Processo: '{numero_processo}' (tipo: {type(numero_processo)})")
-        print(f"🔍 Usuário logado: {nome_usuario_logado}")
+        print(f"=== INSERINDO DECLARAÇÃO NO SEI ===")
+        print(f"ID Unidade: '{id_unidade}' (tipo: {type(id_unidade)})")
+        print(f"Processo: '{numero_processo}' (tipo: {type(numero_processo)})")
+        print(f"Usuário logado: {nome_usuario_logado}")
         
         # 🔧 TRATAR NOME DO USUÁRIO
         if nome_usuario_logado and isinstance(nome_usuario_logado, str):
@@ -809,7 +809,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
         else:
             nome_assinante = "Nome não informado"
         
-        print(f"🔍 Nome do assinante: '{nome_assinante}'")
+        print(f"Nome do assinante: '{nome_assinante}'")
         
         # 🔧 VALIDAR DADOS
         if not id_unidade or not numero_processo or not corpo_texto:
@@ -819,8 +819,8 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
         id_unidade_str = str(id_unidade).strip()
         numero_processo_str = str(numero_processo).strip()
         
-        print(f"✅ ID Unidade como string: '{id_unidade_str}'")
-        print(f"✅ Processo como string: '{numero_processo_str}'")
+        print(f"ID Unidade como string: '{id_unidade_str}'")
+        print(f"Processo como string: '{numero_processo_str}'")
         
         # 🔧 USAR F-STRING PARA INCLUIR A VARIÁVEL
         conteudo_data = f"""<br>
@@ -853,7 +853,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
             }
         }
         
-        print(f"🔍 Conteúdo da seção Data:")
+        print(f"Conteúdo da seção Data:")
         print(conteudo_data)
         
         # 🔧 FAZER REQUISIÇÃO
@@ -865,15 +865,15 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
             timeout=30
         )
         
-        print(f"🔍 Status: {response.status_code}")
+        print(f"Status: {response.status_code}")
         
         if not response.ok:
             error_text = response.text
-            print(f"❌ Erro HTTP {response.status_code}: {error_text}")
+            print(f"Erro HTTP {response.status_code}: {error_text}")
             raise Exception(f"Erro HTTP {response.status_code}: {error_text}")
         
         data = response.json()
-        print(f"🔍 Resposta: {data}")
+        print(f"Resposta: {data}")
         
         if data.get('status') != 'success':
             error_msg = data.get('message', 'Erro desconhecido')
@@ -886,7 +886,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
         }
         
     except Exception as e:
-        print(f"❌ Erro: {str(e)}")
+        print(f"Erro: {str(e)}")
         raise Exception(f"Erro ao criar documento: {str(e)}")
     
 # Helper para converter string de data para objeto datetime
@@ -907,15 +907,15 @@ def calcular_periodo_consolidado(vinculo):
     Calcula período consolidado: usar período das FUNÇÕES encontradas no MDL
     """
     try:
-        print(f"🔍 Calculando período para vínculo: {vinculo.get('vinculo')}")
-        print(f"🔍 Tipo: {vinculo.get('tipo')}")
-        print(f"🔍 Múltiplas funções: {vinculo.get('multiplas_funcoes')}")
+        print(f"Calculando período para vínculo: {vinculo.get('vinculo')}")
+        print(f"Tipo: {vinculo.get('tipo')}")
+        print(f"Múltiplas funções: {vinculo.get('multiplas_funcoes')}")
         
         # 🔧 MODO MANUAL - usar período digitado
         if vinculo.get('tipo') == 'manual':
             periodo_manual = vinculo.get('periodo', '')
             if periodo_manual:
-                print(f"✅ Período manual: {periodo_manual}")
+                print(f"Período manual: {periodo_manual}")
                 return periodo_manual
         
         # 🔧 MODO AUTOMÁTICO - CALCULAR PERÍODO DAS FUNÇÕES DO MDL
@@ -927,7 +927,7 @@ def calcular_periodo_consolidado(vinculo):
             print(f"🔍 Processando {len(vinculo['funcoes'])} funções do MDL")
             
             for idx, funcao in enumerate(vinculo['funcoes']):
-                print(f"🔍 Função {idx + 1}: {funcao}")
+                print(f"Função {idx + 1}: {funcao}")
                 
                 # Buscar datas nas funções do MDL
                 if 'dt_inicial' in funcao and funcao['dt_inicial']:
@@ -956,7 +956,7 @@ def calcular_periodo_consolidado(vinculo):
         
         # 🔧 PRIORIDADE 2: Função única automática
         elif vinculo.get('tipo') == 'automatico':
-            print("🔍 Função única automática")
+            print("Função única automática")
             
             # Buscar em campos diretos do vínculo (se vem de função única)
             if vinculo.get('dt_inicial'):
@@ -985,7 +985,7 @@ def calcular_periodo_consolidado(vinculo):
         
         # 🔧 FALLBACK: Usar datas originais do RHNet apenas se não encontrou nada do MDL
         if not datas_iniciais and not datas_finais:
-            print("🔍 Fallback: usando datas do RHNet")
+            print("Fallback: usando datas do RHNet")
             
             if vinculo.get('data_inicio'):
                 datas_iniciais.append(vinculo['data_inicio'])
@@ -995,7 +995,7 @@ def calcular_periodo_consolidado(vinculo):
                 datas_finais.append(vinculo['data_fim'])
                 print(f"  - Data fim RHNet: {vinculo['data_fim']}")
         
-        print(f"🔍 Datas coletadas - Iniciais: {datas_iniciais}, Finais: {datas_finais}")
+        print(f"Datas coletadas - Iniciais: {datas_iniciais}, Finais: {datas_finais}")
         
         # 🔧 CALCULAR PERÍODO CONSOLIDADO
         if datas_iniciais:
@@ -1007,7 +1007,7 @@ def calcular_periodo_consolidado(vinculo):
                         dt = datetime.strptime(data_str, '%d/%m/%Y')
                         datas_ini_dt.append(dt)
                     except Exception as e:
-                        print(f"❌ Erro ao parsear data inicial '{data_str}': {e}")
+                        print(f"Erro ao parsear data inicial '{data_str}': {e}")
                         continue
             
             datas_fim_dt = []
@@ -1017,7 +1017,7 @@ def calcular_periodo_consolidado(vinculo):
                         dt = datetime.strptime(data_str, '%d/%m/%Y')
                         datas_fim_dt.append(dt)
                     except Exception as e:
-                        print(f"❌ Erro ao parsear data final '{data_str}': {e}")
+                        print(f"Erro ao parsear data final '{data_str}': {e}")
                         continue
             
             if datas_ini_dt:
@@ -1029,16 +1029,16 @@ def calcular_periodo_consolidado(vinculo):
                 else:
                     periodo_final = f"{data_inicio_min} a Atual"
                 
-                print(f"✅ Período consolidado calculado: {periodo_final}")
+                print(f"Período consolidado calculado: {periodo_final}")
                 return periodo_final
         
         # 🔧 ÚLTIMO FALLBACK
         periodo_fallback = vinculo.get('periodo', 'Período não definido')
-        print(f"⚠️ Usando fallback: {periodo_fallback}")
+        print(f"Usando fallback: {periodo_fallback}")
         return periodo_fallback
         
     except Exception as e:
-        print(f"❌ Erro ao calcular período: {str(e)}")
+        print(f"Erro ao calcular período: {str(e)}")
         return 'Período não definido'
     
 
@@ -1055,7 +1055,7 @@ def obter_periodo_correto_vinculo(vinculo):
         if tipo == 'manual':
             periodo_manual = vinculo.get('periodo', '').strip()
             if periodo_manual:
-                print(f"✅ Período manual: {periodo_manual}")
+                print(f"Período manual: {periodo_manual}")
                 return periodo_manual
         
         # 🔧 MODO AUTOMÁTICO: Usar período das funções do MDL
@@ -1116,16 +1116,16 @@ def obter_periodo_correto_vinculo(vinculo):
                     else:
                         periodo_calculado = f"{data_inicio_min} a Atual"
                     
-                    print(f"✅ Período calculado das funções: {periodo_calculado}")
+                    print(f"Período calculado das funções: {periodo_calculado}")
                     return periodo_calculado
         
         # 🔧 FALLBACK: Usar período do vínculo
         periodo_fallback = vinculo.get('periodo', 'Período não definido')
-        print(f"⚠️ Usando período fallback: {periodo_fallback}")
+        print(f"Usando período fallback: {periodo_fallback}")
         return periodo_fallback
         
     except Exception as e:
-        print(f"❌ Erro ao obter período: {str(e)}")
+        print(f"Erro ao obter período: {str(e)}")
         return 'Período não definido'
 
 def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
@@ -1139,7 +1139,7 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
         
         todos_vinculos = vinculos_automaticos + vinculos_manuais
         
-        print(f"🔍 Gerando declaração com formato: Cargo - Funções - SEDUC [Vínculo] - Período")
+        print(f"Gerando declaração com formato: Cargo - Funções - SEDUC [Vínculo] - Período")
         
         # 🔧 DADOS BÁSICOS
         nome_servidor = info_gerais.get('nome_servidor', 'NÃO INFORMADO')
@@ -1152,7 +1152,7 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
         lista_vinculos = []
         
         for vinculo_idx, vinculo in enumerate(todos_vinculos):
-            print(f"🔍 Processando vínculo {vinculo_idx + 1}: {vinculo.get('vinculo')}")
+            print(f"Processando vínculo {vinculo_idx + 1}: {vinculo.get('vinculo')}")
             
             # 🔧 DADOS DO VÍNCULO
             numero_vinculo = vinculo.get('vinculo', 'N/A')
@@ -1174,7 +1174,7 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
                 linha_vinculo = f"{cargo_limpo} - (Função não informada) - SEDUC [{numero_vinculo}] - {periodo_correto}."
             
             lista_vinculos.append(linha_vinculo)
-            print(f"✅ Vínculo formatado: {linha_vinculo}")
+            print(f"Vínculo formatado: {linha_vinculo}")
         
         # 🔧 COMBINAR CABEÇALHO + LISTA
         if lista_vinculos:
@@ -1186,12 +1186,12 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
         else:
             corpo_final = cabecalho + "<p class='Texto_Alinhado_Esquerda'>Nenhum vínculo encontrado.</p>"
         
-        print(f"🔍 Declaração gerada: {len(lista_vinculos)} vínculos")
+        print(f"Declaração gerada: {len(lista_vinculos)} vínculos")
         
         return corpo_final
         
     except Exception as e:
-        print(f"❌ Erro ao gerar declaração: {str(e)}")
+        print(f"Erro ao gerar declaração: {str(e)}")
         raise Exception(f"Erro ao gerar declaração: {str(e)}")
 
 def extrair_cargo_limpo(cargo_completo):
@@ -1200,7 +1200,7 @@ def extrair_cargo_limpo(cargo_completo):
     Ex: "05/03/2025 - Assessor A7 [623037]" -> "Assessor A7"
     """
     try:
-        print(f"🔍 Extraindo cargo de: {cargo_completo}")
+        print(f"Extraindo cargo de: {cargo_completo}")
         
         cargo_temp = cargo_completo
         
@@ -1226,11 +1226,11 @@ def extrair_cargo_limpo(cargo_completo):
         if cargo_limpo.endswith(' - SEDUC'):
             cargo_limpo = cargo_limpo[:-8]
         
-        print(f"✅ Cargo limpo: {cargo_limpo}")
+        print(f"Cargo limpo: {cargo_limpo}")
         return cargo_limpo
         
     except Exception as e:
-        print(f"❌ Erro ao extrair cargo: {str(e)}")
+        print(f"Erro ao extrair cargo: {str(e)}")
         return "Cargo não informado"
 
 # 🔧 FUNÇÃO INTERNA: Buscar classificação de QUALQUER função (incluindo Administrativo)
@@ -1243,7 +1243,7 @@ def buscar_classificacao_por_codigo(codigo_funcao):
         if not codigo_funcao:
             return "Classificação não informada"
         
-        print(f"🔍 Buscando classificação para função: {codigo_funcao}")
+        print(f"Buscando classificação para função: {codigo_funcao}")
         
         # 🔧 BUSCAR FUNÇÃO NA TABELA (SEM FILTRO - incluindo Administrativo)
         funcao = Funcao.query.filter(Funcao.id == int(codigo_funcao)).first()
@@ -1252,22 +1252,22 @@ def buscar_classificacao_por_codigo(codigo_funcao):
             classificacao_original = funcao.classificacao.strip()
             classificacao_normalizada = normalizar_classificacao(classificacao_original)
             
-            print(f"✅ Função {codigo_funcao} encontrada:")
+            print(f"Função {codigo_funcao} encontrada:")
             print(f"  - Descrição: {funcao.descricao}")
             print(f"  - Classificação original: '{classificacao_original}'")
             print(f"  - Classificação normalizada: '{classificacao_normalizada}'")
             
             # 🔧 DETECTAR SE É ADMINISTRATIVO
             if classificacao_original == 'Administrativo':
-                print(f"🔍 ⚠️ DETECTADO: Função Administrativo preenchida manualmente!")
+                print(f" DETECTADO: Função Administrativo preenchida manualmente!")
             
             return classificacao_normalizada
         else:
-            print(f"❌ Função {codigo_funcao} não encontrada ou sem classificação")
+            print(f"Função {codigo_funcao} não encontrada ou sem classificação")
             return "Classificação não informada"
             
     except Exception as e:
-        print(f"❌ Erro ao buscar classificação para função {codigo_funcao}: {str(e)}")
+        print(f"Erro ao buscar classificação para função {codigo_funcao}: {str(e)}")
         return "Classificação não informada"
 
 def normalizar_classificacao(classificacao):
@@ -1291,8 +1291,8 @@ def coletar_funcoes_vinculo(vinculo):
     Coleta e formata todas as funções do vínculo com detecção de Administrativo
     """
     try:
-        print(f"🔍 === DEBUG COLETAR FUNÇÕES (COM DETECÇÃO ADMINISTRATIVO) ===")
-        print(f"🔍 Vínculo: {vinculo.get('vinculo')}")
+        print(f"=== DEBUG COLETAR FUNÇÕES (COM DETECÇÃO ADMINISTRATIVO) ===")
+        print(f"Vínculo: {vinculo.get('vinculo')}")
         
         funcoes_lista = []
         funcoes_administrativas_detectadas = []  # 🔧 NOVO: Para logs
@@ -1322,24 +1322,24 @@ def coletar_funcoes_vinculo(vinculo):
                             'descricao': desc_funcao,
                             'vinculo': vinculo.get('vinculo')
                         })
-                        print(f"  ⚠️ DETECTADO: Função Administrativo preenchida manualmente!")
+                        print(f"DETECTADO: Função Administrativo preenchida manualmente!")
                     
                     # 🔧 FORMATO: código (descrição - classificação)
                     funcao_formatada = f"{cod_funcao} ({desc_funcao} - {classificacao})"
                     funcoes_lista.append(funcao_formatada)
-                    print(f"    ✅ Função formatada: {funcao_formatada}")
+                    print(f"Função formatada: {funcao_formatada}")
                 else:
-                    print(f"    ❌ Função incompleta - cod: '{cod_funcao}', desc: '{desc_funcao}'")
+                    print(f" Função incompleta - cod: '{cod_funcao}', desc: '{desc_funcao}'")
         
         # 🔧 LOG ESPECIAL PARA FUNÇÕES ADMINISTRATIVAS
         if funcoes_administrativas_detectadas:
-            print(f"🔍 ⚠️ RELATÓRIO: {len(funcoes_administrativas_detectadas)} função(ões) Administrativo(s) detectada(s):")
+            print(f"RELATÓRIO: {len(funcoes_administrativas_detectadas)} função(ões) Administrativo(s) detectada(s):")
             for func_admin in funcoes_administrativas_detectadas:
                 print(f"  - {func_admin['codigo']} ({func_admin['descricao']}) no vínculo {func_admin['vinculo']}")
             
         # 🔧 FALLBACK: Buscar campos diretos (compatibilidade)
         elif vinculo.get('cod_funcao') and vinculo.get('descricao_funcao'):
-            print("🔍 Usando campos diretos do vínculo")
+            print("Usando campos diretos do vínculo")
             cod_funcao = vinculo.get('cod_funcao', '').strip()
             desc_funcao = vinculo.get('descricao_funcao', '').strip()
             
@@ -1347,32 +1347,32 @@ def coletar_funcoes_vinculo(vinculo):
                 classificacao = buscar_classificacao_por_codigo(cod_funcao)
                 
                 if classificacao == 'Administrativo':
-                    print(f"⚠️ DETECTADO: Função Administrativo direta no vínculo {vinculo.get('vinculo')}")
+                    print(f"DETECTADO: Função Administrativo direta no vínculo {vinculo.get('vinculo')}")
                 
                 funcao_formatada = f"{cod_funcao} ({desc_funcao} - {classificacao})"
                 funcoes_lista.append(funcao_formatada)
-                print(f"✅ Função direta: {funcao_formatada}")
+                print(f"Função direta: {funcao_formatada}")
         
         else:
-            print("❌ Nenhuma fonte de função encontrada")
+            print("Nenhuma fonte de função encontrada")
         
         # 🔧 RESULTADO FINAL
         if len(funcoes_lista) == 0:
-            print("❌ Resultado: Função não informada")
+            print("Resultado: Função não informada")
             return "Função não informada"
         elif len(funcoes_lista) == 1:
             resultado = funcoes_lista[0]
-            print(f"✅ Resultado (1 função): {resultado}")
+            print(f"Resultado (1 função): {resultado}")
             return resultado
         else:
             resultado = " e ".join(funcoes_lista)
-            print(f"✅ Resultado ({len(funcoes_lista)} funções): {resultado}")
+            print(f"Resultado ({len(funcoes_lista)} funções): {resultado}")
             return resultado
         
     except Exception as e:
-        print(f"❌ Erro ao coletar funções: {str(e)}")
+        print(f"Erro ao coletar funções: {str(e)}")
         import traceback
-        print(f"❌ Traceback: {traceback.format_exc()}")
+        print(f"Traceback: {traceback.format_exc()}")
         return "Função não informada"
 
 def normalizar_classificacao(classificacao):
@@ -1398,14 +1398,14 @@ def calcular_periodo_funcoes(vinculo):
     NÃO usar período original do vínculo
     """
     try:
-        print(f"🔍 Calculando período para vínculo: {vinculo.get('vinculo')}")
+        print(f"Calculando período para vínculo: {vinculo.get('vinculo')}")
         print(f"  - Tipo: {vinculo.get('tipo')}")
         
         # 🔧 MODO MANUAL - usar período digitado pelo usuário
         if vinculo.get('tipo') == 'manual':
             periodo_manual = vinculo.get('periodo', '')
             if periodo_manual and periodo_manual.strip():
-                print(f"✅ Período manual: {periodo_manual}")
+                print(f"Período manual: {periodo_manual}")
                 return periodo_manual.strip()
         
         # 🔧 MODO AUTOMÁTICO - usar período consolidado das funções do MDL
@@ -1472,16 +1472,16 @@ def calcular_periodo_funcoes(vinculo):
                     else:
                         periodo_final = f"{data_inicio_min} a Atual"
                     
-                    print(f"✅ Período consolidado do MDL: {periodo_final}")
+                    print(f"Período consolidado do MDL: {periodo_final}")
                     return periodo_final
         
         # 🔧 FALLBACK: usar período do vínculo original (última opção)
         periodo_fallback = vinculo.get('periodo', 'Período não definido')
-        print(f"⚠️ Usando fallback: {periodo_fallback}")
+        print(f"Usando fallback: {periodo_fallback}")
         return periodo_fallback
         
     except Exception as e:
-        print(f"❌ Erro ao calcular período: {str(e)}")
+        print(f"Erro ao calcular período: {str(e)}")
         return 'Período não definido'
 
 # 🔧 ATUALIZAR SERVICE PRINCIPAL
@@ -1490,18 +1490,18 @@ def criar_declaracao_service(dados_declaracao, nome_usuario_logado=None):
     Service atualizado com novo template de tempo de serviço
     """
     try:
-        print(f"🔍 === CRIANDO DECLARAÇÃO DE TEMPO DE SERVIÇO ===")
+        print(f"=== CRIANDO DECLARAÇÃO DE TEMPO DE SERVIÇO ===")
         
         info_gerais = dados_declaracao.get('informacoes_gerais', {})
         id_unidade = info_gerais.get('id_unidade')
         numero_processo = info_gerais.get('numero_processo')
         
-        print(f"🔍 ID Unidade: {id_unidade}")
-        print(f"🔍 Processo: {numero_processo}")
+        print(f"ID Unidade: {id_unidade}")
+        print(f"Processo: {numero_processo}")
         
         # 🔧 GERAR CORPO COM NOVO TEMPLATE DE TEMPO DE SERVIÇO
         corpo_texto = gerar_corpo_declaracao_tempo_servico(dados_declaracao)
-        print(f"🔍 Corpo gerado: {len(corpo_texto)} caracteres")
+        print(f"Corpo gerado: {len(corpo_texto)} caracteres")
         
         # 🔧 INSERIR NO SEI
         resultado = inserir_declaracao_sei(
@@ -1511,7 +1511,7 @@ def criar_declaracao_service(dados_declaracao, nome_usuario_logado=None):
             nome_usuario_logado=nome_usuario_logado
         )
         
-        print(f"✅ Declaração criada com sucesso!")
+        print(f"Declaração criada com sucesso!")
         
         return {
             'status': 'success',
@@ -1528,5 +1528,5 @@ def criar_declaracao_service(dados_declaracao, nome_usuario_logado=None):
         }
         
     except Exception as e:
-        print(f"❌ Erro: {str(e)}")
+        print(f"Erro: {str(e)}")
         raise Exception(f"Erro ao criar declaração: {str(e)}")
