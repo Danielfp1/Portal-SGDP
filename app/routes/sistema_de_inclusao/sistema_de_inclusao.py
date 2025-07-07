@@ -281,8 +281,7 @@ def alterar_vagas_page_consultar_cargo():
         .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
         .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
 
-    vagas = Vaga.query\
-        .filter(Vaga.quantitativo_id == quantitativo.id)\
+    vagas = Vaga.vagas_existentes(cargo_id)\
         .order_by(Vaga.id)
     
     if paginate:
@@ -330,18 +329,87 @@ def alterar_vagas_page_consultar_cargo():
     return quantitativo_serializable, 200
 
 
-@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/salvar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def alterar_vagas_page_criar_vaga():
+def alterar_vagas_page_salvar_vagas():
     """
     Rota para a página inicial do sistema de inclusão.
 
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
+    - / (POST) - Rota para a página inicial do sistema de inclusão.
 
     Returns:
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+    vagas_marcadas = request.json.get("vagas_marcadas", [])
+    total_por_lei = int(request.json.get("total_por_lei"))
+
+    # Organiza os dados de desenvolvimento
+    from datetime import date
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+    from app.config.db import db
+
+    # Verifica a diferença entre o total de vagas por lei e o quantitativo do cargo
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    dif = total_por_lei - quantitativo.qtd
+    
+    # Necessário aumentar o quantitativo do cargo
+    if dif > 0:
+
+        # Reabilita as vagas extintas associadas
+        pass
+
+        # # Se ainda precisar de vagas, reabilita as vagas extintas não associadas
+        pass
+
+        # # Se ainda precisar de vagas, cria novas vagas
+        pass
+
+    # Necessário diminuir o quantitativo do cargo
+    else:
+
+        # Inicia pelas vagas livres e não associadas a uma unidade
+        vagas_associadas = Vaga.vagas_disponiveis(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        dif = abs(dif)
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = True
+            dif -= 1
+
+        # Se ainda precisar de vagas, busca as vagas livres associadas a uma unidade
+        vagas_nao_associadas = Vaga.vagas_disponiveis(cargo_id)\
+            .filter(Vaga.unidade_id.is_not(None)).all()
+        while dif > 0 and vagas_nao_associadas:
+            vaga = vagas_nao_associadas.pop(0)
+            vaga.extinta = True
+            dif -= 1
+
+        # Se ainda precisar de vagas, utiliza as vagas marcadas
+        while dif > 0 and vagas_marcadas:
+            vaga_id = vagas_marcadas.pop(0)
+            vaga = Vaga.query.filter(Vaga.id == vaga_id).first()
+            if vaga:
+                vaga.extinta = True
+                dif -= 1
+
+        if dif > 0:
+
+            # Avisa o usuário que ainda é necessário extinguir vagas
+            db.session.rollback()
+            logging.error(f"Ainda é necessário extinguir {dif} vagas.")
+            return {"error": f"Ainda é necessário extinguir {dif} vagas."}, 400
+        
+    # Salva as alterações no banco de dados
+    quantitativo.qtd = total_por_lei
+    db.session.commit()
+    return {"success": "Vagas atualizadas com sucesso."}, 200

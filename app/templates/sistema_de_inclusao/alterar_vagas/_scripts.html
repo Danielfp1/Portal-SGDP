@@ -112,6 +112,42 @@
                 vagas_marcadas.push(checkbox.value);
             }
         });
-        console.log(vagas_marcadas)
     }
+
+    /*
+    *
+    */
+    async function salvarVagas() {
+        // Spinner enquanto os dados carregam
+        document.getElementById("vagas_tbody").innerHTML = `
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        `;
+
+        // Requisição para buscar os dados
+        const response = await fetch('/sistema_de_inclusao/salvar_vagas', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                "cargo_id": global_cargo_id,
+                "vagas_marcadas": vagas_marcadas,
+                "total_por_lei": document.getElementById("total_por_lei").value
+            })
+        });
+        const data = await response.json();
+
+        // Alerta de sucesso ou erro
+        if (data.success) {
+            alert("Vagas salvas com sucesso!");
+        } else {
+            alert("Erro ao salvar as vagas: " + data.error);
+        }
+
+        // Recarrega a tabela
+        consultarCargo(global_cargo_id, paginate=true, pagina=1);
+    }
+
 </script>

@@ -144,7 +144,16 @@ def buscar_periodos(rows: list, result_queue) -> None:
 
                 # Reinicia o driver para uma nova tentativa
                 try:
+
+                    # Verifica se há janelas abertas
+                    if len(driver.window_handles) > 1:
+                        driver.switch_to.window(driver.window_handles[1])
+                        driver.close()
+                        driver.switch_to.window(driver.window_handles[0])
+
+                    # Tenta acessar o portal novamente
                     acessar_rhnet(driver, portal="Goiás")
+
                 except:
                     driver = finalizar_driver()
 
