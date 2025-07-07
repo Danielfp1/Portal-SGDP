@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.base.Unidade import Unidade
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -72,6 +73,8 @@ class Vinculo(db.Model):
     registro_diario_oficiais:    Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
     ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
+    inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
+    inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
 
 # =================================================================================================================================================================
 # Métodos da classe
@@ -97,3 +100,12 @@ class Vinculo(db.Model):
     def modulacoes_ativas(self) -> List["Modulacao"]:
         """Retorna as modulações ativas do servidor."""
         return Modulacao.query.filter(Modulacao.vinculo_id == self.id, or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now())).all()
+    
+    @property
+    def esta_ativo(self) -> bool:
+        """Retorna um boolean indicando se o vínculo está ativo."""
+        return self.data_fim is None or self.data_fim > datetime.now().date()
+    
+    @staticmethod
+    def vinculos_ativos():
+        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))

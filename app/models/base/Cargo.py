@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.CargoGrupo import CargoGrupo
     from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
 
 # =================================================================================================================================================================
 # Model de Cargo

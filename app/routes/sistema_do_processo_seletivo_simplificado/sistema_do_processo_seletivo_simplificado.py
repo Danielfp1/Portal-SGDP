@@ -658,37 +658,37 @@ def lancar_convocacoes_page():
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
             
-            # # Gera a sala de reunião no Zoom
-            # linksReuniao = None
+            # Gera a sala de reunião no Zoom
+            linksReuniao = None
             entrevistador = request.form.get('entrevistador')
-            # if entrevistador == 'SEDUC':
-            #     linksReuniao = agendar_entrevista_convocado(
-            #         request.form.get('diaReuniao'), 
-            #         request.form.get('horaInicio'), 
-            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
-            #         os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID'),
-            #         os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET'),
-            #         os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID'))
-            # elif entrevistador == 'Stefania':
-            #     linksReuniao = agendar_entrevista_convocado(
-            #         request.form.get('diaReuniao'), 
-            #         request.form.get('horaInicio'), 
-            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
-            #         os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID'),
-            #         os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET'),
-            #         os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID'))
-            # elif entrevistador == 'Suzete':
-            #     linksReuniao = agendar_entrevista_convocado(
-            #         request.form.get('diaReuniao'), 
-            #         request.form.get('horaInicio'), 
-            #         dados_inscricao["data"]["inscricoes"][0]['nome'],
-            #         os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
-            #         os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
-            #         os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
-            # elif entrevistador == 'Florescer':
-            #     pass
-            # else:
-            #     raise ErroCriarReuniao('Entrevistador inválido.')
+            if entrevistador == 'SEDUC':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID'))
+            elif entrevistador == 'Stefania':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID'))
+            elif entrevistador == 'Suzete':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
+            elif entrevistador == 'Florescer':
+                pass
+            else:
+                raise ErroCriarReuniao('Entrevistador inválido.')
 
             # Busca os contatos da coordenação regional
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
@@ -715,7 +715,7 @@ def lancar_convocacoes_page():
                                       request.form.get('processo_sei'), 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
             else:
-                encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
                                             request.form.get('inscricao'), 
                                             dados_inscricao["data"]["inscricoes"][0]['nome'], 
                                             dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
@@ -725,33 +725,14 @@ def lancar_convocacoes_page():
                                             request.form.get('modalidade'),
                                             request.form.get('diaReuniao'),
                                             request.form.get('horaInicio'),
-                                            None,
+                                            linksReuniao['linkCandidato'],
                                             url_page_convocacao)
-                encaminhar_email_afin_alterado(contato['afin']['contato'], 
-                                        request.form.get('processo_sei'), 
-                                        request.form.get('diaReuniao'), 
-                                        request.form.get('horaInicio'), 
-                                        None, 
-                                        dados_inscricao["data"]["inscricoes"][0]['nome'])
-
-            #     encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
-            #                                 request.form.get('inscricao'), 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['nome'], 
-            #                                 dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
-            #                                 dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-            #                                 request.form.get('posicao'),
-            #                                 request.form.get('modalidade'),
-            #                                 request.form.get('diaReuniao'),
-            #                                 request.form.get('horaInicio'),
-            #                                 linksReuniao['linkCandidato'],
-            #                                 url_page_convocacao)
-            #     encaminhar_email_afin(contato['afin']['contato'], 
-            #                           request.form.get('processo_sei'), 
-            #                           request.form.get('diaReuniao'), 
-            #                           request.form.get('horaInicio'), 
-            #                           linksReuniao['linkCandidato'], 
-            #                           dados_inscricao["data"]["inscricoes"][0]['nome'])
+                encaminhar_email_afin(contato['afin']['contato'], 
+                                      request.form.get('processo_sei'), 
+                                      request.form.get('diaReuniao'), 
+                                      request.form.get('horaInicio'), 
+                                      linksReuniao['linkCandidato'], 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
 
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":

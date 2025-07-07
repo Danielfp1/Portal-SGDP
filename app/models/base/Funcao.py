@@ -20,6 +20,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Aula import Aula
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
 # =================================================================================================================================================================
 # Model de Funcao

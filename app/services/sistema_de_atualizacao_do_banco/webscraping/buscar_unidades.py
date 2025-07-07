@@ -222,7 +222,7 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 10, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
+    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 5, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
     
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)

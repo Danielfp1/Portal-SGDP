@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
     from app.models.base.Vinculo import Vinculo    
     from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
-
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
 # =================================================================================================================================================================
 # Model de Unidade

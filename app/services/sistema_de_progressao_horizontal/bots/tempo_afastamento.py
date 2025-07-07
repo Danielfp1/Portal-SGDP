@@ -48,6 +48,11 @@ def calculo_tempo_afastamento():
 
     for _, row in df_vinculos.iterrows():
         vinculo_valor = row['vinculo']
+        
+        # 🔍 DEBUG ESPECÍFICO PARA O VÍNCULO PROBLEMA
+        if vinculo_valor == "251118":
+            print(f"\n🔍 === DEBUG ESPECÍFICO PARA VÍNCULO {vinculo_valor} ===")
+        
         servidor = dados_progressao[dados_progressao['vinculo'].str.strip() == vinculo_valor]
         if servidor.empty:
             continue
@@ -60,36 +65,170 @@ def calculo_tempo_afastamento():
         data_inicio = d_ultima.to_pydatetime()
         data_fim = d_analise.to_pydatetime()
 
-        query = f"""
+        if vinculo_valor == "251118":
+            print(f"📅 Período análise: {data_inicio} até {data_fim}")
+
+        # 🔧 QUERY MAIS SIMPLES - SEM FILTROS DE DATA PARA CAPTURAR TUDO
+        query_todas_ocorrencias = f"""
             SELECT vinculo, inicio, fim, invalidado, ocorr
             FROM ResultadoBuscarAfastamentos
             WHERE vinculo = '{vinculo_valor}'
-              AND fim >= #{data_inicio:%Y-%m-%d}#
-              AND inicio <= #{data_fim:%Y-%m-%d}#
-              AND ocorr IN (
-                'Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração',
-                'Licença para Tratar de Interesses Particulares',
-                'Licença para Tratar de Interesses Particulares - Decisão Judicial',
-                'Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado',
-                'Suspende Remuneração'
-              )
         """
-    
 
-        abs_df = pd.read_sql(query, engine)
-        abs_df[['inicio','fim','invalidado']] = abs_df[['inicio','fim','invalidado']].apply(pd.to_datetime)
+        abs_df_todas = pd.read_sql(query_todas_ocorrencias, engine)
+        
+        if vinculo_valor == "251118":
+            print(f"🔍 TODOS os registros na tabela para vínculo {vinculo_valor}:")
+            for _, row_debug in abs_df_todas.iterrows():
+                print(f"    Ocorrência: {row_debug['ocorr']}")
+                print(f"    Início: {row_debug['inicio']}")
+                print(f"    Fim: {row_debug['fim']}")
+                print(f"    Invalidado: {row_debug['invalidado']}")
+                print("    ---")
 
+        # 🔧 CAPTURAR TODAS AS OCORRÊNCIAS SEM FILTROS OU UNIQUE()
+        if not abs_df_todas.empty:
+            # 🔧 NÃO USAR .unique() - PEGAR TODAS AS OCORRÊNCIAS
+            todas_ocorrencias_lista = abs_df_todas['ocorr'].tolist()
+            
+            # Contar ocorrências para mostrar duplicatas
+            from collections import Counter
+            ocorrencias_count = Counter(todas_ocorrencias_lista)
+            
+            # Criar string com contagem
+            ocorrencias_formatadas = []
+            for ocorr, count in ocorrencias_count.items():
+                if count > 1:
+                    ocorrencias_formatadas.append(f"{ocorr} ({count}x)")
+                else:
+                    ocorrencias_formatadas.append(ocorr)
+            
+            todas_ocorrencias_str = ', '.join(ocorrencias_formatadas)
+            
+            if vinculo_valor == "251118":
+                print(f"📋 Ocorrências formatadas: {todas_ocorrencias_str}")
+                print(f"📊 Total de registros: {len(todas_ocorrencias_lista)}")
+                print(f"📊 Ocorrências únicas: {len(ocorrencias_count)}")
+        else:
+            todas_ocorrencias_str = ""
+            if vinculo_valor == "251118":
+                print("❌ Nenhum registro encontrado!")
+
+        # 🔧 VERIFICAR OCORRÊNCIAS ESPECIAIS
+        ocorrencias_especiais = ['CPF INEXISTENTE', 'VINCULO DESATIVADO']
+        tem_ocorrencia_especial = any(ocorr in todas_ocorrencias_lista for ocorr in ocorrencias_especiais)
+        
+        if tem_ocorrencia_especial:
+            if vinculo_valor == "251118":
+                print(f"⚠️ Tem ocorrência especial: {[o for o in todas_ocorrencias_lista if o in ocorrencias_especiais]}")
+            
+            total_dias = 0
+            prox_date = data_inicio + relativedelta(years=2)
+            ocorrencias_finais = todas_ocorrencias_str
+            
+            df_afastamentos.loc[len(df_afastamentos)] = [
+                vinculo_valor, 
+                total_dias, 
+                prox_date, 
+                ocorrencias_finais
+            ]
+            
+            if vinculo_valor == "251118":
+                print(f"📊 Resultado final (especial): {total_dias} dias")
+                print(f"📋 Ocorrências finais: {ocorrencias_finais}")
+            continue
+
+        # 🔧 PROCESSAR CÁLCULO DE DIAS COM FILTRO MAIS INCLUSIVO
+        query_calculo = f"""
+            SELECT vinculo, inicio, fim, invalidado, ocorr
+            FROM ResultadoBuscarAfastamentos
+            WHERE vinculo = '{vinculo_valor}'
+            AND (
+                (fim >= #{data_inicio:%Y-%m-%d}# AND inicio <= #{data_fim:%Y-%m-%d}#)
+                OR 
+                (inicio > #{data_fim:%Y-%m-%d}# AND ocorr LIKE '%Aposentadoria%')
+                OR
+                (inicio >= #{data_inicio:%Y-%m-%d}# AND inicio <= #{data_fim:%Y-%m-%d}#)
+                OR
+                (ocorr = 'Exclusão do Serviço')
+                OR
+                (ocorr = 'Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado')
+                OR
+                (ocorr = 'Suspende Remuneração')
+            )
+        """
+
+        abs_df_calculo = pd.read_sql(query_calculo, engine)
+        
+        if vinculo_valor == "251118":
+            print(f"🔍 Registros para cálculo:")
+            for _, row_calc in abs_df_calculo.iterrows():
+                print(f"    Cálculo - Ocorrência: {row_calc['ocorr']}")
+                print(f"    Cálculo - Início: {row_calc['inicio']}")
+                print(f"    Cálculo - Fim: {row_calc['fim']}")
+
+        # Processar intervalos
         intervals = []
         has_future = False
-        for r in abs_df.itertuples():
-            end_eff = r.fim if pd.isna(r.invalidado) or r.invalidado == datetime(1900,1,1) else r.invalidado
-            start = max(r.inicio, data_inicio)
-            end = min(end_eff, data_fim)
-            if start < end:
-                intervals.append((start, end))
-            if r.fim > data_fim:
-                has_future = True
+        ocorrencias_que_contam = []
 
+        if not abs_df_calculo.empty:
+            try:
+                abs_df_calculo[['inicio','fim','invalidado']] = abs_df_calculo[['inicio','fim','invalidado']].apply(pd.to_datetime, errors='coerce')
+            except Exception as e:
+                if vinculo_valor == "251118":
+                    print(f"⚠️ Erro ao processar datas: {e}")
+
+            for r in abs_df_calculo.itertuples():
+                if vinculo_valor == "251118":
+                    print(f"  📋 Processando: {r.ocorr}")
+                    print(f"     Início convertido: {r.inicio}")
+                    print(f"     Fim convertido: {r.fim}")
+                
+                if pd.isna(r.inicio):
+                    if vinculo_valor == "251118":
+                        print(f"     ❌ Início inválido - pulando")
+                    continue
+                
+                # Para registros sem data fim
+                if pd.isna(r.fim):
+                    if vinculo_valor == "251118":
+                        print(f"     ⚠️ Sem data fim - usando apenas data de início")
+                    
+                    if r.inicio >= data_inicio and r.inicio <= data_fim:
+                        end_date = data_fim
+                        start_date = max(r.inicio, data_inicio)
+                        intervals.append((start_date, end_date))
+                        ocorrencias_que_contam.append(r.ocorr)
+                        if vinculo_valor == "251118":
+                            print(f"     ✅ Contribui de {start_date} até {end_date}")
+                    elif r.inicio > data_fim:
+                        has_future = True
+                        if vinculo_valor == "251118":
+                            print(f"     🔮 Ocorrência futura")
+                    continue
+                
+                # Registros com data fim normal
+                end_eff = r.fim if pd.isna(r.invalidado) or r.invalidado == datetime(1900,1,1) else r.invalidado
+                start = max(r.inicio, data_inicio)
+                end = min(end_eff, data_fim)
+                
+                if vinculo_valor == "251118":
+                    print(f"     Período calculado: {start} a {end}")
+                
+                if start < end:
+                    intervals.append((start, end))
+                    ocorrencias_que_contam.append(r.ocorr)
+                    if vinculo_valor == "251118":
+                        print(f"     ✅ Contribui com {(end - start).days + 1} dias")
+                else:
+                    if vinculo_valor == "251118":
+                        print(f"     ❌ Não contribui para cálculo")
+
+                if not pd.isna(r.fim) and r.fim > data_fim:
+                    has_future = True
+
+        # Processar intervalos
         intervals.sort(key=lambda x: x[0])
         merged = []
         for seg in intervals:
@@ -105,41 +244,30 @@ def calculo_tempo_afastamento():
                 prox_date = data_fim + timedelta(days=total_dias)
             else:
                 prox_date = data_inicio + relativedelta(years=2) + timedelta(days=total_dias)
-        else:  # total_dias == 0
-            if has_future:
-                query_future = f"""
-                    SELECT MIN(inicio) as min_inicio
-                    FROM ResultadoBuscarAfastamentos
-                    WHERE vinculo = '{vinculo_valor}'
-                      AND inicio > #{data_fim:%Y-%m-%d}#
-                      AND (invalidado IS NULL OR invalidado = #1900-01-01#)
-                      AND ocorr IN (
-                        'Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração',
-                        'Licença para Tratar de Interesses Particulares',
-                        'Licença para Tratar de Interesses Particulares - Decisão Judicial',
-                        'Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado',
-                        'Suspende Remuneração'
-                      )
-                """
-                min_inicio_df = pd.read_sql(query_future, engine)
-                if not min_inicio_df.empty and pd.notna(min_inicio_df['min_inicio'].iloc[0]):
-                    min_inicio = pd.to_datetime(min_inicio_df['min_inicio'].iloc[0])
-                    calculo = (data_fim - min_inicio).days  # data_analise - inicio
-                    prox_date = data_inicio + relativedelta(years=2) + timedelta(days=calculo)
-                else:
-                    prox_date = data_inicio + relativedelta(years=2)
-            else:
-                prox_date = data_inicio + relativedelta(years=2)
+        else:
+            prox_date = data_inicio + relativedelta(years=2)
 
-        ocorrencias = abs_df['ocorr'].unique()
-        ocorrencias_str = ', '.join(ocorrencias)
+        # 🔧 USAR TODAS AS OCORRÊNCIAS ENCONTRADAS (SEM UNIQUE)
+        ocorrencias_finais = todas_ocorrencias_str
 
-        df_afastamentos.loc[len(df_afastamentos)] = [vinculo_valor, total_dias, prox_date, ocorrencias_str]
-        print(f"Processed vinculo {vinculo_valor}: {total_dias} days, next prog {prox_date}")
+        df_afastamentos.loc[len(df_afastamentos)] = [
+            vinculo_valor, 
+            total_dias, 
+            prox_date, 
+            ocorrencias_finais
+        ]
+        
+        if vinculo_valor == "251118":
+            print(f"📊 === RESULTADO FINAL PARA {vinculo_valor} ===")
+            print(f"Total dias: {total_dias}")
+            print(f"Próxima progressão: {prox_date}")
+            print(f"Ocorrências finais: {ocorrencias_finais}")
+            print("=" * 60)
 
     df_afastamentos.to_excel(output_path, index=False)
 
-    # Update 'data_ultima_progressao' from ContagemTempoAfastamento.xlsx
+    # ... resto do código igual ...
+    
     df_afastamentos.set_index('vinculo', inplace=True)
     dados_progressao.set_index('vinculo', inplace=True)
     dados_progressao['proxima_data_progressao'] = df_afastamentos['proxima_data_progressao']
@@ -151,20 +279,16 @@ def calculo_tempo_afastamento():
         lambda x: x + relativedelta(years=2) if pd.notna(x) else pd.NaT
     )
 
-    # Save updated RelatorioEstendidoPH.xlsx
     with pd.ExcelWriter(dados_progressao_path, engine='xlsxwriter', datetime_format='DD/MM/YYYY') as writer:
         dados_progressao.to_excel(writer, index=False)
     print(f"Successfully saved to {dados_progressao_path}")
 
-    # Copy proxima_data_progressao to ProgHorizontal.xlsx
     df_prog_full.set_index('vinculo', inplace=True)
     dados_progressao.set_index('vinculo', inplace=True)
-    # df_prog_full['data_ultima_progressao'] = dados_progressao['proxima_data_progressao']
     df_prog_full['proxima_data_progressao'] = dados_progressao['proxima_data_progressao']
     df_prog_full.reset_index(inplace=True)
     dados_progressao.reset_index(inplace=True)
 
-    # Save updated ProgHorizontal.xlsx
     with pd.ExcelWriter(prog_horizontal_path, engine='xlsxwriter', datetime_format='DD/MM/YYYY') as writer:
         df_prog_full.to_excel(writer, index=False)
     print(f"Successfully saved to {prog_horizontal_path}")

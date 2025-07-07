@@ -1,0 +1,347 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
+
+# Imports de terceiros
+import logging
+import traceback
+import os
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+from werkzeug.exceptions import NotFound
+
+# Imports locais
+from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.config.requests import requests_session
+
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
+
+sistema_de_inclusao_blueprint = Blueprint('sistema_de_inclusao', __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+@sistema_de_inclusao_blueprint.route("/")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def home_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Inclusão")
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_cre_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_cre_page_nova_inclusao():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+
+
+@sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def analise_gemos_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def analise_gemos_page_analisar_inclusao():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_sucot_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_sucot_page_nova_inclusao():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/rescisao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def rescisao_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/rescisao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def rescisao_page_rescindir():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/rescisao/rescisao.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/consultar_vagas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def consultar_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/consultar_vagas/consultar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+
+
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+    
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from sqlalchemy import or_
+    quantitativos = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .order_by(QuantitativoCargo.cargo_id)
+    
+    # Filtra de acordo com a query do usuário
+    if query:
+        quantitativos = quantitativos.filter(or_(Cargo.id.ilike(f"%{query}%"),Cargo.descricao.ilike(f"%{query}%")))
+
+    # Busca e serializa os dados
+    quantitativos = quantitativos.paginate(page=page, per_page=15)
+    quantitativos_serializable = [{
+            **quantitativo.to_dict(), 
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            }
+        } for quantitativo in quantitativos]
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/alterar_vagas/alterar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+                           quantitativos=quantitativos_serializable,
+                           page=page,
+                           pages=quantitativos.pages,
+                           query=query)
+
+
+@sistema_de_inclusao_blueprint.route("/consultar_cargo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page_consultar_cargo():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+    paginate = request.json.get("paginate", True)
+    page = int(request.json.get("page", 1))
+
+    # Organiza os dados de desenvolvimento
+    from datetime import date
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    
+    qtd_em_folha = Inclusao.query\
+        .join(Vaga, Vaga.id == Inclusao.vaga_id)\
+        .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+        .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
+
+    vagas = Vaga.query\
+        .filter(Vaga.quantitativo_id == quantitativo.id)\
+        .order_by(Vaga.id)
+    
+    if paginate:
+        try:
+            vagas = vagas\
+            .paginate(page=page, per_page=10)
+        except NotFound:
+            vagas = []
+    
+    # Organiza as vagas
+    vagas_serializable = []
+    for vaga in vagas:
+
+        inclusoes = []
+        for inclusao in vaga.inclusoes:
+            inclusoes.append({
+                **inclusao.to_dict(), 
+                "vinculo": inclusao.vinculo.vinculo if inclusao.vinculo else "",
+                "data_inicio": inclusao.data_inicio.strftime("%d/%m/%Y"), 
+                "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
+            })
+
+        vagas_serializable.append({
+            **vaga.to_dict(),
+            "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
+            "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
+            "inclusoes": inclusoes
+        })
+
+    quantitativo_serializable = {
+            **quantitativo.to_dict(),
+            "qtd_em_folha": qtd_em_folha,
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            },
+            "vagas": vagas_serializable,
+            "pagination": {
+                "page": page,
+                "pages": vagas.pages
+            } if paginate and vagas else None
+        }
+
+    # Retorna os dados
+    return quantitativo_serializable, 200
+
+
+@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def alterar_vagas_page_criar_vaga():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))

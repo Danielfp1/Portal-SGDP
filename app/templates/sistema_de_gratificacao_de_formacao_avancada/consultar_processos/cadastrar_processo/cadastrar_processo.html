@@ -7,7 +7,7 @@
     <div class="card shadow-sm rounded-4 mb-4">
         <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Servidor</div>
         <div class="card-body">
-            <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.cadastrar_processo') }}" method="POST">
+            <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.cadastrar_processo') }}" method="POST" id="formCadastrarProcesso">
                 <div class="row g-3">
                     <div class="col-md-2">
                         <div class="form-floating">
@@ -21,28 +21,22 @@
                             <label for="inputNome">Nome</label>
                         </div>
                     </div>
-
-                    <div class="col-md-2">
-                        <select class="form-select" multiple size="2" name="selectVinculo" id="selectVinculo" required></select>
-                    </div>
-
-                    <div class="col-md-5">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" id="inputCargo" placeholder="Cargo">
-                            <label for="inputCargo">Cargo</label>
-                        </div>
-                    </div>
-                    <div class="col-md-5">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" id="inputFuncao" placeholder="Função">
-                            <label for="inputFuncao">Função</label>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="form-floating">
-                            <input type="text" class="form-control" id="inputLotacao" placeholder="Lotação">
-                            <label for="inputLotacao">Lotação</label>
-                        </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col"  style="width: 1%;"></th>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col"  style="width: 2%;">Vínculo</th>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col"  style="width: 3%;">Cargo</th>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col">Função</th>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col">Lotação</th>
+                                    <th class="fw-semibold text-center align-middle col-1 text-nowrap" scope="col" style="width: 2%;">LAP</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyVinculos">
+                                <!-- Linhas são inseridas pelo script -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -62,7 +56,7 @@
                                     <label for="inputEventoRequerimento">Nº Evento Req</label>
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-3 d-flex align-items-stretch">
                                 <div class="btn-group btn-group" role="group">
                                     <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" autocomplete="off" checked>
                                     <label class="btn btn-outline-success" for="option5">40%</label>
@@ -119,7 +113,7 @@
                                         <option value="nacional">Nacional</option>
                                         <option value="estrangeiro">Estrangeiro</option>
                                     </select>
-                                    <label for="selectTipoDiploma">Tipo diplioma</label>
+                                    <label for="selectTipoDiploma">Tipo diploma</label>
                                 </div>
                             </div>
                             <div class="col-md-2" id="divDataReconhecimento" hidden>
