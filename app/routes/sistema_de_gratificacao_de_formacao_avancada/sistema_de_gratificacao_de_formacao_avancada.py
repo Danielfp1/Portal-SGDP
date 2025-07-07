@@ -18,7 +18,7 @@ from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_A
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao_via_API import gerar_concessao
 from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final_via_API import gerar_despacho_sei
-from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento
+from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento, requisicao_enviar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -440,6 +440,13 @@ def assinar_processo():
     processo = request.form.get("inputProcessoAssinar")
 
     try:
+        
+        # Envia o processo da SUPFV para a SGDP:
+        response_enviar = requisicao_enviar_processo(12482, processo, ['15916'])
+        response_enviar_data = response_enviar.json()
+        if response_enviar_data['status'] == 'error':
+            raise Exception(f"Não foi possível enviar processo para a SGDP")
+        
         # A requisição para a API    
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/assinar_processo', headers={"Content-Type": "application/json"}, json={
             "id": id

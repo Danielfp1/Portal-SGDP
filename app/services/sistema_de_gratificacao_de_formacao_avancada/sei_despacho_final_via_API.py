@@ -163,7 +163,7 @@ def gerar_despacho_sei(data):
                         if status_incluir_anexo not in ["success", "sucesso"]:
                             mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
                             atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
-                            continue
+                            raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
 
                 # Busca o link do documento de concessorio via API:            
                 response_concessorio = requisicao_consultar_documento(idUnidade, processo['documentoConcessao'])
