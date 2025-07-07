@@ -15,7 +15,7 @@ from app.config.requests import requests_session
 from app.utils.formatacoes_utils import formatar_data_referencia
 from app.utils.log_utils import registrar_log
 from app.utils.selenium_utils import iniciar_chrome, switch_to_frame, click, find, click_on_invisible_element
-from app.utils.sei_utils import realizar_login_with_credentials, trocar_unidade, verificar_por_aviso, assinar_documento, enviar_processo, inserir_evento_sei, salvar_documento_pdf
+from app.utils.sei_utils import realizar_login_with_credentials, trocar_unidade, verificar_por_aviso, assinar_documento, enviar_processo, link_documento, salvar_documento_pdf
 from app.services.sistema_de_gratificacao_de_formacao_avancada.print_contracheque import tirar_print
 from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_anexo, requisicao_incluir_despacho
 
@@ -61,7 +61,7 @@ def gerar_despacho_sei(data):
         realizar_login_with_credentials(driver, os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
 
         # Aguarda um momento
-        time.sleep(2)
+        time.sleep(1)
         
         # Fecha o aviso e tenta novamente
         verificar_por_aviso(driver)
@@ -112,6 +112,7 @@ def gerar_despacho_sei(data):
                 
                 try:
                     response_consultar_data = response_consultar.json()
+                    link_processo = response_consultar_data['data']['LinkAcesso']
                     for unidade in response_consultar_data['data']['UnidadesProcedimentoAberto']:
                         if str(idUnidade) == unidade['Unidade']['IdUnidade']:
                             aberto = True
@@ -124,10 +125,9 @@ def gerar_despacho_sei(data):
                 except Exception as e:
                     atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo o SEI: {e}")
                     continue
-                    
+
                 # Percorre os vinculos
                 for vinculo in processo['vinculos']:
-
                     # Verifica se já possui o print para fazer a inclusão na arvore
                     if not os.path.exists(Path(rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg")):
                         # Adiciona o vinculo na lista
@@ -145,24 +145,33 @@ def gerar_despacho_sei(data):
                     # Insere o print do contracheque no processo
                     nomeArvore = f"Ocorrência Gratificação - {vinculo['vinculo']} - {mes_ref}"
                     caminhoArquivo = rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg"
-                    resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", processo['processo'], '14184', 'print_contracheque.jpg', nomeArvore,caminhoArquivo)
                     
-                    resposta_anexo_data = resposta_anexo.json()
-                    status_incluir_bloco = resposta_anexo_data.get("status", "").lower()
+                    # Acessa o processo 
+                    driver.get(link_processo)
                     
-                    # Se não der certo
-                    if status_incluir_bloco not in ["success", "sucesso"]:
-                        mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
-                        atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
-                        continue
+                    # Vai para o conteúdo padrão do navegador
+                    driver.switch_to.default_content()
+                    link_print = link_documento(driver, nome_documento=nomeArvore, exception=False)
+                    
+                    if not link_print:                    
+                        resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", processo['processo'], '14184', 'print_contracheque.jpg', nomeArvore,caminhoArquivo)
+                        
+                        resposta_anexo_data = resposta_anexo.json()
+                        status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                        
+                        # Se não der certo
+                        if status_incluir_anexo not in ["success", "sucesso"]:
+                            mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
+                            atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
+                            continue
 
-                # Busca o link do documento de requerimento via API:            
-                response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
-                response_requerimento_data = response_requerimento.json()
-                link_requerimento = response_requerimento_data['data']['LinkAcesso']
-                if not link_requerimento:
-                    raise Exception("Erro: Não foi possível obter o link do documento de requerimento no SEI.")
-                tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
+                # Busca o link do documento de concessorio via API:            
+                response_concessorio = requisicao_consultar_documento(idUnidade, processo['documentoConcessao'])
+                response_concessorio_data = response_concessorio.json()
+                link_concessorio = response_concessorio_data['data']['LinkAcesso']
+                if not link_concessorio:
+                    raise Exception("Erro: Não foi possível obter o link do documento de concessorio no SEI.")
+                tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['documentoConcessao']}</a>'
 
                 assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
                 # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
@@ -174,16 +183,16 @@ def gerar_despacho_sei(data):
                 
                 # Substitui os placeholders
                 corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
-                corpoTextoProcessado = corpoTextoProcessado.replace("@CPF@", processo['cpf'])
+                corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
                 corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
+                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_concessorio)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
                 
                 # Chama a API do SEI e inclui o despacho final
-                response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], assunto, corpoTextoProcessado)
+                response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], assunto, corpoTextoProcessado, "")
                 try:
                     response_incluir_data = response_incluir.json()
                     status_incluir = response_incluir_data.get("status", "").lower()
@@ -194,6 +203,7 @@ def gerar_despacho_sei(data):
                             processo['processo'],
                             "Documento gerado com sucesso"
                         )
+                        link_despacho = response_incluir_data['data']['LinkAcesso']
                         if not continuar:
                             return {"status": "error", "message": "Erro ao atualizar registro na API"}
                     else:
@@ -204,13 +214,8 @@ def gerar_despacho_sei(data):
                     atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao inserir despacho no SEI: {mensagem_erro}")
                     continue
             
-                # Pega o link do processo vi API 
-                response_processo = requisicao_consultar_processo(idUnidade, processo['processo'])
-                response_processo_data = response_processo.json()
-                link_processo = response_processo_data['data']['LinkAcesso']
-                
                 # Acessa o processo 
-                driver.get(link_processo)
+                driver.get(link_despacho)
                 
                 # Vai para o conteúdo padrão do navegador
                 driver.switch_to.default_content()
@@ -220,6 +225,9 @@ def gerar_despacho_sei(data):
 
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
+                
+                driver.get(link_concessorio)
+                driver.switch_to.default_content()
 
                 # Verifica e cria o diretório se não existir
                 os.makedirs(caminhoDespachos, exist_ok=True)

@@ -444,6 +444,9 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
     driver.execute_script("arguments[0].click();", driver.find_elements(By.XPATH, '//*[text()="Vínculo"]')[1])
     send_keys(driver, (By.NAME, "txtCPF"), cpf)
     click(driver, (By.XPATH, "/html/body/form/table/tbody/tr[1]/td[2]/input[2]"))
+
+    # Aguarda por alerta
+    time.sleep(1)
     if alert_is_present(driver):
         text = driver.switch_to.alert.text
         driver.switch_to.alert.accept()
@@ -455,16 +458,39 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
             "gozos": [],
             "observacao": text
         }]
-    click(driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'))
+
+    # Seleciona o vínculo
+    remove_implicit_wait_for(driver, click, driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'), 5, 0.25, True, True) # click(driver, (By.XPATH, f'//*[text()="{vinculo}"]/../td[1]/input'))
     click(driver, (By.NAME, 'Consultar'))
 
     #  Verifica os períodos
     click(driver, (By.XPATH, '//*[text()="Manter Programação de Férias - NOVO"]'))
     switch_to_window(driver, 1)
+
+    # Verifica por erro
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[contains(text(),'Nenhum período aquisitivo encontrado.')]")) > 0:
+
+        # Retorna para a janela anterior
+        driver.close()
+        switch_to_window(driver, 0)
+
+        # Retorna resposta com mensagem de erro
+        return [{
+            "periodo_aquisitivo": None,
+            "data_de_inicio": None,
+            "data_de_termino": None,
+            "numero_de_parcelas": None,
+            "gozos": [],
+            "observacao": "Nenhum período aquisitivo encontrado."
+        }]
+
+    # Aguarda a tabela de períodos aquisitivos carregar
     select_option(driver, (By.XPATH, '//*[@id="frmSolicitacaoFerias:tblPeriodos_paginator_bottom"]/select'), option_value="50")
     time.sleep(1)
     while find(driver, (By.ID, "ajaxStatusPanelGeral_start")).is_displayed():
         time.sleep(1)
+
+    # Busca os períodos aquisitivos da tabela
     tbody_aquisitivo = driver.find_element(By.ID, "frmSolicitacaoFerias:tblPeriodos_data")
     trs_aquisitivo = tbody_aquisitivo.find_elements(By.TAG_NAME, "tr")
     aquisitivos = []

@@ -33,8 +33,6 @@ if __name__ == "__main__":
     app = create_context()
 
     with app.app_context():
-        
-
 
         # Iniciando o driver
         with iniciar_firefox(headless=False) as driver:
@@ -52,37 +50,36 @@ if __name__ == "__main__":
             click_on_invisible_element(driver, (By.XPATH, '//*[text()="Servidor / Pensionista Previdenciário"]'))
             
             # Digita o CPF
-            driver.find_element(By.NAME, "CPF").send_keys("06343161171")
+            send_keys(driver, (By.NAME, "CPF"), ("063.431.611-71"))
             
             # Clica no botão de pesquisa
-            driver.find_element(By.NAME, "pesquisar").click()
+            click(driver, (By.NAME, "pesquisar"))
             
             # Seleciona o servidor
-            driver.find_element(By.NAME, "selRegistro").click()
+            click(driver, (By.NAME, "selRegistro"))
             
             # Clica no botão de Alterar
-            driver.find_element(By.NAME, "Alterar").click()
+            click(driver, (By.NAME, "Alterar"))
             
             # Clica no botão Manter Formação Escolar
-            driver.find_element(By.XPATH, "/html/body/center[2]/form/table[8]/tbody/tr[1]/td[2]/a").click()
+            click(driver, (By.XPATH, "/html/body/center[2]/form/table[8]/tbody/tr[1]/td[2]/a"))
             
             # trocar para a janela que acabou de abrir
             driver.switch_to.window(driver.window_handles[-1])
             
             # Clicar no botão de Incluir Formação Escolar            
-            driver.find_element(By.NAME, "incluir").click()
+            click(driver, (By.NAME, "incluir"))
             
             #Clicar no botão (...) do curso
-            driver.find_element(By.NAME, "browserCurso").click()
+            click(driver, (By.NAME, "browserCurso"))
             
             # trocar para a janela que acabou de abrir
             driver.switch_to.window(driver.window_handles[-1])
             
             #Clicar no botão(...) Tipos de Curso
-            driver.find_element(By.NAME, "browser1").click()
+            click(driver, (By.NAME, "browser1"))
             
             cursos = []
-            tipo_cursos = [ "Graduação", "Especialização", "Mestrado", "Doutorado", "Pós - Doutorado", "Mestrado Profissionalizante",]
             
             for i in range(1,19):
             
@@ -90,16 +87,18 @@ if __name__ == "__main__":
                 driver.switch_to.window(driver.window_handles[-1])
                         
                 # Seleciona o tipo de curso
-                driver.find_element(By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody/tr[" + str(i) + "]/td[1]/input").click()
+                click(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody/tr[" + str(i) + "]/td[1]/input"))
             
                 #Clicar no botão (OK)
-                driver.find_element(By.CLASS_NAME, "botao").click()
+                click(driver, (By.CLASS_NAME, "botao"))
                 
                 # Volta para a janela anterior
                 driver.switch_to.window(driver.window_handles[-1])	
                 
+                tipo_curso = driver.find_element(By.NAME, "descTipoCurso").get_attribute("value")
+
                 #Clicar no pesquisar
-                driver.find_element(By.NAME, "pesquisar").click()
+                click(driver, (By.NAME, "pesquisar"))
             
                 # Obtendo a tabela de cursos
                 tabela = driver.find_element(By.XPATH, "/html/body/form/center[2]/div/div/div[2]/div/div[2]/table")
@@ -116,16 +115,16 @@ if __name__ == "__main__":
                     # adicionado dentro de lista o dicionario com os dados do curso
                     cursos.append(
                         {
-                            "Código": colunas[1].text,
-                            "Descrição": colunas[2].text,
-                            "Status": colunas[3].text,
-                            "Tipo": tipo_cursos[i-1]
+                            "id": colunas[1].text,
+                            "descricao": colunas[2].text,
+                            "status": colunas[3].text,
+                            "tipo_curso": tipo_curso
                         }
                     )    
                 
                 if i <18: 
                     
-                    driver.find_element(By.NAME, "browser1").click() 
+                    click(driver, (By.NAME, "browser1"))
                     
             print("finish")
         
