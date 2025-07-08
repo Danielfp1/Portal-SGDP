@@ -21,7 +21,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 
 # Imports locais
-from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome
+from app.utils.selenium_utils import select_option, wait_for_staleness_or_timeout, send_keys, click, click_on_invisible_element, switch_to_frame, find, iniciar_chrome, clear
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.mdl_utils import realizar_login as realizar_login_mdl
 from app.utils.formatacoes_utils import formatar_cpf
@@ -222,7 +222,7 @@ def baixar_modulacoes(vinculos: list):
 def consultar_modulacoes(vinculos: list):
     """
     Coleta as modulações dos vínculos fornecidos da tabela web.
-    VERSÃO COM DEBUG COMPLETO
+    VERSÃO CORRIGIDA - MESMO PADRÃO DA FUNÇÃO QUE FUNCIONA
     """
     try:                
         # VERIFICAR ESTRUTURA DO PRIMEIRO VÍNCULO
@@ -315,11 +315,19 @@ def consultar_modulacoes(vinculos: list):
                         print(f"      - Selecionando vínculo: {numero_vinculo}")
                         select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=numero_vinculo)
 
-                        #   PREENCHER DATA
+                        # ✅ CORRIGIR: Usar mesmo padrão da função que funciona
+                        print(f"      - Aguardando elemento data...")
+                        while True:
+                            try:
+                                WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                                break
+                            except StaleElementReferenceException:
+                                pass
+                        
+                        # ✅ CORRIGIR: Usar funções utilitárias
                         print(f"      - Preenchendo data: {data_consulta}")
-                        data_modulacao = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
-                        data_modulacao.clear()
-                        data_modulacao.send_keys(data_consulta)
+                        clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+                        send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data_consulta)
                         
                         #   CONSULTAR
                         print(f"      - Clicando em consultar...")
@@ -334,10 +342,32 @@ def consultar_modulacoes(vinculos: list):
                         
                         print(f"{len(modulacoes_intervalo)} modulações coletadas neste intervalo")
                         
+                    # ✅ CORRIGIR: Tratamento específico para ElementClickInterceptedException
+                    except ElementClickInterceptedException:
+                        print(f"Modal de erro detectado, tentando fechar e repetir...")
+                        click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
+                        select_option(driver, (By.ID, 'cphFuncionalidade_ddlVinculo'), option_value=numero_vinculo)
+                        
+                        # Repetir o preenchimento completo
+                        while True:
+                            try:
+                                WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00')))
+                                break
+                            except StaleElementReferenceException:
+                                pass
+                        
+                        clear(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'))
+                        send_keys(driver, (By.NAME, 'ctl00$cphFuncionalidade$txtDataVigencia$ctl00'), data_consulta)
+                        click(driver, (By.ID, 'cphFuncionalidade_btnListar'))
+                        
+                        # Tentar coletar novamente
+                        time.sleep(2)
+                        modulacoes_intervalo = coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta)
+                        modulacoes_encontradas.extend(modulacoes_intervalo)
+                        
                     except Exception as intervalo_error:
                         print(f"Erro no intervalo {data_consulta}: {str(intervalo_error)}")
-                        
-                        # Tentar fechar modal de erro
+                        # Tentar fechar modal de erro genérico
                         try:
                             click(driver, (By.XPATH, '//*[@id="painelMensagem"]/div/div/input'))
                             print(f"      - Modal de erro fechado")
@@ -380,6 +410,7 @@ def consultar_modulacoes(vinculos: list):
         import traceback
         print(f"Traceback completo: {traceback.format_exc()}")
         raise Exception(f"Erro no service consultar_modulacoes: {str(e)}")
+    
 def agrupar_modulacoes_por_funcao(modulacoes):
     """
     Agrupa modulações por código de função e calcula período consolidado
@@ -529,7 +560,7 @@ def coletar_dados_tabela_modulacoes(driver, vinculo, data_consulta):
             print(f"Tabela {config['nome']} não encontrada: {str(e)}")
             continue  #   CONTINUAR para próxima tabela
     
-    print(f"🔍 TOTAL de modulações coletadas: {len(modulacoes_todas)}")
+    print(f"  TOTAL de modulações coletadas: {len(modulacoes_todas)}")
     return modulacoes_todas
 
 def processar_tabela_modulacao(tabela, config, vinculo, data_consulta):
@@ -895,7 +926,7 @@ def calcular_periodo_consolidado(vinculo):
         
         #   PRIORIDADE 1: Usar dados das funções encontradas no MDL
         if vinculo.get('multiplas_funcoes') and vinculo.get('funcoes'):
-            print(f"🔍 Processando {len(vinculo['funcoes'])} funções do MDL")
+            print(f"  Processando {len(vinculo['funcoes'])} funções do MDL")
             
             for idx, funcao in enumerate(vinculo['funcoes']):
                 print(f"Função {idx + 1}: {funcao}")
@@ -1020,7 +1051,7 @@ def obter_periodo_correto_vinculo(vinculo):
     """
     try:
         tipo = vinculo.get('tipo', '')
-        print(f"🔍 Obtendo período para vínculo {vinculo.get('vinculo')} (tipo: {tipo})")
+        print(f"  Obtendo período para vínculo {vinculo.get('vinculo')} (tipo: {tipo})")
         
         #   MODO MANUAL: Usar período digitado
         if tipo == 'manual':
@@ -1270,10 +1301,10 @@ def coletar_funcoes_vinculo(vinculo):
         
         #   VERIFICAR SE TEM ARRAY DE FUNÇÕES
         if vinculo.get('funcoes') and isinstance(vinculo['funcoes'], list) and len(vinculo['funcoes']) > 0:
-            print(f"🔍 Processando {len(vinculo['funcoes'])} funções do array")
+            print(f"  Processando {len(vinculo['funcoes'])} funções do array")
             
             for idx, funcao in enumerate(vinculo['funcoes']):
-                print(f"🔍 Função {idx + 1}: {funcao}")
+                print(f"  Função {idx + 1}: {funcao}")
                 
                 cod_funcao = funcao.get('cod_funcao', '').strip()
                 desc_funcao = funcao.get('descricao_funcao', '').strip()

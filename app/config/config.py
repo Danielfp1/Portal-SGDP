@@ -84,7 +84,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações'] = '1.0.3'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
-    app.config['Sistema de Buscar Modulações PGE'] = '1.0.3'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.4'
 
 
 def configure_blueprints(app) -> None:
