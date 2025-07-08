@@ -11,7 +11,7 @@ import pandas as pd
 
 # Imports locais
 from app.config.db import db
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_INSITUICOES_ENSINO
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CURSOS
 from app.models.sistema_de_inclusao.Curso import Curso
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
@@ -29,7 +29,7 @@ def _obter_cursos_banco():
 
 def _obter_cursos_rhnet():
     """Obtém os cursos extraídas do rhnet."""
-    return pd.read_excel(PATH_INSITUICOES_ENSINO, dtype="str")
+    return pd.read_excel(PATH_CURSOS, dtype="str")
 
 
 def _atualizar_dados(diff):
@@ -92,13 +92,14 @@ def _adicionar_novo_registro(row: pd.Series) -> Curso:
     Returns:
         Curso: Novo registro adicionado ao banco de dados.
     """
-    if len(row.nome_rhnet) >= 100:
-        print(f"Achamos --- {row.nome_rhnet}")
+    if len(row.descricao_rhnet) >= 100:
+        print(f"Achamos --- {row.descricao_rhnet}")
         
     # Cria e retorna o novo registro
     return Curso(
         id=row.id,
-        nome=row.nome_rhnet)
+        descricao=row.descricao_rhnet,
+        tipo_curso=row.tipo_curso_rhnet)
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -113,7 +114,8 @@ def _atualizar_registro(row: pd.Series) -> None:
     curso = Curso.query.get(row.id)
 
     # Atualiza o registro
-    curso.nome = row.nome
+    curso.descricao = row.descricao
+    curso.tipo_curso = row.tipo_curso
     
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
@@ -126,7 +128,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
 
     # Copia os dados do banco para mostrar na tabela de diferenças
-    df.loc[row.Index, "nome"] = row.nome
+    df.loc[row.Index, "descricao"] = row.descricao
 
 # =================================================================================================================================================================
 # Função principal

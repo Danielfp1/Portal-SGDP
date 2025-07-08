@@ -95,7 +95,13 @@ def buscar_cursos_rhnet():
 
                 #Clicar no pesquisar
                 click(driver, (By.NAME, "pesquisar"))
-            
+                
+                if alert_is_present(driver):
+                        alert = Alert(driver)
+                        alert.accept()
+                        click(driver, (By.NAME, "browser1"))
+                        continue
+
                 # Obtendo a tabela de cursos
                 tabela = driver.find_element(By.XPATH, "/html/body/form/center[2]/div/div/div[2]/div/div[2]/table")
                     
@@ -119,15 +125,16 @@ def buscar_cursos_rhnet():
                     )    
                 
                 if i <18: 
+
+                    click(driver, (By.NAME, "browser1"))
+
                     if alert_is_present(driver):
                         alert = Alert(driver)
                         alert.accept()
 
-                    click(driver, (By.NAME, "browser1"))
-
         logging.info("Salvando planilha dados buscados no webscrapping")
         exportar_para_excel(cursos, PATH_CURSOS)
-        return {"status": "success", "message": "Cursos buscados com sucesso!", "traceback": e}
+        return {"status": "success", "message": "Cursos buscados com sucesso!"}
     
     except Exception as e:
         return {"status": "error", "message": "Erro ao buscar as instituições no rhnet", "traceback": e}
