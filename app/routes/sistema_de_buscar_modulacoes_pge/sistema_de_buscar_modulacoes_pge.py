@@ -164,25 +164,25 @@ def criar_declaracao_action():
         dados = request.get_json()
         
         nome_usuario_logado = obter_nome_usuario_logado()
-        print(f"[DEBUG] Usuário logado: {nome_usuario_logado}")
+        print(f"   Usuário logado: {nome_usuario_logado}")
 
-        # ADICIONAR: Debug detalhado dos dados recebidos
-        print(f"[DEBUG] === DEBUG DADOS RECEBIDOS NA ROTA ===")
-        print(f"[DEBUG] Dados completos: {dados}")
+        #    ADICIONAR: Debug detalhado dos dados recebidos
+        print(f"   === DEBUG DADOS RECEBIDOS NA ROTA ===")
+        print(f"   Dados completos: {dados}")
         
         info_gerais = dados.get('informacoes_gerais', {})
         vinculos_automaticos = dados.get('vinculos_automaticos', [])
         vinculos_manuais = dados.get('vinculos_manuais', [])
         total_vinculos = dados.get('total_vinculos', 0)
         
-        # ADICIONAR: Debug específico dos vínculos e funções
-        print(f"[DEBUG] Info gerais: {info_gerais}")
-        print(f"[DEBUG] Total vínculos automáticos: {len(vinculos_automaticos)}")
-        print(f"[DEBUG] Total vínculos manuais: {len(vinculos_manuais)}")
+        #    ADICIONAR: Debug específico dos vínculos e funções
+        print(f"   Info gerais: {info_gerais}")
+        print(f"   Total vínculos automáticos: {len(vinculos_automaticos)}")
+        print(f"   Total vínculos manuais: {len(vinculos_manuais)}")
         
-        # DEBUG VÍNCULOS AUTOMÁTICOS
+        #    DEBUG VÍNCULOS AUTOMÁTICOS
         for i, vinculo in enumerate(vinculos_automaticos):
-            print(f"[DEBUG] Vínculo automático {i + 1}:")
+            print(f"   Vínculo automático {i + 1}:")
             print(f"  - Número: {vinculo.get('vinculo')}")
             print(f"  - Tipo: {vinculo.get('tipo')}")
             print(f"  - Múltiplas funções: {vinculo.get('multiplas_funcoes')}")
@@ -196,11 +196,11 @@ def criar_declaracao_action():
                     print(f"      - descricao_funcao: '{funcao.get('descricao_funcao', 'VAZIO')}'")
                     print(f"      - funcao_index: {funcao.get('funcao_index')}")
             else:
-                print(f"    [ERRO] Nenhuma função no array!")
+                print(f"       Nenhuma função no array!")
         
-        # DEBUG VÍNCULOS MANUAIS
+        #    DEBUG VÍNCULOS MANUAIS
         for i, vinculo in enumerate(vinculos_manuais):
-            print(f"[DEBUG] Vínculo manual {i + 1}:")
+            print(f"   Vínculo manual {i + 1}:")
             print(f"  - Número: {vinculo.get('vinculo')}")
             print(f"  - Tipo: {vinculo.get('tipo')}")
             print(f"  - Período: {vinculo.get('periodo')}")
@@ -215,9 +215,9 @@ def criar_declaracao_action():
                     print(f"      - descricao_funcao: '{funcao.get('descricao_funcao', 'VAZIO')}'")
                     print(f"      - funcao_index: {funcao.get('funcao_index')}")
             else:
-                print(f"    [ERRO] Nenhuma função no array!")
+                print(f"       Nenhuma função no array!")
         
-        # RESTO DA VALIDAÇÃO (manter como está)
+        #    RESTO DA VALIDAÇÃO (manter como está)
         cpf = info_gerais.get('cpf', '').strip()
         nome_servidor = info_gerais.get('nome_servidor', '').strip()
         numero_processo = info_gerais.get('numero_processo', '').strip()
@@ -255,8 +255,8 @@ def criar_declaracao_action():
         
         registrar_log("INFO", f"Iniciando geração de declaração para CPF: {cpf} - Processo: {numero_processo}")
         
-        print(f"[DEBUG] Chamando service com dados completos...")
-        print(f"[DEBUG] Dados que serão enviados: {dados}")
+        print(f"   Chamando service com dados completos...")
+        print(f"   Dados que serão enviados: {dados}")
         
         resultado = criar_declaracao_service(dados,nome_usuario_logado)
 
@@ -281,8 +281,8 @@ def criar_declaracao_action():
     except Exception as e:
         error_msg = str(e)
         registrar_log("ERROR", f"Erro ao criar declaração: {error_msg}")
-        print(f"[ERRO] Erro completo: {error_msg}")
-        print(f"[ERRO] Traceback: {traceback.format_exc()}")
+        print(f"   Erro completo: {error_msg}")
+        print(f"   Traceback: {traceback.format_exc()}")
         
         return jsonify({
             "status": "error",
@@ -294,15 +294,15 @@ def obter_nome_usuario_logado():
     Obtém o nome completo do usuário logado
     """
     try:
-        # OPÇÃO 1: Via session servidor
+        #    OPÇÃO 1: Via session servidor
         if session.get("servidor") and session["servidor"].get("nome"):
             return session["servidor"]["nome"]
         
-        # OPÇÃO 2: Via session usuario (se armazenado diferente)
+        #    OPÇÃO 2: Via session usuario (se armazenado diferente)
         if session.get("usuario") and session["usuario"].get("nome"):
             return session["usuario"]["nome"]
             
-        # OPÇÃO 3: Se tiver CPF na session, buscar via API
+        #    OPÇÃO 3: Se tiver CPF na session, buscar via API
         if session.get("servidor") and session["servidor"].get("cpf"):
             cpf = session["servidor"]["cpf"]
             return buscar_nome_por_cpf(cpf)
@@ -310,7 +310,7 @@ def obter_nome_usuario_logado():
         return "Usuário não identificado"
         
     except Exception as e:
-        print(f"[ERRO] Erro ao obter nome do usuário: {str(e)}")
+        print(f"   Erro ao obter nome do usuário: {str(e)}")
         return "Erro ao obter nome"
     
 def buscar_nome_por_cpf(cpf):
@@ -334,7 +334,7 @@ def buscar_nome_por_cpf(cpf):
         return "Nome não encontrado"
         
     except Exception as e:
-        print(f"[ERRO] Erro ao buscar nome por CPF: {str(e)}")
+        print(f"   Erro ao buscar nome por CPF: {str(e)}")
         return "Erro ao buscar nome"
 
 def processar_vinculos_para_declaracao(vinculos_automaticos, vinculos_manuais):
@@ -343,7 +343,7 @@ def processar_vinculos_para_declaracao(vinculos_automaticos, vinculos_manuais):
     """
     vinculos_processados = []
     
-    # PROCESSAR VÍNCULOS AUTOMÁTICOS
+    #    PROCESSAR VÍNCULOS AUTOMÁTICOS
     for vinculo in vinculos_automaticos:
         vinculo_processado = {
             'vinculo': vinculo.get('vinculo', ''),
@@ -357,7 +357,7 @@ def processar_vinculos_para_declaracao(vinculos_automaticos, vinculos_manuais):
         }
         vinculos_processados.append(vinculo_processado)
     
-    # PROCESSAR VÍNCULOS MANUAIS
+    #    PROCESSAR VÍNCULOS MANUAIS
     for vinculo in vinculos_manuais:
         # Para vínculos manuais, precisamos parsear o período se necessário
         periodo = vinculo.get('periodo', '')
@@ -401,36 +401,23 @@ def buscar_funcoes():
     Rota para buscar todas as funções da tabela SGDP_FUNÇÕES usando SQLAlchemy ORM
     """
     try:
-        # Magistério
-        query = Funcao.query.filter(Funcao.classificacao!='Administrativo')
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_buscar_modulacoes_pge/buscar_funcoes',
+                                        headers={"Content-Type": "application/json"})
+        data = response.json()
 
-        # Buscar TODAS as funções (incluindo inativas)
-        funcoes_query = query.order_by(Funcao.id).all()
+        if data["status"] == "error":
+            return jsonify({
+            "status": "error",
+            "message": f"Erro ao buscar funções: {str(e)}"
+            }), 500
 
-        # Converter para lista de dicionários
-        funcoes = []
-        for funcao in funcoes_query:
-            # Verificar se a função está ativa
-            is_ativa = True
-            if funcao.data_fim_da_vigencia:
-                from datetime import date
-                is_ativa = funcao.data_fim_da_vigencia >= date.today()
-            
-            funcoes.append({
-                'id': funcao.id,
-                'descricao': funcao.descricao,
-                'classificacao': funcao.classificacao,
-                'ativa': is_ativa,
-                'data_inicio_vigencia': funcao.data_inicio_da_vigencia.strftime('%d/%m/%Y') if funcao.data_inicio_da_vigencia else None,
-                'data_fim_vigencia': funcao.data_fim_da_vigencia.strftime('%d/%m/%Y') if funcao.data_fim_da_vigencia else None
-            })
+        registrar_log("INFO", f"Busca de funções realizada com sucesso. {len(data["data"])} funções encontradas.")
         
-        registrar_log("INFO", f"Busca de funções realizada com sucesso. {len(funcoes)} funções encontradas.")
-        
+
         return jsonify({
             "status": "success",
-            "funcoes": funcoes,
-            "total": len(funcoes),
+            "funcoes": data["data"],
+            "total": len(data["data"]),
             "filtro": "Exceto Administrativo",
         })
         
@@ -450,7 +437,7 @@ def consultar_modulacoes_periodo():
     Rota para consultar modulações (com opção de teste)
     """
     try:
-        print("[DEBUG] === DEBUG ROTA CONSULTAR MODULAÇÕES ===")
+        print("   === DEBUG ROTA CONSULTAR MODULAÇÕES ===")
         
         dados = request.get_json()
         vinculo = dados.get('vinculo')
@@ -461,18 +448,18 @@ def consultar_modulacoes_periodo():
                 "message": "Dados do vínculo não fornecidos"
             }), 400
         
-        print(f"[DEBUG] Vínculo: {vinculo}")
+        print(f"   Vínculo: {vinculo}")
         
         vinculos_lista = [vinculo]
         
-        # ESCOLHER: teste ou real
+        #    ESCOLHER: teste ou real
         # Para teste, descomente a linha abaixo:
         # funcoes_encontradas = testar_service_simplificado(vinculos_lista)
         
         # Para execução real:
         funcoes_encontradas = consultar_modulacoes(vinculos_lista)
         
-        print(f"[DEBUG] Resultado: {funcoes_encontradas}")
+        print(f"   Resultado: {funcoes_encontradas}")
         
         if isinstance(funcoes_encontradas, list):
             if len(funcoes_encontradas) > 0:
@@ -495,9 +482,9 @@ def consultar_modulacoes_periodo():
             
     except Exception as e:
         error_msg = str(e)
-        print(f"[ERRO] ERRO: {error_msg}")
+        print(f"   ERRO: {error_msg}")
         import traceback
-        print(f"[ERRO] Traceback: {traceback.format_exc()}")
+        print(f"   Traceback: {traceback.format_exc()}")
         
         return jsonify({
             "status": "error",
