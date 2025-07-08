@@ -32,7 +32,7 @@ from app.utils.multiprocessing_utils import split_ordered_data
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 10
+num_processos = 5
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -209,7 +209,7 @@ def atualizar_db(result):
                 dados_da_invalidacao=ocorrencia_rhnet["Dados_da_Invalidacao"]))
 
         # Remove do dicionário para posterior verificação
-        ocorrencias_db_dict.pop(ocorrencia_rhnet["Identificador"])
+        ocorrencias_db_dict.pop(ocorrencia_rhnet["Identificador"], None)
 
     # Remove os registros que por algum motivo sumiram do RHNet
     for identificador in ocorrencias_db_dict:

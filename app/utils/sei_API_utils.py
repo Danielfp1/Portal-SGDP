@@ -96,6 +96,34 @@ def requisicao_reabrir_processo(idUnidade, processo):
     )
     return response
 
+def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape, descricao, nome):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 457,
+                "Descricao": descricao,
+                "Interessados":  [
+                    {"Nome": nome}
+                ],
+                "ConteudoSecoes": [
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data', 'Conteudo': data},
+                    {"Nome": 'Rodapé', 'Conteudo': rodape}
+                ]
+            }
+        },
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+
+    return response
+    
+
+    
+
 
 def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, anotacao ="Documento inserido no bloco via API"):
     response = requests.post(
