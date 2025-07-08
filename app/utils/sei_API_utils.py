@@ -12,6 +12,7 @@ import requests
 import base64
 
 # Imports de terceiros
+from flask import session
 
 # Imports locais
 from app.config.requests import requests_session
@@ -116,13 +117,18 @@ def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape,
                 ]
             }
         },
-        headers={'Authorization': f'Bearer {get_token()}'}
+        # headers={'Authorization': f'Bearer {get_token()}'}
+        headers={'Authorization': f'Bearer {buscar_token()}'}
     )
 
     return response
-    
 
+def buscar_token():
+    token = session.get("jwt")
+    if not token:
+        raise ValueError("Token JWT não encontrado na sessão. Usuário precisa fazer login.")
     
+    return token
 
 
 def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, anotacao ="Documento inserido no bloco via API"):
