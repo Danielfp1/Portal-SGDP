@@ -18,6 +18,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException
+from app.utils.sei_API_utils import requisicao_incluir_declaracao
 from app.config.requests import requests_session
 
 # Imports locais
@@ -791,7 +792,7 @@ def gerar_corpo_declaracao(nome_servidor, cpf_servidor, vinculos_processados):
     
     return corpo_texto
 
-def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuario_logado=None):
+def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuario_logado=None, dados_declaracao=None):
     """
     Corrigido para usar IdUnidade como STRING (não int) e nome do usuário logado
     """
@@ -822,66 +823,72 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
         print(f"   ID Unidade como string: '{id_unidade_str}'")
         print(f"   Processo como string: '{numero_processo_str}'")
         
-        #    USAR F-STRING PARA INCLUIR A VARIÁVEL
-        conteudo_data = f"""<br>
-<p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data de assinatura eletrônica</p>
-<br>
-<p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>CELIA MARIA LOPES DE ARAÚJO MARTINS</b></p>
-<p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Gerente de Modulação de Servidores</p>
-<br>
-<p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>{nome_assinante}</b></p>
-<p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Analista</p>
-<br>"""
+        #    USAR F-STRING PARA INCLUIR A VARIÁVEL (data)
+        data = f"""<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data de assinatura eletrônica</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>CELIA MARIA LOPES DE ARAÚJO MARTINS</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Gerente de Modulação de Servidores</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>{nome_assinante}</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Analista</p><br>"""
+        info_gerais = dados_declaracao.get('informacoes_gerais', {})
+        nome_servidor = info_gerais.get('nome_servidor', 'NÃO INFORMADO')
 
-        #    PAYLOAD CORRIGIDO
-        payload = {
-            "IdUnidade": id_unidade,
-            "Documento": {
-                "IdProcedimento": numero_processo_str,
-                "Tipo": "G",
-                "IdSerie": "457",
-                "ConteudoSecoes": [
-                    {
-                        "Nome": "Corpo do Texto",
-                        "Conteudo": corpo_texto.strip()
-                    },
-                    {
-                        "Nome": "Data",
-                        "Conteudo": conteudo_data  #    USAR A VARIÁVEL
-                    }
-                ]
-            }
-        }
+        response_incluir = requisicao_incluir_declaracao(id_unidade_str, numero_processo_str, corpo_texto, data, "","Documento Inserido via API", nome_servidor)
+
+        # Guarda a resposta da API do SEI
+        response_incluir_data = response_incluir.json()
+            
+        # Pegando o status da resposta
+        status_incluir = response_incluir_data.get("status", "").lower()
+
+        # Verifico se o status é de sucesso
+        if not status_incluir in ["success", "sucesso"]:
+            return {"status": "error", "message": "Não foi possível incluir o documento"}, 500
+
+        # #    PAYLOAD CORRIGIDO
+        # payload = {
+        #     "IdUnidade": id_unidade,
+        #     "Documento": {
+        #         "IdProcedimento": numero_processo_str,
+        #         "Tipo": "G",
+        #         "IdSerie": "457",
+        #         "ConteudoSecoes": [
+        #             {
+        #                 "Nome": "Corpo do Texto",
+        #                 "Conteudo": corpo_texto.strip()
+        #             },
+        #             {
+        #                 "Nome": "Data",
+        #                 "Conteudo": conteudo_data  #    USAR A VARIÁVEL
+        #             }
+        #         ]
+        #     }
+        # }
         
-        print(f"   Conteúdo da seção Data:")
-        print(conteudo_data)
+        # print(f"   Conteúdo da seção Data:")
+        # print(conteudo_data)
         
-        #    FAZER REQUISIÇÃO
-        api_url = f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento"
+        # #    FAZER REQUISIÇÃO
+        # api_url = f"{os.getenv('API_BASE_URL')}/api/sei_api/incluir_documento"
         
-        response = requests_session.post(
-            api_url,
-            json=payload,
-            timeout=30
-        )
+        # response = requests_session.post(
+        #     api_url,
+        #     json=payload,
+        #     timeout=30
+        # )
         
-        print(f"   Status: {response.status_code}")
+        # print(f"   Status: {response.status_code}")
         
-        if not response.ok:
-            error_text = response.text
-            print(f"   Erro HTTP {response.status_code}: {error_text}")
-            raise Exception(f"Erro HTTP {response.status_code}: {error_text}")
+        # if not response.ok:
+        #     error_text = response.text
+        #     print(f"   Erro HTTP {response.status_code}: {error_text}")
+        #     raise Exception(f"Erro HTTP {response.status_code}: {error_text}")
         
-        data = response.json()
-        print(f"   Resposta: {data}")
+        # data = response.json()
+        # print(f"   Resposta: {data}")
         
-        if data.get('status') != 'success':
-            error_msg = data.get('message', 'Erro desconhecido')
-            raise Exception(f"API SEI erro: {error_msg}")
+        # if data.get('status') != 'success':
+        #     error_msg = data.get('message', 'Erro desconhecido')
+        #     raise Exception(f"API SEI erro: {error_msg}")
         
         return {
-            'id_documento': data.get('data', {}).get('IdDocumento'),
-            'numero_documento': data.get('data', {}).get('DocumentoFormatado'),
+            'id_documento': response_incluir_data['data']["IdDocumento"],
+            'numero_documento': response_incluir_data["data"]["DocumentoFormatado"],
             'status': 'success'
         }
         
@@ -1508,7 +1515,8 @@ def criar_declaracao_service(dados_declaracao, nome_usuario_logado=None):
             id_unidade=str(id_unidade),
             numero_processo=str(numero_processo),
             corpo_texto=corpo_texto,
-            nome_usuario_logado=nome_usuario_logado
+            nome_usuario_logado=nome_usuario_logado,
+            dados_declaracao=dados_declaracao
         )
         
         print(f"   Declaração criada com sucesso!")

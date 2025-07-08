@@ -401,36 +401,23 @@ def buscar_funcoes():
     Rota para buscar todas as funções da tabela SGDP_FUNÇÕES usando SQLAlchemy ORM
     """
     try:
-        # Magistério
-        query = Funcao.query.filter(Funcao.classificacao!='Administrativo')
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_buscar_modulacoes_pge/buscar_funcoes',
+                                        headers={"Content-Type": "application/json"})
+        data = response.json()
 
-        #    Buscar TODAS as funções (incluindo inativas)
-        funcoes_query = query.order_by(Funcao.id).all()
+        if data["status"] == "error":
+            return jsonify({
+            "status": "error",
+            "message": f"Erro ao buscar funções: {str(e)}"
+            }), 500
 
-        # Converter para lista de dicionários
-        funcoes = []
-        for funcao in funcoes_query:
-            # Verificar se a função está ativa
-            is_ativa = True
-            if funcao.data_fim_da_vigencia:
-                from datetime import date
-                is_ativa = funcao.data_fim_da_vigencia >= date.today()
-            
-            funcoes.append({
-                'id': funcao.id,
-                'descricao': funcao.descricao,
-                'classificacao': funcao.classificacao,
-                'ativa': is_ativa,
-                'data_inicio_vigencia': funcao.data_inicio_da_vigencia.strftime('%d/%m/%Y') if funcao.data_inicio_da_vigencia else None,
-                'data_fim_vigencia': funcao.data_fim_da_vigencia.strftime('%d/%m/%Y') if funcao.data_fim_da_vigencia else None
-            })
+        registrar_log("INFO", f"Busca de funções realizada com sucesso. {len(data["data"])} funções encontradas.")
         
-        registrar_log("INFO", f"Busca de funções realizada com sucesso. {len(funcoes)} funções encontradas.")
-        
+
         return jsonify({
             "status": "success",
-            "funcoes": funcoes,
-            "total": len(funcoes),
+            "funcoes": data["data"],
+            "total": len(data["data"]),
             "filtro": "Exceto Administrativo",
         })
         
