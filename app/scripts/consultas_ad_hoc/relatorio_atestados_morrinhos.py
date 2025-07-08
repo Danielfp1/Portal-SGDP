@@ -39,6 +39,7 @@ if __name__ == "__main__":
             SELECT
                 coordenacao_regional.nome AS coordenacao_regional,
                 unidade.mdl,
+                unidade.caracteristica,
                 unidade.nome_analitico AS unidade,
                 servidor.cpf,
                 servidor.nome,
@@ -52,11 +53,15 @@ if __name__ == "__main__":
             JOIN SGDP_COORDENACOES_REGIONAIS coordenacao_regional ON coordenacao_regional.id = unidade.coordenacao_regional_id
             JOIN SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
             WHERE
+                    unidade.caracteristica LIKE '%integral%'
+                AND
                     coordenacao_regional.nome = 'CRE-MORRINHOS'
                 AND
                     vinculo.vinculo IS NOT NULL 
                 AND 
                     (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+                AND
+                    (ocorrencia.data_de_inicio >= '2025-01-01')
                 AND
                     (ocorrencia.grupo_de_ocorrencia = 'Frequencia' OR ocorrencia.grupo_de_ocorrencia = 'Afastamento')
                         """, db.engine, dtype="str")

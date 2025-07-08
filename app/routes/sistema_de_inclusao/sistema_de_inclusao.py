@@ -354,7 +354,6 @@ def alterar_vagas_page_salvar_vagas():
     from app.models.sistema_de_inclusao.Vaga import Vaga
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from sqlalchemy import or_
-    from app.config.db import db
 
     # Verifica a diferença entre o total de vagas por lei e o quantitativo do cargo
     quantitativo = QuantitativoCargo.query\
@@ -365,14 +364,41 @@ def alterar_vagas_page_salvar_vagas():
     # Necessário aumentar o quantitativo do cargo
     if dif > 0:
 
-        # Reabilita as vagas extintas associadas
-        pass
+        # Reabilita as vagas extintas associadas e com inclusão ainda em folha
+        vagas_associadas_em_folha = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now()))\
+            .all()
+        while dif > 0 and vagas_associadas_em_folha:
+            vaga = vagas_associadas_em_folha.pop(0)
+            vaga.extinta = False
+            dif -= 1
 
-        # # Se ainda precisar de vagas, reabilita as vagas extintas não associadas
-        pass
+        # Reabilita as vagas extintas associadas e sem inclusão em folha
+        vagas_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    Inclusao.data_fim < datetime.now())\
+            .all()
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
 
-        # # Se ainda precisar de vagas, cria novas vagas
-        pass
+        # Se ainda precisar de vagas, reabilita as vagas extintas não associadas
+        vagas_nao_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        while dif > 0 and vagas_nao_associadas:
+            vaga = vagas_nao_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Se ainda precisar de vagas, cria novas vagas
+        while dif > 0:
+            vaga = Vaga(quantitativo_id=quantitativo.id, extinta=False)
+            vaga.save()
+            dif -= 1
 
     # Necessário diminuir o quantitativo do cargo
     else:
@@ -405,11 +431,11 @@ def alterar_vagas_page_salvar_vagas():
         if dif > 0:
 
             # Avisa o usuário que ainda é necessário extinguir vagas
-            db.session.rollback()
+            Vaga.rollback()
             logging.error(f"Ainda é necessário extinguir {dif} vagas.")
             return {"error": f"Ainda é necessário extinguir {dif} vagas."}, 400
         
     # Salva as alterações no banco de dados
     quantitativo.qtd = total_por_lei
-    db.session.commit()
+    quantitativo.save()
     return {"success": "Vagas atualizadas com sucesso."}, 200
