@@ -412,14 +412,6 @@ def alterar_vagas_page_salvar_vagas():
             vaga.extinta = True
             dif -= 1
 
-        # Se ainda precisar de vagas, busca as vagas livres associadas a uma unidade
-        vagas_nao_associadas = Vaga.vagas_disponiveis(cargo_id)\
-            .filter(Vaga.unidade_id.is_not(None)).all()
-        while dif > 0 and vagas_nao_associadas:
-            vaga = vagas_nao_associadas.pop(0)
-            vaga.extinta = True
-            dif -= 1
-
         # Se ainda precisar de vagas, utiliza as vagas marcadas
         while dif > 0 and vagas_marcadas:
             vaga_id = vagas_marcadas.pop(0)
