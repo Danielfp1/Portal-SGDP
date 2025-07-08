@@ -77,4 +77,71 @@
         // Salva os ids no localStorage
         localStorage.setItem('checkboxesMarcadosSgdp', JSON.stringify(idsMarcados));
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('toggleScrollButton');
+        const icon = document.getElementById('toggleScrollIcon');
+        const ANCHOR_TOP = document.getElementById('ancora-inicio');
+        const ANCHOR_BOTTOM = document.getElementById('ancora-final');
+
+        function isAtBottom() {
+            // Checa se estamos próximos da ancora final (pequeno offset para margem de erro)
+            const rect = ANCHOR_BOTTOM.getBoundingClientRect();
+            return rect.bottom <= window.innerHeight + 24;
+        }
+
+        function isAtTop() {
+            return window.scrollY < (ANCHOR_TOP.offsetTop + 24);
+        }
+
+        function updateIcon() {
+            if (isAtBottom()) {
+                icon.className = "bi bi-arrow-up-circle";
+            } else {
+                icon.className = "bi bi-arrow-down-circle";
+            }
+        }
+
+        btn.addEventListener('click', function () {
+            if (isAtBottom()) {
+                ANCHOR_TOP.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(updateIcon, 600); // Atualiza ícone após scroll
+            } else {
+                ANCHOR_BOTTOM.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                setTimeout(updateIcon, 600);
+            }
+        });
+
+        // Atualiza ícone ao rolar a página
+        window.addEventListener('scroll', updateIcon);
+
+        // Atualiza ícone ao carregar a página
+        updateIcon();
+    });
+
+    async function abrirProcessoNoSEI(nroProcesso){
+        fetch('/sistema_de_gratificacao_de_formacao_avancada/get_link_processo', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ processo: nroProcesso })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "success") {
+                window.open(
+                data.link,
+                '_blank', 
+                'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
+            );
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(() => {
+            alert("Erro inesperado. Tente novamente.");
+        });
+    }
+    
 </script>

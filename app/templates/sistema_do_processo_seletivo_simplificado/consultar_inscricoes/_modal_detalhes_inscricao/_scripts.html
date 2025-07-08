@@ -33,8 +33,6 @@
             return;
         }
 
-        debugger;
-
         // Preenche os campos do modal com os dados da inscrição
         document.getElementById('inscricao').innerHTML = '<strong>Inscrição:</strong> ' + data.data.inscricao.inscricao;
         document.getElementById('nome').innerHTML = '<strong>Nome:</strong> ' + data.data.inscricao.nome;
@@ -52,14 +50,22 @@
         document.getElementById('posicao-rf').innerHTML = '<strong>Posição RF:</strong> ' + (data.data.inscricao.posicao_cota_rf || 'Não se aplica');
         document.getElementById('disciplina').innerHTML = '<strong>Disciplina:</strong> ' + data.data.inscricao.disciplina;
         document.getElementById('regiao').innerHTML = '<strong>Região:</strong> ' + data.data.inscricao.regiao;
-        document.getElementById('status').innerHTML = '<strong>Status:</strong> ' + data.data.inscricao.status;
+        let status = data.data.inscricao.status;
+        if (data.data.inscricao.status == 'Aprovado na entrevista' && data.data.inscricao.solicitacao.status != 'Concluído') {
+            status = "Aguardando confirmação da CRE";
+        }
+        document.getElementById('status').innerHTML = '<strong>Status:</strong> ' + status;
         let observacao = '-';
-        if (data.data.inscricao.flag_apto) {
-            observacao = 'Ação judicial deferida';
-        } else if (data.data.inscricao.flag_inapto) {
+        if (data.data.inscricao.flag_inapto) {
             observacao = 'Ação judicial indeferida';
+        } else if (data.data.inscricao.flag_nao_retornar_banco) {
+            observacao = data.data.inscricao.observacao + " (Inapto)";
+        } else if (data.data.inscricao.processo_administrativo) {
+            observacao = data.data.inscricao.observacao + " (Inapto)";
         } else if (data.data.inscricao.flag_sub_judice) {
             observacao = 'Aguardando decisão judicial';
+        } else if (data.data.inscricao.flag_apto) {
+            observacao = 'Ação judicial deferida';
         }
         document.getElementById('observacao').innerHTML = '<strong>Observação:</strong> ' + observacao;
 

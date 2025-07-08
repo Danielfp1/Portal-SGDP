@@ -24,7 +24,7 @@ from app.utils.db_utils import set_ultima_atualizacao
 
 
 def _obter_dados_banco():
-    """Obtém os registros filtrados pelas convocações aprovadas na entrevista e que não possuem vínculo relacionado ainda."""
+    """Obtém os registros a serem finalizados."""
 
     return DeclaracaoSUPONTO.query\
         .join(CadastroProcesso, CadastroProcesso.id == DeclaracaoSUPONTO.processo_id)\
@@ -38,9 +38,17 @@ def _verificar_dados(dados: list):
 
     for declaracao in dados:
 
-        blocos = _verificar_assinatura(declaracao)
-        if blocos:
+        # Verifica se o documento já foi assinado
+        assinado, blocos = _verificar_assinatura(declaracao)
+        if assinado:
+
+            # Remove o documento de todos os blocos de assinatura
             _remover_blocos(declaracao, blocos)
+
+            # Envia o e-mail para os advogados e traz o número do documento do e-mail para o banco
+            _enviar_email(declaracao)
+
+            # Conclui o processo em todas as unidades em que estiver aberto
             _concluir_processo(declaracao)
 
 
@@ -59,14 +67,14 @@ def _verificar_assinatura(declaracao):
     if json_declaracao["status"] == "error" and "não encontrado" in json_declaracao["traceback"]:
         declaracao.situacao == "Conflito encontrado na conclusão do processo"
         db.session.commit()
-        return False
+        return False, []
 
     # Verifica se está assinado pela Tania
     for assinatura in json_declaracao["data"]["Assinaturas"]:
         if assinatura["Sigla"] == "taniacristina":
-            return json_declaracao["data"]["Blocos"]
+            return True, json_declaracao["data"]["Blocos"]
 
-    return False
+    return False, []
 
 
 def _remover_blocos(declaracao, blocos):
@@ -85,30 +93,55 @@ def _remover_blocos(declaracao, blocos):
         logging.info(f"Declaração {declaracao.numero_declaracao} removida do bloco {bloco["IdBloco"]}.")
 
 
-def _concluir_processo(declaracao, blocos):
+def _enviar_email(declaracao):
+    """
+    Envia o email para os advogados.
+    """
+
+    # Requisição para enviar o e-mail
+    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/enviar_email", json={
+        "IdUnidade": "22416",
+        "ProtocoloProcedimento": declaracao.processo.numero_processo,
+        "Para": declaracao.email,
+        "Assunto": "Declaração",
+        "Mensagem": "Segue os documentos.",
+        "IdDocumentos": [str(declaracao.declaracao_id)],
+        "NivelAcesso": 0,
+    })
+    json = response.json()
+
+    if json["status"] == "error" and "não está aberto na unidade" in json["traceback"]:
+        return
+
+    # Salva os dados do e-mail no banco
+    logging.info(f"E-mail do processo {declaracao.processo.numero_processo} enviado.")
+    declaracao.numero_email = json["data"]["DocumentoFormatado"]
+    declaracao.email_id = json["data"]["IdDocumento"]
+    db.session.commit()
+
+
+def _concluir_processo(declaracao):
     """
     Conclui o processo em todas as unidades em que estiver aberto.
     """
 
-    # Consulta as unidades que o processo está aberto
-    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/consultar_procedimento", json={
+    # Conclui o processo
+    response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/concluir_processo", json={
         "IdUnidade": "22416",
-        "ProtocoloProcedimento": declaracao.processo.numero_processo,
-        "SinRetornarUnidadesProcedimentoAberto": "S"
+        "ProtocoloProcedimento": declaracao.processo.numero_processo
     })
-    response.raise_for_status()
     json = response.json()
 
-    for bloco in blocos:
-
-        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/retirarDocumentoBloco", json={
-            "IdUnidade": "22416",
-            "IdBloco": bloco["IdBloco"],
-            "ProtocoloDocumento": declaracao.numero_declaracao
-        })
-        response.raise_for_status()
-        json_blocos = response.json()
-        logging.info(f"Declaração {declaracao.numero_declaracao} removida do bloco {bloco["IdBloco"]}.")
+    # Verifica o status atual do processo
+    if json["status"] == "error" and "não está aberto na unidade." in json["traceback"]:
+        declaracao.situacao = "Concluído"
+        db.session.commit()
+        return
+    
+    # Envia as alterações para o banco de dados
+    logging.info(f"Processo {declaracao.processo.numero_processo} concluído na unidade SEDUC/SUPONTO-22416.")
+    declaracao.situacao = "Concluído"
+    db.session.commit()
 
 
 # =================================================================================================================================================================

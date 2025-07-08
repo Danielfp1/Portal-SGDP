@@ -22,14 +22,28 @@ date_format = f"%d/%m/%Y"
 
 load_dotenv()
 
+# Ocorrências rhnet
 afastamentos_permitidos = [
     'Licença para Tratar de Interesses Particulares',
     'Licença para Tratar de Interesses Particulares - Decisão Judicial',
     'Prorrogação de Licença por Motivo de Doença em Pessoa da Família sem Remuneração',
     'Suspende Remuneração',
-    'Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado'
+    'Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado',
+    'Afastamento - Servidor Aposentado Aguardando Movimentação para Goiás Previdência',
+    'Aposentadoria Compulsória - Proporcional - Com paridade',
+    'Aposentadoria Compulsória - Proporcional - Sem paridade',
+    'Aposentadoria Voluntária - Integral - Com paridade',
+    'Aposentadoria Voluntária - Integral - Sem paridade',
+    'Aposentadoria Voluntária- Proporcional - Sem paridade',
+    'Aposentadoria por invalidez - Integral - Sem paridade',
+    'Aposentadoria por invalidez - Proporcional - Com paridade',
+    'Aposentadoria por invalidez - Proporcional - Sem paridade',
+    'Averbação de Tempo de Contribuição para Concessão de Aposentadoria',
+    'Reversão de Aposentadoria',
+    'Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo'
 ]
 
+# Executa o bot apenas com CPF
 def buscar_rh_todos_vinculos (dados, queue):
     browser = webdriver.Chrome()
     browser.get("https://aplicacoes.expresso.go.gov.br/")
@@ -111,11 +125,15 @@ def buscar_rh_todos_vinculos (dados, queue):
                     continue
                 browser.implicitly_wait(10)
                 # Filtrar afastamento:
-                if len(colunas) == 10 and colunas[4].text == "Afastamento" and colunas [3].text in afastamentos_permitidos:
+                # if len(colunas) == 10 and colunas[4].text == "Afastamento" and colunas [3].text in afastamentos_permitidos:
+                condicao_afastamento = (len(colunas) == 10 and colunas[4].text == "Afastamento" and colunas[3].text in afastamentos_permitidos)
+                condicao_exclusao = (len(colunas) == 10 and colunas[4].text == "Exclusao" and colunas[7].text == "-" and colunas[8].text == "-")
+
+                if condicao_afastamento or condicao_exclusao:
                     data_ini = datetime.strptime(colunas[6].text, "%d/%m/%Y")
                     data_fim = datetime.strptime(colunas[7].text, "%d/%m/%Y") if colunas[7].text != "-" else datetime.strptime("01/01/1900", "%d/%m/%Y")
                     data_invalidado = datetime.strptime(colunas[8].text, "%d/%m/%Y") if colunas[8].text != "-" else datetime.strptime("01/01/1900", "%d/%m/%Y")
-                    nova_linha = pd.DataFrame([{"cpf": dado.cpf, "vinculo": vinculo, "ocorrencia": colunas[3].text, "inicio": data_ini, "fim": data_fim, "invalidado": data_invalidado}])
+                    nova_linha = pd.DataFrame([{"cpf": dado.cpf, "vinculo": vinculo, "ocorrencia": colunas[4].text, "inicio": data_ini, "fim": data_fim, "invalidado": data_invalidado}])
                     if df_afastamentos.empty:
                         df_afastamentos = nova_linha
                     elif not nova_linha.empty:
@@ -127,22 +145,113 @@ def buscar_rh_todos_vinculos (dados, queue):
         browser.find_element(By.XPATH,"//input[@value='Cancelar']").click()
     browser.quit()
 
+#Executa o bot com vínculo e cpf
 def buscar_rh_vinculo_definido(dados, queue, datas_progressao):
-    # Initialize browser outside try block
     browser = None
     max_retries = 3
     retry_count = 0
 
+    def processar_tabela_por_filtro(browser, wait, dado, data_ultima_progressao, data_analise, tipo_busca):
+        df_resultados = pd.DataFrame(columns=["cpf", "vinculo", "ocorrencia", "inicio", "fim", "invalidado"])
+        
+        try:
+            # 🔧 APLICAR FILTRO ESPECÍFICO
+            filtro_element = wait.until(EC.presence_of_element_located((By.NAME, 'filtroGridRh')))
+            clear(browser, (By.NAME, 'filtroGridRh'))
+            
+            if tipo_busca == "afastamento":
+                send_keys(browser, (By.NAME, 'filtroGridRh'), 'Afastamento')
+            elif tipo_busca == "exclusao":
+                send_keys(browser, (By.NAME, 'filtroGridRh'), 'exclusao')
+            
+            time.sleep(2)  # Aguarda filtro ser aplicado
+            
+            # 🔧 PROCESSAR TABELA COM FILTRO APLICADO
+            tabela = wait.until(EC.presence_of_element_located(
+                (By.XPATH,"/html/body/form/center/div/div[2]/div/div[2]/table")))
+            
+            print(f"🔍 Processando {tipo_busca} para CPF {dado.cpf}")
+            registros_encontrados = 0
+            
+            linhas = tabela.find_elements(By.TAG_NAME, "tr")
+            print(f"📊 Total de linhas na tabela: {len(linhas)}")
+            
+            for linha in linhas:
+                try:
+                    colunas = linha.find_elements(By.TAG_NAME, "td")
+                    
+                    # 🔧 CONDIÇÕES ESPECÍFICAS PARA CADA TIPO
+                    if tipo_busca == "afastamento":
+                        condicao = (len(colunas) == 10 and 
+                                  colunas[4].text.lower() == "afastamento" and 
+                                  colunas[3].text in afastamentos_permitidos)
+                        tipo_ocorrencia = colunas[3].text
+                        
+                    elif tipo_busca == "exclusao":
+                        condicao = (len(colunas) == 10 and 
+                                  colunas[4].text.lower() == "exclusao" and 
+                                  colunas[7].text == "-" and 
+                                  colunas[8].text == "-")
+                        tipo_ocorrencia = "Exclusão do Serviço"  # Nome padrão para exclusões
+                    else:
+                        condicao = False
+                        tipo_ocorrencia = ""
+                        
+                    if condicao:
+                        print(f"✅ Encontrado {tipo_busca}: {tipo_ocorrencia}")
+                        
+                        data_ini = datetime.strptime(colunas[6].text, "%d/%m/%Y")
+                        data_fim_str = colunas[7].text
+                        data_invalidado_str = colunas[8].text
+
+                        # 🔧 LÓGICA DE FILTRO MAIS CLARA
+                        incluir_registro = True
+                        
+                        if data_ultima_progressao and data_analise:
+                            effective_end = datetime.now()
+                            
+                            if data_invalidado_str != "-":
+                                effective_end = datetime.strptime(data_invalidado_str, "%d/%m/%Y")
+                            elif data_fim_str != "-":
+                                effective_end = datetime.strptime(data_fim_str, "%d/%m/%Y")
+                            
+                            # Incluir se há sobreposição com o período de análise
+                            incluir_registro = (data_ini <= data_analise and effective_end >= data_ultima_progressao)
+                        
+                        if incluir_registro:
+                            nova_linha = pd.DataFrame([{
+                                "cpf": dado.cpf,
+                                "vinculo": dado.vinculo,
+                                "ocorrencia": tipo_ocorrencia,
+                                "inicio": data_ini,
+                                "fim": datetime.strptime(data_fim_str, "%d/%m/%Y") if data_fim_str != "-" else None,
+                                "invalidado": datetime.strptime(data_invalidado_str, "%d/%m/%Y") if data_invalidado_str != "-" else None
+                            }])
+                            
+                            df_resultados = pd.concat([df_resultados, nova_linha], ignore_index=True)
+                            registros_encontrados += 1
+                            print(f"📝 Adicionado: {tipo_ocorrencia} - Início: {data_ini}")
+                            
+                except Exception as e:
+                    print(f"⚠️ Erro ao processar linha: {str(e)}")
+                    continue
+            
+            print(f"📊 {tipo_busca} - Registros encontrados: {registros_encontrados}")
+            return df_resultados
+            
+        except Exception as e:
+            print(f"❌ Erro ao processar {tipo_busca}: {str(e)}")
+            return df_resultados
+
     while retry_count < max_retries:
         try:
-            # Chrome options
+            # Configuração do Chrome
             chrome_options = Options()
-            chrome_options.add_argument("--headless=new")
+            # chrome_options.add_argument("--headless=new")
             chrome_options.add_argument("--disable-gpu")
             chrome_options.add_argument("--no-sandbox")
             chrome_options.add_argument("--disable-dev-shm-usage")
             
-            # Use ChromeDriverManager to handle driver automatically
             browser = webdriver.Chrome(
                 service=Service(ChromeDriverManager().install()),
                 options=chrome_options
@@ -157,35 +266,34 @@ def buscar_rh_vinculo_definido(dados, queue, datas_progressao):
             
             wait = WebDriverWait(browser, 30)
             
-            # Find and click RHNet
+            # Encontrar e clicar RHNET
             for i in range(1, 101):
                 div = browser.find_element(By.XPATH,"/html/body/app-root/app-main/div/div/div/app-sistemas/div/p-dataview/div/div[2]/div/div[" + str(i) + "]").text
-
                 if "RHNet" in div:
                     browser.find_element(By.XPATH,"/html/body/app-root/app-main/div/div/div/app-sistemas/div/p-dataview/div/div[2]/div/div[" + str(i) + "]").click()
                     break
             
-            # Switch to frame and click "Consulta Ocorrências"
+            # Muda de frame e clica "Consulta Ocorrências"
             browser.switch_to.frame("principal")
             browser.execute_script("arguments[0].click();", 
                                  browser.find_element(By.XPATH, '//*[text()="Consulta Ocorrências"]'))
             
-            # Process each record
+            # Processa cada linha
             for dado in dados:
-                df_afastamentos = pd.DataFrame(columns=["cpf", "vinculo", "ocorrencia", "inicio", "fim", "invalidado"])
-                attempt = 0
-                max_attempts = 3
+                print(f"\n🔍 === PROCESSANDO CPF: {dado.cpf}, Vínculo: {dado.vinculo} ===")
+                
+                # 🔧 INICIALIZAR UM DATAFRAME VAZIO PARA CADA CPF
+                df_afastamentos_completo = pd.DataFrame(columns=["cpf", "vinculo", "ocorrencia", "inicio", "fim", "invalidado"])
                 
                 key = (dado.cpf, str(dado.vinculo))
-                if key not in datas_progressao:
-                    # If no date range exists, skip this record or return an empty dataframe
-                    queue.put({"cpf": dado.cpf, "dataframe": pd.DataFrame(columns=["cpf", "vinculo", "ocorrencia", "inicio", "fim", "invalidado"])})
-                    continue
-                data_ultima_progressao, data_analise = datas_progressao[key]
+                data_ultima_progressao, data_analise = datas_progressao.get(key, (None, None))
+                
+                attempt = 0
+                max_attempts = 3
 
                 while attempt < max_attempts:
                     try:
-                        # Clear any existing popups
+                        # Fechar popups
                         try:
                             browser.implicitly_wait(1)
                             browser.find_element(By.NAME,"Cancelar").click()
@@ -193,94 +301,119 @@ def buscar_rh_vinculo_definido(dados, queue, datas_progressao):
                         except:
                             pass
                         
-                        # Enter CPF and search
-                        
+                        # Pesquisa CPF
                         browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").clear()
                         browser.find_element(By.XPATH,"/html/body/form/center/table/tbody/tr/td[2]/input").send_keys(dado.cpf)
                         browser.find_element(By.XPATH,"//input[@value='Consultar CPF']").click()
 
-                        # Handle alerts
+                        # Tratamento de alertas
+                        time.sleep(1)
                         if alert_is_present(browser):
-                            browser.switch_to.alert.accept()
-                            queue.put({"cpf": dado.cpf, "dataframe": df_afastamentos})
-                            break
-                        
-                        # Select vinculo
-                        selectElement = wait.until(EC.presence_of_element_located((By.NAME,"codVinculo")))
-                        if selectElement.get_attribute("disabled") == "true":
-                            if selectElement.get_attribute("value") != dado.vinculo:
-                                continue
-                        else:    
-                            Select(selectElement).select_by_value(dado.vinculo)
-                            wait.until(EC.presence_of_element_located((By.XPATH,"//input[@value='Consultar']"))).click()
-                        
-                        # Filter for "Afastamento"
-                        filtro_element = wait.until(EC.presence_of_element_located((By.NAME, 'filtroGridRh'))) 
-                        send_keys(browser, (By.NAME, 'filtroGridRh'), 'Afastamento')
-                        
-                        # Process table data
-                        tabela = wait.until(EC.presence_of_element_located(
-                            (By.XPATH,"/html/body/form/center/div/div[2]/div/div[2]/table")))
-                        
-                        for linha in tabela.find_elements(By.TAG_NAME, "tr"):
-                            try:
-                                colunas = linha.find_elements(By.TAG_NAME, "td")
-                                if len(colunas) == 10 and colunas[4].text == "Afastamento" and colunas[3].text in afastamentos_permitidos:
-                                    data_ini = datetime.strptime(colunas[6].text, "%d/%m/%Y")
-                                    data_fim_str = colunas[7].text
-                                    data_invalidado_str = colunas[8].text
+                            alert = browser.switch_to.alert
+                            alert_text = alert.text.lower()
+                            alert.accept()
+                            
+                            print(f"⚠️ Alerta: {alert_text}")
 
-                                    # Determine the effective end date
-                                    if data_invalidado_str != "-":
-                                        effective_end = datetime.strptime(data_invalidado_str, "%d/%m/%Y")
-                                    elif data_fim_str != "-":
-                                        effective_end = datetime.strptime(data_fim_str, "%d/%m/%Y")
-                                    else:
-                                        effective_end = datetime.now()  # Ongoing afastamento
-
-                                    # Check if the afastamento overlaps with [data_ultima_progressao, data_analise]
-                                    # if data_ini < data_analise and effective_end > data_ultima_progressao:
-                                    if (data_ini < data_analise) and (effective_end > data_ultima_progressao):
-                                        nova_linha = pd.DataFrame([{
-                                            "cpf": dado.cpf,
-                                            "vinculo": dado.vinculo,
-                                            "ocorrencia": colunas[3].text,
-                                            "inicio": data_ini,
-                                            "fim": datetime.strptime(data_fim_str, "%d/%m/%Y") if data_fim_str != "-" else None,
-                                            "invalidado": datetime.strptime(data_invalidado_str, "%d/%m/%Y") if data_invalidado_str != "-" else None
-                                        }])
-                                        df_afastamentos = pd.concat([df_afastamentos, nova_linha], ignore_index=True)
-                            except:
+                            if ("cpf inexistente" in alert_text or 
+                                "não encontrado" in alert_text or
+                                "não pode acessar dados" in alert_text):
+                                df_erro = pd.DataFrame([{
+                                    "cpf": dado.cpf,
+                                    "vinculo": dado.vinculo,
+                                    "ocorrencia": "CPF INEXISTENTE",
+                                    "inicio": None,
+                                    "fim": None,
+                                    "invalidado": None
+                                }])
+                                queue.put({"cpf": dado.cpf, "dataframe": df_erro})
+                                break
+                            else:
+                                attempt += 1
                                 continue
                         
-                        # Clear filter and send results
+                        # Seleção de vínculo
+                        try:
+                            selectElement = wait.until(EC.presence_of_element_located((By.NAME,"codVinculo")))
+                            options = selectElement.find_elements(By.TAG_NAME, "option")
+                            vinculo_values = [opt.get_attribute("value") for opt in options]
+                            
+                            print(f"📋 Vínculos disponíveis: {vinculo_values}")
+                            
+                            if str(dado.vinculo) not in vinculo_values:
+                                df_erro = pd.DataFrame([{
+                                    "cpf": dado.cpf,
+                                    "vinculo": dado.vinculo,
+                                    "ocorrencia": "VINCULO DESATIVADO",
+                                    "inicio": None,
+                                    "fim": None,
+                                    "invalidado": None
+                                }])
+                                queue.put({"cpf": dado.cpf, "dataframe": df_erro})
+                                break
+                            
+                            if selectElement.get_attribute("disabled") != "true":
+                                Select(selectElement).select_by_value(str(dado.vinculo))
+                                wait.until(EC.presence_of_element_located((By.XPATH,"//input[@value='Consultar']"))).click()
+                            
+                        except Exception as e:
+                            print(f"❌ Erro ao selecionar vínculo: {str(e)}")
+                            attempt += 1
+                            continue
+
+                        # 🔧 BUSCAR AFASTAMENTOS PRIMEIRO (SEPARADAMENTE)
+                        print("🔍 === BUSCANDO AFASTAMENTOS ===")
+                        df_afastamentos = processar_tabela_por_filtro(browser, wait, dado, data_ultima_progressao, data_analise, "afastamento")
+                        
+                        # 🔧 BUSCAR EXCLUSÕES DEPOIS (SEPARADAMENTE)
+                        print("🔍 === BUSCANDO EXCLUSÕES ===")
+                        df_exclusoes = processar_tabela_por_filtro(browser, wait, dado, data_ultima_progressao, data_analise, "exclusao")
+                        
+                        # 🔧 COMBINAR TODOS OS RESULTADOS
+                        print(f"📊 Afastamentos encontrados: {len(df_afastamentos)}")
+                        print(f"📊 Exclusões encontradas: {len(df_exclusoes)}")
+                        
+                        if not df_afastamentos.empty:
+                            df_afastamentos_completo = pd.concat([df_afastamentos_completo, df_afastamentos], ignore_index=True)
+                        
+                        if not df_exclusoes.empty:
+                            df_afastamentos_completo = pd.concat([df_afastamentos_completo, df_exclusoes], ignore_index=True)
+                        
+                        # Limpar filtro final
                         clear(browser, (By.NAME, 'filtroGridRh'))
-                        queue.put({"cpf": dado.cpf, "dataframe": df_afastamentos})
                         
-                        # Click cancel and break retry loop
+                        print(f"📊 === TOTAL FINAL PARA CPF {dado.cpf}: {len(df_afastamentos_completo)} registros ===")
+                        
+                        # 🔧 ENVIAR RESULTADO FINAL
+                        queue.put({"cpf": dado.cpf, "dataframe": df_afastamentos_completo})
+                        
+                        # Cancelar e sair do loop
                         browser.find_element(By.XPATH,"//input[@value='Cancelar']").click()
                         break
                         
                     except Exception as e:
                         attempt += 1
+                        print(f"⚠️ Tentativa {attempt} falhou: {str(e)}")
+                        
                         if attempt == max_attempts:
-                            print(f"Failed to process CPF {dado.cpf} after {max_attempts} attempts: {str(e)}")
-                            queue.put({"cpf": dado.cpf, "dataframe": df_afastamentos})
+                            print(f"❌ Falhou após {max_attempts} tentativas")
+                            queue.put({"cpf": dado.cpf, "dataframe": df_afastamentos_completo})
                         else:
-                            # Reset to main frame and retry
-                            browser.switch_to.default_content()
-                            browser.switch_to.frame("principal")
-                            browser.execute_script("arguments[0].click();", 
-                                                 browser.find_element(By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-            
-            # Successful completion
+                            try:
+                                browser.switch_to.default_content()
+                                browser.switch_to.frame("principal")
+                                browser.execute_script("arguments[0].click();", 
+                                                     browser.find_element(By.XPATH, '//*[text()="Consulta Ocorrências"]'))
+                                time.sleep(1)
+                            except:
+                                pass
             return
             
         except Exception as e:
             retry_count += 1
-            print(f"Attempt {retry_count} failed: {str(e)}")
+            print(f"❌ Tentativa {retry_count} do processo falhou: {str(e)}")
             if retry_count == max_retries:
-                raise Exception(f"Failed to complete process after {max_retries} attempts: {str(e)}")
+                raise Exception(f"Falhou após {max_retries} tentativas: {str(e)}")
             time.sleep(2)
             
         finally:
@@ -289,8 +422,6 @@ def buscar_rh_vinculo_definido(dados, queue, datas_progressao):
                     browser.quit()
                 except:
                     pass
-
-# Novo result_writer:
 
 def result_writer(queue, connection_string):
     conn = pyodbc.connect(connection_string)
@@ -326,11 +457,6 @@ def result_writer(queue, connection_string):
 def buscar_rh_multiprocessamento():
     # Conexão com o banco de dados
     connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\\Users\\70462036103\\Documents\\Database1.accdb;"
-    # conn = pyodbc.connect(connection_string)
-    # cursor = conn.cursor()
-    # # rows = cursor.execute("SELECT cpf FROM BuscarAfastamentos WHERE ok IS NULL").fetchall()
-
-    # conn.commit()
 
     # Teste coleta 'data_ultima_progressao' e 'data_analise'
     relatorio = pd.read_excel(
@@ -353,12 +479,10 @@ def buscar_rh_multiprocessamento():
             cursor.execute("DELETE FROM ResultadoBuscarAfastamentos")
             conn.commit()
 
-            # excel_path = os.path.expanduser(r'~/Desktop/ProgHorizontal.xlsx')
             excel_path = os.path.join(os.path.expanduser('~'), 'Desktop', 'ProgHorizontal.xlsx')
 
             df = pd.read_excel(excel_path, usecols=['cpf', 'vinculo'])
 
-            # for index, row in df.iterrows():
             for _, row in df.iterrows():
                 cursor.execute("""
                     INSERT INTO BuscarAfastamentos (cpf, vinculo, ok)
@@ -369,9 +493,6 @@ def buscar_rh_multiprocessamento():
             rows = cursor.execute("SELECT cpf, vinculo FROM BuscarAfastamentos WHERE ok IS NULL").fetchall()
 
         # Divide a lista em pedaços
-        # chunk_size = len(rows) // 10
-        # chunks = [rows[i:i + chunk_size] for i in range(0, len(rows), chunk_size)]
-        
         chunk_size = max(len(rows) // 10, 1)
         chunks = [rows[i:i + chunk_size] for i in range(0, len(rows), chunk_size)]
 
@@ -383,7 +504,6 @@ def buscar_rh_multiprocessamento():
         # Cria processos para abrir as páginas
         processes = []
         for chunk in chunks:
-            # p = Process(target=buscar_rh_todos_vinculos, args=(chunk, result_queue))
             p = Process(target=buscar_rh_vinculo_definido, args=(chunk, result_queue, datas_progressao))
             processes.append(p)
             p.start()
@@ -397,20 +517,16 @@ def buscar_rh_multiprocessamento():
                     p.terminate()
                 raise TimeoutError("Tempo limite")
             time.sleep(5)
-            
+
         # Envia uma mensagem para o processo de escrita para terminar
         result_queue.put("DONE")
         writer_process.join(timeout=10)
 
-        ## Novo log para registro:
-        # log_bot_execution('busca_manual')
+        # Novo log para registro:
 
     except Exception as e:
         print(f"Error: {e}")
         raise
-        # conn.rollback()
-    # finally:
-    #     conn.close()
 
 def alert_is_present(driver: webdriver) -> bool:
     try:  

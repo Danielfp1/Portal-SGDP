@@ -667,13 +667,14 @@ def verificar_se_processo_esta_aberto(driver: webdriver, flag_buscar_processo: b
     return unidades
 
 
-def link_documento(driver: webdriver, numero_evento: str, exception: bool = True):
+def link_documento(driver: webdriver, numero_evento: str = "", nome_documento: str = "", exception: bool = True):
     """
     Busca na arvore o link do documento referenciado utilizando o texto em exibição.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         numero_evento (str): Parte do nome do documento aprarente na arvore
+        nome_documento (str): Nome do documento que consta na árvore e será utilizado para busca. <opcional>
         exception (bool): Se True, lança exceção em caso de erro.
 
     Returns:
@@ -690,9 +691,13 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
 
         # Muda para o frame desejado
         driver.switch_to.frame("ifrArvore")
-    
-        # Busca o elemento na arvore
-        id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
+
+        if numero_evento:
+            # Busca o elemento na arvore
+            id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
+        else:
+            # Busca o elemento na arvore
+            id = driver.find_element(By.XPATH, f"//span[contains(text(), '{nome_documento}')]").get_attribute("id")
 
         # Separa o número do texto
         id_sei = re.search(r'\d+', id).group()
@@ -731,8 +736,11 @@ def link_documento(driver: webdriver, numero_evento: str, exception: bool = True
                 // Força um reflow para garantir renderização
                 document.body.clientWidth;
             """)
-            # Busca o elemento na arvore
-            id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
+            # Busca o elemento novamente na arvore
+            if numero_evento:
+                id = driver.find_element(By.XPATH, f"//span[contains(text(), '{numero_evento}')]").get_attribute("id")
+            else:
+                id = driver.find_element(By.XPATH, f"//span[contains(text(), '{nome_documento}')]").get_attribute("id")
 
             # Separa o número do texto
             id_sei = re.search(r'\d+', id).group()

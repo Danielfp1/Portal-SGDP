@@ -61,7 +61,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-center align-middle">
-                                    <Button type="button" class="btn btn-outline-primary btn-sm">SEI</Button>
+                                    <Button type="button" class="btn btn-outline-primary btn-sm" onclick="abrirProcessoNoSEI('{{ processo.processo }}')">SEI</Button>
                                 </td>
                             </tr>
                         {% endfor %}
@@ -75,6 +75,17 @@
             <button type="button" value="concessao" class="btn btn-secondary shadow-sm" onclick="automatizarSei('concessao')">CONCESSÃO</button>
         </div>
     </div>
+
+    {# Botão Flutuante Ir ao Início/Fim #}
+    <button 
+        id="toggleScrollButton"
+        type="button"
+        class="btn btn-success shadow-lg position-fixed"
+        style="bottom: 32px; right: 32px; z-index: 1050; border-radius: 50%; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;"
+        title="Ir para o final/início"
+    >
+        <span id="toggleScrollIcon" class="bi bi-arrow-down-circle" style="font-size: 2rem;"></span>
+    </button>
 
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">

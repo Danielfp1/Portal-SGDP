@@ -50,6 +50,26 @@ def get_metadata():
         return target_db.metadatas[None]
     return target_db.metadata
 
+# =================================================================================================================================================================
+# CUSTOM INSTRUCTIONS FOR ALEMBIC AND FLASK MIGRATE
+# =================================================================================================================================================================
+
+EXCLUDE_TABLES = {"SPEA_CARGOS", "SPEA_PESSOA", "SPEV_FUNCIONA", "SPEV_SITFUNC", "SEDA_HISTMOD"}
+
+def include_object(object_, name, type_, reflected, compare_to):
+    """
+    Return True if the object should be included in the migration auto-diff,
+    False to skip it.
+    """
+    # Skip whole tables
+    if type_ == "table" and name in EXCLUDE_TABLES:
+        return False
+
+    return True
+
+# =================================================================================================================================================================
+# CUSTOM INSTRUCTIONS FOR ALEMBIC AND FLASK MIGRATE
+# =================================================================================================================================================================
 
 def run_migrations_offline():
     """Run migrations in 'offline' mode.
@@ -65,7 +85,8 @@ def run_migrations_offline():
     """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url, target_metadata=get_metadata(), literal_binds=True
+        url=url, target_metadata=get_metadata(), literal_binds=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -100,7 +121,8 @@ def run_migrations_online():
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),
-            **conf_args
+            **conf_args,
+            include_object=include_object,
         )
 
         with context.begin_transaction():

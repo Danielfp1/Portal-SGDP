@@ -1,0 +1,18 @@
+<div class="modal fade" id="modalDownloadModulacoes" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modalDownloadModulacoesLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modalDownloadModulacoesLabel">Download de Modulações</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Baixar modulações encontradas?
+            </div>
+            <form class="modal-footer" action="{{ url_for('sistema_de_buscar_modulacoes_2.download_modulacoes') }}" method="POST">
+                <input type="text" class="d-none" id="filename" name="filename" value="{% if cpf %}{{ cpf }}{% endif %}">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="submit" class="btn btn-success">Confirmar</button>
+            </form>
+        </div>
+    </div>
+</div>

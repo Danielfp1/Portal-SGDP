@@ -178,7 +178,9 @@
 
         // Guarda o valor do select de municipios no input hidden
         municipio = document.getElementById("municipio");
+        municipio_id = document.getElementById("municipio_id");
         municipio.value = this.options[this.selectedIndex].text;
+        municipio_id.value = this.value;
 
         // Faz a requisição para a api
         let response = await fetch(`/sistema_de_ferias_coletivas/buscar_escolas`,{
@@ -213,11 +215,10 @@
     })
 
     document.getElementById("selectEscola").addEventListener("change", function() {
-        // Pega o valor do select
-        let escolaId = this.value;
-
         // Guarda o valor da escola no input hidden
         escola = document.getElementById("escola");
+        escola_id = document.getElementById("escola_id");
         escola.value = this.options[this.selectedIndex].text;
+        escola_id.value = this.value;
     })
 </script>

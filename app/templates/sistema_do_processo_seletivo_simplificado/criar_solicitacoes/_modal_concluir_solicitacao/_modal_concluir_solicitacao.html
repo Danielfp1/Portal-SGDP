@@ -37,6 +37,14 @@
                     {# Próxima inscrição Nome #}
                     <label for="inscricao_nome-concluir-solicitacao" class="form-label">Nome</label>
                     <input type="text" class="form-control mb-4" id="inscricao_nome-concluir-solicitacao" name="inscricao_nome-concluir-solicitacao" required readonly>
+                
+                    {# Situação da solicitação #}
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select mb-4" id="status" name="status" required>
+                        <option value="" selected>Selecione o status da solicitação.</option>
+                        <option value="Concluído">Concluído</option>
+                        <option value="Candidato desistiu ou não compareceu">Candidato desistiu ou não compareceu</option>
+                    </select>
                 </div>
 
                 <div class="modal-footer">

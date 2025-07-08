@@ -48,7 +48,7 @@
     document.getElementById("inputCpf").addEventListener("blur", async function() {
         // Pega o valor do campo CPF
         var cpf = document.getElementById("inputCpf").value;
-        limpaCampos();
+        limpaCampos()
 
         // Verifica se o CPF é válido
         if (cpf.length === 14) 
@@ -70,23 +70,14 @@
                 servidorData = data;
 
                 document.getElementById("inputNome").value = data['data']['servidor']['nome'];
-                
-                let selectVinculo = document.getElementById("selectVinculo");
 
-                if(data['data']['vinculos'].length > 1){
-                    // Tem mais de um vinculo então preenche o select
-                    data['data']['vinculos'].forEach(vinculo => {
-                        selectVinculo.innerHTML += `<option value="${vinculo['id']}">${vinculo['vinculo']}</option>`;
-                    });
+                if(data['data']['vinculos'].length == 0){
+                    // Se não tem vínculo, renderiza uma opção para cadastro na base
                 }else {
-                    // Tem só um vinculo então seleciona o vinculo e preenche os campos
-                    selectVinculo.innerHTML = `<option value="${data['data']['vinculos'][0]['id']}" selected>${data['data']['vinculos'][0]['vinculo']}</option>`;
-                    document.getElementById("inputCargo").value = data['data']['vinculos'][0]['cargo'];
-                    document.getElementById("inputFuncao").value = data['data']['vinculos'][0]['funcao'];
-                    document.getElementById("inputLotacao").value = data['data']['vinculos'][0]['unidade'];
+                    preencherTabelaVinculos(data['data']['vinculos'], data['data']['ocorrencias']);
                 }
             } else {
-                alert(data['data']['message']);  
+                alert(data['data']['message']);
             }
         }else if(cpf.length === 0) {
         }else {
@@ -94,26 +85,70 @@
         }
     });
 
-    document.getElementById('selectVinculo').addEventListener('change', function() {
-        // Pega o vinculo selecionado pelo usuário
-        let vinculoId = document.getElementById('selectVinculo').value;
+    function obterUltimaLAP(vinculoId, ocorrencias) {
+        const tiposLAP = [
+            "Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909",
+            "Licença para Aprimoramento Profissional - Lei 13.909 - Decisão Judicial"
+        ];
+
+        // Filtra as LAPs do vínculo
+        const laps = ocorrencias.filter(o => 
+            o.vinculo_id === vinculoId &&
+            tiposLAP.includes(o.tipo_de_ocorrencia) &&
+            o.data_de_invalidacao === null
+        );
+
+        if (laps.length === 0) return null;
         
-        // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
-        servidorData['data']['vinculos'].forEach(vinculo => {
-            if(vinculo['id'] == vinculoId){
-                document.getElementById("inputCargo").value = vinculo['cargo'];
-                document.getElementById("inputFuncao").value = vinculo['funcao'];
-                document.getElementById("inputLotacao").value = vinculo['unidade'];
+        // Ordena descrescente por id (se maior id => mais recente)
+        laps.sort((a, b) => b.id - a.id);
+        console.log(laps)
+        
+        // Retorna a LAP mais recente
+        return laps[0];
+       
+    }
+
+    function preencherTabelaVinculos(vinculos, ocorrencias) {
+        let tbody = document.getElementById("tbodyVinculos");
+        tbody.innerHTML = "";
+        console.log(ocorrencias)
+
+        vinculos.forEach((vinculo, idx) => {
+            const lap = obterUltimaLAP(vinculo.id, ocorrencias);
+
+            let texto, classe, detalhes = "";
+            if (lap) {
+                texto = "Sim";
+                classe = "bg-success";
+                detalhes = `<br><small>${lap.data_de_inicio} a ${lap.data_de_termino}</small>`;
+            } else {
+                texto = "Não";
+                classe = "bg-secondary";
             }
+
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <th scope="row" class="text-center align-middle">
+                    <input type="checkbox" class="checkbox-vinculo" name="vinculosSelecionados" value="${vinculo.id}" id="chkVinculo_${idx}">
+                </th>
+                <td class="text-center align-middle">${vinculo.vinculo}</td>
+                <td class="text-center align-middle">${vinculo.cargo}</td>
+                <td class="align-middle">${vinculo.funcao}</td>
+                <td class="align-middle">${vinculo.unidade}</td>
+                <td class="text-center align-middle">
+                    <span class="badge ${classe}">
+                        ${texto}
+                        ${detalhes}
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(tr);
         });
-    });
+    }
 
     function limpaCampos(){
-        document.getElementById("selectVinculo").innerHTML = "";
-        document.getElementById("inputNome").value = "";
-        document.getElementById("inputCargo").value = "";
-        document.getElementById("inputFuncao").value = "";
-        document.getElementById("inputLotacao").value = "";
+       document.getElementById("tbodyVinculos").innerHTML = "";
     }
 
     document.getElementById("selectTipoDiploma").addEventListener("change", function(){
@@ -127,4 +162,15 @@
             dataReconhecimento.setAttribute("hidden", true)
         }
     });
+
+    document.getElementById("formCadastrarProcesso").addEventListener("submit", function(e) {
+        const checkboxes = document.querySelectorAll(".checkbox-vinculo");
+        const algumMarcado = Array.from(checkboxes).some(cb => cb.checked);
+
+        if (!algumMarcado) {
+            e.preventDefault(); // Impede o submit
+            modalAviso('error', 'Erro', "Selecione pelo menos um vínculo antes de enviar o formulário.");
+        }
+    });
+
 </script>

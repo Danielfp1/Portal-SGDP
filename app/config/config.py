@@ -32,6 +32,7 @@ from app.routes.sistema_de_cadastro_de_processos.sistema_de_cadastro_de_processo
 from app.routes.sistema_de_declaracoes_da_suponto.sistema_de_declaracoes_da_suponto import sistema_de_declaracoes_da_suponto_blueprint
 from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import sistema_de_gratificacao_de_formacao_avancada_blueprint
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
+from app.routes.sistema_de_buscar_modulacoes_2.sistema_de_buscar_modulacoes_2 import sistema_de_buscar_modulacoes_2_blueprint
 from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
 from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio import sistema_de_estagio_probatorio_blueprint
 from app.routes.base.update import update_page
@@ -41,6 +42,9 @@ from app.routes.sistema_de_ressarcimentos.sistema_de_ressarcimentos import siste
 from app.config.db import db
 from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco import sistema_de_atualizacao_do_banco_blueprint
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
+from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
+from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
+from app.routes.pbix_contratos.pbix_contratos import pbix_contratos_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -61,24 +65,26 @@ def configure_flask(app) -> None:
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
-    app.config['Sistema de Atualização do Banco'] = '1.0.0'
+    app.config['Sistema de Atualização do Banco'] = '1.1.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '2.1.0'
+    app.config['Sistema de Declarações da SUPONTO'] = '2.1.1'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.2.0'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.3.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.0'
     app.config['Sistema de Frequência'] = '0.1.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.1'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.2'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
-    app.config['Sistema de Buscar Modulações'] = '1.0.2'
-    app.config['Sistema de Férias Coletivas'] = '1.4.0'
+    app.config['Sistema de Férias Coletivas'] = '1.10.0'
+    app.config['Sistema de Buscar Modulações'] = '1.0.3'
+    app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.5'
 
 
 def configure_blueprints(app) -> None:
@@ -101,6 +107,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_atualizacao_do_banco_blueprint, url_prefix='/sistema_de_atualizacao_do_banco')
     app.register_blueprint(sistema_de_acessos_blueprint, url_prefix='/sistema_de_acessos')
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
+    app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_de_aposentadoria')
+    app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
+
+    app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
+    app.register_blueprint(pbix_contratos_blueprint, url_prefix='/painel_contratos')
 
 def configure_dotenv() -> dict:
     """
@@ -187,7 +198,7 @@ def configure_multiprocessing() -> None:
     """
 
     # Configura o multiprocessing para Windows
-    if multiprocessing.get_start_method(allow_none=True) is None:
+    if multiprocessing.get_start_method() is None:
         multiprocessing.freeze_support()
         multiprocessing.set_start_method("spawn")
 
@@ -307,7 +318,15 @@ def initialize_models():
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
-
+    from app.models.base.AutoLog import AutoLog
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.sistema_de_inclusao.InstituicaoEnsino import InstituicaoEnsino
+    from app.models.sistema_de_inclusao.Pais import Pais
+    from app.models.sistema_de_inclusao.UF import UF
+    from app.models.sistema_de_inclusao.Curso import Curso
+    
 
 def configure_db(app) -> None:
     """
