@@ -837,7 +837,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
 
         #   PAYLOAD CORRIGIDO
         payload = {
-            "IdUnidade": "15916",
+            "IdUnidade": id_unidade,
             "Documento": {
                 "IdProcedimento": numero_processo_str,
                 "Tipo": "G",
