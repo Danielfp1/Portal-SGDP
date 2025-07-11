@@ -75,6 +75,7 @@
                     // Se não tem vínculo, renderiza uma opção para cadastro na base
                 }else {
                     preencherTabelaVinculos(data['data']['vinculos'], data['data']['ocorrencias']);
+                    renderSeletorPorcentagem(data['data']['ocorrencias']);
                 }
             } else {
                 alert(data['data']['message']);
@@ -85,6 +86,43 @@
         }
     });
 
+    function renderSeletorPorcentagem(ocorrencias) {
+        let container = document.getElementById("selecaoPorcentagem");
+
+        const gratificao40 = ocorrencias.filter(ocorrencia => 
+            ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 40%"
+        );
+        const gratificao50 = ocorrencias.filter(ocorrencia => 
+            ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 50%"
+        );
+
+        if (gratificao50.length > 0) {
+            container.innerHTML = "<h5>O servidor já possui gratificação de doutorado!</h5>";
+            document.getElementById('btnCadastrar').disabled = true;
+        } 
+        else if (gratificao40.length > 0) {
+            container.innerHTML = `
+                <p><b>O servidor já possui gratificação de 40%!</b></p>
+                <div class="btn-group btn-group" role="group">
+                    <input type="radio" class="btn-check" name="radioPorcentagem" value="10%" id="option7" autocomplete="off" checked>
+                    <label class="btn btn-outline-success" for="option7">10%</label>
+                </div>
+            `
+        } 
+        else {
+            container.innerHTML = `
+                <p><b>O servidor ainda não possui gratificação</b></p>
+                <div class="btn-group btn-group" role="group">
+                    <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" autocomplete="off" checked>
+                    <label class="btn btn-outline-success" for="option5">40%</label>
+
+                    <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option6" autocomplete="off">
+                    <label class="btn btn-outline-success" for="option6">50%</label>
+                </div>
+            `
+        }
+    }
+
     function obterUltimaLAP(vinculoId, ocorrencias) {
         const tiposLAP = [
             "Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909",
@@ -94,8 +132,7 @@
         // Filtra as LAPs do vínculo
         const laps = ocorrencias.filter(o => 
             o.vinculo_id === vinculoId &&
-            tiposLAP.includes(o.tipo_de_ocorrencia) &&
-            o.data_de_invalidacao === null
+            tiposLAP.includes(o.tipo_de_ocorrencia)
         );
 
         if (laps.length === 0) return null;
@@ -149,6 +186,8 @@
 
     function limpaCampos(){
        document.getElementById("tbodyVinculos").innerHTML = "";
+       document.getElementById("selecaoPorcentagem").innerHTML = "";
+       document.getElementById('btnCadastrar').disabled = false;
     }
 
     document.getElementById("selectTipoDiploma").addEventListener("change", function(){

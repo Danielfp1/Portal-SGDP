@@ -1,0 +1,101 @@
+<script>
+    
+    function renderizarBadges(processo) {
+        const container = document.getElementById('badges-area-' + processo.id);
+        const badges = gerarBadgesDoProcesso(processo);
+        console.log('Badges geradas para o processo:', processo.id, badges);
+
+        container.innerHTML = badges.map(badge =>
+            `<span class="badge ${badge.classe} mx-1">${badge.texto}</span>`
+        ).join('');
+    }
+
+    function normalizarTexto(texto) {
+        return texto
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
+    function gerarBadgesDoProcesso(processo) {
+        const badges = [];
+
+        // Porcentagem
+        if (processo.porcentagem == '40%') {
+            badges.push({
+                texto: processo.porcentagem,
+                classe: 'bg-primary' // azul
+            });
+        }
+        else if (processo.porcentagem == '50%') {
+            badges.push({
+                texto: processo.porcentagem,
+                classe: 'bg-warning' // amarelo
+            });
+        } else if (processo.porcentagem == '10%') {
+            badges.push({
+                texto: processo.porcentagem,
+                classe: 'bg-danger' // vermelho
+            });
+        }
+
+        // Dois vínculos
+        if (processo.vinculos && processo.vinculos.includes('/')) {
+            badges.push({
+                texto: 'Dois vínculos',
+                classe: 'bg-dark' // preto
+            });
+        }
+
+        // Tipo de diploma
+        if (processo.tipo_diploma === "estrangeiro") {
+            badges.push({
+                texto: 'Estrangeiro',
+                classe: 'bg-secondary' // cinza
+            });
+        } else if (processo.tipo_diploma === "nacional") {
+            badges.push({
+                texto: 'Nacional',
+                classe: 'bg-info' // azul claro
+            });
+
+            // AL/DL
+            if (processo.data_conclusao_graduacao) {
+                const data = new Date(processo.data_conclusao_graduacao);
+                const dataCorte = new Date("2024-11-11T00:00:00");
+
+                if (data < dataCorte) {
+                    badges.push({
+                        texto: 'AL',
+                        classe: 'bg-success' // verde
+                    });
+                } else {
+                    badges.push({
+                        texto: 'DL',
+                        classe: 'bg-success' // verde
+                    });
+                }
+            
+            }
+            // área_conhecimento
+            if (processo.area_conhecimento) {
+                const area = normalizarTexto(processo.area_conhecimento);
+                if (area === "ensino" || area === "educacao") {
+                    badges.push({
+                        texto: 'AE',
+                        classe: 'bg-secondary' // cinza
+                    });
+                } else {
+                    badges.push({
+                        texto: 'AF',
+                        classe: 'bg-secondary' // cinza
+                    });
+                }
+            }
+        }
+
+        return badges;
+    }
+
+</script>
