@@ -1,13 +1,19 @@
+# Imports de terceiros
 import pyodbc
 import pandas as pd
 from flask import jsonify
 from datetime import date
 from sqlalchemy import create_engine
+import os
+import sys
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports locais
 from app.config.db import db
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
+from app.config.config import create_context
+# 
 
 class TratamentoLicencaPremioORM:
     def __init__(self, access_path, db_session):
@@ -24,11 +30,11 @@ class TratamentoLicencaPremioORM:
             )
             
             self.conn_access = pyodbc.connect(conn_string)
-            print("✅ Conectado ao MS Access com sucesso!")
+            print(" Conectado ao MS Access com sucesso!")
             return True
             
         except Exception as e:
-            print(f"❌ Erro ao conectar MS Access: {e}")
+            print(f" Erro ao conectar MS Access: {e}")
             return False
     
     def buscar_vinculos_sql_server(self):
@@ -68,11 +74,11 @@ class TratamentoLicencaPremioORM:
             
             df_vinculos = pd.DataFrame(data)
             
-            print(f"✅ Carregados {len(df_vinculos)} vínculos do SQL Server")
+            print(f" Carregados {len(df_vinculos)} vínculos do SQL Server")
             return df_vinculos
             
         except Exception as e:
-            print(f"❌ Erro ao buscar vínculos SQL Server: {e}")
+            print(f" Erro ao buscar vínculos SQL Server: {e}")
             return None
     
     def buscar_vinculos_alternativos(self):
@@ -113,11 +119,11 @@ class TratamentoLicencaPremioORM:
                 'vinculo_id': r.vinculo_id
             } for r in resultados])
             
-            print(f"✅ Carregados {len(df_vinculos)} vínculos únicos do SQL Server")
+            print(f" Carregados {len(df_vinculos)} vínculos únicos do SQL Server")
             return df_vinculos
             
         except Exception as e:
-            print(f"❌ Erro ao buscar vínculos alternativos: {e}")
+            print(f" Erro ao buscar vínculos alternativos: {e}")
             return None
     
     def buscar_tabela_access(self, nome_tabela):
@@ -126,11 +132,11 @@ class TratamentoLicencaPremioORM:
             query = f"SELECT * FROM {nome_tabela}"
             df = pd.read_sql(query, self.conn_access)
             
-            print(f"✅ Carregada tabela {nome_tabela} - {len(df)} registros")
+            print(f" Carregada tabela {nome_tabela} - {len(df)} registros")
             return df
             
         except Exception as e:
-            print(f"❌ Erro ao carregar tabela {nome_tabela}: {e}")
+            print(f" Erro ao carregar tabela {nome_tabela}: {e}")
             return None
     
     def corrigir_vinculos_nulos(self, df_tabela, coluna_cpf, coluna_vinculo, df_vinculos_corretos):
@@ -140,8 +146,8 @@ class TratamentoLicencaPremioORM:
             total_registros = len(df_tabela)
             nulos_antes = df_tabela[coluna_vinculo].isna().sum()
             
-            print(f"📊 Registros totais: {total_registros}")
-            print(f"📊 Vínculos nulos antes: {nulos_antes}")
+            print(f" Registros totais: {total_registros}")
+            print(f" Vínculos nulos antes: {nulos_antes}")
             
             # Faz merge com vínculos corretos
             df_corrigido = df_tabela.merge(
@@ -152,14 +158,14 @@ class TratamentoLicencaPremioORM:
                 suffixes=('', '_correto')
             )
             
-            # 🆕 CRIA A COLUNA OBS BASEADA NA DISPONIBILIDADE DO VÍNCULO
+            #  CRIA A COLUNA OBS BASEADA NA DISPONIBILIDADE DO VÍNCULO
             # Verifica se o vínculo foi encontrado no merge
             df_corrigido['Obs'] = df_corrigido.apply(
                 lambda row: 'Sim' if pd.notna(row['vinculo_id']) else 'Não', 
                 axis=1
             )
             
-            # 🆕 DETALHAMENTO DA LÓGICA OBS
+            #  DETALHAMENTO DA LÓGICA OBS
             # Se o vínculo original estava nulo E foi encontrado um vínculo correto = "Sim"
             # Se o vínculo original estava nulo E NÃO foi encontrado um vínculo correto = "Não"
             # Se o vínculo original já existia = "Sim" (não precisava de correção)
@@ -186,14 +192,14 @@ class TratamentoLicencaPremioORM:
             nulos_depois = df_corrigido[coluna_vinculo].isna().sum()
             corrigidos = nulos_antes - nulos_depois
             
-            # 🆕 ESTATÍSTICAS DA COLUNA OBS
+            #  ESTATÍSTICAS DA COLUNA OBS
             obs_sim = (df_corrigido['Obs'] == 'Sim').sum()
             obs_nao = (df_corrigido['Obs'] == 'Não').sum()
             
-            print(f"✅ Vínculos corrigidos: {corrigidos}")
-            print(f"📊 Vínculos nulos restantes: {nulos_depois}")
-            print(f"📊 Vínculos encontrados (Obs = Sim): {obs_sim}")
-            print(f"📊 Vínculos não encontrados (Obs = Não): {obs_nao}")
+            print(f" Vínculos corrigidos: {corrigidos}")
+            print(f" Vínculos nulos restantes: {nulos_depois}")
+            print(f" Vínculos encontrados (Obs = Sim): {obs_sim}")
+            print(f" Vínculos não encontrados (Obs = Não): {obs_nao}")
             
             return df_corrigido, {
                 'total_registros': total_registros,
@@ -205,7 +211,7 @@ class TratamentoLicencaPremioORM:
             }
             
         except Exception as e:
-            print(f"❌ Erro ao corrigir vínculos: {e}")
+            print(f" Erro ao corrigir vínculos: {e}")
             return None, None
     
     def _definir_obs_status(self, row, coluna_vinculo, era_nulo_original):
@@ -229,26 +235,28 @@ class TratamentoLicencaPremioORM:
             return 'Não'
             
         except Exception as e:
-            print(f"⚠️ Erro ao definir status Obs: {e}")
+            print(f" Erro ao definir status Obs: {e}")
             return 'Não'
     
     def salvar_tabela_corrigida(self, df, nome_tabela, destino='csv'):
         """Salva tabela corrigida"""
+        
+        caminho_destino = r"Z:\\SUPGDP\\SISTEMA_SGDP\\Gabriel\\LicencaPremio"
         try:
             if destino == 'csv':
-                arquivo = f"{nome_tabela}_corrigida.csv"
+                arquivo = os.path.join(caminho_destino, f"{nome_tabela}_corrigida.csv")
                 df.to_csv(arquivo, index=False, encoding='utf-8-sig')
-                print(f"✅ Tabela salva em: {arquivo}")
+                print(f" Tabela salva em: {arquivo}")
                 
             elif destino == 'excel':
-                arquivo = f"{nome_tabela}_corrigida.xlsx"
+                arquivo = os.path.join(caminho_destino, f"{nome_tabela}_corrigida.xlsx")
                 df.to_excel(arquivo, index=False)
-                print(f"✅ Tabela salva em: {arquivo}")
+                print(f" Tabela salva em: {arquivo}")
                 
             return True
             
         except Exception as e:
-            print(f"❌ Erro ao salvar tabela: {e}")
+            print(f" Erro ao salvar tabela: {e}")
             return False
     
     def processar_todas_tabelas(self):
@@ -261,7 +269,7 @@ class TratamentoLicencaPremioORM:
             # Busca vínculos corretos do SQL Server usando ORM
             df_vinculos = self.buscar_vinculos_sql_server()
             if df_vinculos is None:
-                print("🔄 Tentando método alternativo...")
+                print(" Tentando método alternativo...")
                 df_vinculos = self.buscar_vinculos_alternativos()
                 if df_vinculos is None:
                     return False
@@ -289,7 +297,7 @@ class TratamentoLicencaPremioORM:
             relatorio_geral = {}
             
             for config in tabelas_config:
-                print(f"\n🔄 Processando tabela: {config['nome']}")
+                print(f"\n Processando tabela: {config['nome']}")
                 
                 # Carrega tabela do Access
                 df_tabela = self.buscar_tabela_access(config['nome'])
@@ -318,7 +326,7 @@ class TratamentoLicencaPremioORM:
             return True
             
         except Exception as e:
-            print(f"❌ Erro no processamento: {e}")
+            print(f" Erro no processamento: {e}")
             return False
         
         finally:
@@ -329,7 +337,7 @@ class TratamentoLicencaPremioORM:
     def gerar_relatorio_final(self, relatorio):
         """Gera relatório final das correções"""
         print("\n" + "="*60)
-        print("📋 RELATÓRIO FINAL DE CORREÇÕES")
+        print(" RELATÓRIO FINAL DE CORREÇÕES")
         print("="*60)
         
         total_corrigidos = 0
@@ -337,7 +345,7 @@ class TratamentoLicencaPremioORM:
         total_obs_nao = 0
         
         for tabela, stats in relatorio.items():
-            print(f"\n📊 {tabela}:")
+            print(f"\n {tabela}:")
             print(f"   • Total de registros: {stats['total_registros']}")
             print(f"   • Vínculos nulos antes: {stats['nulos_antes']}")
             print(f"   • Vínculos nulos depois: {stats['nulos_depois']}")
@@ -349,7 +357,7 @@ class TratamentoLicencaPremioORM:
             total_obs_sim += stats['obs_sim']
             total_obs_nao += stats['obs_nao']
         
-        print(f"\n🎯 RESUMO GERAL:")
+        print(f"\n RESUMO GERAL:")
         print(f"   • Total de vínculos corrigidos: {total_corrigidos}")
         print(f"   • Total de vínculos encontrados: {total_obs_sim}")
         print(f"   • Total de vínculos não encontrados: {total_obs_nao}")
@@ -359,7 +367,7 @@ class TratamentoLicencaPremioORM:
         # Salva relatório em arquivo
         df_relatorio = pd.DataFrame.from_dict(relatorio, orient='index')
         df_relatorio.to_csv('relatorio_correcoes.csv', index=True)
-        print("📄 Relatório salvo em: relatorio_correcoes.csv")
+        print(" Relatório salvo em: relatorio_correcoes.csv")
 
 # FUNÇÃO PRINCIPAL PARA INTEGRAR COM SEU SISTEMA
 def corrigir_vinculos_licenca_premio():
@@ -373,11 +381,11 @@ def corrigir_vinculos_licenca_premio():
         # Cria instância do tratamento
         tratamento = TratamentoLicencaPremioORM(access_path, db.session)
         
-        print("🚀 Iniciando tratamento dos dados...")
+        print(" Iniciando tratamento dos dados...")
         success = tratamento.processar_todas_tabelas()
         
         if success:
-            print("✅ Tratamento concluído com sucesso!")
+            print(" Tratamento concluído com sucesso!")
             return jsonify({
                 "status": "success",
                 "message": "Vínculos corrigidos com sucesso! Nova coluna 'Obs' adicionada.",
@@ -399,7 +407,7 @@ def corrigir_vinculos_licenca_premio():
             }), 500
             
     except Exception as e:
-        print(f"❌ Erro na função principal: {e}")
+        print(f" Erro na função principal: {e}")
         return jsonify({
             "status": "error",
             "message": f"Erro ao corrigir vínculos: {str(e)}"
@@ -451,3 +459,13 @@ def buscar_estatisticas_vinculos():
             "status": "error",
             "message": f"Erro ao buscar estatísticas: {str(e)}"
         }), 500
+    
+if __name__ == "__main__":
+
+    # Inicialização
+    driver = None
+    app = create_context()
+
+    # Cria o contexto do app
+    with app.app_context():
+        corrigir_vinculos_licenca_premio()

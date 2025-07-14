@@ -1,14 +1,19 @@
+# Imports de terceiros
 import pyodbc
 import pandas as pd
 from flask import jsonify
 from datetime import date
 from sqlalchemy import create_engine, and_, or_
+import os
+import sys
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports locais
 from app.config.db import db
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Servidor import Servidor
 from app.models.base.Ocorrencia import Ocorrencia  # Assumindo que existe este model
+from app.config.config import create_context
 
 class TratamentoLicencaPremioORM:
     def __init__(self, access_path, db_session):
@@ -25,11 +30,11 @@ class TratamentoLicencaPremioORM:
             )
             
             self.conn_access = pyodbc.connect(conn_string)
-            print("✅ Conectado ao MS Access com sucesso!")
+            print(" Conectado ao MS Access com sucesso!")
             return True
             
         except Exception as e:
-            print(f"❌ Erro ao conectar MS Access: {e}")
+            print(f" Erro ao conectar MS Access: {e}")
             return False
     
     def buscar_vinculos_sql_server(self):
@@ -37,21 +42,26 @@ class TratamentoLicencaPremioORM:
         Busca vínculos ATIVOS e SEM APOSENTADORIA POR INVALIDEZ do SQL Server usando SQLAlchemy ORM
         """
         try:
-            # 🔍 TIPOS DE OCORRÊNCIA PARA EXCLUIR (Aposentadoria por Invalidez)
+            #  TIPOS DE OCORRÊNCIA PARA EXCLUIR (Aposentadoria por Invalidez)
             tipos_aposentadoria_invalidez = [
-                "Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado"
+                "Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado",
+                "Aposentadoria por Invalidez - Integral - Com paridade",
+                "Aposentadoria por Invalidez - Integral - Sem paridade",
+                "Aposentadoria por Invalidez - Proporcional - Com paridade",
+                "Aposentadoria por Invalidez - Proporcional - Sem paridade",
+                "Previdência Complementar do Estado de Goiás - PREVCOM - Cobertura Adicional por Invalidez"
             ]
             
-            print("🔍 Buscando vínculos ativos e sem aposentadoria por invalidez...")
+            print(" Buscando vínculos ativos e sem aposentadoria por invalidez...")
             
-            # 🔍 SUBQUERY: Vínculos com aposentadoria por invalidez (para excluir)
+            #  SUBQUERY: Vínculos com aposentadoria por invalidez (para excluir)
             subquery_invalidez = self.db.query(
                 Ocorrencia.vinculo_id
             ).filter(
                 Ocorrencia.tipo_de_ocorrencia.in_(tipos_aposentadoria_invalidez)
             ).distinct().subquery()
             
-            # 🔍 QUERY PRINCIPAL: Vínculos ativos SEM aposentadoria por invalidez
+            #  QUERY PRINCIPAL: Vínculos ativos SEM aposentadoria por invalidez
             query = self.db.query(
                 Servidor.cpf,
                 Vinculo.id.label('vinculo_id'),
@@ -61,11 +71,11 @@ class TratamentoLicencaPremioORM:
                 Vinculo, Servidor.id == Vinculo.servidor_id
             ).filter(
                 and_(
-                    # ✅ Apenas CPFs válidos
+                    #  Apenas CPFs válidos
                     Servidor.cpf.isnot(None),
-                    # ✅ Apenas vínculos ativos (data_fim is null)
+                    #  Apenas vínculos ativos (data_fim is null)
                     Vinculo.data_fim.is_(None),
-                    # ✅ Excluir vínculos com aposentadoria por invalidez
+                    #  Excluir vínculos com aposentadoria por invalidez
                     ~Vinculo.id.in_(subquery_invalidez)
                 )
             ).order_by(
@@ -77,7 +87,7 @@ class TratamentoLicencaPremioORM:
             # Executar query
             resultados = query.all()
             
-            print(f"📊 Total de vínculos encontrados (antes do filtro por CPF): {len(resultados)}")
+            print(f" Total de vínculos encontrados (antes do filtro por CPF): {len(resultados)}")
             
             # Converter para DataFrame e pegar apenas o primeiro (mais recente) por CPF
             data = []
@@ -95,13 +105,13 @@ class TratamentoLicencaPremioORM:
             
             df_vinculos = pd.DataFrame(data)
             
-            print(f"✅ Vínculos ativos carregados: {len(df_vinculos)}")
-            print(f"📊 CPFs únicos processados: {len(cpfs_processados)}")
+            print(f" Vínculos ativos carregados: {len(df_vinculos)}")
+            print(f" CPFs únicos processados: {len(cpfs_processados)}")
             
             return df_vinculos
             
         except Exception as e:
-            print(f"❌ Erro ao buscar vínculos SQL Server: {e}")
+            print(f" Erro ao buscar vínculos SQL Server: {e}")
             return None
     
     def buscar_vinculos_alternativos(self):
@@ -111,14 +121,16 @@ class TratamentoLicencaPremioORM:
         try:
             from sqlalchemy import func, not_
             
-            print("🔄 Usando método alternativo com filtros específicos...")
+            print(" Usando método alternativo com filtros específicos...")
             
             # Tipos de aposentadoria por invalidez para excluir
             tipos_aposentadoria_invalidez = [
                 "Afastamento - Servidor Aposentado por Invalidez Definitiva ou por Tempo Determinado",
+                "Aposentadoria por Invalidez - Integral - Com paridade",
                 "Aposentadoria por Invalidez - Integral - Sem paridade",
                 "Aposentadoria por Invalidez - Proporcional - Com paridade", 
-                "Aposentadoria por Invalidez - Proporcional - Sem paridade"
+                "Aposentadoria por Invalidez - Proporcional - Sem paridade",
+                "Previdência Complementar do Estado de Goiás - PREVCOM - Cobertura Adicional por Invalidez"
             ]
             
             # Primeiro, busca todos os vínculos ativos
@@ -136,7 +148,7 @@ class TratamentoLicencaPremioORM:
                 )
             ).all()
             
-            print(f"📊 Vínculos ativos encontrados: {len(vinculos_ativos)}")
+            print(f" Vínculos ativos encontrados: {len(vinculos_ativos)}")
             
             # Busca vínculos com aposentadoria por invalidez
             vinculos_com_invalidez = self.db.query(
@@ -147,7 +159,7 @@ class TratamentoLicencaPremioORM:
             
             vinculos_invalidez_ids = {v.vinculo_id for v in vinculos_com_invalidez}
             
-            print(f"📊 Vínculos com aposentadoria por invalidez: {len(vinculos_invalidez_ids)}")
+            print(f" Vínculos com aposentadoria por invalidez: {len(vinculos_invalidez_ids)}")
             
             # Filtra vínculos ativos SEM aposentadoria por invalidez
             vinculos_validos = []
@@ -168,13 +180,13 @@ class TratamentoLicencaPremioORM:
             
             df_vinculos = pd.DataFrame(vinculos_validos)
             
-            print(f"✅ Vínculos válidos (ativos + sem invalidez): {len(df_vinculos)}")
-            print(f"📊 CPFs únicos processados: {len(cpfs_processados)}")
+            print(f" Vínculos válidos (ativos + sem invalidez): {len(df_vinculos)}")
+            print(f" CPFs únicos processados: {len(cpfs_processados)}")
             
             return df_vinculos
             
         except Exception as e:
-            print(f"❌ Erro ao buscar vínculos alternativos: {e}")
+            print(f" Erro ao buscar vínculos alternativos: {e}")
             return None
     
     def validar_vinculos_encontrados(self, df_vinculos):
@@ -182,11 +194,11 @@ class TratamentoLicencaPremioORM:
         Valida os vínculos encontrados e gera estatísticas
         """
         try:
-            print("\n🔍 VALIDANDO VÍNCULOS ENCONTRADOS...")
+            print("\n VALIDANDO VÍNCULOS ENCONTRADOS...")
             
             # Estatísticas básicas
             total_vinculos = len(df_vinculos)
-            print(f"📊 Total de vínculos válidos: {total_vinculos}")
+            print(f" Total de vínculos válidos: {total_vinculos}")
             
             # Verifica se há vínculos com data_fim não nula (não deveria haver)
             vinculos_com_data_fim = df_vinculos[df_vinculos['data_fim'].notna()]
@@ -208,14 +220,14 @@ class TratamentoLicencaPremioORM:
             if 'data_inicio' in df_vinculos.columns:
                 df_vinculos['data_inicio'] = pd.to_datetime(df_vinculos['data_inicio'])
                 vinculos_por_ano = df_vinculos.groupby(df_vinculos['data_inicio'].dt.year).size()
-                print(f"📊 Vínculos por ano de início:")
+                print(f" Vínculos por ano de início:")
                 for ano, count in vinculos_por_ano.tail(5).items():
                     print(f"   - {ano}: {count} vínculos")
             
-            print("✅ Validação concluída!\n")
+            print(" Validação concluída!\n")
             
         except Exception as e:
-            print(f"❌ Erro na validação: {e}")
+            print(f" Erro na validação: {e}")
     
     def buscar_tabela_access(self, nome_tabela):
         """Busca tabela do MS Access"""
@@ -223,11 +235,11 @@ class TratamentoLicencaPremioORM:
             query = f"SELECT * FROM {nome_tabela}"
             df = pd.read_sql(query, self.conn_access)
             
-            print(f"✅ Carregada tabela {nome_tabela} - {len(df)} registros")
+            print(f" Carregada tabela {nome_tabela} - {len(df)} registros")
             return df
             
         except Exception as e:
-            print(f"❌ Erro ao carregar tabela {nome_tabela}: {e}")
+            print(f" Erro ao carregar tabela {nome_tabela}: {e}")
             return None
     
     def corrigir_vinculos_nulos(self, df_tabela, coluna_cpf, coluna_vinculo, df_vinculos_corretos):
@@ -237,8 +249,8 @@ class TratamentoLicencaPremioORM:
             total_registros = len(df_tabela)
             nulos_antes = df_tabela[coluna_vinculo].isna().sum()
             
-            print(f"📊 Registros totais: {total_registros}")
-            print(f"📊 Vínculos nulos antes: {nulos_antes}")
+            print(f" Registros totais: {total_registros}")
+            print(f" Vínculos nulos antes: {nulos_antes}")
             
             # Faz merge com vínculos corretos
             df_corrigido = df_tabela.merge(
@@ -249,13 +261,13 @@ class TratamentoLicencaPremioORM:
                 suffixes=('', '_correto')
             )
             
-            # 🆕 CRIA A COLUNA OBS BASEADA NA DISPONIBILIDADE DO VÍNCULO
+            #  CRIA A COLUNA OBS BASEADA NA DISPONIBILIDADE DO VÍNCULO
             df_corrigido['Obs'] = df_corrigido.apply(
                 lambda row: 'Sim' if pd.notna(row['vinculo_id']) else 'Não', 
                 axis=1
             )
             
-            # 🆕 LÓGICA ESPECÍFICA PARA OBS
+            #  LÓGICA ESPECÍFICA PARA OBS
             # Se o vínculo original estava nulo E foi encontrado um vínculo correto = "Sim"
             # Se o vínculo original estava nulo E NÃO foi encontrado um vínculo correto = "Não"
             # Se o vínculo original já existia = "Sim" (não precisava de correção)
@@ -285,14 +297,14 @@ class TratamentoLicencaPremioORM:
             nulos_depois = df_corrigido[coluna_vinculo].isna().sum()
             corrigidos = nulos_antes - nulos_depois
             
-            # 🆕 ESTATÍSTICAS DA COLUNA OBS
+            #  ESTATÍSTICAS DA COLUNA OBS
             obs_sim = (df_corrigido['Obs'] == 'Sim').sum()
             obs_nao = (df_corrigido['Obs'] == 'Não').sum()
             
-            print(f"✅ Vínculos corrigidos: {corrigidos}")
-            print(f"📊 Vínculos nulos restantes: {nulos_depois}")
-            print(f"📊 Vínculos encontrados (Obs = Sim): {obs_sim}")
-            print(f"📊 Vínculos não encontrados (Obs = Não): {obs_nao}")
+            print(f" Vínculos corrigidos: {corrigidos}")
+            print(f" Vínculos nulos restantes: {nulos_depois}")
+            print(f" Vínculos encontrados (Obs = Sim): {obs_sim}")
+            print(f" Vínculos não encontrados (Obs = Não): {obs_nao}")
             
             return df_corrigido, {
                 'total_registros': total_registros,
@@ -304,7 +316,7 @@ class TratamentoLicencaPremioORM:
             }
             
         except Exception as e:
-            print(f"❌ Erro ao corrigir vínculos: {e}")
+            print(f" Erro ao corrigir vínculos: {e}")
             return None, None
     
     def salvar_tabela_corrigida(self, df, nome_tabela, destino='csv'):
@@ -313,17 +325,17 @@ class TratamentoLicencaPremioORM:
             if destino == 'csv':
                 arquivo = f"{nome_tabela}_corrigida.csv"
                 df.to_csv(arquivo, index=False, encoding='utf-8-sig')
-                print(f"✅ Tabela salva em: {arquivo}")
+                print(f" Tabela salva em: {arquivo}")
                 
             elif destino == 'excel':
                 arquivo = f"{nome_tabela}_corrigida.xlsx"
                 df.to_excel(arquivo, index=False)
-                print(f"✅ Tabela salva em: {arquivo}")
+                print(f" Tabela salva em: {arquivo}")
                 
             return True
             
         except Exception as e:
-            print(f"❌ Erro ao salvar tabela: {e}")
+            print(f" Erro ao salvar tabela: {e}")
             return False
     
     def processar_todas_tabelas(self):
@@ -334,11 +346,11 @@ class TratamentoLicencaPremioORM:
                 return False
             
             # Busca vínculos corretos do SQL Server usando ORM
-            print("🔍 Buscando vínculos ativos e sem aposentadoria por invalidez...")
+            print(" Buscando vínculos ativos e sem aposentadoria por invalidez...")
             df_vinculos = self.buscar_vinculos_sql_server()
             
             if df_vinculos is None:
-                print("🔄 Tentando método alternativo...")
+                print(" Tentando método alternativo...")
                 df_vinculos = self.buscar_vinculos_alternativos()
                 if df_vinculos is None:
                     return False
@@ -369,7 +381,7 @@ class TratamentoLicencaPremioORM:
             relatorio_geral = {}
             
             for config in tabelas_config:
-                print(f"\n🔄 Processando tabela: {config['nome']}")
+                print(f"\n Processando tabela: {config['nome']}")
                 
                 # Carrega tabela do Access
                 df_tabela = self.buscar_tabela_access(config['nome'])
@@ -398,7 +410,7 @@ class TratamentoLicencaPremioORM:
             return True
             
         except Exception as e:
-            print(f"❌ Erro no processamento: {e}")
+            print(f" Erro no processamento: {e}")
             return False
         
         finally:
@@ -409,8 +421,8 @@ class TratamentoLicencaPremioORM:
     def gerar_relatorio_final(self, relatorio):
         """Gera relatório final das correções"""
         print("\n" + "="*70)
-        print("📋 RELATÓRIO FINAL DE CORREÇÕES")
-        print("🔍 Filtros aplicados: Vínculos ATIVOS + SEM aposentadoria por invalidez")
+        print(" RELATÓRIO FINAL DE CORREÇÕES")
+        print(" Filtros aplicados: Vínculos ATIVOS + SEM aposentadoria por invalidez")
         print("="*70)
         
         total_corrigidos = 0
@@ -418,7 +430,7 @@ class TratamentoLicencaPremioORM:
         total_obs_nao = 0
         
         for tabela, stats in relatorio.items():
-            print(f"\n📊 {tabela}:")
+            print(f"\n {tabela}:")
             print(f"   • Total de registros: {stats['total_registros']}")
             print(f"   • Vínculos nulos antes: {stats['nulos_antes']}")
             print(f"   • Vínculos nulos depois: {stats['nulos_depois']}")
@@ -430,13 +442,13 @@ class TratamentoLicencaPremioORM:
             total_obs_sim += stats['obs_sim']
             total_obs_nao += stats['obs_nao']
         
-        print(f"\n🎯 RESUMO GERAL:")
+        print(f"\n RESUMO GERAL:")
         print(f"   • Total de vínculos corrigidos: {total_corrigidos}")
         print(f"   • Total de vínculos encontrados: {total_obs_sim}")
         print(f"   • Total de vínculos não encontrados: {total_obs_nao}")
         print(f"   • Taxa de sucesso: {round((total_obs_sim / (total_obs_sim + total_obs_nao)) * 100, 2)}%")
         
-        print(f"\n📝 CRITÉRIOS DE FILTRO APLICADOS:")
+        print(f"\n CRITÉRIOS DE FILTRO APLICADOS:")
         print(f"   • Vínculos ativos (data_fim IS NULL)")
         print(f"   • Excluídos aposentados por invalidez")
         print(f"   • Apenas um vínculo por CPF (mais recente)")
@@ -445,7 +457,7 @@ class TratamentoLicencaPremioORM:
         # Salva relatório em arquivo
         df_relatorio = pd.DataFrame.from_dict(relatorio, orient='index')
         df_relatorio.to_csv('relatorio_correcoes.csv', index=True)
-        print("📄 Relatório salvo em: relatorio_correcoes.csv")
+        print(" Relatório salvo em: relatorio_correcoes.csv")
 
 
 # FUNÇÃO PRINCIPAL PARA INTEGRAR COM SEU SISTEMA
@@ -460,12 +472,12 @@ def corrigir_vinculos_licenca_premio():
         # Cria instância do tratamento
         tratamento = TratamentoLicencaPremioORM(access_path, db.session)
         
-        print("🚀 Iniciando tratamento dos dados...")
-        print("🔍 Aplicando filtros: Vínculos ATIVOS + SEM aposentadoria por invalidez")
+        print(" Iniciando tratamento dos dados...")
+        print(" Aplicando filtros: Vínculos ATIVOS + SEM aposentadoria por invalidez")
         success = tratamento.processar_todas_tabelas()
         
         if success:
-            print("✅ Tratamento concluído com sucesso!")
+            print(" Tratamento concluído com sucesso!")
             return jsonify({
                 "status": "success",
                 "message": "Vínculos corrigidos com sucesso! Filtros aplicados: ativos + sem aposentadoria por invalidez",
@@ -492,8 +504,18 @@ def corrigir_vinculos_licenca_premio():
             }), 500
             
     except Exception as e:
-        print(f"❌ Erro na função principal: {e}")
+        print(f" Erro na função principal: {e}")
         return jsonify({
             "status": "error",
             "message": f"Erro ao corrigir vínculos: {str(e)}"
         }), 500
+
+if __name__ == "__main__":
+
+    # Inicialização
+    driver = None
+    app = create_context()
+
+    # Cria o contexto do app
+    with app.app_context():
+        corrigir_vinculos_licenca_premio()

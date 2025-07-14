@@ -53,18 +53,22 @@ def consultar_processos_page():
     """
     try:
         status = request.args.get('status', default="Todos", type=str)
+        mes_referencia = request.args.get('mes_referencia', default="Todos os meses", type=str)
         query = request.args.get('query', default=None, type=str)
         page = request.args.get('page', default=1, type=int)
 
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "mes_referencia": mes_referencia, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
         data = response.json()
         
         return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
                                processos=data['processos'],
                                status=status,
+                               mes_referencia=mes_referencia,
                                query=query,
                                page=page,
-                               pages=data['paginas_total'])
+                               pages=data['paginas_total'],
+                               meses_referencia=data['meses_referencia'],
+                            )
     
     except Exception as e:
         

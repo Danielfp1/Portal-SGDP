@@ -1,0 +1,22 @@
+{% extends 'base/template/template.html' %}
+
+{% from 'paineis_sgdp/menu/_card/_card.html' import option %}
+
+{# Opções do usuário com base no nível de acesso #}
+{% set options = [
+    {
+        "label": "Cadastrar Cessão",
+        "nivel_acesso": 1,
+        "url": url_for('painel_sgdp.painel_contratos', **request.args),
+    },
+    {
+        "label": "Calcular Ressarcimento",
+        "nivel_acesso": 1,
+        "url": url_for('painel_sgdp.disciplina_graduacao', **request.args),
+    }
+] %}
+
+{# Conteúdo da página #}
+{% block content %}
+
+{% endblock %}

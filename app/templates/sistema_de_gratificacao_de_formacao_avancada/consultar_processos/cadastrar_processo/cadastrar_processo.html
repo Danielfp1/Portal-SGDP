@@ -43,30 +43,21 @@
                 <div class="card mt-4 shadow-sm rounded-4">
                     <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Processo</div>
                     <div class="card-body">
-                        <div class="row g-3">
+                        <div class="row g-3 align-items-center" style="min-height: 100px;">
                             <div class="col-md-3">
-                                <div class="form-floating">
+                                <div class="form-floating mb-2">
                                     <input type="text" class="form-control" name="inputProcesso" id="inputProcesso" placeholder="Processo" required>
                                     <label for="inputProcesso">Processo</label>
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="form-floating">
                                     <input type="text" class="form-control" name="inputEventoRequerimento" id="inputEventoRequerimento" placeholder="Evento Req" required>
                                     <label for="inputEventoRequerimento">Nº Evento Req</label>
                                 </div>
                             </div>
-                            <div class="col-md-3 d-flex align-items-stretch">
-                                <div class="btn-group btn-group" role="group">
-                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" autocomplete="off" checked>
-                                    <label class="btn btn-outline-success" for="option5">40%</label>
-
-                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option6" autocomplete="off">
-                                    <label class="btn btn-outline-success" for="option6">50%</label>
-
-                                    <input type="radio" class="btn-check" name="radioPorcentagem" value="10%" id="option7" autocomplete="off">
-                                    <label class="btn btn-outline-success" for="option7">10%</label>
-                                </div>
+                            <div class="col-md-6 d-flex justify-content-center align-items-center">
+                                <div id="selecaoPorcentagem" class="d-flex flex-column align-items-center"></div>
                             </div>
                         </div>
                     </div>
@@ -138,7 +129,7 @@
 
                 <div class="text-center mt-4">
                     <a href="/sistema_de_gratificacao_de_formacao_avancada/consultar_processos" type="button" class="btn btn-outline-secondary px-4 me-2">Fechar</a>
-                    <button type="submit" class="btn btn-success px-4">Cadastrar</button>
+                    <button type="submit" class="btn btn-success px-4" id="btnCadastrar">Cadastrar</button>
                 </div>
             </form>
         </div>

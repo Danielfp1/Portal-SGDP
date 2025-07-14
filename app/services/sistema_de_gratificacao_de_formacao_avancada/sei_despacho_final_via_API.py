@@ -98,10 +98,17 @@ def gerar_despacho_sei(data):
                     else:
                         cargo = processo['vinculos'][0]['cargo'] + " e " + processo['vinculos'][1]['cargo']
 
-                    # Define o valor vinculo
+                    # Verifica se tem mais de uma lotação e define as unidades 
+                    if processo['vinculos'][0]['mdl_superior'] == processo['vinculos'][1]['mdl_superior']:
+                        unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}']
+                    else:
+                        unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}', f'{processo['vinculos'][1]['mdl_superior']:05}']
+                    
+                    # Define o vínculo
                     vinculo = str(processo['vinculos'][0]['vinculo']) + " e " +  str(processo['vinculos'][1]['vinculo'])
-                    unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}', f'{processo['vinculos'][1]['mdl_superior']:05}']
+                    
                 else:
+                    # Se só tem um vínculo, define o valor
                     vinculo = processo['vinculos'][0]['vinculo']
                     cargo = processo['vinculos'][0]['cargo']
                     unidades = [f'{processo['vinculos'][0]['mdl_superior']:05}']
@@ -235,10 +242,16 @@ def gerar_despacho_sei(data):
                 # Salva o PDF de concessão na devida pasta
                 salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
 
-                # Encaminha para a unidade superior e as seguintes:
+                # Se a unidade superior for o gabinete, encaminha para a lotação:
+                if '00405' in unidades:
+                    unidades.remove('00405')
+                    unidades.append(processo['vinculos'][0]['mdl'])
+                
+                # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')
                 unidades.append('SEDUC/GEFOP-11159')
-                enviar_processo(driver, unidades)                    
+                
+                enviar_processo(driver, unidades)
 
                 # Atualiza o registro com o status de sucesso
                 continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")

@@ -824,7 +824,7 @@ def inserir_declaracao_sei(id_unidade, numero_processo, corpo_texto, nome_usuari
         print(f"   Processo como string: '{numero_processo_str}'")
         
         #    USAR F-STRING PARA INCLUIR A VARIÁVEL (data)
-        data = f"""<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data de assinatura eletrônica</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>CELIA MARIA LOPES DE ARAÚJO MARTINS</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Gerente de Modulação de Servidores</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>{nome_assinante}</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Analista</p><br>"""
+        data = f"""<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Esta declaração é emitida para fins de <b>cumprimento de sentença judicial</b>, conforme solicitado nos autos.<br><br></p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Goiânia, data de assinatura eletrônica</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>CELIA MARIA LOPES DE ARAÚJO MARTINS</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Gerente de Modulação de Servidores</p><br><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'><b>{nome_assinante}</b></p><p style='text-align:center; font-family:Calibri; margin: 0 4px 0 4px;'>Analista</p><br>"""
         info_gerais = dados_declaracao.get('informacoes_gerais', {})
         nome_servidor = info_gerais.get('nome_servidor', 'NÃO INFORMADO')
 
@@ -1153,7 +1153,7 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
         cpf = info_gerais.get('cpf', 'NÃO INFORMADO')
         
         #    CABEÇALHO DA DECLARAÇÃO
-        cabecalho = f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>Declaramos para os devidos fins que, <b>{nome_servidor}</b>, CPF nº <b>{cpf}</b>, prestou serviços nesta Pasta, em regime de Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente alterada pela Lei nº 20.918, de 21 de dezembro de 2020, pelos períodos compreendidos:</p>"""
+        cabecalho = f"""<p class='Texto_Justificado_Recuo_Primeira_Linha'>Declaramos, para os devidos fins, que <b>{nome_servidor}</b>, CPF nº <b>{cpf}</b>, prestou serviços nesta Pasta, sob o regime de Contrato Temporário, anteriormente regida pela Lei nº 13.664, de 27 de julho de 2000, atualmente alterada pela Lei nº 20.918, de 21 de dezembro de 2020, no período abaixo especificado:</p>"""
         
         #    PROCESSAR CADA VÍNCULO
         lista_vinculos = []
@@ -1176,22 +1176,23 @@ def gerar_corpo_declaracao_tempo_servico(dados_declaracao):
             
             #    MONTAR LINHA NO FORMATO: Cargo - Funções - SEDUC [Vínculo] - Período
             if funcoes_formatadas:
-                linha_vinculo = f"{cargo_limpo} - {funcoes_formatadas} - SEDUC [{numero_vinculo}] - {periodo_correto}."
+                linha_vinculo = f"<li><p class='Texto_Justificado_Recuo_Primeira_Linha'><b>Cargo</b>: {cargo_limpo} - SEDUC [{numero_vinculo}]</p></li><br><li><b>Período de exercício:</b> {periodo_correto}</li><br><li><b>Função(ões):</b> {funcoes_formatadas}</li><br><li><b>Classificação:</b> Em </li>"
             else:
-                linha_vinculo = f"{cargo_limpo} - (Função não informada) - SEDUC [{numero_vinculo}] - {periodo_correto}."
+                linha_vinculo = f"<b>Cargo</b>: {cargo_limpo} - SEDUC [{numero_vinculo}] - {periodo_correto} (Função não informada)."
             
             lista_vinculos.append(linha_vinculo)
             print(f"   Vínculo formatado: {linha_vinculo}")
         
         #    COMBINAR CABEÇALHO + LISTA
         if lista_vinculos:
-            vinculos_html = ""
+            vinculos_html = "<hr><br>"
             for linha in lista_vinculos:
-                vinculos_html += f"<p class='Item_Inciso_Romano'>{linha}</p>"
-            
+                # vinculos_html += f"<p class='Item_Inciso_Romano'>{linha}</p>"
+                vinculos_html += f"<ul>{linha}</ul><br><hr><br>"
+            #Lista com marcadores
             corpo_final = cabecalho + "<br>" + vinculos_html
         else:
-            corpo_final = cabecalho + "<p class='Texto_Alinhado_Esquerda'>Nenhum vínculo encontrado.</p>"
+            corpo_final = cabecalho + "<br><p>Nenhum vínculo encontrado.</p>"
         
         print(f"   Declaração gerada: {len(lista_vinculos)} vínculos")
         
@@ -1332,7 +1333,7 @@ def coletar_funcoes_vinculo(vinculo):
                         print(f"DETECTADO: Função Administrativo preenchida manualmente!")
                     
                     #    FORMATO: código (descrição - classificação)
-                    funcao_formatada = f"{cod_funcao} ({desc_funcao} - {classificacao})"
+                    funcao_formatada = f"{cod_funcao} ({desc_funcao})"
                     funcoes_lista.append(funcao_formatada)
                     print(f"       Função formatada: {funcao_formatada}")
                 else:
