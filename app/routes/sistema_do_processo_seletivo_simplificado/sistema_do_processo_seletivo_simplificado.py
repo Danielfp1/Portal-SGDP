@@ -643,7 +643,7 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Verifica o entrevistador
-            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
+            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer", "Celia"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
                 flash("Entrevistador inválido.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
@@ -705,6 +705,14 @@ def lancar_convocacoes_page():
                     os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
                     os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
                     os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
+            elif entrevistador == 'Celia':
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    os.getenv('ZOOM_PSS_CELIA_CLIENT_ID'),
+                    os.getenv('ZOOM_PSS_CELIA_CLIENT_SECRET'),
+                    os.getenv('ZOOM_PSS_CELIA_ACCOUNT_ID'))
             elif entrevistador == 'Florescer':
                 pass
             else:
