@@ -5,13 +5,17 @@
 # Imports padrões
 from datetime import datetime
 import logging
+import sys
+import os
 
 # Imports de terceiros
 import pandas as pd
 
 # Imports locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
 from app.config.db import db
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_INSITUICOES_ENSINO
+from app.config.config import create_context
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_INSTITUICOES_ENSINO
 from app.models.sistema_de_inclusao.InstituicaoEnsino import InstituicaoEnsino
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_updates, update_to_html
@@ -29,7 +33,7 @@ def _obter_instituicoes_banco():
 
 def _obter_instituicoes_rhnet():
     """Obtém as instituicoes extraídas do rhnet."""
-    return pd.read_excel(PATH_INSITUICOES_ENSINO, dtype="str")
+    return pd.read_excel(PATH_INSTITUICOES_ENSINO, dtype="str")
 
 
 def _atualizar_dados(diff):
@@ -70,7 +74,7 @@ def _calcular_diferencas(df_banco, df_webscraping):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_banco, df_webscraping, "id", ["nome"], ("_banco", "_rhnet"))
+    diff = return_updates(df_banco, df_webscraping, "id", ["nome", "uf", "pais"], ("_banco", "_rhnet"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -92,13 +96,13 @@ def _adicionar_novo_registro(row: pd.Series) -> InstituicaoEnsino:
     Returns:
         InstituicaoEnsino: Novo registro adicionado ao banco de dados.
     """
-    if len(row.nome_rhnet) >= 100:
-        print(f"Achamos --- {row.nome_rhnet}")
         
     # Cria e retorna o novo registro
     return InstituicaoEnsino(
         id=row.id,
-        nome=row.nome_rhnet)
+        nome=row.nome_rhnet,
+        uf=row.uf_rhnet,
+        pais=row.pais_rhnet)
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -113,7 +117,9 @@ def _atualizar_registro(row: pd.Series) -> None:
     instituicao = InstituicaoEnsino.query.get(row.id)
 
     # Atualiza o registro
-    instituicao.nome = row.nome
+    instituicao.nome = row.nome_rhnet
+    instituicao.uf = row.uf_rhnet
+    instituicao.pais = row.pais_rhnet
     
 
 def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
@@ -126,7 +132,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame) -> None:
     """
 
     # Copia os dados do banco para mostrar na tabela de diferenças
-    df.loc[row.Index, "nome"] = row.nome
+    df.loc[row.Index, "nome"] = row.nome_banco
 
 # =================================================================================================================================================================
 # Função principal
@@ -152,6 +158,14 @@ def atualizar_instituicoes():
     
     logging.info("Atualização das instiutições finalizada.")
     return {
-        "html": update_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao"], "merge"),
+        # "html": update_to_html(diff, "id", ("_banco", "_modulacao"), ["id", "descricao"], "merge"),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }
+
+
+if __name__ == "__main__":
+
+    # Cria o contexto do app
+    app = create_context()
+    with app.app_context():
+        atualizar_instituicoes()

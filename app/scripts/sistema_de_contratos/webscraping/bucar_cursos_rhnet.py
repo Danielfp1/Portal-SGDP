@@ -20,9 +20,9 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera
 from app.config.config import create_context
 from app.utils.pandas_utils import exportar_para_excel
 from app.utils.selenium_utils import iniciar_firefox, click, send_keys, click_on_invisible_element, alert_is_present
-from app.utils.expresso_utils import realizar_login_with_credentials
+from app.utils.expresso_utils import realizar_login_with_credentials, realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CURSOS
-from app.scripts.sistema_de_inclusao.updates.cursos import atualizar_cursos
+from app.scripts.sistema_de_contratos.updates.cursos import atualizar_cursos
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -34,7 +34,7 @@ def buscar_cursos_rhnet():
         with iniciar_firefox(headless=False) as driver:
 
             # Realiza login no Expresso
-            realizar_login_with_credentials(driver, '06343161171', '1072697ass')  
+            realizar_login(driver)  
             
             # Acessa o RHNet
             click(driver, (By.XPATH, '//*[text()="RHNet"]'))
@@ -143,12 +143,5 @@ if __name__ == "__main__":
 
     # Cria o contexto do app
     app = create_context()
-
     with app.app_context():
-
         response = buscar_cursos_rhnet()
-        
-        if response['status'] == "success":
-            atualizar_cursos()
-        else:
-            print(f"{response["message"]} - Traceback: {response["traceback"]}" )

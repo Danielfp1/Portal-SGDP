@@ -28,10 +28,10 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera
 from time import sleep
 from app.config.config import create_context
 from app.utils.selenium_utils import iniciar_firefox, click, send_keys, clear, click_on_invisible_element, wait_for_staleness_or_timeout, get_table_data, alert_is_present
-from app.utils.expresso_utils import realizar_login, realizar_login_with_credentials
+from app.utils.expresso_utils import realizar_login_with_credentials, realizar_login
 from app.utils.pandas_utils import exportar_para_excel
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_INSITUICOES_ENSINO
-from app.scripts.sistema_de_inclusao.updates.instituicoes import atualizar_instituicoes
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_INSTITUICOES_ENSINO
+from app.scripts.sistema_de_contratos.updates.instituicoes import atualizar_instituicoes
 
 
 # ==================================================================================================================================================================
@@ -62,7 +62,7 @@ def buscar_instituicoes_rhnet():
         with iniciar_firefox(headless=False) as driver:
 
             # Realiza login no Expresso
-            realizar_login_with_credentials(driver, '06343161171', '1072697ass')  
+            realizar_login(driver)  
             
             # Acessa o RHNet
             click(driver, (By.XPATH, '//*[text()="RHNet"]'))
@@ -185,7 +185,7 @@ def buscar_instituicoes_rhnet():
                     # Salva os dados da tabela
                     buscar_dados_tabela(driver, uf, pais, instituicoes)
             
-            exportar_para_excel(instituicoes, PATH_INSITUICOES_ENSINO)
+            exportar_para_excel(instituicoes, PATH_INSTITUICOES_ENSINO)
             return {"status": "success", "message": "Instituições buscadas com sucesso!"}
     
     except Exception as e:
@@ -195,13 +195,5 @@ if __name__ == "__main__":
 
     # Cria o contexto do app
     app = create_context()
-
     with app.app_context():
-        
-        # Executa o webscraping das instituições no rhnet
         response = buscar_instituicoes_rhnet()
-
-        if response["status"] == "success":
-            atualizar_instituicoes()
-        else:
-            print(f"{response["message"]} - Traceback: {response["traceback"]}" )
