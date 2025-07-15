@@ -20,8 +20,8 @@
                     <label for="municipio" class="form-label">Selecione o município.</label>
                     <select class="form-select mb-4" id="municipio" name="municipio" required>
                         <option value="" selected>Selecione o município.</option>
-                        {% for municipio in municipios %}
-                            <option value="{{ municipio.id }}">{{ municipio.regiao }}</option>
+                        {% for municipio in data.municipios %}
+                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
                         {% endfor %}
                     </select>
 
@@ -29,8 +29,8 @@
                     <label for="unidade" class="form-label">Selecione a unidade.</label>
                     <select class="form-select mb-4" id="unidade" name="unidade" required>
                         <option value="" selected>Selecione a unidade.</option>
-                        {% for unidade in unidades %}
-                            <option value="{{ unidade }}">{{ unidade }}</option>
+                        {% for unidade in data.unidades %}
+                            <option value="{{ unidade.id }}">{{ unidade.nome_analitico }}</option>
                         {% endfor %}
                     </select>
 
@@ -38,8 +38,8 @@
                     <label for="funcao" class="form-label">Selecione a função.</label>
                     <select class="form-select mb-4" id="funcao" name="funcao" required>
                         <option value="" selected>Selecione a funcao.</option>
-                        {% for funcao in funcaos %}
-                            <option value="{{ funcao }}">{{ funcao }}</option>
+                        {% for funcao in data.funcoes %}
+                            <option value="{{ funcao.id }}">{{ funcao.descricao }}</option>
                         {% endfor %}
                     </select>
 

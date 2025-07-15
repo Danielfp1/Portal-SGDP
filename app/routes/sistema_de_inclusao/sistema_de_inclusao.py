@@ -59,8 +59,28 @@ def criar_inclusao_cre_page():
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
+    # Dados de desenvolvimento
+    from app.models.base.Municipio import Municipio
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
+
+    # Busca os dados
+    municipios = Municipio.query
+    unidades = Unidade.query
+    if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] != "CENTRALIZADA":
+        municipios = municipios.filter(Municipio.coordenacao_regional_id == session["modulacao"]["unidade"]["coordenacao_regional_id"])
+        unidades = unidades.filter(Unidade.municipio_id == session["modulacao"]["unidade"]["municipio_id"])
+    funcoes = Funcao.query
+
+    # Serializa os dados para enviar pela rede
+    serialized_data = {
+        "municipios": [municipio.to_dict() for municipio in municipios],
+        "unidades": [unidade.to_dict() for unidade in unidades],
+        "funcoes": [funcao.to_dict() for funcao in funcoes]
+    }
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html", data=serialized_data)
 
 
 @sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["POST"])
