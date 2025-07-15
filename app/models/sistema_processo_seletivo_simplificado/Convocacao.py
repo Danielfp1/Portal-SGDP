@@ -43,7 +43,7 @@ class Convocacao(db.Model):
     vinculo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Vínculo em que o candidato foi inserido provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_VINCULOS.
     data_entrevista:                Mapped[Optional[date]] = mapped_column() # Data da entrevista.
     horario_entrevista:             Mapped[Optional[str]] = mapped_column(String(5)) # Horário da entrevista.
-    link_entrevistador:             Mapped[Optional[str]] = mapped_column(String(500)) # Link para a sala de reunião do entrevistador.
+    link_entrevistador:             Mapped[Optional[str]] = mapped_column() # Link para a sala de reunião do entrevistador.
     entrevistador:                  Mapped[Optional[str]] = mapped_column(String(100)) # Nome do entrevistador.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # Referência do pagamento provida da tabela SGDP_REFERENCIAS.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
