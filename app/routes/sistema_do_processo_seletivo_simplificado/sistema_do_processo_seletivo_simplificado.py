@@ -644,7 +644,7 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Verifica o entrevistador
-            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer", "Celia"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
+            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer", "Celia", "Julliane", "Eliane"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
                 flash("Entrevistador inválido.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
@@ -719,6 +719,28 @@ def lancar_convocacoes_page():
                 client_id = os.getenv('ZOOM_PSS_CELIA_CLIENT_ID')
                 client_secret = os.getenv('ZOOM_PSS_CELIA_CLIENT_SECRET')
                 account_id = os.getenv('ZOOM_PSS_CELIA_ACCOUNT_ID')
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    client_id,
+                    client_secret,
+                    account_id)
+            elif entrevistador == 'Julliane':
+                client_id = os.getenv('ZOOM_PSS_JULLIANE_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_JULLIANE_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_JULLIANE_ACCOUNT_ID')
+                linksReuniao = agendar_entrevista_convocado(
+                    request.form.get('diaReuniao'), 
+                    request.form.get('horaInicio'), 
+                    dados_inscricao["data"]["inscricoes"][0]['nome'],
+                    client_id,
+                    client_secret,
+                    account_id)
+            elif entrevistador == 'Eliane':
+                client_id = os.getenv('ZOOM_PSS_ELIANE_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_ELIANE_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_ELIANE_ACCOUNT_ID')
                 linksReuniao = agendar_entrevista_convocado(
                     request.form.get('diaReuniao'), 
                     request.form.get('horaInicio'), 
