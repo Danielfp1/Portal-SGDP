@@ -15,16 +15,17 @@ from flask import Blueprint, flash, redirect, request, send_from_directory, sess
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.services.sistema_do_processo_seletivo_simplificado.despacho_concluir_solicitacao import concluir_solicitacao_service
-from app.services.sistema_do_processo_seletivo_simplificado.despacho_resultado_analise import resultado_analise_contratacao
-from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
+# from app.services.sistema_do_processo_seletivo_simplificado.despacho_concluir_solicitacao import concluir_solicitacao_service
+# from app.services.sistema_do_processo_seletivo_simplificado.despacho_resultado_analise import resultado_analise_contratacao
+# from app.services.sistema_do_processo_seletivo_simplificado.resposta_entrevista_sei import despacho_entrevista_sei
 from app.services.sistema_do_processo_seletivo_simplificado.email import *
-from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao import inserir_despacho_convocacao
+# from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao import inserir_despacho_convocacao
 from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
-from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao_aptos_inaptos import declaracao_aptos_inaptos
+# from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao_aptos_inaptos import declaracao_aptos_inaptos
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
 from app.utils.email_utils import testar_conexao_smtp
+
 ################################################################################################################################################################################################
 # Blueprint
 ################################################################################################################################################################################################
@@ -259,15 +260,15 @@ def criar_solicitacoes_page_crud_solicitacoes():
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/cancelar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
             data = response.json()
         elif request.form.get("action") == "concluir_solicitacao":
-            # Faz a inclusão do despacho no processo de contratação
-            response = concluir_solicitacao_service(session["modulacao"]['unidade']['mdl'], request.form.get("inscricao_nome-concluir-solicitacao"), request.form.get("inscricao_id-concluir-solicitacao"), request.form.get("processo_sei-concluir-solicitacao"), session["modulacao"]['unidade']['coordenacao_regional']['nome'])
-            data = response[0]
+            # # Faz a inclusão do despacho no processo de contratação
+            # response = concluir_solicitacao_service(session["modulacao"]['unidade']['mdl'], request.form.get("inscricao_nome-concluir-solicitacao"), request.form.get("inscricao_id-concluir-solicitacao"), request.form.get("processo_sei-concluir-solicitacao"), session["modulacao"]['unidade']['coordenacao_regional']['nome'])
+            # data = response[0]
             
-            # Verifica se a requisição foi bem sucedida
-            if data["status"] == "error":
-                logging.error(f"Erro ao inserir documento de conclusão no processo: {data['message']} - {data['traceback']}")
-                flash(data["message"], data["status"])
-                return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
+            # # Verifica se a requisição foi bem sucedida
+            # if data["status"] == "error":
+            #     logging.error(f"Erro ao inserir documento de conclusão no processo: {data['message']} - {data['traceback']}")
+            #     flash(data["message"], data["status"])
+            #     return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
                     
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id-concluir-solicitacao"), "status": request.form.get("status")})
             data = response.json()
@@ -436,14 +437,14 @@ def analisar_solicitacoes_page():
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.analisar_solicitacoes_page", **request.args))
 
         try:
-            # Verifica se o status é de deferido
-            if request.form.get("status-solicitacao") ==  "Deferido":
-                # Inseri o despacho do resultado no processo
-                response =  resultado_analise_contratacao(request.form.get("municipio"), session["modulacao"]['unidade']['mdl'], request.form.get("processo"))
+            # # Verifica se o status é de deferido
+            # if request.form.get("status-solicitacao") ==  "Deferido":
+            #     # Inseri o despacho do resultado no processo
+            #     response =  resultado_analise_contratacao(request.form.get("municipio"), session["modulacao"]['unidade']['mdl'], request.form.get("processo"))
                  
-                data = response[0]
-                if data["status"] == "error":
-                    raise Exception("não foi posivel gerar despacho")
+            #     data = response[0]
+            #     if data["status"] == "error":
+            #         raise Exception("não foi posivel gerar despacho")
                 
             # Requisição para buscar a solicitação
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("id")})
@@ -682,37 +683,49 @@ def lancar_convocacoes_page():
             linksReuniao = None
             entrevistador = request.form.get('entrevistador')
             if entrevistador == 'SEDUC':
+                client_id = os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID')
                 linksReuniao = agendar_entrevista_convocado(
                     request.form.get('diaReuniao'), 
                     request.form.get('horaInicio'), 
                     dados_inscricao["data"]["inscricoes"][0]['nome'],
-                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID'),
-                    os.getenv('ZOOM_PSS_SEDUC_CLIENT_SECRET'),
-                    os.getenv('ZOOM_PSS_SEDUC_ACCOUNT_ID'))
+                    client_id,
+                    client_secret,
+                    account_id)
             elif entrevistador == 'Stefania':
+                client_id = os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID')
                 linksReuniao = agendar_entrevista_convocado(
                     request.form.get('diaReuniao'), 
                     request.form.get('horaInicio'), 
                     dados_inscricao["data"]["inscricoes"][0]['nome'],
-                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_ID'),
-                    os.getenv('ZOOM_PSS_STEFANIA_CLIENT_SECRET'),
-                    os.getenv('ZOOM_PSS_STEFANIA_ACCOUNT_ID'))
+                    client_id,
+                    client_secret,
+                    account_id)
             elif entrevistador == 'Suzete':
+                client_id = os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID')
                 linksReuniao = agendar_entrevista_convocado(
                     request.form.get('diaReuniao'), 
                     request.form.get('horaInicio'), 
                     dados_inscricao["data"]["inscricoes"][0]['nome'],
-                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_ID'),
-                    os.getenv('ZOOM_PSS_SUZETE_CLIENT_SECRET'),
-                    os.getenv('ZOOM_PSS_SUZETE_ACCOUNT_ID'))
+                    client_id,
+                    client_secret,
+                    account_id)
             elif entrevistador == 'Celia':
+                client_id = os.getenv('ZOOM_PSS_CELIA_CLIENT_ID')
+                client_secret = os.getenv('ZOOM_PSS_CELIA_CLIENT_SECRET')
+                account_id = os.getenv('ZOOM_PSS_CELIA_ACCOUNT_ID')
                 linksReuniao = agendar_entrevista_convocado(
                     request.form.get('diaReuniao'), 
                     request.form.get('horaInicio'), 
                     dados_inscricao["data"]["inscricoes"][0]['nome'],
-                    os.getenv('ZOOM_PSS_CELIA_CLIENT_ID'),
-                    os.getenv('ZOOM_PSS_CELIA_CLIENT_SECRET'),
-                    os.getenv('ZOOM_PSS_CELIA_ACCOUNT_ID'))
+                    client_id,
+                    client_secret,
+                    account_id)
             elif entrevistador == 'Florescer':
                 pass
             else:
@@ -762,19 +775,19 @@ def lancar_convocacoes_page():
                                       linksReuniao['linkCandidato'], 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
                 
-            # Inseri o despacho de convocação no SEI
-            response = inserir_despacho_convocacao(dados_inscricao["data"]["inscricoes"][0]['nome'], 
-                                                   request.form.get('inscricao'), 
-                                                   request.form.get('posicao'),
-                                                   dados_inscricao["data"]["inscricoes"][0]['disciplina'],
-                                                   request.form.get("municipio"),
-                                                   request.form.get('diaReuniao'),
-                                                   request.form.get('horaInicio'),
-                                                   request.form.get('processo_sei'),
-                                                   session["modulacao"]['unidade']['mdl'])
-            data = response[0]
-            if data["status"] == "error":
-                raise Exception("não foi posivel gerar despacho")
+            # # Inseri o despacho de convocação no SEI
+            # response = inserir_despacho_convocacao(dados_inscricao["data"]["inscricoes"][0]['nome'], 
+            #                                        request.form.get('inscricao'), 
+            #                                        request.form.get('posicao'),
+            #                                        dados_inscricao["data"]["inscricoes"][0]['disciplina'],
+            #                                        request.form.get("municipio"),
+            #                                        request.form.get('diaReuniao'),
+            #                                        request.form.get('horaInicio'),
+            #                                        request.form.get('processo_sei'),
+            #                                        session["modulacao"]['unidade']['mdl'])
+            # data = response[0]
+            # if data["status"] == "error":
+            #     raise Exception("não foi posivel gerar despacho")
             
             # Registra as alterações no banco de dados
             if request.form.get("action") == "lancar_convocacao":
@@ -800,7 +813,7 @@ def lancar_convocacoes_page():
 
             # Deleta a sala de reunião caso ocorra algum erro
             if(linksReuniao and linksReuniao.get("idReuniao")):
-                excluir_reuniao_zoom(linksReuniao["idReuniao"])
+                excluir_reuniao_zoom(linksReuniao["idReuniao"], client_id, client_secret, account_id)
 
             # Exibe mensagem de erro e volta para a página de lançar convocações
             flash(str(e), "error")
@@ -1098,16 +1111,16 @@ def entrevistar_convocados_page_concluir_convocacao():
             flash("Status de convocação inválido.", "error")
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.entrevistar_convocados_page", **request.args))
         
-        # Verifica se o status foi de reprovação ou aprovação
-        if not status_convocacao == "Licença médica, paternidade ou maternidade" and not status_convocacao == "Desistência formal":
+        # # Verifica se o status foi de reprovação ou aprovação
+        # if not status_convocacao == "Licença médica, paternidade ou maternidade" and not status_convocacao == "Desistência formal":
             
-            # Cria a declaração no SEI
-            response = declaracao_aptos_inaptos(request.form.get('conclusao_inscricao_hidden'), session['modulacao']['unidade']['mdl'], status_convocacao, processo_sei)
+        #     # Cria a declaração no SEI
+        #     response = declaracao_aptos_inaptos(request.form.get('conclusao_inscricao_hidden'), session['modulacao']['unidade']['mdl'], status_convocacao, processo_sei)
 
-            # Verifica a resposta da requisição
-            data = response[0]
-            if data["status"] == "error":
-                raise Exception("não foi posivel gerar despacho")
+        #     # Verifica a resposta da requisição
+        #     data = response[0]
+        #     if data["status"] == "error":
+        #         raise Exception("não foi posivel gerar despacho")
         
         # Busca os dados do candidato
         response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": processo_id, "query": inscricao, "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
