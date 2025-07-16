@@ -4,7 +4,7 @@
 
 # Imports padrões
 from datetime import date, datetime
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
 from sqlalchemy import String
@@ -49,6 +49,7 @@ class Processo(db.Model):
     area_conhecimento:              Mapped[str] = mapped_column(String(255)) # Área de formação do curso.
     status:                         Mapped[str] = mapped_column(String(255)) # Status do processo.
     ref_pagamento:                  Mapped[str] = mapped_column(String(6), nullable=True) # Referência de pagamento do processo.
+    anotacoes:                      Mapped[Optional[str]] = mapped_column(String(255)) # Anotações sobre o status do processo adicionados manualmente.
     ataulizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
