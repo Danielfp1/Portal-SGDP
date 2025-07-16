@@ -1,0 +1,118 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalNovaInclusao" tabindex="-1" aria-labelledby="modalNovaInclusao" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page_nova_inclusao', **request.args) }}" method="POST" id="modalNovaInclusaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovaInclusao">Nova inclusão</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Tipo de inclusão #}
+                    <label for="tipo-inclusao" class="form-label">Selecione o método de contratação.</label>
+                    <select class="form-select mb-4" id="tipo-inclusao" name="tipo-inclusao" required>
+                        <option value="" selected>Selecione o método de contratação.</option>
+                            <option>Processo Seletivo</option>
+                            <option>Contrato Emergencial</option>
+                    </select>
+
+                    {# Município da inclusão #}
+                    <label for="municipio" class="form-label">Selecione o município.</label>
+                    <select class="form-select mb-4" id="municipio" name="municipio" required>
+                        <option value="" selected>Selecione o município.</option>
+                        {% for municipio in data.municipios %}
+                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Unidade da inclusão #}
+                    <label for="unidade" class="form-label">Selecione a unidade.</label>
+                    <select class="form-select mb-4" id="unidade" name="unidade" required>
+                        <option value="" selected>Selecione a unidade.</option>
+                        {% for unidade in data.unidades %}
+                            <option value="{{ unidade.id }}">{{ unidade.nome_analitico }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Função da inclusão #}
+                    <label for="funcao" class="form-label">Selecione a função.</label>
+                    <select class="form-select mb-4" id="funcao" name="funcao" required>
+                        <option value="" selected>Selecione a funcao.</option>
+                        {% for funcao in data.funcoes %}
+                            <option value="{{ funcao.id }}">{{ funcao.descricao }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="row">
+
+                        {# CPF do servidor #}
+                        <div class="col-3">
+                            <label for="CPF" class="form-label">Informe o CPF.</label>
+                            <input type="text" class="form-control mb-4" id="CPF" name="CPF" required>
+                        </div>
+
+                        {# Nome do servidor #}
+                        <div class="col">
+                            <label for="nome" class="form-label">Informe o nome.</label>
+                            <input type="text" class="form-control mb-4" id="nome" name="nome" required>
+                        </div>
+
+                    </div>
+
+                    {# CH em horas #}
+                    <label for="ch-horas" class="form-label">Informe a carga horária em horas.</label>
+                    <input type="text" class="form-control mb-4" id="ch-horas" name="ch-horas" required>
+
+
+                    <div class="row">
+
+                        {# Disciplina #}
+                        <div class="col">
+                            <label for="disciplina" class="form-label">Informe a disciplina.</label>
+                            <input type="text" class="form-control mb-4" id="disciplina" name="disciplina" required>
+                        </div>
+
+                        {# CH em aulas #}
+                        <div class="col-3">
+                            <label for="ch-aulas" class="form-label">Nº de aulas.</label>
+                            <input type="number" class="form-control mb-4" id="ch-aulas" name="ch-aulas" required>
+                        </div>
+
+                    </div>
+
+                    {# Data de início #}
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="date" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+
+                    {# Documento pessoal #}
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="file" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+                    
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover disabled" id="botao_submit">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_do_processo_seletivo_simplificado/criar_solicitacoes/_modal_nova_solicitacao/_scripts.html' %}

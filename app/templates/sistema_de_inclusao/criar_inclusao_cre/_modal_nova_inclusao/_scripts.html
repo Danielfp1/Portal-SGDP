@@ -1,3 +1,47 @@
 <script>
-    
+    /*
+    * Libera os campos de disciplina e ch em aulas para as funções 35 e 36
+    */
+    document.querySelector('#nova-inclusao-funcao').addEventListener('change', function() {
+        console.log("teste");
+        const funcao = this.value;
+        const disciplinaChRow = document.querySelector('#nova-inclusao-disciplina-ch');
+        if (funcao === '35' || funcao === '36') {
+            disciplinaChRow.classList.remove('d-none');
+        } else {
+            disciplinaChRow.classList.add('d-none');
+        }
+    });
+
+    /*
+    * Valida o formulário para habilitar o botão de enviar.
+    */
+   document.querySelector('#modalNovaInclusaoForm').addEventListener('input', function() {
+        
+        // Pega os valores preenchidos
+        const municipio = document.querySelector('#nova-inclusao-municipio').value;
+        const unidade = document.querySelector('#nova-inclusao-unidade').value;
+        const funcao = document.querySelector('#nova-inclusao-funcao').value;
+        const disciplina = document.querySelector('#nova-inclusao-disciplina').value;
+        const chAulas = document.querySelector('#nova-inclusao-ch-aulas').value;
+        const observacao = document.querySelector('#nova-inclusao-observacoes').value;
+        const tipoInclusao = document.querySelector('#nova-inclusao-tipo-inclusao').value;
+        const submitBtn = document.querySelector('#modalNovaInclusaoForm button[type="submit"]');
+
+        // Verifica o município, unidade e função estão preenchidos
+        if (!municipio || !unidade || !funcao || !tipoInclusao) {
+            submitBtn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica se a função é 35 ou 36 e se disciplina e CH em aulas estão preenchidos
+        if ((funcao === '35' || funcao === '36') && (!disciplina || !chAulas)) {
+            submitBtn.classList.add('disabled');
+            return;
+        }
+
+        // Verifica se há candidatos pelo PSS para a função 36
+
+        submitBtn.classList.remove('disabled');
+    });
 </script>
