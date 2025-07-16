@@ -26,29 +26,19 @@ sistema_de_frequencia_blueprint = Blueprint('sistema_de_frequencia', __name__)
 def home_page():
     """
     Rota para a página inicial do sistema de frequência.
-
-    - / (GET) - Rota para a página inicial do sistema de frequência.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de frequência.
     """
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True, title="SISTEMA DE FREQUÊNCIA")
+    return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True)
 
 
-@sistema_de_frequencia_blueprint.route("/lancamentos_em_massa")
+@sistema_de_frequencia_blueprint.route("/lancar_devolucoes")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def lancamentos_em_massa_page():
+def lancar_devolucoes_page():
     """
-    Rota para a página de lançamentos em massa.
-
-    - / (GET) - Rota para a página de lançamentos em massa.
-
-    Returns:
-        render_template: Template HTML da página de lançamentos em massa.
+    Rota para a página de devoluções.
     """
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/lancamentos_em_massa/lancamentos_em_massa.html")
+    return render_template("sistema_de_frequencia/lancar_devolucoes/lancar_devolucoes.html")
