@@ -88,16 +88,39 @@ def criar_inclusao_cre_page():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_cre_page_nova_inclusao():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para incluir nova inclusão no sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+    # Busca os dados da requisição
+    municipio = request.form.get("nova-inclusao-municipio")
+    unidade = request.form.get("nova-inclusao-unidade")
+    funcao = request.form.get("nova-inclusao-funcao")
+    disciplina = request.form.get("nova-inclusao-disciplina")
+    ch_aulas = request.form.get("nova-inclusao-ch-aulas")
+    observacoes = request.form.get("nova-inclusao-observacoes")
+    tipo_inclusao = request.form.get("nova-inclusao-tipo-inclusao")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    try:
+
+        # Cria uma inclusão
+        inclusao = Inclusao(
+            municipio_id=municipio,
+            unidade_id=unidade,
+            funcao_id=funcao,
+            disciplina=disciplina,
+            ch_aulas=ch_aulas,
+            observacoes=observacoes,
+            tipo_inclusao=tipo_inclusao)
+        inclusao.save()
+        flash("Inclusão criada com sucesso!", "success")
+
+    except Exception as e:
+        flash("Erro ao criar inclusão.", "error")
+
+    return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["GET"])
