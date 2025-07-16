@@ -1,0 +1,3202 @@
+<script>
+    //    VARIÁVEIS GLOBAIS
+    var funcoesDados = [];
+    var vinculosData = [];
+    var cpfDetectado = '';
+    var nomeServidor = '';
+    var modalInstance = null;
+
+    //    FUNÇÃO PRINCIPAL: Abrir modal e carregar dados
+    function abrirModalDeclaracao() {
+        console.log('   abrirModalDeclaracao chamada');
+        
+        var vinculos = document.querySelectorAll('#lista-vinculos tr');
+        if (vinculos.length === 0) {
+            alert('É necessário ter pelo menos um vínculo na tabela para gerar a declaração.');
+            return false;
+        }
+        
+        setTimeout(function() {
+            carregarDados();
+        }, 500);
+        
+        return true;
+    }
+
+    //    FUNÇÃO: Carregar dados do modal
+    function carregarDados() {
+        console.log('   Carregando dados...');
+        
+        if (detectarCPFAutomaticamente()) {
+            carregarFuncoes();
+        } else {
+            mostrarErro('Nenhum CPF encontrado na tabela.');
+        }
+    }
+
+    //    FUNÇÃO: Detectar CPF da tabela automaticamente
+    function detectarCPFAutomaticamente() {
+        console.log('   Detectando CPF da tabela...');
+        
+        var vinculos = document.querySelectorAll('#lista-vinculos tr');
+        var dadosTabela = [];
+        var cpfEncontrado = '';
+        var nomeEncontrado = '';
+        
+        vinculos.forEach(function(linha) {
+            var celulas = linha.querySelectorAll('td');
+            if (celulas.length >= 6) {
+                var vinculo = celulas[0].textContent.trim();
+                var cargo = celulas[1].textContent.trim();
+                var cpf = celulas[2].textContent.trim();
+                var nome = celulas[3].textContent.trim();
+                var dataInicio = celulas[4].textContent.trim();
+                var dataFim = celulas[5].textContent.trim();
+                
+                if (cpf) {
+                    cpfEncontrado = cpf;
+                    nomeEncontrado = nome;
+                    
+                    dadosTabela.push({
+                        vinculo: vinculo,
+                        cargo: cargo,
+                        cpf: cpf,
+                        nome: nome,
+                        dataInicio: dataInicio,
+                        dataFim: dataFim
+                    });
+                }
+            }
+        });
+        
+        if (cpfEncontrado) {
+            cpfDetectado = cpfEncontrado;
+            nomeServidor = nomeEncontrado;
+            vinculosData = dadosTabela;
+            
+            console.log('   CPF detectado:', cpfDetectado);
+            console.log('   Vínculos detectados:', vinculosData.length);
+            
+            mostrarCPFDetectado();
+            mostrarVinculosAutomaticamente();
+            
+            return true;
+        }
+        
+        return false;
+    }
+
+    //    FUNÇÃO: Mostrar CPF detectado no modal
+    function mostrarCPFDetectado() {
+        var cpfElement = document.getElementById('cpfDetectado');
+        var nomeElement = document.getElementById('nomeServidor');
+        
+        if (cpfElement) {
+            cpfElement.textContent = cpfDetectado;
+            cpfElement.classList.add('text-primary');
+        }
+        
+        if (nomeElement && nomeServidor) {
+            nomeElement.textContent = 'Servidor: ' + nomeServidor;
+        }
+    }
+
+    //    FUNÇÃO: Carregar funções do servidor
+    function carregarFuncoes() {
+        console.log('   Carregando funções...');
+        
+        var debugInfo = document.getElementById('debugInfo');
+        if (debugInfo) debugInfo.textContent = 'Carregando funções...';
+        
+        fetch("{{ url_for('sistema_de_buscar_modulacoes_pge.buscar_funcoes') }}", {
+            method: 'GET',
+            headers: {'Content-Type': 'application/json'}
+        })
+        .then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        })
+        .then(function(data) {
+            if (data.status === 'success' && data.funcoes) {
+                funcoesDados = data.funcoes;
+                if (debugInfo) debugInfo.textContent = data.funcoes.length + ' funções carregadas';
+                console.log('   Funções carregadas:', funcoesDados.length);
+                
+                preencherSelectsFuncoes();
+            } else {
+                throw new Error(data.message || 'Erro ao carregar funções');
+            }
+        })
+        .catch(function(error) {
+            console.error('   Erro:', error);
+            mostrarErro('Erro ao carregar funções: ' + error.message);
+        });
+    }
+
+    //    NOVA FUNÇÃO: Excluir vínculo
+    function excluirVinculo(vinculoIndex) {
+        console.log('   Solicitação para excluir vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) {
+            console.error('   Card do vínculo não encontrado');
+            return;
+        }
+        
+        //    OBTER DADOS DO VÍNCULO
+        var vinculoDataElement = card.querySelector('.vinculo-data');
+        var vinculoData = vinculoDataElement ? JSON.parse(vinculoDataElement.value) : {};
+        
+        //    VERIFICAR QUANTOS VÍNCULOS RESTANTES
+        var vinculosAtivos = document.querySelectorAll('.vinculo-card:not([data-excluido="true"])');
+        
+        if (vinculosAtivos.length <= 1) {
+            alert('   Não é possível excluir este vínculo!\n\nÉ necessário ter pelo menos 1 vínculo para gerar a declaração.');
+            return;
+        }
+        
+        //    CONFIRMAR EXCLUSÃO
+        var nomeServidor = vinculoData.nome || 'Servidor';
+        var numeroVinculo = vinculoData.vinculo || 'N/A';
+        
+        var confirmacao = confirm(
+            `🗑️ Confirma a exclusão deste vínculo?\n\n` +
+            `👤 Servidor: ${nomeServidor}\n` +
+            `🔗 Vínculo: ${numeroVinculo}\n\n` +
+            `⚠️ Esta ação não pode ser desfeita!\n` +
+            `O vínculo será removido da declaração.`
+        );
+        
+        if (!confirmacao) {
+            console.log('   Exclusão cancelada pelo usuário');
+            return;
+        }
+        
+        //    EXECUTAR EXCLUSÃO
+        executarExclusaoVinculo(vinculoIndex);
+    }
+
+    //    FUNÇÃO: Executar exclusão do vínculo
+    function executarExclusaoVinculo(vinculoIndex) {
+        console.log('   Executando exclusão do vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        try {
+            //    MARCAR COMO EXCLUÍDO
+            var vinculoExcluidoInput = card.querySelector('.vinculo-excluido');
+            if (vinculoExcluidoInput) {
+                vinculoExcluidoInput.value = 'true';
+            }
+            
+            //    ADICIONAR ATRIBUTO DATA
+            card.setAttribute('data-excluido', 'true');
+            
+            //    APLICAR ESTILO DE EXCLUÍDO
+            card.style.opacity = '0.5';
+            card.style.transition = 'all 0.3s ease';
+            card.style.transform = 'scale(0.95)';
+            
+            //    ADICIONAR OVERLAY DE EXCLUÍDO
+            var overlay = document.createElement('div');
+            overlay.className = 'vinculo-excluido-overlay';
+            overlay.innerHTML = `
+                <div class="text-center p-3">
+                    <i class="bi bi-trash-fill text-danger" style="font-size: 2rem;"></i>
+                    <h6 class="text-danger mt-2 mb-2">VÍNCULO EXCLUÍDO</h6>
+                </div>
+            `;
+            overlay.style.cssText = `
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(255, 255, 255, 0.9);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10;
+                border-radius: 0.375rem;
+            `;
+            
+            //    TORNAR CARD RELATIVO E ADICIONAR OVERLAY
+            card.style.position = 'relative';
+            card.appendChild(overlay);
+            
+            //    DESABILITAR TODOS OS INPUTS DO CARD
+            var inputs = card.querySelectorAll('input, select, button');
+            inputs.forEach(function(input) {
+                if (!input.classList.contains('vinculo-excluido')) {
+                    input.disabled = true;
+                }
+            });
+            
+            console.log('   Vínculo excluído com sucesso');
+        
+            //    REVALIDAR FORMULÁRIO
+            verificarFormulario();
+            
+        } catch (error) {
+            console.error('   Erro ao excluir vínculo:', error);
+            alert('   Erro ao excluir vínculo:\n' + error.message);
+        }
+    }
+
+    //    FUNÇÃO ATUALIZADA: Mostrar vínculos (com botão excluir)
+    function mostrarVinculosAutomaticamente() {
+        console.log('   Mostrando vínculos automaticamente');
+        
+        var vinculosContainer = document.getElementById('vinculosContainer');
+        var vinculosList = document.getElementById('vinculosList');
+        
+        if (!vinculosContainer || !vinculosList) return;
+        
+        var html = '';
+        vinculosData.forEach(function(vinculo, index) {
+            var periodo = formatarPeriodo(vinculo.dataInicio, vinculo.dataFim);
+            
+            html += `
+                <div class="card mb-3 vinculo-card" data-vinculo-index="${index}">
+                    <div class="card-header bg-light">
+                        <div class="row">
+                            <div class="col-md-7">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-person-workspace me-2"></i>
+                                    <strong>${vinculo.nome}</strong> - Vínculo: ${vinculo.vinculo}
+                                </h6>
+                                <small class="text-muted">Cargo: ${vinculo.cargo}</small>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <div class="dropdown">
+                                    <button class="btn btn-info btn-sm dropdown-toggle periodo-btn" 
+                                            type="button" 
+                                            id="dropdownVinculo${index}" 
+                                            data-bs-toggle="dropdown" 
+                                            data-bs-auto-close="true"
+                                            aria-expanded="false"
+                                            data-vinculo-index="${index}">
+                                        <i class="bi bi-gear me-1"></i>
+                                        ${periodo}
+                                    </button>
+                                    <ul class="dropdown-menu" aria-labelledby="dropdownVinculo${index}">
+                                        <li>
+                                            <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${index}, 'mdl')">
+                                                <i class="bi bi-robot me-2"></i>
+                                                Consultar no MDL
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${index}, 'manual')">
+                                                <i class="bi bi-pencil me-2"></i>
+                                                Preencher Manualmente
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="spinner-border spinner-border-sm text-info periodo-loading" 
+                                    data-vinculo-index="${index}" 
+                                    style="display: none;" 
+                                    role="status">
+                                    <span class="visually-hidden">Consultando...</span>
+                                </div>
+                            </div>
+                            <!--    NOVA COLUNA PARA BOTÃO EXCLUIR -->
+                            <div class="col-md-2 text-end">
+                                <button class="btn btn-outline-danger btn-sm" 
+                                        type="button"
+                                        onclick="excluirVinculo(${index})"
+                                        title="Excluir este vínculo da declaração">
+                                    <i class="bi bi-trash"></i>
+                                    <span class="d-none d-md-inline ms-1">Excluir</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!--    CAMPO PERÍODO MANUAL -->
+                        <div class="row mb-3 periodo-manual-container" data-vinculo-index="${index}" style="display: none;">
+                            <div class="col-md-12">
+                                <label class="form-label">
+                                    Período <span class="text-danger">*</span>
+                                    <small class="text-muted">(Digite apenas números)</small>
+                                </label>
+                                <input type="text" 
+                                    class="form-control periodo-manual-input" 
+                                    data-vinculo-index="${index}"
+                                    placeholder="__/__/____ a __/__/____"
+                                    maxlength="23"
+                                    autocomplete="off">
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Digite apenas números: Ex: 01012025 31122025 = 01/01/2025 a 31/12/2025
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!--    CONTAINER PARA MÚLTIPLAS FUNÇÕES -->
+                        <div class="funcoes-container" data-vinculo-index="${index}">
+                            <!-- Será preenchido dinamicamente -->
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="periodo-status text-muted" data-vinculo-index="${index}">
+                                Escolha uma opção acima: Consultar no MDL ou Preencher Manualmente
+                            </small>
+                        </div>
+                        
+                        <input type="hidden" class="vinculo-data" data-vinculo-index="${index}" value='${JSON.stringify(vinculo)}'>
+                        <input type="hidden" class="modo-preenchimento" data-vinculo-index="${index}" value="">
+                        <input type="hidden" class="dados-automaticos" data-vinculo-index="${index}">
+                        <input type="hidden" class="vinculo-excluido" data-vinculo-index="${index}" value="false">
+                    </div>
+                </div>
+            `;
+        });
+        
+        vinculosList.innerHTML = html;
+        vinculosContainer.style.display = 'block';
+    }
+
+    //    FUNÇÃO ATUALIZADA: Preencher manualmente (com seleção de quantidade)
+    function preencherManualmente(vinculoIndex) {
+        console.log('   Preenchimento manual para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    PERGUNTAR QUANTAS FUNÇÕES O USUÁRIO QUER ADICIONAR
+        var quantidadeFuncoes = prompt(
+            'Quantas funções você deseja adicionar para este vínculo?\n\n' +
+            'Digite um número de 1 a 5:',
+            '1'
+        );
+        
+        // Validar entrada
+        var quantidade = parseInt(quantidadeFuncoes);
+        if (isNaN(quantidade) || quantidade < 1 || quantidade > 5) {
+            alert('   Quantidade inválida!\n\nDigite um número entre 1 e 5.');
+            return;
+        }
+        
+        console.log(`   Usuário escolheu ${quantidade} funções`);
+        
+        //    CRIAR ARRAY DE FUNÇÕES VAZIAS
+        var funcoesVazias = [];
+        for (var i = 0; i < quantidade; i++) {
+            funcoesVazias.push({
+                codigo_funcao: '',
+                descricao_funcao: '',
+                tabela_origem: 'Manual'
+            });
+        }
+        
+        //    ATUALIZAR DROPDOWN
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <div class="btn-group" role="group">
+                    <button class="btn btn-warning btn-sm" 
+                            type="button" 
+                            disabled>
+                        <i class="bi bi-pencil-fill me-1"></i>
+                        Manual (${quantidade} função${quantidade > 1 ? 'ões' : ''})
+                    </button>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-warning btn-sm dropdown-toggle" 
+                                type="button" 
+                                id="dropdownManual${vinculoIndex}"
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false">
+                            <i class="bi bi-gear"></i>
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="dropdownManual${vinculoIndex}">
+                            <li>
+                                <span class="dropdown-item-text">
+                                    <i class="bi bi-pencil-fill text-warning me-2"></i>
+                                    <strong>Modo Manual (${quantidade} função${quantidade > 1 ? 'ões' : ''})</strong>
+                                </span>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="alterarQuantidadeFuncoes(${vinculoIndex})">
+                                    <i class="bi bi-plus-circle me-2"></i>
+                                    Alterar Quantidade de Funções
+                                </button>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="voltarParaConsultaMDL(${vinculoIndex})">
+                                    <i class="bi bi-robot me-2"></i>
+                                    Voltar para Consultar no MDL
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+        
+        //    MOSTRAR CAMPO PERÍODO MANUAL
+        var periodoContainer = card.querySelector('.periodo-manual-container');
+        if (periodoContainer) {
+            periodoContainer.style.display = 'block';
+            
+            var periodoInput = card.querySelector('.periodo-manual-input');
+            if (periodoInput) {
+                configurarMascaraPeriodo(periodoInput);
+                setTimeout(function() {
+                    periodoInput.focus();
+                }, 100);
+            }
+        }
+        
+        //    CRIAR CAMPOS PARA AS FUNÇÕES
+        criarCamposFuncoes(vinculoIndex, funcoesVazias, 'manual');
+        
+        // Marcar modo como manual
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = 'manual';
+        }
+        
+        // Atualizar status
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            statusPeriodo.innerHTML = `
+                <i class="bi bi-pencil-fill text-warning"></i> 
+                <strong>Modo Manual:</strong> ${quantidade} ${quantidade > 1 ? 'função(ões)' : ''} para preencher.
+            `;
+        }
+        
+        // Adicionar event listeners
+        setTimeout(function() {
+            adicionarEventListenersMultiplasFuncoes(vinculoIndex);
+        }, 100);
+        
+        verificarFormulario();
+    }
+
+    //    NOVA FUNÇÃO: Alterar quantidade de funções no modo manual
+    function alterarQuantidadeFuncoes(vinculoIndex) {
+        console.log('   Alterando quantidade de funções para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        var quantidadeAtual = funcaoRows.length;
+        
+        var novaQuantidade = prompt(
+            `Quantidade atual: ${quantidadeAtual} função${quantidadeAtual > 1 ? 'ões' : ''}\n\n` +
+            'Digite a nova quantidade (1 a 5):',
+            quantidadeAtual.toString()
+        );
+        
+        var quantidade = parseInt(novaQuantidade);
+        if (isNaN(quantidade) || quantidade < 1 || quantidade > 5) {
+            alert('   Quantidade inválida!\n\nDigite um número entre 1 e 5.');
+            return;
+        }
+        
+        if (quantidade === quantidadeAtual) {
+            return; // Não mudou
+        }
+        
+        // Confirmar se vai perder dados
+        if (quantidade < quantidadeAtual) {
+            var confirmacao = confirm(
+                `⚠️ Você está diminuindo de ${quantidadeAtual} para ${quantidade} função${quantidade > 1 ? 'ões' : ''}.\n\n` +
+                'Os dados das funções excedentes serão perdidos.\n\n' +
+                'Confirma a alteração?'
+            );
+            
+            if (!confirmacao) return;
+        }
+        
+        //    CRIAR NOVO ARRAY DE FUNÇÕES
+        var novasFuncoes = [];
+        for (var i = 0; i < quantidade; i++) {
+            if (i < quantidadeAtual) {
+                //    PRESERVAR DADOS EXISTENTES
+                var funcaoRow = funcaoRows[i];
+                var codInput = funcaoRow.querySelector('.cod-funcao-input');
+                var descInput = funcaoRow.querySelector('.desc-funcao-input');
+                
+                novasFuncoes.push({
+                    codigo_funcao: codInput ? codInput.value : '',
+                    descricao_funcao: descInput ? descInput.value : '',
+                    tabela_origem: 'Manual'
+                });
+            } else {
+                //    NOVA FUNÇÃO VAZIA
+                novasFuncoes.push({
+                    codigo_funcao: '',
+                    descricao_funcao: '',
+                    tabela_origem: 'Manual'
+                });
+            }
+        }
+        
+        //    RECRIAR CAMPOS
+        criarCamposFuncoes(vinculoIndex, novasFuncoes, 'manual');
+        
+        // Atualizar dropdown
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            var btn = dropdownContainer.querySelector('.btn-warning');
+            if (btn) {
+                btn.innerHTML = `<i class="bi bi-pencil-fill me-1"></i>Manual (${quantidade} função${quantidade > 1 ? 'ões' : ''})`;
+            }
+        }
+        
+        // Atualizar status
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            statusPeriodo.innerHTML = `
+                <i class="bi bi-pencil-fill text-warning"></i> 
+                <strong>Modo Manual:</strong> ${quantidade} função${quantidade > 1 ? 'ões' : ''} para preencher.
+            `;
+        }
+        
+        // Reconfigurar event listeners
+        setTimeout(function() {
+            adicionarEventListenersMultiplasFuncoes(vinculoIndex);
+            verificarFormulario();
+        }, 100);
+        
+        console.log(`   Quantidade alterada para ${quantidade} funções`);
+    }
+
+    //    FUNÇÃO ATUALIZADA: Criar múltiplos campos com botão deletar
+    function criarCamposFuncoes(vinculoIndex, funcoes, modo) {
+        console.log(`   Criando ${funcoes.length} campos de função para vínculo ${vinculoIndex} (modo: ${modo})`);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var funcoesContainer = card.querySelector('.funcoes-container');
+        if (!funcoesContainer) return;
+        
+        var html = '';
+        
+        //    CRIAR UM CAMPO PARA CADA FUNÇÃO
+        funcoes.forEach(function(funcao, funcaoIndex) {
+            var funcaoId = `${vinculoIndex}_${funcaoIndex}`;
+            var podeDeletar = funcoes.length > 1; //    SÓ PODE DELETAR SE TEM MAIS DE 1
+            
+            html += `
+                <div class="row mb-3 funcao-row" data-vinculo-index="${vinculoIndex}" data-funcao-index="${funcaoIndex}">
+                    <div class="col-md-12">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="text-primary mb-0">
+                                <i class="bi bi-gear-fill me-1"></i>
+                                Função ${funcaoIndex + 1}
+                                ${funcao.tabela_origem ? `<small class="text-muted">(${funcao.tabela_origem})</small>` : ''}
+                            </h6>
+                            
+                            <!--    BOTÃO DELETAR FUNÇÃO INDIVIDUAL -->
+                            ${podeDeletar ? `
+                                <button type="button" 
+                                        class="btn btn-outline-danger btn-sm deletar-funcao-btn" 
+                                        onclick="deletarFuncaoIndividual(${vinculoIndex}, ${funcaoIndex})"
+                                        title="Remover esta função">
+                                    <i class="bi bi-trash"></i>
+                                    <span class="d-none d-md-inline ms-1">Remover</span>
+                                </button>
+                            ` : `
+                                <small class="text-muted">Mínimo 1 função</small>
+                            `}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Cód. Função <span class="text-danger">*</span></label>
+                        ${modo === 'automatico' ? `
+                            <select class="form-select cod-funcao-select" 
+                                    data-vinculo-index="${vinculoIndex}" 
+                                    data-funcao-index="${funcaoIndex}" 
+                                    required>
+                                <option value="">Carregando...</option>
+                            </select>
+                        ` : `
+                            <input type="text" 
+                                class="form-control cod-funcao-input" 
+                                data-vinculo-index="${vinculoIndex}"
+                                data-funcao-index="${funcaoIndex}"
+                                placeholder="Ex: 036"
+                                value="${funcao.codigo_funcao || ''}"
+                                required>
+                        `}
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Descrição Função <span class="text-danger">*</span></label>
+                        ${modo === 'automatico' ? `
+                            <select class="form-select desc-funcao-select" 
+                                    data-vinculo-index="${vinculoIndex}" 
+                                    data-funcao-index="${funcaoIndex}" 
+                                    required>
+                                <option value="">Carregando...</option>
+                            </select>
+                        ` : `
+                            <input type="text" 
+                                class="form-control desc-funcao-input" 
+                                data-vinculo-index="${vinculoIndex}"
+                                data-funcao-index="${funcaoIndex}"
+                                placeholder="Ex: Coordenador(a)"
+                                value="${funcao.descricao_funcao || ''}"
+                                required>
+                        `}
+                    </div>
+                    
+                    <!-- Campos ocultos para cada função -->
+                    <input type="hidden" class="cod-funcao-hidden" data-vinculo-index="${vinculoIndex}" data-funcao-index="${funcaoIndex}">
+                    <input type="hidden" class="desc-funcao-hidden" data-vinculo-index="${vinculoIndex}" data-funcao-index="${funcaoIndex}">
+                </div>
+            `;
+        });
+        
+        funcoesContainer.innerHTML = html;
+        
+        //    PREENCHER SELECTS SE MODO AUTOMÁTICO
+        if (modo === 'automatico') {
+            setTimeout(function() {
+                preencherSelectsFuncoesMultiplas(vinculoIndex, funcoes);
+            }, 100);
+        } else {
+            //    ADICIONAR EVENT LISTENERS PARA MODO MANUAL
+            setTimeout(function() {
+                adicionarEventListenersMultiplasFuncoes(vinculoIndex);
+            }, 100);
+        }
+    }
+
+    //    FUNÇÃO MELHORADA: Deletar função individual (com validação melhor)
+    function deletarFuncaoIndividual(vinculoIndex, funcaoIndex) {
+        console.log(`   Solicitação para deletar função ${funcaoIndex} do vínculo ${vinculoIndex}`);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) {
+            console.error('   Card do vínculo não encontrado');
+            return;
+        }
+        
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        
+        //    VALIDAR SE PODE DELETAR
+        if (funcaoRows.length <= 1) {
+            alert('   Não é possível remover esta função!\n\nÉ necessário ter pelo menos 1 função.');
+            return;
+        }
+        
+        //    ENCONTRAR A FUNÇÃO ESPECÍFICA
+        var funcaoRow = card.querySelector(`.funcao-row[data-funcao-index="${funcaoIndex}"]`);
+        if (!funcaoRow) {
+            console.error(`   Função ${funcaoIndex} não encontrada`);
+            alert(`   Erro: Função ${funcaoIndex + 1} não encontrada.`);
+            return;
+        }
+        
+        //    OBTER DADOS PARA CONFIRMAÇÃO
+        var codInput = funcaoRow.querySelector('.cod-funcao-input, .cod-funcao-select');
+        var descInput = funcaoRow.querySelector('.desc-funcao-input, .desc-funcao-select');
+        
+        var codigoFuncao = codInput?.value || 'N/A';
+        var descricaoFuncao = descInput?.value || 'N/A';
+        
+        //    CONFIRMAR EXCLUSÃO
+        var confirmacao = confirm(
+            `🗑️ Confirma a remoção da Função ${funcaoIndex + 1}?\n\n` +
+            `Código: ${codigoFuncao}\n` +
+            `Descrição: ${descricaoFuncao}\n\n` +
+            `⚠️ Esta ação não pode ser desfeita!\n` +
+            `Restará${funcaoRows.length - 1 === 1 ? 'á' : 'ão'} ${funcaoRows.length - 1} função${funcaoRows.length - 1 > 1 ? 'ões' : ''}.`
+        );
+        
+        if (!confirmacao) {
+            console.log('   Exclusão cancelada pelo usuário');
+            return;
+        }
+        
+        //    EXECUTAR REMOÇÃO
+        executarRemocaoFuncao(vinculoIndex, funcaoIndex);
+    }
+
+    //    FUNÇÃO CORRIGIDA: Deletar função individual (sem recriar tudo)
+    function executarRemocaoFuncao(vinculoIndex, funcaoIndex) {
+        console.log(`   Executando remoção da função ${funcaoIndex}`);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        try {
+            //    ENCONTRAR E REMOVER APENAS A FUNÇÃO ESPECÍFICA
+            var funcaoParaRemover = card.querySelector(`.funcao-row[data-funcao-index="${funcaoIndex}"]`);
+            
+            if (!funcaoParaRemover) {
+                console.error(`   Função ${funcaoIndex} não encontrada`);
+                return;
+            }
+            
+            console.log(`   Removendo função ${funcaoIndex} do DOM...`);
+            
+            //    REMOVER APENAS ESTA FUNÇÃO DO DOM
+            funcaoParaRemover.remove();
+            
+            //    REINDEXAR AS FUNÇÕES RESTANTES
+            reindexarFuncoes(vinculoIndex);
+            
+            //    ATUALIZAR CONTADOR NO DROPDOWN
+            var funcoesRestantes = card.querySelectorAll('.funcao-row').length;
+            atualizarContadorFuncoes(vinculoIndex, funcoesRestantes);
+            
+            //    REVALIDAR FORMULÁRIO
+            verificarFormulario();
+            
+            console.log(`   Função ${funcaoIndex} removida. ${funcoesRestantes} funções restantes.`);
+            
+        } catch (error) {
+            console.error(`   Erro ao remover função: ${error}`);
+            alert(`   Erro ao remover função:\n${error.message}`);
+        }
+    }
+
+    //    NOVA FUNÇÃO: Reindexar funções restantes
+    function reindexarFuncoes(vinculoIndex) {
+        console.log(`   Reindexando funções do vínculo ${vinculoIndex}`);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        
+        funcaoRows.forEach(function(row, novoIndex) {
+            //    ATUALIZAR ÍNDICE DA FUNÇÃO
+            row.setAttribute('data-funcao-index', novoIndex);
+            
+            //    ATUALIZAR TÍTULO DA FUNÇÃO
+            var titulo = row.querySelector('h6');
+            if (titulo) {
+                var textoAtual = titulo.innerHTML;
+                titulo.innerHTML = textoAtual.replace(/Função \d+/, `Função ${novoIndex + 1}`);
+            }
+            
+            //    ATUALIZAR ATRIBUTOS DOS CAMPOS
+            var campos = row.querySelectorAll('[data-funcao-index]');
+            campos.forEach(function(campo) {
+                campo.setAttribute('data-funcao-index', novoIndex);
+            });
+            
+            //    ATUALIZAR ONCLICK DO BOTÃO DELETAR (se existir)
+            var btnDeletar = row.querySelector('.deletar-funcao-btn');
+            if (btnDeletar) {
+                btnDeletar.setAttribute('onclick', `deletarFuncaoIndividual(${vinculoIndex}, ${novoIndex})`);
+                
+                //    VERIFICAR SE AINDA PODE DELETAR (mínimo 1 função)
+                if (funcaoRows.length <= 1) {
+                    btnDeletar.style.display = 'none';
+                    // Adicionar texto "Mínimo 1 função"
+                    var header = row.querySelector('.d-flex');
+                    if (header && !header.querySelector('.text-muted')) {
+                        header.insertAdjacentHTML('beforeend', '<small class="text-muted">Mínimo 1 função</small>');
+                    }
+                }
+            }
+            
+            console.log(`   Função reindexada: posição ${novoIndex}`);
+        });
+    }
+
+    //    FUNÇÃO MELHORADA: Atualizar contador de funções
+    function atualizarContadorFuncoes(vinculoIndex, totalFuncoes) {
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    ATUALIZAR BOTÃO PRINCIPAL
+        var dropdownBtn = card.querySelector('.btn-warning, .btn-success');
+        if (dropdownBtn) {
+            var textoAtual = dropdownBtn.textContent;
+            
+            //    REGEX MAIS ESPECÍFICO PARA SUBSTITUIR CONTADOR
+            var novoTexto = textoAtual.replace(/\d+ função\w*/, `${totalFuncoes} função${totalFuncoes > 1 ? 'ões' : ''}`);
+            
+            //    PRESERVAR ÍCONES
+            var iconeAtual = dropdownBtn.querySelector('i');
+            var iconeClasses = iconeAtual ? iconeAtual.className : '';
+            
+            dropdownBtn.innerHTML = `<i class="${iconeClasses}"></i> ${novoTexto.replace(/^.*?\s+/, '')}`;
+        }
+        
+        //    ATUALIZAR STATUS
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            var statusAtual = statusPeriodo.innerHTML;
+            var novoStatus = statusAtual.replace(/\d+ função\w*/, `${totalFuncoes} função${totalFuncoes > 1 ? 'ões' : ''}`);
+            statusPeriodo.innerHTML = novoStatus;
+        }
+        
+        console.log(`   Contador atualizado: ${totalFuncoes} funções`);
+    }
+
+    //    FUNÇÃO: Preencher selects para múltiplas funções
+    function preencherSelectsFuncoesMultiplas(vinculoIndex, funcoes) {
+        console.log('   Preenchendo selects para múltiplas funções');
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    PREENCHER CADA SELECT
+        funcoes.forEach(function(funcao, funcaoIndex) {
+            var codSelect = card.querySelector(`.cod-funcao-select[data-funcao-index="${funcaoIndex}"]`);
+            var descSelect = card.querySelector(`.desc-funcao-select[data-funcao-index="${funcaoIndex}"]`);
+            var codHidden = card.querySelector(`.cod-funcao-hidden[data-funcao-index="${funcaoIndex}"]`);
+            var descHidden = card.querySelector(`.desc-funcao-hidden[data-funcao-index="${funcaoIndex}"]`);
+            
+            if (codSelect) {
+                // Preencher opções do select de código
+                codSelect.innerHTML = '<option value="">Selecione...</option>';
+                funcoesDados.forEach(function(funcaoData) {
+                    var option = document.createElement('option');
+                    option.value = funcaoData.id;
+                    option.textContent = funcaoData.id;
+                    option.setAttribute('data-descricao', funcaoData.descricao);
+                    
+                    //    SELECIONAR A FUNÇÃO ENCONTRADA
+                    if (funcaoData.id === funcao.codigo_funcao) {
+                        option.selected = true;
+                    }
+                    
+                    codSelect.appendChild(option);
+                });
+                
+                //    ADICIONAR EVENT LISTENER
+                codSelect.addEventListener('change', function() {
+                    var selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value) {
+                        var descricao = selectedOption.getAttribute('data-descricao');
+                        if (descSelect) descSelect.value = descricao;
+                        if (codHidden) codHidden.value = selectedOption.value;
+                        if (descHidden) descHidden.value = descricao;
+                    }
+                    verificarFormulario();
+                });
+                
+                //    DISPARAR EVENTO PARA PREENCHER DESCRIÇÃO
+                codSelect.dispatchEvent(new Event('change'));
+            }
+            
+            if (descSelect) {
+                // Preencher opções do select de descrição
+                descSelect.innerHTML = '<option value="">Selecione...</option>';
+                funcoesDados.forEach(function(funcaoData) {
+                    var option = document.createElement('option');
+                    option.value = funcaoData.descricao;
+                    option.textContent = funcaoData.descricao;
+                    option.setAttribute('data-codigo', funcaoData.id);
+                    descSelect.appendChild(option);
+                });
+                
+                //    ADICIONAR EVENT LISTENER
+                descSelect.addEventListener('change', function() {
+                    var selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value) {
+                        var codigo = selectedOption.getAttribute('data-codigo');
+                        if (codSelect) codSelect.value = codigo;
+                        if (codHidden) codHidden.value = codigo;
+                        if (descHidden) descHidden.value = selectedOption.value;
+                    }
+                    verificarFormulario();
+                });
+            }
+        });
+    }
+
+    //    FUNÇÃO: Event listeners para múltiplas funções manuais
+    function adicionarEventListenersMultiplasFuncoes(vinculoIndex) {
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        
+        funcaoRows.forEach(function(row) {
+            var funcaoIndex = row.getAttribute('data-funcao-index');
+            var codInput = row.querySelector('.cod-funcao-input');
+            var descInput = row.querySelector('.desc-funcao-input');
+            var codHidden = row.querySelector('.cod-funcao-hidden');
+            var descHidden = row.querySelector('.desc-funcao-hidden');
+            
+            [codInput, descInput].forEach(function(input) {
+                if (input) {
+                    input.addEventListener('input', function() {
+                        if (codInput && codHidden) {
+                            codHidden.value = codInput.value;
+                        }
+                        if (descInput && descHidden) {
+                            descHidden.value = descInput.value;
+                        }
+                        verificarFormulario();
+                    });
+                }
+            });
+        });
+    }
+
+    //    FUNÇÃO: Event listeners para preenchimento manual
+    function adicionarEventListenersManual(vinculoIndex) {
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var periodoInput = card.querySelector('.periodo-manual-input');
+        var codInput = card.querySelector('.cod-funcao-input');
+        var descInput = card.querySelector('.desc-funcao-input');
+        var codHidden = card.querySelector('.cod-funcao-hidden');
+        var descHidden = card.querySelector('.desc-funcao-hidden');
+        
+        // Event listeners para todos os campos manuais
+        [periodoInput, codInput, descInput].forEach(function(input) {
+            if (input) {
+                input.addEventListener('input', function() {
+                    // Atualizar campos ocultos
+                    if (codInput && codHidden) {
+                        codHidden.value = codInput.value;
+                    }
+                    if (descInput && descHidden) {
+                        descHidden.value = descInput.value;
+                    }
+                    
+                    verificarFormulario();
+                });
+            }
+        });
+    }
+
+    //    FUNÇÃO: Formatar período
+    function formatarPeriodo(dataInicio, dataFim) {
+        if (!dataInicio) return 'Período não informado';
+        return dataInicio + ' a ' + (dataFim || 'Atual');
+    }
+
+    //    FUNÇÃO: Preencher selects de funções
+    function preencherSelectsFuncoes() {
+        console.log('   Preenchendo selects de funções');
+        
+        var codSelects = document.querySelectorAll('.cod-funcao-select');
+        var descSelects = document.querySelectorAll('.desc-funcao-select');
+        
+        codSelects.forEach(function(codSelect) {
+            codSelect.innerHTML = '<option value="">Selecione...</option>';
+            funcoesDados.forEach(function(funcao) {
+                var option = document.createElement('option');
+                option.value = funcao.id;
+                option.textContent = funcao.id;
+                option.setAttribute('data-descricao', funcao.descricao);
+                codSelect.appendChild(option);
+            });
+        });
+        
+        descSelects.forEach(function(descSelect) {
+            descSelect.innerHTML = '<option value="">Selecione...</option>';
+            funcoesDados.forEach(function(funcao) {
+                var option = document.createElement('option');
+                option.value = funcao.descricao;
+                option.textContent = funcao.descricao;
+                option.setAttribute('data-codigo', funcao.id);
+                descSelect.appendChild(option);
+            });
+        });
+        
+        adicionarEventListenersVinculos();
+    }
+
+    //    FUNÇÃO: Event listeners para vínculos automáticos
+    function adicionarEventListenersVinculos() {
+        var codSelects = document.querySelectorAll('.cod-funcao-select');
+        var descSelects = document.querySelectorAll('.desc-funcao-select');
+        
+        codSelects.forEach(function(codSelect) {
+            codSelect.addEventListener('change', function() {
+                var index = this.getAttribute('data-vinculo-index');
+                var selectedOption = this.options[this.selectedIndex];
+                
+                if (selectedOption.value) {
+                    var descricao = selectedOption.getAttribute('data-descricao');
+                    var descSelect = document.querySelector('.desc-funcao-select[data-vinculo-index="' + index + '"]');
+                    if (descSelect) descSelect.value = descricao;
+                    
+                    var codHidden = document.querySelector('.cod-funcao-hidden[data-vinculo-index="' + index + '"]');
+                    var descHidden = document.querySelector('.desc-funcao-hidden[data-vinculo-index="' + index + '"]');
+                    
+                    if (codHidden) codHidden.value = selectedOption.value;
+                    if (descHidden) descHidden.value = descricao;
+                }
+                
+                verificarFormulario();
+            });
+        });
+        
+        descSelects.forEach(function(descSelect) {
+            descSelect.addEventListener('change', function() {
+                var index = this.getAttribute('data-vinculo-index');
+                var selectedOption = this.options[this.selectedIndex];
+                
+                if (selectedOption.value) {
+                    var codigo = selectedOption.getAttribute('data-codigo');
+                    var codSelect = document.querySelector('.cod-funcao-select[data-vinculo-index="' + index + '"]');
+                    if (codSelect) codSelect.value = codigo;
+                    
+                    var codHidden = document.querySelector('.cod-funcao-hidden[data-vinculo-index="' + index + '"]');
+                    var descHidden = document.querySelector('.desc-funcao-hidden[data-vinculo-index="' + index + '"]');
+                    
+                    if (codHidden) codHidden.value = codigo;
+                    if (descHidden) descHidden.value = selectedOption.value;
+                }
+                
+                verificarFormulario();
+            });
+        });
+    }
+
+    // FUNÇÃO SUPER CORRIGIDA: Verificar formulário (detecção melhorada para manual)
+    function verificarFormulario() {
+        console.log('=== VERIFICANDO FORMULÁRIO (SUPER CORRIGIDO) ===');
+        
+        var btnConfirmar = document.getElementById('btnConfirmarDeclaracao');
+        var numeroProcesso = document.getElementById('numeroProcesso');
+        var idUnidade = document.getElementById('idUnidade');
+        
+        var formularioCompleto = true;
+        var problemas = [];
+        
+        // 1. VERIFICAR CAMPOS GERAIS
+        console.log('1. Verificando campos gerais...');
+        
+        if (!cpfDetectado) {
+            formularioCompleto = false;
+            problemas.push('CPF não detectado');
+            console.log('CPF não detectado');
+        }
+        
+        if (!numeroProcesso?.value.trim() || numeroProcesso.value.trim().length !== 15) {
+            formularioCompleto = false;
+            problemas.push('Número processo inválido');
+            console.log('Processo inválido');
+        }
+        
+        if (!idUnidade?.value.trim()) {
+            formularioCompleto = false;
+            problemas.push('ID unidade vazio');
+            console.log('ID unidade vazio');
+        }
+        
+        // 2. VERIFICAR VÍNCULOS ATIVOS
+        var vinculoCards = document.querySelectorAll('.vinculo-card:not([data-excluido="true"])');
+        var vinculosValidos = 0;
+        
+        console.log('2. Verificando', vinculoCards.length, 'vínculos ativos...');
+        
+        if (vinculoCards.length === 0) {
+            formularioCompleto = false;
+            problemas.push('Nenhum vínculo ativo');
+            console.log('Nenhum vínculo ativo');
+        }
+        
+        // 3. VERIFICAR CADA VÍNCULO DETALHADAMENTE
+        vinculoCards.forEach(function(card, cardIndex) {
+            console.log('=== VÍNCULO', cardIndex + 1, '===');
+            
+            var modoInput = card.querySelector('.modo-preenchimento');
+            var modo = modoInput ? modoInput.value.trim() : '';
+            
+            console.log('Modo:', modo);
+            
+            var vinculoValido = true;
+            
+            if (modo === 'manual') {
+                console.log('Verificando vínculo MANUAL...');
+                
+                // A. VERIFICAR PERÍODO MANUAL - MAIS RIGOROSO
+                var periodoContainer = card.querySelector('.periodo-manual-container');
+                var periodoInput = card.querySelector('.periodo-manual-input');
+                
+                var containerVisivel = periodoContainer && 
+                                    periodoContainer.style.display !== 'none' && 
+                                    periodoContainer.style.display !== '';
+                                    
+                var periodoValor = periodoInput ? periodoInput.value.trim() : '';
+                var periodoComprimento = periodoValor.length;
+                
+                console.log('Período manual:', {
+                    container_existe: !!periodoContainer,
+                    container_display: periodoContainer?.style.display,
+                    container_visivel: containerVisivel,
+                    input_existe: !!periodoInput,
+                    valor: periodoValor,
+                    comprimento: periodoComprimento,
+                    tem_formato_correto: periodoValor.includes(' a ') && periodoComprimento >= 19
+                });
+                
+                // VALIDAÇÃO RIGOROSA DO PERÍODO
+                var periodoValido = containerVisivel && 
+                                periodoComprimento >= 19 && 
+                                periodoValor.includes(' a ');
+                
+                if (!periodoValido) {
+                    formularioCompleto = false;
+                    problemas.push('Vínculo ' + (cardIndex + 1) + ': período manual inválido');
+                    vinculoValido = false;
+                    console.log('Período manual inválido');
+                } else {
+                    console.log('Período manual válido:', periodoValor);
+                }
+                
+                // B. VERIFICAR FUNÇÕES MANUAIS - MAIS RIGOROSO
+                var funcaoRows = card.querySelectorAll('.funcao-row');
+                var funcoesValidasCount = 0;
+                
+                console.log('Encontradas', funcaoRows.length, 'funções para verificar');
+                
+                if (funcaoRows.length === 0) {
+                    formularioCompleto = false;
+                    problemas.push('Vínculo ' + (cardIndex + 1) + ': nenhuma função configurada');
+                    vinculoValido = false;
+                    console.log('Nenhuma função configurada');
+                } else {
+                    funcaoRows.forEach(function(row, funcaoIndex) {
+                        console.log('Função', funcaoIndex + 1 + ':');
+                        
+                        var codInput = row.querySelector('.cod-funcao-input');
+                        var descInput = row.querySelector('.desc-funcao-input');
+                        
+                        var codValor = codInput ? codInput.value.trim() : '';
+                        var descValor = descInput ? descInput.value.trim() : '';
+                        
+                        console.log('- Código input existe:', !!codInput);
+                        console.log('- Código valor:', codValor, '(' + codValor.length + ' chars)');
+                        console.log('- Descrição input existe:', !!descInput);
+                        console.log('- Descrição valor:', descValor, '(' + descValor.length + ' chars)');
+                        
+                        var funcaoValida = codValor.length > 0 && descValor.length > 0;
+                        
+                        if (funcaoValida) {
+                            funcoesValidasCount++;
+                            console.log('Função', funcaoIndex + 1, 'VÁLIDA');
+                        } else {
+                            console.log('Função', funcaoIndex + 1, 'INVÁLIDA');
+                            formularioCompleto = false;
+                            problemas.push('Vínculo ' + (cardIndex + 1) + ', Função ' + (funcaoIndex + 1) + ': incompleta');
+                            vinculoValido = false;
+                        }
+                    });
+                }
+                
+                console.log('Total funções válidas:', funcoesValidasCount + '/' + funcaoRows.length);
+                
+                if (funcoesValidasCount === 0) {
+                    formularioCompleto = false;
+                    problemas.push('Vínculo ' + (cardIndex + 1) + ': nenhuma função válida');
+                    vinculoValido = false;
+                    console.log('Nenhuma função válida');
+                }
+                
+            } else if (modo === 'automatico') {
+                console.log('Verificando vínculo AUTOMÁTICO...');
+                
+                // VERIFICAR DADOS AUTOMÁTICOS
+                var dadosAutomaticos = card.querySelector('.dados-automaticos');
+                var temDados = dadosAutomaticos && dadosAutomaticos.value.trim().length > 0;
+                
+                console.log('Dados automáticos:', temDados ? 'SIM' : 'NÃO');
+                console.log('Valor dados:', dadosAutomaticos?.value || 'VAZIO');
+                
+                if (!temDados) {
+                    formularioCompleto = false;
+                    problemas.push('Vínculo ' + (cardIndex + 1) + ': dados automáticos não encontrados');
+                    vinculoValido = false;
+                    console.log('Dados automáticos não encontrados');
+                } else {
+                    console.log('Dados automáticos encontrados');
+                }
+                
+            } else {
+                console.log('Modo não configurado:', modo);
+                formularioCompleto = false;
+                problemas.push('Vínculo ' + (cardIndex + 1) + ': modo não configurado');
+                vinculoValido = false;
+            }
+            
+            if (vinculoValido) {
+                vinculosValidos++;
+                console.log('VÍNCULO', cardIndex + 1, 'VÁLIDO');
+            } else {
+                console.log('VÍNCULO', cardIndex + 1, 'INVÁLIDO');
+            }
+        });
+        
+        // 4. VERIFICAR SE TEM PELO MENOS 1 VÍNCULO VÁLIDO
+        if (vinculosValidos === 0) {
+            formularioCompleto = false;
+            problemas.push('Nenhum vínculo válido');
+            console.log('Nenhum vínculo válido');
+        } else {
+            console.log(vinculosValidos, 'vínculos válidos');
+        }
+        
+        // 5. ATUALIZAR BOTÃO COM FEEDBACK DETALHADO
+        if (btnConfirmar) {
+            btnConfirmar.disabled = !formularioCompleto;
+            
+            if (formularioCompleto) {
+                btnConfirmar.classList.remove('btn-secondary');
+                btnConfirmar.classList.add('btn-success');
+                btnConfirmar.innerHTML = '<i class="bi bi-check-circle me-2"></i>Criar Declaração';
+                console.log('=== FORMULÁRIO VÁLIDO ===');
+                console.log(vinculosValidos, 'vínculos válidos');
+            } else {
+                btnConfirmar.classList.remove('btn-success');
+                btnConfirmar.classList.add('btn-secondary');
+                btnConfirmar.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i>Dados Incompletos';
+                console.log('=== FORMULÁRIO INVÁLIDO ===');
+                console.log('Problemas:');
+                problemas.forEach(function(problema, index) {
+                    console.log((index + 1) + '.', problema);
+                });
+            }
+        }
+        
+        return formularioCompleto;
+    }
+
+    //    FUNÇÃO: Consultar modulações período (mantida como está)
+    function consultarModulacoesPeriodo(vinculoIndex) {
+        console.log('   Consultando modulações para vínculo index:', vinculoIndex);
+        
+        var vinculo = vinculosData[vinculoIndex];
+        if (!vinculo) {
+            alert('Erro: Vínculo não encontrado');
+            return;
+        }
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        var botaoPeriodo = card.querySelector('.periodo-btn');
+        var loadingPeriodo = card.querySelector('.periodo-loading');
+        var statusPeriodo = card.querySelector('.periodo-status');
+        
+        var confirmacao = confirm(`Deseja consultar as modulações do período ${formatarPeriodo(vinculo.dataInicio, vinculo.dataFim)}?\n\nEsta operação pode demorar alguns minutos.`);
+        if (!confirmacao) return;
+        
+        // Mostrar loading
+        if (botaoPeriodo) {
+            botaoPeriodo.style.display = 'none';
+            botaoPeriodo.disabled = true;
+        }
+        if (loadingPeriodo) loadingPeriodo.style.display = 'inline-block';
+        if (statusPeriodo) statusPeriodo.innerHTML = '<i class="bi bi-hourglass-split text-warning"></i> Consultando modulações...';
+        
+        var vinculoParaConsulta = {
+            vinculo: vinculo.vinculo,
+            cargo: vinculo.cargo,
+            cpf: vinculo.cpf,
+            nome: vinculo.nome,
+            data_inicio: vinculo.dataInicio,
+            data_fim: vinculo.dataFim || ''
+        };
+
+        fetch("{{ url_for('sistema_de_buscar_modulacoes_pge.consultar_modulacoes_periodo') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                vinculo: vinculoParaConsulta
+            })
+        })
+        .then(function(response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(function(data) {
+            console.log('   Resposta da consulta:', data);
+            
+            if (data.status === 'success') {
+                processarFuncoesEncontradas(vinculoIndex, data.funcoes);
+                
+                setTimeout(function() {
+                    alert(`Consulta concluída!\n${data.num_funcoes} função(ões) encontrada(s).`);
+                }, 500);
+                
+            } else if (data.status === 'warning') {
+                if (statusPeriodo) {
+                    statusPeriodo.innerHTML = '<i class="bi bi-info-circle-fill text-warning"></i> ' + data.message;
+                }
+                alert(data.message);
+            } else {
+                throw new Error(data.message || 'Erro desconhecido');
+            }
+        })
+        .catch(function(error) {
+            console.error('   Erro na consulta:', error);
+            
+            if (statusPeriodo) {
+                statusPeriodo.innerHTML = `<i class="bi bi-exclamation-triangle-fill text-danger"></i> <strong>Erro:</strong> ${error.message}`;
+            }
+            
+            alert('Erro ao consultar modulações:\n' + error.message);
+        })
+        .finally(function() {
+            if (loadingPeriodo) loadingPeriodo.style.display = 'none';
+            if (botaoPeriodo) {
+                botaoPeriodo.style.display = 'inline-block';
+                botaoPeriodo.disabled = false;
+            }
+        });
+    }
+
+    //    FUNÇÃO ATUALIZADA: Processar múltiplas funções encontradas
+    function processarFuncoesEncontradas(vinculoIndex, funcoes) {
+        console.log('   Processando', funcoes.length, 'funções encontradas para vínculo', vinculoIndex);
+        
+        if (funcoes.length === 0) {
+            console.log('   Nenhuma função encontrada');
+            return;
+        }
+        
+        if (funcoes.length === 1) {
+            //    UMA FUNÇÃO APENAS
+            var funcao = funcoes[0];
+            atualizarCardComFuncao(vinculoIndex, funcao);
+            
+        } else {
+            //    MÚLTIPLAS FUNÇÕES - MOSTRAR TODAS
+            console.log('   Múltiplas funções encontradas:', funcoes);
+            atualizarCardComMultiplasFuncoes(vinculoIndex, funcoes);
+            
+            // Alerta informativo
+            var origens = funcoes.map(f => f.tabela_origem || 'Desconhecida').join(', ');
+            var codigos = funcoes.map(f => f.codigo_funcao).join(', ');
+            
+            setTimeout(function() {
+                alert(`   Múltiplas funções encontradas!\n\nFunções: ${codigos}\nOrigens: ${origens}\n\nTodas foram incluídas na declaração.`);
+            }, 500);
+        }
+    }
+
+    //    FUNÇÃO ATUALIZADA: Atualizar card com múltiplas funções
+    function atualizarCardComMultiplasFuncoes(vinculoIndex, funcoes) {
+        console.log('   Atualizando card com múltiplas funções:', funcoes.length);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    ATUALIZAR DROPDOWN
+        var resumoFuncoes = funcoes.map(f => f.codigo_funcao).join(' + ');
+        var periodoGeral = funcoes[0].periodo_formatado;
+        
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <button class="btn btn-success btn-sm dropdown-toggle periodo-btn" 
+                        type="button" 
+                        id="dropdownVinculo${vinculoIndex}" 
+                        data-bs-toggle="dropdown" 
+                        data-bs-auto-close="true"
+                        aria-expanded="false">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    ${periodoGeral} (${funcoes.length} funções)
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="dropdownVinculo${vinculoIndex}">
+                    <li>
+                        <span class="dropdown-item-text">
+                            <strong>${funcoes.length} Funções Encontradas</strong>
+                        </span>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'manual_override')">
+                            <i class="bi bi-pencil me-2"></i>
+                            Preencher Manualmente
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'mdl_retry')">
+                            <i class="bi bi-arrow-clockwise me-2"></i>
+                            Consultar Novamente
+                        </button>
+                    </li>
+                </ul>
+            `;
+        }
+        
+        //    CRIAR MÚLTIPLOS CAMPOS DE FUNÇÃO
+        criarCamposFuncoes(vinculoIndex, funcoes, 'automatico');
+        
+        //    SALVAR DADOS
+        var dadosAutomaticos = card.querySelector('.dados-automaticos');
+        if (dadosAutomaticos) {
+            dadosAutomaticos.value = JSON.stringify({
+                funcoes: funcoes,
+                total_funcoes: funcoes.length
+            });
+        }
+        
+        // Marcar como automático
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = 'automatico';
+        }
+        
+        //    ATUALIZAR STATUS
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            var codigosList = funcoes.map(f => f.codigo_funcao).join(', ');
+            statusPeriodo.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <strong>${funcoes.length} Funções:</strong> ${codigosList}`;
+        }
+        
+        verificarFormulario();
+    }
+
+    //    FUNÇÃO ATUALIZADA: Atualizar card com função única
+    function atualizarCardComFuncao(vinculoIndex, funcao) {
+        console.log('   Atualizando card com função única:', funcao.codigo_funcao);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    CONVERTER FUNÇÃO ÚNICA PARA ARRAY (para usar mesmo sistema)
+        var funcoesArray = [{
+            codigo_funcao: funcao.codigo_funcao,
+            descricao_funcao: funcao.descricao_funcao || 'Descrição não encontrada',
+            periodo_formatado: funcao.periodo_formatado,
+            tabela_origem: funcao.tabela_origem || 'MDL'
+        }];
+        
+        //    ATUALIZAR DROPDOWN
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <button class="btn btn-success btn-sm dropdown-toggle periodo-btn" 
+                        type="button" 
+                        id="dropdownVinculo${vinculoIndex}" 
+                        data-bs-toggle="dropdown" 
+                        data-bs-auto-close="true"
+                        aria-expanded="false">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    ${funcao.periodo_formatado}
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="dropdownVinculo${vinculoIndex}">
+                    <li>
+                        <span class="dropdown-item-text">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>1 Função Encontrada</strong>
+                        </span>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'manual_override')">
+                            <i class="bi bi-pencil me-2"></i>
+                            Preencher Manualmente
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'mdl_retry')">
+                            <i class="bi bi-arrow-clockwise me-2"></i>
+                            Consultar Novamente
+                        </button>
+                    </li>
+                </ul>
+            `;
+        }
+        
+        //    USAR MESMO SISTEMA DE MÚLTIPLAS FUNÇÕES
+        criarCamposFuncoes(vinculoIndex, funcoesArray, 'automatico');
+        
+        // Salvar dados
+        var dadosAutomaticos = card.querySelector('.dados-automaticos');
+        if (dadosAutomaticos) {
+            dadosAutomaticos.value = JSON.stringify({
+                funcoes: funcoesArray,
+                total_funcoes: 1,
+                funcao_principal: funcao
+            });
+        }
+        
+        // Marcar como automático
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = 'automatico';
+        }
+        
+        // Atualizar status
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            statusPeriodo.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> <strong>Função Encontrada:</strong> ${funcao.codigo_funcao}`;
+        }
+        
+        verificarFormulario();
+    }
+
+    //    FUNÇÕES UTILITÁRIAS (mantidas)
+    function mostrarErro(mensagem) {
+        var debugInfo = document.getElementById('debugInfo');
+        if (debugInfo) debugInfo.textContent = 'Erro: ' + mensagem;
+        console.error('  ', mensagem);
+    }
+
+    function limparFormulario() {
+        console.log('   Limpando formulário');
+        
+        var elementos = {
+            cpfDetectado: document.getElementById('cpfDetectado'),
+            nomeServidor: document.getElementById('nomeServidor'),
+            vinculosContainer: document.getElementById('vinculosContainer'),
+            vinculosList: document.getElementById('vinculosList'),
+            numeroProcesso: document.getElementById('numeroProcesso'),
+            idUnidade: document.getElementById('idUnidade')
+        };
+        
+        if (elementos.cpfDetectado) elementos.cpfDetectado.textContent = 'Detectando...';
+        if (elementos.nomeServidor) elementos.nomeServidor.textContent = '';
+        if (elementos.vinculosContainer) elementos.vinculosContainer.style.display = 'none';
+        if (elementos.vinculosList) elementos.vinculosList.innerHTML = '';
+        if (elementos.numeroProcesso) elementos.numeroProcesso.value = '';
+        if (elementos.idUnidade) elementos.idUnidade.value = '';
+        
+        cpfDetectado = '';
+        nomeServidor = '';
+        vinculosData = [];
+        
+        verificarFormulario();
+    }
+
+    //    ATUALIZAR O DOMContentLoaded COMPLETO
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // Event listeners para campos
+        var numeroProcesso = document.getElementById('numeroProcesso');
+        var idUnidade = document.getElementById('idUnidade');
+        
+        if (numeroProcesso) {
+            numeroProcesso.addEventListener('input', verificarFormulario);
+        }
+        
+        if (idUnidade) {
+            idUnidade.addEventListener('input', verificarFormulario);
+        }
+
+        //    Event listener para o submit do formulário
+        var formGerarDeclaracao = document.getElementById('formGerarDeclaracao');
+        if (formGerarDeclaracao) {
+            formGerarDeclaracao.addEventListener('submit', function(event) {
+                event.preventDefault();
+                submeterFormularioDeclaracao();
+            });
+        }
+
+        // Event listener para fechamento do modal
+        var modalElement = document.getElementById('modalGerarDeclaracao');
+        if (modalElement) {
+            modalElement.addEventListener('hidden.bs.modal', function() {
+                console.log('   Modal fechado, limpando dados');
+                limparFormulario();
+            });
+        }
+
+        var form = document.getElementById('formDeclaracao');
+        if (form) {
+            form.addEventListener('submit', submeterFormularioDeclaracao);
+        }
+        
+        var btnConfirmar = document.getElementById('btnConfirmarDeclaracao');
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', submeterFormularioDeclaracao);
+        }
+
+        // Configurar validação do processo
+        configurarValidacaoProcesso();
+    });
+
+    //    FUNÇÃO CORRIGIDA: Coletar dados de vínculos (todos os tipos de campo)
+    function coletarDadosVinculoCompleto(card, cardIndex) {
+        var vinculoDataElement = card.querySelector('.vinculo-data');
+        var vinculoData = JSON.parse(vinculoDataElement.value);
+        var modoInput = card.querySelector('.modo-preenchimento');
+        var modo = modoInput ? modoInput.value : '';
+        
+        console.log(`   Coletando vínculo ${cardIndex}: modo=${modo}`);
+        
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        var funcoes = [];
+        
+        funcaoRows.forEach(function(row, funcaoIndex) {
+            //    BUSCAR EM TODOS OS TIPOS DE CAMPOS
+            var codInput = row.querySelector('.cod-funcao-input');
+            var descInput = row.querySelector('.desc-funcao-input');
+            var codSelect = row.querySelector('.cod-funcao-select');
+            var descSelect = row.querySelector('.desc-funcao-select');
+            var codHidden = row.querySelector('.cod-funcao-hidden');
+            var descHidden = row.querySelector('.desc-funcao-hidden');
+            
+            //    PRIORIDADE: Input > Select > Hidden
+            var codigoFuncao = '';
+            var descricaoFuncao = '';
+            
+            if (codInput && codInput.value.trim()) {
+                codigoFuncao = codInput.value.trim();
+            } else if (codSelect && codSelect.value.trim()) {
+                codigoFuncao = codSelect.value.trim();
+            } else if (codHidden && codHidden.value.trim()) {
+                codigoFuncao = codHidden.value.trim();
+            }
+            
+            if (descInput && descInput.value.trim()) {
+                descricaoFuncao = descInput.value.trim();
+            } else if (descSelect && descSelect.value.trim()) {
+                descricaoFuncao = descSelect.value.trim();
+            } else if (descHidden && descHidden.value.trim()) {
+                descricaoFuncao = descHidden.value.trim();
+            }
+            
+            console.log(`   Função ${funcaoIndex}: código='${codigoFuncao}', descrição='${descricaoFuncao}'`);
+            
+            if (codigoFuncao && descricaoFuncao) {
+                funcoes.push({
+                    cod_funcao: codigoFuncao,
+                    descricao_funcao: descricaoFuncao,
+                    funcao_index: funcaoIndex
+                });
+                console.log(`   Função ${funcaoIndex} coletada`);
+            } else {
+                console.log(`   Função ${funcaoIndex} ignorada (dados incompletos)`);
+            }
+        });
+        
+        if (funcoes.length > 0) {
+            var vinculoProcessado = {
+                tipo: modo,
+                vinculo: vinculoData.vinculo,
+                cargo: vinculoData.cargo,
+                cpf: vinculoData.cpf,
+                nome: vinculoData.nome,
+                data_inicio: vinculoData.dataInicio,
+                data_fim: vinculoData.dataFim,
+                multiplas_funcoes: funcoes.length > 1,
+                funcoes: funcoes,
+                total_funcoes: funcoes.length
+            };
+            
+            // Período
+            if (modo === 'manual') {
+                var periodoInput = card.querySelector('.periodo-manual-input');
+                vinculoProcessado.periodo = periodoInput?.value.trim() || '';
+            } else {
+                vinculoProcessado.periodo = formatarPeriodo(vinculoData.dataInicio, vinculoData.dataFim);
+            }
+            
+            return vinculoProcessado;
+        }
+        
+        return null;
+    }
+
+    //    ATUALIZAR: Sua função coletarDadosCompletos para usar a nova coleta
+    function coletarDadosCompletos() {
+        console.log('   Coletando dados (CORRIGIDO)...');
+        
+        var numeroProcesso = document.getElementById('numeroProcesso').value.trim();
+        var idUnidade = document.getElementById('idUnidade').value.trim();
+        
+        var vinculos = [];
+        var vinculoCards = document.querySelectorAll('.vinculo-card:not([data-excluido="true"])');
+        
+        vinculoCards.forEach(function(card, cardIndex) {
+            var vinculo = coletarDadosVinculoCompleto(card, cardIndex);
+            if (vinculo) {
+                vinculos.push(vinculo);
+            }
+        });
+        
+        return {
+            informacoes_gerais: {
+                cpf: cpfDetectado,
+                nome_servidor: nomeServidor,
+                numero_processo: numeroProcesso,
+                id_unidade: idUnidade
+            },
+            vinculos_automaticos: vinculos.filter(v => v.tipo === 'automatico'),
+            vinculos_manuais: vinculos.filter(v => v.tipo === 'manual'),
+            total_vinculos: vinculos.length,
+            data_geracao: new Date().toISOString()
+        };
+    }
+
+    //    FUNÇÃO CORRIGIDA: Coletar dados de vínculos manuais
+    function coletarDadosVinculoManual(card, vinculoIndex) {
+        console.log(`   Coletando dados do vínculo manual ${vinculoIndex + 1}`);
+        
+        var vinculo = {
+            tipo: 'manual',
+            vinculo: card.dataset.vinculo || 'N/A',
+            cargo: card.dataset.cargo || 'N/A',
+            cpf: cpfDetectado,
+            nome: nomeDetectado,
+            data_inicio: card.dataset.dataInicio || '',
+            data_fim: card.dataset.dataFim || '',
+            multiplas_funcoes: false,
+            total_funcoes: 0,
+            funcoes: []
+        };
+        
+        //    COLETAR PERÍODO MANUAL
+        var periodoInput = card.querySelector('.periodo-manual-input');
+        if (periodoInput && periodoInput.value.trim()) {
+            vinculo.periodo = periodoInput.value.trim();
+            console.log(`  - Período manual: ${vinculo.periodo}`);
+        }
+        
+        //    COLETAR FUNÇÕES MANUAIS
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        console.log(`  - ${funcaoRows.length} funções para coletar`);
+        
+        funcaoRows.forEach(function(row, funcaoIndex) {
+            var codInput = row.querySelector('.cod-funcao-input');
+            var descInput = row.querySelector('.desc-funcao-input');
+            
+            console.log(`  - Função ${funcaoIndex + 1}:`, {
+                cod_input: codInput?.value,
+                desc_input: descInput?.value
+            });
+            
+            if (codInput && descInput && codInput.value.trim() && descInput.value.trim()) {
+                var funcao = {
+                    cod_funcao: codInput.value.trim(),
+                    descricao_funcao: descInput.value.trim(),
+                    funcao_index: funcaoIndex
+                };
+                
+                vinculo.funcoes.push(funcao);
+                console.log(`       Função coletada: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+            } else {
+                console.log(`       Função ${funcaoIndex + 1} incompleta`);
+            }
+        });
+        
+        //    ATUALIZAR CONTADORES
+        vinculo.total_funcoes = vinculo.funcoes.length;
+        vinculo.multiplas_funcoes = vinculo.funcoes.length > 1;
+        
+        console.log(`   Vínculo manual coletado:`, {
+            vinculo: vinculo.vinculo,
+            total_funcoes: vinculo.total_funcoes,
+            periodo: vinculo.periodo,
+            funcoes: vinculo.funcoes.length
+        });
+        
+        return vinculo;
+    }
+
+    //    FUNÇÃO CORRIGIDA: Coletar dados de vínculos automáticos
+    function coletarDadosVinculoAutomatico(card, vinculoIndex) {
+        console.log(`   Coletando dados do vínculo automático ${vinculoIndex + 1}`);
+        
+        var vinculo = {
+            tipo: 'automatico',
+            vinculo: card.dataset.vinculo || 'N/A',
+            cargo: card.dataset.cargo || 'N/A',
+            cpf: cpfDetectado,
+            nome: nomeDetectado,
+            data_inicio: card.dataset.dataInicio || '',
+            data_fim: card.dataset.dataFim || '',
+            multiplas_funcoes: false,
+            total_funcoes: 0,
+            funcoes: []
+        };
+        
+        //    COLETAR DADOS AUTOMÁTICOS
+        var dadosAutomaticos = card.querySelector('.dados-automaticos');
+        if (dadosAutomaticos && dadosAutomaticos.value) {
+            try {
+                var dadosObj = JSON.parse(dadosAutomaticos.value);
+                console.log(`  - Dados automáticos:`, dadosObj);
+                
+                //    COLETAR FUNÇÕES DOS DADOS AUTOMÁTICOS
+                if (dadosObj.funcoes && Array.isArray(dadosObj.funcoes)) {
+                    dadosObj.funcoes.forEach(function(funcaoMDL, idx) {
+                        var funcao = {
+                            cod_funcao: funcaoMDL.codigo_funcao || '',
+                            descricao_funcao: funcaoMDL.descricao_funcao || '',
+                            dt_inicial: funcaoMDL.dt_inicial || '',
+                            dt_final: funcaoMDL.dt_final || '',
+                            periodo_formatado: funcaoMDL.periodo_formatado || '',
+                            funcao_index: idx
+                        };
+                        
+                        if (funcao.cod_funcao) {
+                            vinculo.funcoes.push(funcao);
+                            console.log(`       Função automática: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+                        }
+                    });
+                }
+                
+                //    FUNÇÃO ÚNICA (compatibilidade)
+                if (vinculo.funcoes.length === 0 && dadosObj.funcao_principal) {
+                    var funcaoPrincipal = dadosObj.funcao_principal;
+                    vinculo.funcoes.push({
+                        cod_funcao: funcaoPrincipal.codigo_funcao || '',
+                        descricao_funcao: funcaoPrincipal.descricao_funcao || '',
+                        dt_inicial: funcaoPrincipal.dt_inicial || '',
+                        dt_final: funcaoPrincipal.dt_final || '',
+                        periodo_formatado: funcaoPrincipal.periodo_formatado || '',
+                        funcao_index: 0
+                    });
+                }
+                
+            } catch (error) {
+                console.error(`   Erro ao parsear dados automáticos:`, error);
+            }
+        }
+        
+        //    ATUALIZAR CONTADORES
+        vinculo.total_funcoes = vinculo.funcoes.length;
+        vinculo.multiplas_funcoes = vinculo.funcoes.length > 1;
+        
+        console.log(`   Vínculo automático coletado:`, {
+            vinculo: vinculo.vinculo,
+            total_funcoes: vinculo.total_funcoes,
+            funcoes: vinculo.funcoes.length
+        });
+        
+        return vinculo;
+    }
+
+    //    FUNÇÃO ATUALIZADA: Enviar dados para criar declaração
+    function submeterFormularioDeclaracao(event) {
+        if (event) {
+            event.preventDefault();
+        }
+        
+        console.log('   Iniciando submissão do formulário...');
+        
+        try {
+            //    COLETAR DADOS COMPLETOS
+            var dados = coletarDadosCompletos();
+            console.log('   Dados coletados:', dados);
+            
+            //    VALIDAR DADOS (FUNÇÃO JAVASCRIPT CORRIGIDA)
+            if (!validarDadosCompletos(dados)) {
+                throw new Error('Dados incompletos ou inválidos');
+            }
+            
+            console.log('   Dados válidos, enviando para API...');
+            
+            // Mostrar loading
+            var btnConfirmar = document.getElementById('btnConfirmarDeclaracao');
+            if (btnConfirmar) {
+                btnConfirmar.disabled = true;
+                btnConfirmar.innerHTML = '<i class="spinner-border spinner-border-sm me-2"></i>Criando declaração...';
+            }
+            
+            //    ENVIAR PARA API
+            fetch('/sistema_de_buscar_modulacoes_pge/criar_declaracao_action', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(dados)
+            })
+            .then(function(response) {
+                if (!response.ok) {
+                    return response.json().then(function(errorData) {
+                        throw new Error(errorData.message || 'Erro na requisição');
+                    });
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                console.log('   Resposta da API:', data);
+                
+                if (data.status === 'success') {
+                    // Sucesso
+                    mostrarModalSucesso(data);
+                } else {
+                    throw new Error(data.message || 'Erro desconhecido');
+                }
+            })
+            .catch(function(error) {
+                console.error('   Erro na requisição:', error);
+                alert('Erro ao criar declaração:\n' + error.message);
+            })
+            .finally(function() {
+                // Restaurar botão
+                if (btnConfirmar) {
+                    btnConfirmar.disabled = false;
+                    btnConfirmar.innerHTML = '<i class="bi bi-check-circle me-2"></i>Criar Declaração';
+                }
+            });
+            
+        } catch (error) {
+            console.error('   Erro na coleta de dados:', error);
+            alert('Erro ao processar dados:\n' + error.message);
+        }
+    }
+
+    //    FUNÇÃO ATUALIZADA: Verificar se processo é válido
+    function processoValido() {
+        var processoInput = document.getElementById('numeroProcesso');
+        if (!processoInput) return false;
+        
+        var valor = processoInput.value.trim();
+        return valor.length === 15 && /^[0-9]{15}$/.test(valor);
+    }
+
+    //    FUNÇÃO ATUALIZADA: Configurar validação do processo
+    function configurarValidacaoProcesso() {
+        var processoInput = document.getElementById('numeroProcesso');
+        var processoCount = document.getElementById('processoCount');
+        var processoHelp = document.getElementById('processoHelp');
+        
+        if (!processoInput) return;
+        
+        // Event listener para input em tempo real
+        processoInput.addEventListener('input', function(event) {
+            var valor = event.target.value;
+            
+            // Permitir apenas números
+            var valorLimpo = valor.replace(/[^0-9]/g, '');
+            
+            // Limitar a 15 caracteres
+            if (valorLimpo.length > 15) {
+                valorLimpo = valorLimpo.substring(0, 15);
+            }
+            
+            // Atualizar valor do campo
+            event.target.value = valorLimpo;
+            
+            // Atualizar contador
+            if (processoCount) {
+                processoCount.textContent = valorLimpo.length;
+            }
+            
+            // Validação visual
+            validarProcessoVisual(valorLimpo);
+            
+            // Verificar formulário geral
+            verificarFormulario();
+        });
+        
+        // Função para validação visual
+        function validarProcessoVisual(valor) {
+            var length = valor.length;
+            
+            // Remover classes anteriores
+            processoInput.classList.remove('is-valid', 'is-invalid', 'border-warning');
+            
+            if (length === 0) {
+                if (processoHelp) {
+                    processoHelp.innerHTML = 'Digite exatamente 15 números';
+                    processoHelp.className = 'form-text text-muted';
+                }
+            } else if (length < 15) {
+                processoInput.classList.add('border-warning');
+                if (processoHelp) {
+                    processoHelp.innerHTML = `<i class="bi bi-exclamation-triangle text-warning"></i> Faltam ${15 - length} dígitos`;
+                    processoHelp.className = 'form-text text-warning';
+                }
+            } else if (length === 15) {
+                processoInput.classList.add('is-valid');
+                if (processoHelp) {
+                    processoHelp.innerHTML = '<i class="bi bi-check-circle text-success"></i> Processo válido!';
+                    processoHelp.className = 'form-text text-success';
+                }
+            }
+        }
+    }
+
+    //    FUNÇÃO CORRIGIDA: Validar dados completos (múltiplas funções)
+    function validarDadosCompletos(dados) {
+        console.log('   Validando dados completos (estrutura múltiplas funções)...');
+        
+        // Verificar informações gerais
+        if (!dados.informacoes_gerais) {
+            console.error('   Informações gerais não encontradas');
+            return false;
+        }
+        
+        var info = dados.informacoes_gerais;
+        if (!info.cpf || !info.nome_servidor || !info.numero_processo || !info.id_unidade) {
+            console.error('   Campos obrigatórios das informações gerais não preenchidos');
+            return false;
+        }
+        
+        // Verificar se tem pelo menos um vínculo
+        var totalVinculos = (dados.vinculos_automaticos || []).length + (dados.vinculos_manuais || []).length;
+        if (totalVinculos === 0) {
+            console.error('   Nenhum vínculo encontrado');
+            return false;
+        }
+        
+        //    VERIFICAR VÍNCULOS AUTOMÁTICOS (nova estrutura)
+        if (dados.vinculos_automaticos && dados.vinculos_automaticos.length > 0) {
+            for (var i = 0; i < dados.vinculos_automaticos.length; i++) {
+                var vinculo = dados.vinculos_automaticos[i];
+                
+                console.log(`   Validando vínculo automático ${i + 1}:`, {
+                    multiplas_funcoes: vinculo.multiplas_funcoes,
+                    total_funcoes: vinculo.total_funcoes,
+                    funcoes: vinculo.funcoes?.length || 0
+                });
+                
+                if (vinculo.multiplas_funcoes && vinculo.funcoes && vinculo.funcoes.length > 0) {
+                    //    MÚLTIPLAS FUNÇÕES - VALIDAR CADA UMA
+                    for (var j = 0; j < vinculo.funcoes.length; j++) {
+                        var funcao = vinculo.funcoes[j];
+                        
+                        if (!funcao.cod_funcao || !funcao.descricao_funcao) {
+                            console.error(`   Vínculo automático ${i + 1}, Função ${j + 1} incompleta:`, funcao);
+                            return false;
+                        }
+                        
+                        console.log(`   Função ${j + 1} válida: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+                    }
+                    
+                } else {
+                    //    FUNÇÃO ÚNICA - VALIDAÇÃO ANTIGA (compatibilidade)
+                    if (!vinculo.cod_funcao || !vinculo.descricao_funcao) {
+                        console.error('   Vínculo automático (função única) incompleto:', vinculo);
+                        return false;
+                    }
+                    
+                    console.log(`   Função única válida: ${vinculo.cod_funcao} - ${vinculo.descricao_funcao}`);
+                }
+            }
+        }
+        
+        //    VERIFICAR VÍNCULOS MANUAIS (nova estrutura)
+        if (dados.vinculos_manuais && dados.vinculos_manuais.length > 0) {
+            for (var i = 0; i < dados.vinculos_manuais.length; i++) {
+                var vinculo = dados.vinculos_manuais[i];
+                
+                console.log(`   Validando vínculo manual ${i + 1}:`, {
+                    multiplas_funcoes: vinculo.multiplas_funcoes,
+                    total_funcoes: vinculo.total_funcoes,
+                    funcoes: vinculo.funcoes?.length || 0,
+                    periodo: vinculo.periodo
+                });
+                
+                // Verificar período
+                if (!vinculo.periodo || vinculo.periodo.length < 10) {
+                    console.error(`   Vínculo manual ${i + 1} sem período válido:`, vinculo.periodo);
+                    return false;
+                }
+                
+                if (vinculo.multiplas_funcoes && vinculo.funcoes && vinculo.funcoes.length > 0) {
+                    //    MÚLTIPLAS FUNÇÕES - VALIDAR CADA UMA
+                    for (var j = 0; j < vinculo.funcoes.length; j++) {
+                        var funcao = vinculo.funcoes[j];
+                        
+                        if (!funcao.cod_funcao || !funcao.descricao_funcao) {
+                            console.error(`   Vínculo manual ${i + 1}, Função ${j + 1} incompleta:`, funcao);
+                            return false;
+                        }
+                        
+                        console.log(`   Função manual ${j + 1} válida: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+                    }
+                    
+                } else {
+                    //    FUNÇÃO ÚNICA - VALIDAÇÃO ANTIGA (compatibilidade)
+                    if (!vinculo.cod_funcao || !vinculo.descricao_funcao) {
+                        console.error('   Vínculo manual (função única) incompleto:', vinculo);
+                        return false;
+                    }
+                    
+                    console.log(`   Função manual única válida: ${vinculo.cod_funcao} - ${vinculo.descricao_funcao}`);
+                }
+            }
+        }
+        
+        console.log('   Todos os dados válidos');
+        return true;
+    }
+
+    // FUNÇÃO ATUALIZADA: Selecionar opção com limpeza de estado
+    function selecionarOpcaoVinculo(vinculoIndex, opcao) {
+        console.log('Selecionando opção:', opcao, 'para vínculo:', vinculoIndex);
+        
+        // FECHAR DROPDOWN PRIMEIRO
+        var dropdownElement = document.getElementById('dropdownVinculo' + vinculoIndex);
+        if (dropdownElement) {
+            var dropdown = bootstrap.Dropdown.getInstance(dropdownElement);
+            if (dropdown) {
+                dropdown.hide();
+            } else {
+                try {
+                    dropdown = new bootstrap.Dropdown(dropdownElement);
+                    dropdown.hide();
+                } catch (e) {
+                    console.log('Não foi possível fechar dropdown automaticamente');
+                }
+            }
+        }
+        
+        // EXECUTAR AÇÃO BASEADA NA OPÇÃO (com delay para dropdown fechar)
+        setTimeout(function() {
+            try {
+                switch(opcao) {
+                    case 'mdl':
+                        // ANTES DE CONSULTAR, GARANTIR QUE ESTADO ESTÁ LIMPO
+                        limparEstadoVinculo(vinculoIndex);
+                        consultarNoMDL(vinculoIndex);
+                        break;
+                        
+                    case 'manual':
+                        preencherManualmente(vinculoIndex);
+                        break;
+                        
+                    case 'manual_override':
+                        preencherManualmenteSobrescrevendo(vinculoIndex);
+                        break;
+                        
+                    case 'mdl_retry':
+                        // LIMPAR ESTADO ANTES DE CONSULTAR NOVAMENTE
+                        limparEstadoVinculo(vinculoIndex);
+                        consultarNoMDL(vinculoIndex);
+                        break;
+                        
+                    default:
+                        console.log('Opção não reconhecida:', opcao);
+                }
+            } catch (error) {
+                console.error('Erro ao executar ação:', error);
+            }
+        }, 100);
+    }
+
+    // NOVA FUNÇÃO: Limpar estado do vínculo
+    function limparEstadoVinculo(vinculoIndex) {
+        console.log('Limpando estado do vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        // ESCONDER PERÍODO MANUAL
+        var periodoContainer = card.querySelector('.periodo-manual-container');
+        if (periodoContainer) {
+            periodoContainer.style.display = 'none';
+            console.log('Período manual escondido');
+        }
+        
+        // LIMPAR INPUT PERÍODO
+        var periodoInput = card.querySelector('.periodo-manual-input');
+        if (periodoInput) {
+            periodoInput.value = '';
+        }
+        
+        // LIMPAR FUNÇÕES
+        var funcoesContainer = card.querySelector('.funcoes-container');
+        if (funcoesContainer) {
+            funcoesContainer.innerHTML = '';
+        }
+        
+        // RESETAR MODO
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = '';
+        }
+        
+        console.log('Estado do vínculo limpo');
+    }
+
+    //    FUNÇÃO AUXILIAR: Formatar uma data individual
+    function formatarData(numeros) {
+        var resultado = '';
+        
+        // DD (primeiros 2 dígitos)
+        if (numeros.length >= 1) {
+            resultado += numeros.charAt(0);
+        }
+        if (numeros.length >= 2) {
+            resultado += numeros.charAt(1);
+        }
+        
+        // Adicionar primeira barra após 2 dígitos
+        if (numeros.length >= 3) {
+            resultado += '/';
+            
+            // MM (dígitos 3 e 4)
+            resultado += numeros.charAt(2);
+            
+            if (numeros.length >= 4) {
+                resultado += numeros.charAt(3);
+            }
+        }
+        
+        // Adicionar segunda barra após 4 dígitos
+        if (numeros.length >= 5) {
+            resultado += '/';
+            
+            // YYYY (dígitos 5, 6, 7, 8)
+            for (var i = 4; i < numeros.length && i < 8; i++) {
+                resultado += numeros.charAt(i);
+            }
+        }
+        
+        return resultado;
+    }
+
+    //    FUNÇÃO CORRIGIDA: Aplicar máscara de período
+    function aplicarMascaraPeriodo(input) {
+        // Remove tudo que não é número
+        var numeros = input.value.replace(/\D/g, '');
+        
+        // Limita a 16 dígitos (8 para cada data: DDMMAAAA + DDMMAAAA)
+        if (numeros.length > 16) {
+            numeros = numeros.substring(0, 16);
+        }
+        
+        var resultado = '';
+        
+        if (numeros.length > 0) {
+            // Primeira data (primeiros 8 dígitos)
+            var primeiraData = numeros.substring(0, Math.min(8, numeros.length));
+            resultado += formatarData(primeiraData);
+            
+            // Se tem mais de 8 dígitos, adicionar segunda data
+            if (numeros.length > 8) {
+                var segundaData = numeros.substring(8);
+                resultado += ' a ' + formatarData(segundaData);
+            }
+        }
+        
+        input.value = resultado;
+    }
+
+    //    FUNÇÃO CORRIGIDA: Configurar máscara para campo período
+    function configurarMascaraPeriodo(input) {
+        if (!input) return;
+        
+        // Event listener para input
+        input.addEventListener('input', function(event) {
+            var posicaoAnterior = event.target.selectionStart;
+            var valorAnterior = event.target.value;
+            
+            aplicarMascaraPeriodo(event.target);
+            
+            // Calcular nova posição do cursor
+            var novoValor = event.target.value;
+            var novaPosicao = calcularPosicaoCursor(valorAnterior, novoValor, posicaoAnterior);
+            
+            // Definir nova posição do cursor
+            setTimeout(function() {
+                event.target.setSelectionRange(novaPosicao, novaPosicao);
+            }, 0);
+        });
+        
+        // Event listener para keypress (permitir apenas números)
+        input.addEventListener('keypress', function(event) {
+            var tecla = event.which || event.keyCode;
+            var char = String.fromCharCode(tecla);
+            
+            // Permitir: números, backspace, delete, tab, escape, enter
+            if (tecla === 8 || tecla === 9 || tecla === 27 || tecla === 13 || 
+                (tecla === 46 && event.target.selectionStart === event.target.selectionEnd)) {
+                return;
+            }
+            
+            // Permitir apenas números
+            if (!/[0-9]/.test(char)) {
+                event.preventDefault();
+            }
+            
+            // Verificar limite de dígitos
+            var numerosAtuais = event.target.value.replace(/\D/g, '');
+            if (numerosAtuais.length >= 16) {
+                event.preventDefault();
+            }
+        });
+        
+        // Event listener para paste
+        input.addEventListener('paste', function(event) {
+            event.preventDefault();
+            
+            var paste = (event.clipboardData || window.clipboardData).getData('text');
+            var apenasNumeros = paste.replace(/\D/g, '');
+            
+            if (apenasNumeros) {
+                // Limitar a 16 dígitos
+                apenasNumeros = apenasNumeros.substring(0, 16);
+                
+                // Aplicar os números colados
+                var numerosExistentes = event.target.value.replace(/\D/g, '');
+                var totalNumeros = numerosExistentes + apenasNumeros;
+                
+                if (totalNumeros.length > 16) {
+                    totalNumeros = totalNumeros.substring(0, 16);
+                }
+                
+                // Criar um input temporário com apenas números
+                var inputTemp = document.createElement('input');
+                inputTemp.value = totalNumeros;
+                aplicarMascaraPeriodo(inputTemp);
+                
+                // Aplicar resultado no input real
+                event.target.value = inputTemp.value;
+            }
+        });
+        
+        // Configurações do campo
+        input.placeholder = '__/__/____ a __/__/____';
+        input.setAttribute('maxlength', '23'); // Tamanho máximo: dd/mm/yyyy a dd/mm/yyyy
+    }
+
+    //    FUNÇÃO AUXILIAR: Calcular posição do cursor
+    function calcularPosicaoCursor(valorAnterior, novoValor, posicaoAnterior) {
+        // Se o novo valor é maior, mover cursor para frente
+        if (novoValor.length > valorAnterior.length) {
+            return posicaoAnterior + (novoValor.length - valorAnterior.length);
+        }
+        
+        // Se o novo valor é menor, manter posição ou ajustar
+        if (novoValor.length < valorAnterior.length) {
+            return Math.max(0, posicaoAnterior - (valorAnterior.length - novoValor.length));
+        }
+        
+        // Se igual, manter posição
+        return posicaoAnterior;
+    }
+    
+    //    FUNÇÃO CORRIGIDA: Preencher manualmente sobrescrevendo (converter selects em inputs)
+    function preencherManualmenteSobrescrevendo(vinculoIndex) {
+        console.log('   Preenchimento manual sobrescrevendo para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        //    COLETAR DADOS ATUAIS DAS FUNÇÕES (de selects ou inputs)
+        var funcaoRows = card.querySelectorAll('.funcao-row');
+        var funcoesParaManual = [];
+        
+        funcaoRows.forEach(function(row, funcaoIndex) {
+            var codSelect = row.querySelector('.cod-funcao-select');
+            var descSelect = row.querySelector('.desc-funcao-select');
+            var codInput = row.querySelector('.cod-funcao-input');
+            var descInput = row.querySelector('.desc-funcao-input');
+            
+            //    OBTER VALORES ATUAIS (de select ou input)
+            var codigoAtual = '';
+            var descricaoAtual = '';
+            
+            if (codSelect && codSelect.value) {
+                codigoAtual = codSelect.value;
+                // Buscar descrição correspondente
+                var selectedOption = codSelect.options[codSelect.selectedIndex];
+                if (selectedOption) {
+                    descricaoAtual = selectedOption.getAttribute('data-descricao') || '';
+                }
+            } else if (codInput && codInput.value) {
+                codigoAtual = codInput.value;
+                descricaoAtual = descInput ? descInput.value : '';
+            }
+            
+            funcoesParaManual.push({
+                codigo_funcao: codigoAtual,
+                descricao_funcao: descricaoAtual,
+                tabela_origem: 'Manual'
+            });
+            
+            console.log(`   Função ${funcaoIndex + 1} para manual: ${codigoAtual} - ${descricaoAtual}`);
+        });
+        
+        //    ATUALIZAR DROPDOWN
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <div class="btn-group" role="group">
+                    <button class="btn btn-warning btn-sm" 
+                            type="button" 
+                            disabled>
+                        <i class="bi bi-pencil-fill me-1"></i>
+                        Manual (${funcoesParaManual.length} ${funcoesParaManual.length > 1 ? 'função(ões)' : ''})
+                    </button>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-warning btn-sm dropdown-toggle" 
+                                type="button" 
+                                id="dropdownManual${vinculoIndex}"
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false">
+                            <i class="bi bi-gear"></i>
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="dropdownManual${vinculoIndex}">
+                            <li>
+                                <span class="dropdown-item-text">
+                                    <i class="bi bi-pencil-fill text-warning me-2"></i>
+                                    <strong>Modo Manual</strong>
+                                </span>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="voltarParaConsultaMDL(${vinculoIndex})">
+                                    <i class="bi bi-robot me-2"></i>
+                                    Voltar para Consultar no MDL
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+        
+        //    MOSTRAR CAMPO PERÍODO MANUAL
+        var periodoContainer = card.querySelector('.periodo-manual-container');
+        if (periodoContainer) {
+            periodoContainer.style.display = 'block';
+            
+            var periodoInput = card.querySelector('.periodo-manual-input');
+            if (periodoInput) {
+                configurarMascaraPeriodo(periodoInput);
+                setTimeout(function() {
+                    periodoInput.focus();
+                }, 100);
+            }
+        }
+        
+        //    RECRIAR CAMPOS COMO INPUTS (não selects)
+        criarCamposFuncoes(vinculoIndex, funcoesParaManual, 'manual');
+        
+        // Marcar modo como manual
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = 'manual';
+        }
+        
+        // Atualizar status
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            statusPeriodo.innerHTML = `
+                <i class="bi bi-pencil-fill text-warning"></i> 
+                <strong>Modo Manual:</strong> ${funcoesParaManual.length} função${funcoesParaManual.length > 1 ? 'ões' : ''} para editar.
+            `;
+        }
+        
+        // Adicionar event listeners
+        setTimeout(function() {
+            adicionarEventListenersMultiplasFuncoes(vinculoIndex);
+            verificarFormulario();
+        }, 100);
+    }
+    //    NOVA FUNÇÃO: Voltar para dados automáticos
+    function voltarParaAutomatico(vinculoIndex) {
+        console.log('   Voltando para modo automático:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        // Verificar se existem dados automáticos salvos
+        var dadosAutomaticos = card.querySelector('.dados-automaticos');
+        if (!dadosAutomaticos || !dadosAutomaticos.value) {
+            alert('Não há dados automáticos salvos. Execute "Consultar no MDL" novamente.');
+            return;
+        }
+        
+        try {
+            var funcaoEncontrada = JSON.parse(dadosAutomaticos.value);
+            
+            // Confirmar ação
+            var confirmacao = confirm(`Deseja descartar as alterações manuais e voltar para os dados encontrados automaticamente?\n\nFunção: ${funcaoEncontrada.codigo_funcao}\nPeríodo: ${funcaoEncontrada.periodo_formatado}`);
+            
+            if (confirmacao) {
+                // Restaurar estado automático
+                atualizarCardComFuncao(vinculoIndex, funcaoEncontrada);
+            }
+            
+        } catch (e) {
+            console.error('Erro ao restaurar dados automáticos:', e);
+            alert('Erro ao restaurar dados automáticos. Execute "Consultar no MDL" novamente.');
+        }
+    }
+
+    //    NOVA FUNÇÃO: Voltar para consulta MDL
+    function voltarParaConsultaMDL(vinculoIndex) {
+        console.log('   Voltando para consulta MDL:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        // Confirmar se quer descartar alterações manuais
+        var confirmacao = confirm('Deseja descartar as alterações manuais e voltar para "Consultar no MDL"?\n\nTodas as informações preenchidas manualmente serão perdidas.');
+        
+        if (!confirmacao) return;
+        
+        // Restaurar estado inicial
+        restaurarEstadoInicial(vinculoIndex);
+    }
+
+    // FUNÇÃO CORRIGIDA: Restaurar estado inicial
+    function restaurarEstadoInicial(vinculoIndex) {
+        console.log('Restaurando estado inicial do vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var vinculo = vinculosData[vinculoIndex];
+        var periodo = formatarPeriodo(vinculo.dataInicio, vinculo.dataFim);
+        
+        // 1. LIMPAR TODOS OS DADOS PRIMEIRO
+        var modoInput = card.querySelector('.modo-preenchimento');
+        var dadosAutomaticos = card.querySelector('.dados-automaticos');
+        
+        if (modoInput) modoInput.value = '';
+        if (dadosAutomaticos) dadosAutomaticos.value = '';
+        
+        // 2. ESCONDER E LIMPAR PERÍODO MANUAL
+        var periodoContainer = card.querySelector('.periodo-manual-container');
+        var periodoInput = card.querySelector('.periodo-manual-input');
+        
+        if (periodoContainer) {
+            periodoContainer.style.display = 'none';
+        }
+        if (periodoInput) {
+            periodoInput.value = '';
+        }
+        
+        // 3. LIMPAR COMPLETAMENTE O CONTAINER DE FUNÇÕES
+        var funcoesContainer = card.querySelector('.funcoes-container');
+        if (funcoesContainer) {
+            funcoesContainer.innerHTML = '';
+        }
+        
+        // 4. RESTAURAR DROPDOWN INICIAL
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <button class="btn btn-info btn-sm dropdown-toggle periodo-btn" 
+                        type="button" 
+                        id="dropdownVinculo${vinculoIndex}" 
+                        data-bs-toggle="dropdown" 
+                        data-bs-auto-close="true"
+                        aria-expanded="false"
+                        data-vinculo-index="${vinculoIndex}">
+                    <i class="bi bi-gear me-1"></i>
+                    ${periodo}
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="dropdownVinculo${vinculoIndex}">
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'mdl')">
+                            <i class="bi bi-robot me-2"></i>
+                            Consultar no MDL
+                        </button>
+                    </li>
+                    <li>
+                        <button class="dropdown-item" type="button" onclick="selecionarOpcaoVinculo(${vinculoIndex}, 'manual')">
+                            <i class="bi bi-pencil me-2"></i>
+                            Preencher Manualmente
+                        </button>
+                    </li>
+                </ul>
+            `;
+        }
+        
+        // 5. RESTAURAR STATUS INICIAL
+        var statusPeriodo = card.querySelector('.periodo-status');
+        if (statusPeriodo) {
+            statusPeriodo.innerHTML = 'Escolha uma opção acima: Consultar no MDL ou Preencher Manualmente';
+            statusPeriodo.className = 'periodo-status text-muted';
+        }
+        
+        // 6. REVALIDAR FORMULÁRIO
+        verificarFormulario();
+        
+        console.log('Estado inicial restaurado completamente');
+    }
+
+    //    FUNÇÃO DE DEBUG: Testar estrutura de dados
+    function debugEstruturaDados() {
+        console.log('   === DEBUG ESTRUTURA DE DADOS ===');
+        
+        try {
+            var dados = coletarDadosCompletos();
+            console.log('   Dados coletados:', dados);
+            
+            // Analisar vínculos automáticos
+            if (dados.vinculos_automaticos) {
+                dados.vinculos_automaticos.forEach((vinculo, idx) => {
+                    console.log(`   Vínculo automático ${idx + 1}:`);
+                    console.log(`  - Múltiplas funções: ${vinculo.multiplas_funcoes}`);
+                    console.log(`  - Total funções: ${vinculo.total_funcoes}`);
+                    console.log(`  - Funções:`, vinculo.funcoes);
+                    
+                    if (vinculo.funcoes) {
+                        vinculo.funcoes.forEach((funcao, fIdx) => {
+                            console.log(`    Função ${fIdx + 1}: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+                        });
+                    }
+                });
+            }
+            
+            // Analisar vínculos manuais
+            if (dados.vinculos_manuais) {
+                dados.vinculos_manuais.forEach((vinculo, idx) => {
+                    console.log(`   Vínculo manual ${idx + 1}:`);
+                    console.log(`  - Múltiplas funções: ${vinculo.multiplas_funcoes}`);
+                    console.log(`  - Total funções: ${vinculo.total_funcoes}`);
+                    console.log(`  - Período: ${vinculo.periodo}`);
+                    console.log(`  - Funções:`, vinculo.funcoes);
+                });
+            }
+            
+            var valido = validarDadosCompletos(dados);
+            console.log('   Validação passou:', valido);
+            
+            return dados;
+            
+        } catch (e) {
+            console.error('   Erro no debug:', e);
+            return null;
+        }
+    }
+
+    //    FUNÇÃO DE DEBUG ESPECÍFICA
+    function debugVinculoCompleto() {
+        console.log('   === DEBUG VÍNCULO COMPLETO ===');
+        
+        var dados = coletarDadosCompletos();
+        console.log('   Dados coletados:', dados);
+        
+        // Debug específico de cada vínculo
+        var vinculos = [...(dados.vinculos_automaticos || []), ...(dados.vinculos_manuais || [])];
+        
+        vinculos.forEach((vinculo, idx) => {
+            console.log(`   Vínculo ${idx + 1}:`, {
+                tipo: vinculo.tipo,
+                vinculo: vinculo.vinculo,
+                multiplas_funcoes: vinculo.multiplas_funcoes,
+                total_funcoes: vinculo.total_funcoes,
+                cod_funcao: vinculo.cod_funcao,
+                descricao_funcao: vinculo.descricao_funcao,
+                funcoes: vinculo.funcoes
+            });
+            
+            if (vinculo.funcoes) {
+                vinculo.funcoes.forEach((f, fIdx) => {
+                    console.log(`  Função ${fIdx + 1}:`, {
+                        cod_funcao: f.cod_funcao,
+                        descricao_funcao: f.descricao_funcao
+                    });
+                });
+            }
+        });
+        
+        return dados;
+    }
+
+    //    FUNÇÃO JAVASCRIPT CORRIGIDA: Validar dados completos
+    function validarDadosCompletos(dados) {
+        console.log('   Validando dados completos (JavaScript)...');
+        console.log('   Dados recebidos:', dados);
+        
+        // Verificar informações gerais
+        if (!dados.informacoes_gerais) {
+            console.error('   Informações gerais não encontradas');
+            return false;
+        }
+        
+        var info = dados.informacoes_gerais;
+        if (!info.cpf || !info.nome_servidor || !info.numero_processo || !info.id_unidade) {
+            console.error('   Campos obrigatórios não preenchidos:', info);
+            return false;
+        }
+        
+        // Verificar se tem pelo menos um vínculo
+        var totalVinculos = (dados.vinculos_automaticos || []).length + (dados.vinculos_manuais || []).length;
+        if (totalVinculos === 0) {
+            console.error('   Nenhum vínculo encontrado');
+            return false;
+        }
+        
+        //    VERIFICAR VÍNCULOS AUTOMÁTICOS
+        if (dados.vinculos_automaticos && dados.vinculos_automaticos.length > 0) {
+            for (var i = 0; i < dados.vinculos_automaticos.length; i++) {
+                var vinculo = dados.vinculos_automaticos[i];
+                
+                console.log(`   Validando vínculo automático ${i + 1}:`, vinculo);
+                
+                if (!validarFuncoesVinculo(vinculo, 'automático')) {
+                    return false;
+                }
+            }
+        }
+        
+        //    VERIFICAR VÍNCULOS MANUAIS (CORRIGIDO)
+        if (dados.vinculos_manuais && dados.vinculos_manuais.length > 0) {
+            for (var i = 0; i < dados.vinculos_manuais.length; i++) {
+                var vinculo = dados.vinculos_manuais[i];
+                
+                console.log(`   Validando vínculo manual ${i + 1}:`, vinculo);
+                
+                //    VERIFICAR PERÍODO (obrigatório para manual)
+                if (!vinculo.periodo || vinculo.periodo.length < 10) {
+                    console.error(`   Período manual inválido: '${vinculo.periodo}'`);
+                    return false;
+                }
+                
+                console.log(`   Período válido: ${vinculo.periodo}`);
+                
+                //    VERIFICAR FUNÇÕES
+                if (!validarFuncoesVinculo(vinculo, 'manual')) {
+                    return false;
+                }
+            }
+        }
+        
+        console.log('   Todos os dados válidos');
+        return true;
+    }
+
+    //    FUNÇÃO AUXILIAR: Validar funções de um vínculo
+    function validarFuncoesVinculo(vinculo, tipo) {
+        console.log(`   Validando funções do vínculo ${tipo}:`, {
+            vinculo: vinculo.vinculo,
+            multiplas_funcoes: vinculo.multiplas_funcoes,
+            total_funcoes: vinculo.total_funcoes,
+            tem_array_funcoes: !!vinculo.funcoes,
+            tamanho_array: vinculo.funcoes ? vinculo.funcoes.length : 0
+        });
+        
+        //    VERIFICAR SE TEM ARRAY DE FUNÇÕES
+        if (vinculo.funcoes && Array.isArray(vinculo.funcoes) && vinculo.funcoes.length > 0) {
+            // Tem array de funções - verificar cada uma
+            for (var j = 0; j < vinculo.funcoes.length; j++) {
+                var funcao = vinculo.funcoes[j];
+                
+                console.log(`   Validando função ${j + 1}:`, funcao);
+                
+                if (!funcao.cod_funcao || !funcao.descricao_funcao) {
+                    console.error(`   Vínculo ${tipo}, Função ${j + 1} incompleta:`, {
+                        cod_funcao: funcao.cod_funcao,
+                        descricao_funcao: funcao.descricao_funcao,
+                        funcao_completa: funcao
+                    });
+                    return false;
+                }
+                
+                console.log(`   Função ${j + 1} válida: ${funcao.cod_funcao} - ${funcao.descricao_funcao}`);
+            }
+            
+            return true;
+            
+        } else {
+            //    NÃO TEM ARRAY - VERIFICAR CAMPOS DIRETOS (compatibilidade)
+            var codValido = vinculo.cod_funcao;
+            var descValida = vinculo.descricao_funcao;
+            
+            if (codValido && descValida) {
+                console.log(`   Função única válida: ${codValido} - ${descValida}`);
+                return true;
+            } else {
+                console.error(`   Vínculo ${tipo} sem função válida:`, {
+                    cod_funcao: vinculo.cod_funcao,
+                    descricao_funcao: vinculo.descricao_funcao,
+                    funcoes_array: vinculo.funcoes,
+                    vinculo_completo: vinculo
+                });
+                return false;
+            }
+        }
+    }
+
+    //    FUNÇÃO: Mostrar modal de sucesso
+    function mostrarModalSucesso(dados) {
+        console.log('   Mostrando modal de sucesso:', dados);
+        
+        try {
+            // Criar modal dinamicamente se não existir
+            var modalId = 'modalSucessoDeclaracao';
+            var modalExistente = document.getElementById(modalId);
+            
+            if (modalExistente) {
+                modalExistente.remove();
+            }
+            
+            //    HTML DO MODAL DE SUCESSO
+            var modalHTML = `
+                <div class="modal fade" id="${modalId}" tabindex="-1" aria-labelledby="modalSucessoLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title" id="modalSucessoLabel">
+                                    <i class="bi bi-check-circle-fill me-2"></i>
+                                    Declaração Criada com Sucesso!
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="alert alert-success" role="alert">
+                                    <h6><i class="bi bi-file-earmark-check me-2"></i>Documento SEI Criado</h6>
+                                    <p class="mb-0">A declaração foi inserida com sucesso no processo SEI.</p>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-person me-2"></i>Servidor:</h6>
+                                        <p class="text-muted">${dados.dados_processados?.nome || 'N/A'}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-credit-card me-2"></i>CPF:</h6>
+                                        <p class="text-muted">${dados.dados_processados?.cpf || 'N/A'}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-folder me-2"></i>Processo:</h6>
+                                        <p class="text-muted">${dados.dados_processados?.processo || 'N/A'}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-building me-2"></i>Unidade:</h6>
+                                        <p class="text-muted">${dados.dados_processados?.id_unidade || 'N/A'}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-file-text me-2"></i>Documento SEI:</h6>
+                                        <p class="text-muted">${dados.numero_documento || dados.dados_processados?.numero_documento || 'N/A'}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6><i class="bi bi-link me-2"></i>Vínculos:</h6>
+                                        <p class="text-muted">${dados.dados_processados?.total_vinculos || 0} vínculos processados</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info mt-3" role="alert">
+                                    <h6><i class="bi bi-info-circle me-2"></i>Próximos Passos:</h6>
+                                    <ul class="mb-0">
+                                        <li>Acesse o processo ${dados.dados_processados?.processo || ''} no SEI</li>
+                                        <li>Verifique se a declaração foi inserida corretamente</li>
+                                        <li>Prossiga com a tramitação do processo</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+                                    <i class="bi bi-check-lg me-2"></i>
+                                    Entendido
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" onclick="window.location.reload()">
+                                    <i class="bi bi-arrow-clockwise me-2"></i>
+                                    Nova Declaração
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Adicionar modal ao body
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            
+            // Mostrar modal
+            var modal = new bootstrap.Modal(document.getElementById(modalId));
+            modal.show();
+            
+            // Limpar modal quando fechar
+            document.getElementById(modalId).addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+            
+        } catch (error) {
+            console.error('   Erro ao mostrar modal de sucesso:', error);
+            
+            // Fallback: mostrar alert simples
+            alert(`   Declaração criada com sucesso!\n\nDocumento: ${dados.numero_documento || 'N/A'}\nProcesso: ${dados.dados_processados?.processo || 'N/A'}`);
+        }
+    }
+
+    //    FUNÇÃO CORRIGIDA: Consultar no MDL (mostrar funções encontradas)
+    function consultarNoMDL(vinculoIndex) {
+        console.log('   Consultando no MDL para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) {
+            console.error('Card não encontrado');
+            return;
+        }
+        
+        var vinculoDataElement = card.querySelector('.vinculo-data');
+        if (!vinculoDataElement) {
+            console.error('Dados do vínculo não encontrados');
+            return;
+        }
+        
+        var vinculoData = JSON.parse(vinculoDataElement.value);
+        console.log('   Dados do vínculo que serão enviados:', vinculoData);
+        
+        // Mostrar loading
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                    <strong>Consultando no MDL...</strong>
+                </div>
+            `;
+        }
+        
+        fetch('/sistema_de_buscar_modulacoes_pge/consultar_modulacoes_periodo', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                vinculo: vinculoData
+            })
+        })
+        .then(response => {
+            console.log('   Status da resposta:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            return response.json();
+        })
+        .then(data => {
+            console.log('   Resposta bem-sucedida:', data);
+            
+            if (data.status === 'success') {
+                console.log('   Funções encontradas:', data.num_funcoes);
+                
+                //    CRIAR CAMPOS E ATUALIZAR STATUS
+                criarCamposFuncoes(vinculoIndex, data.funcoes, 'automatico');
+                
+                //    SALVAR DADOS AUTOMÁTICOS
+                var dadosAutomaticos = card.querySelector('.dados-automaticos');
+                if (dadosAutomaticos) {
+                    dadosAutomaticos.value = JSON.stringify({
+                        funcoes: data.funcoes,
+                        total_funcoes: data.num_funcoes
+                    });
+                }
+                
+                // Marcar modo como automático
+                var modoInput = card.querySelector('.modo-preenchimento');
+                if (modoInput) {
+                    modoInput.value = 'automatico';
+                }
+                
+                //    ATUALIZAR STATUS COM DETALHES DAS FUNÇÕES
+                if (statusElement) {
+                    var funcoesDetalhes = '';
+                    if (data.funcoes && data.funcoes.length > 0) {
+                        var codigosFuncoes = data.funcoes.map(f => f.codigo_funcao || f.cod_funcao).filter(c => c);
+                        if (codigosFuncoes.length > 0) {
+                            funcoesDetalhes = ` (${codigosFuncoes.join(', ')})`;
+                        }
+                    }
+                    
+                    statusElement.innerHTML = `
+                        <i class="bi bi-check-circle-fill text-success"></i> 
+                        <strong>Consulta realizada:</strong> ${data.num_funcoes} função${data.num_funcoes > 1 ? 'ões' : ''} encontrada${data.num_funcoes > 1 ? 's' : ''}${funcoesDetalhes}.
+                    `;
+                }
+                
+                //    VERIFICAR FORMULÁRIO
+                setTimeout(function() {
+                    verificarFormulario();
+                }, 100);
+                
+            } else if (data.status === 'warning') {
+                console.log('⚠️ Warning:', data.message);
+                if (statusElement) {
+                    statusElement.innerHTML = `
+                        <div class="alert alert-warning mb-0" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            ${data.message}
+                        </div>
+                    `;
+                }
+            } else {
+                throw new Error(data.message || 'Erro desconhecido');
+            }
+        })
+        .catch(error => {
+            console.error('   Erro na requisição:', error);
+            
+            if (statusElement) {
+                statusElement.innerHTML = `
+                    <div class="alert alert-danger mb-0" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Erro:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        });
+    }
+    
+    //    FUNÇÃO: Processar resultado da consulta
+    function processarResultadoConsulta(vinculoIndex, data) {
+        console.log('Processando resultado para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        // Criar campos para as funções encontradas
+        criarCamposFuncoes(vinculoIndex, data.funcoes, 'automatico');
+        
+        // Atualizar dropdown para mostrar sucesso
+        var dropdownContainer = card.querySelector('.dropdown');
+        if (dropdownContainer) {
+            dropdownContainer.innerHTML = `
+                <div class="btn-group" role="group">
+                    <button class="btn btn-success btn-sm" type="button" disabled>
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        MDL (${data.num_funcoes} função${data.num_funcoes > 1 ? 'ões' : ''})
+                    </button>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-success btn-sm dropdown-toggle" 
+                                type="button" 
+                                data-bs-toggle="dropdown">
+                            <i class="bi bi-gear"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <span class="dropdown-item-text">
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    <strong>Consulta Realizada</strong>
+                                </span>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item" type="button" onclick="preencherManualmenteSobrescrevendo(${vinculoIndex})">
+                                    <i class="bi bi-pencil me-2"></i>
+                                    Preencher Manualmente
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Atualizar status
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <i class="bi bi-check-circle-fill text-success"></i> 
+                <strong>Consulta realizada:</strong> ${data.num_funcoes} função${data.num_funcoes > 1 ? 'ões' : ''} encontrada${data.num_funcoes > 1 ? 's' : ''}.
+            `;
+        }
+        
+        // Marcar modo como automático
+        var modoInput = card.querySelector('.modo-preenchimento');
+        if (modoInput) {
+            modoInput.value = 'automatico';
+        }
+        
+        // Verificar formulário
+        verificarFormulario();
+    }
+
+    //    FUNÇÃO: Mostrar quando não há resultados
+    function mostrarSemResultados(vinculoIndex, mensagem) {
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <div class="alert alert-warning mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    ${mensagem}
+                </div>
+            `;
+        }
+    }
+    
+    //    FUNÇÃO: Mostrar loading durante consulta
+    function mostrarLoadingConsulta(vinculoIndex) {
+        console.log('   Mostrando loading para vínculo:', vinculoIndex);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                        <span class="visually-hidden">Carregando...</span>
+                    </div>
+                    <strong>Consultando no MDL...</strong>
+                    <small class="text-muted ms-2">Aguarde, isso pode demorar alguns segundos</small>
+                </div>
+            `;
+        }
+    }
+
+    //    FUNÇÃO: Mostrar erro na consulta
+    function mostrarErroConsulta(vinculoIndex, mensagemErro) {
+        console.log('   Mostrando erro para vínculo:', vinculoIndex, 'Erro:', mensagemErro);
+        
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <div class="alert alert-danger mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>Erro na consulta:</strong> ${mensagemErro}
+                </div>
+            `;
+        }
+    }
+        
+    //    FUNÇÃO: Mostrar quando não há resultados
+    function mostrarSemResultados(vinculoIndex, mensagem) {
+        var card = document.querySelector('.vinculo-card[data-vinculo-index="' + vinculoIndex + '"]');
+        if (!card) return;
+        
+        var statusElement = card.querySelector('.periodo-status');
+        if (statusElement) {
+            statusElement.innerHTML = `
+                <div class="alert alert-warning mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    ${mensagem}
+                </div>
+            `;
+        }
+    }
+
+    //    ADICIONAR À WINDOW
+    window.mostrarModalSucesso = mostrarModalSucesso;
+
+    //    ADICIONAR À WINDOW PARA ACESSO GLOBAL
+    window.validarDadosCompletos = validarDadosCompletos;
+    window.validarFuncoesVinculo = validarFuncoesVinculo;
+
+    window.debugVinculoCompleto = debugVinculoCompleto;
+
+    // Adicionar às globais
+    window.debugEstruturaDados = debugEstruturaDados;
+    //    TORNAR FUNÇÕES GLOBAIS
+    window.abrirModalDeclaracao = abrirModalDeclaracao;
+    window.carregarDados = carregarDados;
+    window.consultarModulacoesPeriodo = consultarModulacoesPeriodo;
+    window.preencherManualmente = preencherManualmente;
+    window.selecionarOpcaoVinculo = selecionarOpcaoVinculo;
+    window.submeterFormularioDeclaracao = submeterFormularioDeclaracao;
+    window.validarDadosCompletos = validarDadosCompletos;
+    window.processoValido = processoValido;
+    window.configurarValidacaoProcesso = configurarValidacaoProcesso;
+    window.preencherManualmenteSobrescrevendo = preencherManualmenteSobrescrevendo;
+    window.voltarParaAutomatico = voltarParaAutomatico;
+    window.voltarParaConsultaMDL = voltarParaConsultaMDL;
+    window.restaurarEstadoInicial = restaurarEstadoInicial;
+    window.coletarDadosCompletos = coletarDadosCompletos;
+
+    window.excluirVinculo = excluirVinculo;
+    window.executarExclusaoVinculo = executarExclusaoVinculo;
+
+    //    ADICIONAR ÀS FUNÇÕES GLOBAIS
+    window.alterarQuantidadeFuncoes = alterarQuantidadeFuncoes;
+</script>

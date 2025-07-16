@@ -1,0 +1,115 @@
+<div class="modal fade" id="modalGerarDeclaracao" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modalGerarDeclaracaoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="modalGerarDeclaracaoLabel">Gerar Declaração</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="formGerarDeclaracao">
+                <div class="modal-body">
+                    
+                    <!-- 🔧 SEÇÃO: Informações Gerais -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary mb-3">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            Informações Gerais
+                        </h6>
+                        
+                        <div class="row">
+                            <!-- CPF -->
+                            <div class="col-md-4">
+                                <div class="alert alert-info d-flex align-items-center" role="alert">
+                                    <i class="bi bi-person-badge-fill me-2 fs-5"></i>
+                                    <div>
+                                        <h6 class="alert-heading mb-1">CPF:</h6>
+                                        <span class="fw-bold" id="cpfDetectado">Detectando...</span>
+                                        <small class="d-block text-muted mt-1" id="nomeServidor"></small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Número do Processo -->
+                            <div class="col-md-4">
+                                <label for="numeroProcesso" class="form-label">
+                                    Número do Processo <span class="text-danger">*</span>
+                                    <small class="text-muted">(15 dígitos)</small>
+                                </label>
+                                <div class="input-group">
+                                    <input type="text" 
+                                           class="form-control form-control-lg" 
+                                           id="numeroProcesso" 
+                                           placeholder="202500006057372"
+                                           maxlength="15"
+                                           minlength="15"
+                                           pattern="[0-9]{15}"
+                                           inputmode="numeric"
+                                           autocomplete="off"
+                                           required>
+                                    <span class="input-group-text" id="processoCounter">
+                                        <span id="processoCount">0</span>/15
+                                    </span>
+                                </div>
+                                <div class="form-text">
+                                    <span id="processoHelp">Digite exatamente 15 números</span>
+                                </div>
+                            </div>
+                            
+                            <!-- ID Unidade -->
+                            <div class="col-md-4">
+                                <label for="idUnidade" class="form-label">ID Unidade SEI<span class="text-danger">*</span></label>
+                                <input type="text" 
+                                       class="form-control form-control-lg" 
+                                       id="idUnidade" 
+                                       placeholder="Digite o ID da unidade"
+                                       required>
+                                <div class="form-text">Ex: 12345</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- 🔧 SEÇÃO: Vínculos -->
+                    <div id="vinculosContainer" style="display: none;">
+                        <h6 class="fw-bold text-success mb-3">
+                            <i class="bi bi-list-check me-2"></i>
+                            Vínculos Detectados
+                        </h6>
+                        
+                        <div id="vinculosList">
+                            <!-- Vínculos serão carregados aqui -->
+                        </div>
+                    </div>
+
+                    <!-- Loading e Erro -->
+                    <div id="loadingFuncoes" class="text-center py-3" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Carregando funções...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Carregando funções disponíveis...</p>
+                    </div>
+
+                    <div id="erroCarregamento" class="alert alert-danger" style="display: none;" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="erroTexto">Erro ao carregar dados.</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="carregarDados()">
+                            Tentar novamente
+                        </button>
+                    </div>
+
+                    <div class="mt-3">
+                        <small class="text-muted">Debug: <span id="debugInfo">Aguardando...</span></small>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success" id="btnConfirmarDeclaracao" disabled>
+                        <i class="bi bi-file-earmark-text me-1"></i>
+                        Gerar Declaração
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

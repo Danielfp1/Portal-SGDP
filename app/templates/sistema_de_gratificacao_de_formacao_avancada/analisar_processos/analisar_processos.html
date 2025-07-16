@@ -4,6 +4,7 @@
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">ANALISE DOS PROCESSOS</h1>
     <div class="table-responsive my-3">
+        <style>.container {max-width: 80%;}</style>
         <table class="table table-striped table-hover table-bordered align-middle">
             <thead class="table">
                 <tr>
@@ -34,15 +35,18 @@
                                 {% if processo['resposta_comissao'] == 'favoravel' %}FAVORÁVEL{% else %}CONTRÁRIA{% endif %}
                             </td>
                             <td class="text-center text-nowrap">{{ processo['porcentagem'] }}</td>
-                            <td class="text-center">
+                            <td class="text-center" style="max-width: 230px;">
                                 <div class="d-flex justify-content-center gap-2">
-                                    <button title="Visualizar" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalVisualizarProcessoFormacaoAvancada" onclick="visualizarProcesso('{{ processo.id }}')">
+                                    <button title="Visualizar" class="btn btn-primary btn-md" data-bs-toggle="modal" data-bs-target="#modalVisualizarProcessoFormacaoAvancada" onclick="visualizarProcesso('{{ processo.id }}')">
                                         <i class="bi bi-eye"></i>
                                     </button>
-                                    <button title="Negar" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'indeferir')">
+                                    <button title="Abrir no SEI" class="btn btn-info btn-md" onclick="abrirProcessoNoSEI('{{ processo.processo }}')">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <button title="Negar" class="btn btn-danger btn-md" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'indeferir')">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
-                                    <button title="Aprovar" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'deferir')">
+                                    <button title="Aprovar" class="btn btn-success btn-md" data-bs-toggle="modal" data-bs-target="#modalAnalisarProcessoFormacaoAvancada" onclick="abrirModalAnalisarProcesso('{{ processo.id }}', '{{ processo.processo }}', 'deferir')">
                                         <i class="bi bi-check-circle"></i>
                                     </button>
                                 </div>
@@ -69,5 +73,7 @@
 
     {% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_visualizar_processo/_modal_visualizar_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_modal_analisar_processo/_modal_analisar_processo.html' %}
+    {# Script para abrir o processo no SEI #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/analisar_processos/_scripts.html' %}
 
 {% endblock%}

@@ -14,6 +14,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common import exceptions
+from flask import session
 
 # Imports locais
 
@@ -21,7 +22,7 @@ from selenium.common import exceptions
 # Constantes
 # =================================================================================================================================================================
 
-
+global_implicit_wait = None
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -61,6 +62,8 @@ def iniciar_chrome(download_path: str = None, headless: bool = False, implicit_w
     driver = webdriver.Chrome(options=options)
 
     # Configura o tempo de espera implícito
+    global global_implicit_wait
+    global_implicit_wait = implicit_wait
     driver.implicitly_wait(implicit_wait)
 
     # Retorna o WebDriver configurado
@@ -101,6 +104,8 @@ def iniciar_firefox(download_path: str = None, headless: bool = False, implicit_
     driver.maximize_window()
 
     # Configura o tempo de espera implícito
+    global global_implicit_wait
+    global_implicit_wait = implicit_wait
     driver.implicitly_wait(implicit_wait)
 
     # Retorna o WebDriver configurado
@@ -677,3 +682,29 @@ def switch_to_window(driver: webdriver, indice: int, retries: int = 5, delay: fl
 
                 # Retorna False se o foco não foi alterado com sucesso
                 return False
+            
+def remove_implicit_wait_for(driver: webdriver, f: callable, *args, **kwargs) -> None:
+    """
+    Remove o tempo de espera implícito para executar uma função e depois restaura o implicit wait.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        f (callable): Função a ser executada.
+        *args: Argumentos posicionais para a função `f`.
+        **kwargs: Argumentos nomeados para a função `f`.
+    """
+
+    global global_implicit_wait
+
+    try:
+
+        # Remove o tempo de espera implícito
+        driver.implicitly_wait(0)
+
+        # Executa a função
+        return f(*args, **kwargs)
+
+    finally:
+
+        # Restaura o tempo de espera
+        driver.implicitly_wait(global_implicit_wait)

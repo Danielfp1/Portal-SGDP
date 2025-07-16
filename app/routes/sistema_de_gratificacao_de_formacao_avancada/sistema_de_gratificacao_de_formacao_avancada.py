@@ -17,7 +17,8 @@ from app.utils.log_utils import registrar_log
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_API import gerar_parecer
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao_via_API import gerar_concessao
 from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
-from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final import gerar_despacho_sei
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final_via_API import gerar_despacho_sei
+from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento, requisicao_enviar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -52,18 +53,22 @@ def consultar_processos_page():
     """
     try:
         status = request.args.get('status', default="Todos", type=str)
+        mes_referencia = request.args.get('mes_referencia', default="Todos os meses", type=str)
         query = request.args.get('query', default=None, type=str)
         page = request.args.get('page', default=1, type=int)
 
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "mes_referencia": mes_referencia, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
         data = response.json()
         
         return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
                                processos=data['processos'],
                                status=status,
+                               mes_referencia=mes_referencia,
                                query=query,
                                page=page,
-                               pages=data['paginas_total'])
+                               pages=data['paginas_total'],
+                               meses_referencia=data['meses_referencia'],
+                            )
     
     except Exception as e:
         
@@ -117,7 +122,7 @@ def cadastrar_processo():
     eventoRequerimento = request.form.get("inputEventoRequerimento")
     porcentagem = request.form.get("radioPorcentagem")
     tipoDiploma = request.form.get("selectTipoDiploma")
-    vinculos = request.form.getlist("selectVinculo")
+    vinculos = request.form.getlist("vinculosSelecionados")
     curso = request.form.get("inputCurso")
     instituicao = request.form.get("inputInstituicao")
     areaConhecimento = request.form.get("inputAreaConhecimento")
@@ -296,12 +301,12 @@ def automatizar_gevan_page():
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data['processos'])
 
-@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo", methods=['POST'])
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo_analise", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
-def enviar_processo():
+def enviar_processo_analise():
     """
-    Altera o status do processo para "enviado para análise" -> SGDP
+    Altera o status do processo para "enviado para análise" de forma automatizada
 
     """
     id = request.form.get("inputIdProcessoEnviar")
@@ -309,7 +314,51 @@ def enviar_processo():
 
     try:
         # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo', headers={"Content-Type": "application/json"}, json={
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise', headers={"Content-Type": "application/json"}, json={
+            "id": id,
+            "processo": processo
+        })
+
+        # Busca a resposta da API
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+        # Registra o log sobre a ação realizada
+        registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
+
+         # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+
+        # Redireciona para a página de solicitações
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+    
+    except Exception as e: 
+
+        # Exibe mensagem de erro
+        flash("Erro ao enviar processo para análise.", "error")
+        logging.error('Erro ao enviar processo para análise: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/enviar_processo_analise_manual", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
+def enviar_processo_analise_manual():
+    """
+    Altera o status do processo para "enviado para análise" manualmente
+
+    """
+    id = request.form.get("inputIdProcessoEnviar")
+    processo = request.form.get("inputProcessoEnviar")
+
+    try:
+        # Faz a requisição para a API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise_manual', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "processo": processo
         })
@@ -395,6 +444,13 @@ def assinar_processo():
     processo = request.form.get("inputProcessoAssinar")
 
     try:
+        
+        # Envia o processo da SUPFV para a SGDP:
+        response_enviar = requisicao_enviar_processo(12482, processo, ['15916'])
+        response_enviar_data = response_enviar.json()
+        if response_enviar_data['status'] == 'error':
+            raise Exception(f"Não foi possível enviar processo para a SGDP")
+        
         # A requisição para a API    
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/assinar_processo', headers={"Content-Type": "application/json"}, json={
             "id": id
@@ -530,3 +586,58 @@ def automatizar_sgdp():
         logging.error('Erro ao automatizar o(s) processo(s): ' + str(e) + '\n' + traceback.format_exc())
         # return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page", **request.args))
         return {"status": "error", "message": "Erro ao automatizar processos."}
+    
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/get_link_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
+def get_link_processo():
+    """
+    Retorna a URL do processo para o cliente para que uma janela no SEI possa ser aberta
+    
+    """
+    dados = request.json # Busca os dados da requisição
+    processo = dados['processo']
+    
+    try:
+        # Pega o link do processo vi API 
+        response_processo = requisicao_consultar_processo(12482, processo)
+        response_processo_data = response_processo.json()
+        link_processo = response_processo_data['data']['LinkAcesso']
+        
+        if link_processo:
+            return {"status": "success", "link": link_processo}
+        else:
+            return {"status": "error", "message": "Link do processo não encontrado."}
+      
+    except Exception as e:
+        # flash(str(e), "error")
+        logging.error('Erro ao recuperar o link do processo: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao recuperar o link do processo."}
+    
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/get_link_documento", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
+def get_link_documento():
+    """
+    Retorna a URL de um documento para o cliente para que uma janela no SEI possa ser aberta
+    
+    """
+    dados = request.json # Busca os dados da requisição
+    documento = dados['numero']
+    
+    try:
+        # Pega o link do documento via API 
+        response_documento = requisicao_consultar_documento(12482, documento)
+        response_documento_data = response_documento.json()
+        link_documento = response_documento_data['data']['LinkAcesso']
+        
+        if link_documento:
+            return {"status": "success", "link": link_documento}
+        else:
+            return {"status": "error", "message": "Link do documento não encontrado."}
+      
+    except Exception as e:
+        # flash(str(e), "error")
+        logging.error('Erro ao recuperar o link do documento: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao recuperar o link do documento."}

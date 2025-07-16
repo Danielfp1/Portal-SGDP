@@ -11,7 +11,7 @@ from selenium.webdriver.common.by import By
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_chrome, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
 from app.utils.expresso_utils import realizar_login
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
@@ -31,7 +31,7 @@ def _extrair_cargos() -> tuple:
     """
 
     # Inicia o driver
-    with iniciar_chrome() as driver:
+    with iniciar_firefox() as driver:
 
         # Realiza o login
         realizar_login(driver)

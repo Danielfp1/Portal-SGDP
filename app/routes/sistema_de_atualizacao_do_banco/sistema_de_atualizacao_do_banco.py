@@ -5,11 +5,15 @@
 # Imports padrões
 import os
 from datetime import datetime
+import traceback
+import logging
+import threading
 
 # Imports de terceiros
-from flask import Blueprint, request
+from flask import Blueprint, request, copy_current_request_context
 from flask import jsonify
 from flask import render_template
+from app.config.socketio import socketio
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -125,3 +129,87 @@ def get_service():
 
     # Retorna a resposta
     return jsonify(resposta)
+
+
+@sistema_de_atualizacao_do_banco_blueprint.route("/update_all", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Atualização do Banco", descricao_nivel_minimo="Desenvolvedor")
+def update_all():
+    """
+    Inicia as atualizações com threading para enviar eventos de socket de maneira assíncrona.
+
+    Returns:
+        jsonify: Retorna a resposta da função executada.
+    """
+
+    processamentos = [
+        {'btn': 'buscar_referencias', 'text': 'Buscar', 'eval': 'buscar_referencias()'},
+        {'btn': 'buscar_escola_estrutura', 'text': 'Buscar', 'eval': 'buscar_escola_estrutura()'},
+        {'btn': 'buscar_folha', 'text': 'Buscar', 'eval': 'buscar_folha()'},
+        {'btn': 'buscar_funcoes', 'text': 'Buscar', 'eval': 'buscar_funcoes()'},
+        {'btn': 'buscar_cargos', 'text': 'Buscar', 'eval': 'buscar_cargos()'},
+        {'btn': 'buscar_rubricas', 'text': 'Buscar', 'eval': 'buscar_rubricas()'},
+        {'btn': 'buscar_analitico', 'text': 'Buscar', 'eval': 'buscar_analitico()'},
+        {'btn': 'buscar_unidades', 'text': 'Buscar', 'eval': 'buscar_unidades()'},
+        {'btn': 'preprocessar_analitico', 'text': 'Processar', 'eval': 'preprocessar_analitico()'},
+        {'btn': 'preprocessar_folha', 'text': 'Processar', 'eval': 'preprocessar_folha()'},
+    ]
+
+    atualizacoes = [
+        {'btn': 'atualizar-atualizar_funcoes', 'text': 'Atualizar', 'eval': 'atualizar_funcoes()'},
+        {'btn': 'atualizar-atualizar_cargos_grupos', 'text': 'Atualizar', 'eval': 'atualizar_cargos_grupos()'},
+        {'btn': 'atualizar-atualizar_cargos', 'text': 'Atualizar', 'eval': 'atualizar_cargos()'},
+        {'btn': 'atualizar-atualizar_coordenacoes_regionais', 'text': 'Atualizar', 'eval': 'atualizar_coordenacoes_regionais()'},
+        {'btn': 'atualizar-atualizar_municipios', 'text': 'Atualizar', 'eval': 'atualizar_municipios()'},
+        {'btn': 'atualizar-atualizar_unidades', 'text': 'Atualizar', 'eval': 'atualizar_unidades()'},
+        {'btn': 'atualizar-atualizar_servidores', 'text': 'Atualizar', 'eval': 'atualizar_servidores()'},
+        {'btn': 'atualizar-atualizar_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_vinculos()'},
+        {'btn': 'atualizar-atualizar_sem_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_sem_vinculos()'},
+        {'btn': 'atualizar-atualizar_modulacoes', 'text': 'Atualizar', 'eval': 'atualizar_modulacoes()'},
+        {'btn': 'atualizar-atualizar_modulacoes_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_modulacoes_sem_vinculo()'},
+        {'btn': 'atualizar-atualizar_referencias', 'text': 'Atualizar', 'eval': 'atualizar_referencias()'},
+        {'btn': 'atualizar-atualizar_rubricas', 'text': 'Atualizar', 'eval': 'atualizar_rubricas()'},
+        {'btn': 'atualizar-atualizar_rubricas_grupos', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_grupos()'},
+        {'btn': 'atualizar-atualizar_rubricas_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_vinculos()'},
+        {'btn': 'atualizar-atualizar_rubricas_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_sem_vinculo()'},
+        {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
+        {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
+        {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()'},
+    ]
+
+    @copy_current_request_context
+    def wrapper(atualizacoes=atualizacoes, processamentos=processamentos):
+
+        try:
+
+            # Tenta realizar os processamentos
+            while processamentos:
+
+                # Insiste nos processamentos
+                while True:
+                    try:
+                        eval(processamentos[0]['eval'])
+                        break
+                    except:
+                        pass
+                socketio.emit('update', {'btn': processamentos[0]['btn'], 'text': processamentos[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+                processamentos.pop(0)
+
+            # Tenta realizar as atualizações
+            for atualizacao in atualizacoes:
+                eval(atualizacao['eval'])
+                socketio.emit('update', {'btn': atualizacao['btn'], 'text': atualizacao['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+
+
+        except Exception as e:
+
+            # Loga mensagem para o console e envia mensagem para o front-end.
+            logging.error(f"Erro durante atualização: {e}")
+            socketio.emit('update_error', {"atualizacoes": atualizacoes})
+
+    # Inicia a thread de atualização
+    threading_atualizacoes = threading.Thread(target=wrapper)
+    threading_atualizacoes.start()
+
+    # Retorna uma resposta
+    return {"status": "success", "message": "Atualização iniciada com sucesso."}

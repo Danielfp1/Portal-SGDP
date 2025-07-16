@@ -1,7 +1,11 @@
 {% extends 'base/template/template.html' %}
-{% set status_list=['Todos','Aguardando criação dos documentos iniciais','Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha']%}
+{% set status_list=['Todos','Aguardando criação dos documentos iniciais', 'Aguardando envio para análise', 'Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha', 'Finalizado']%}
 
 {% block content %}
+
+    {# Script #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_scripts.html' %}
+    
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">CONSULTAR PROCESSOS DE FORMAÇÃO AVANÇADA</h1>
 
@@ -9,9 +13,17 @@
     <div class="row">
         <div class="mb-3 d-flex align-items-center gap-2">
             <form class="input-group my-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args) }}" method="GET">
-                <select class="btn border text-start" style="width: 200px;" name="status">
+                <!-- Filtro de Status -->
+                <select class="btn border text-start" style="width: 180px;" name="status">
                     {% for s in status_list %}
                         <option {% if status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+                <!-- Filtro de Mês de Referência -->
+                <select class="btn border text-start" style="width: 150px;" name="mes_referencia">
+                    <option value="" {% if not mes_referencia %}selected{% endif %}>Todos os meses</option>
+                    {% for mes in meses_referencia %}
+                        <option value="{{ mes }}" {% if mes_referencia == mes %}selected{% endif %}>{{ mes }}</option>
                     {% endfor %}
                 </select>
                 <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome ou CPF" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
@@ -37,8 +49,8 @@
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
-                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vinculo(s)</th>
-                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Porcentagem</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="max-width: 1%;">Vinculo(s)</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="max-width: 300px;">Tags</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                         </tr>
@@ -58,8 +70,18 @@
                                     <td class="text-truncate align-middle text-nowrap py-0" style="max-width: 400px;">{{ processo['nome'] }}</td>
                                     <td class="text-center align-middle text-nowrap py-0">{{ processo['cpf'] }}</td>
                                     <td class="text-center align-middle text-nowrap py-0">{{ processo['vinculos'] }}</td>
-                                    <td class="text-center align-middle py-0 text-uppercase">{{ processo['porcentagem'] }}</td>
-                                    <td class="align-middle text-truncate py-0 text-uppercase" style="max-width: 300px;">{{ processo['status'] }}</td>
+                                    {# Coluna preenchida dinamicamente com JS com as badges do processo #}
+                                    <td id="badges-area-{{ processo.id }}"></td>
+                                    <script>
+                                        const processo_{{ processo.id }} = {{ processo|tojson|safe }};
+                                        renderizarBadges(processo_{{ processo.id }}, 'badges-area-{{ processo.id }}');
+                                    </script>
+                                    {# Exibe a referência se o processo estiver finalizado #}
+                                    {% if processo['status'] == 'Finalizado'%}
+                                        <td class="align-middle text-truncate py-0 text-uppercase" style="max-width: 300px;">{{ processo['status'] ~ " - " ~ processo['ref_pagamento']}}</td>
+                                    {% else %}
+                                        <td class="align-middle text-truncate py-0 text-uppercase" style="max-width: 300px;">{{ processo['status'] }}</td>
+                                    {% endif %}
                                     <td class="align-middle text-nowrap py-0 text-center px-3" style="max-width: 230px;">
                                         <button href="#" id="editarProcesso" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarProcessoFormacaoAvancada" onclick="editarProcesso('{{ processo.id }}')">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
@@ -67,7 +89,7 @@
                                         <button href="#" id="excluirProcesso" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalExluirProcessoFormacaoAvancada" onclick="abrirModalExcluirProcesso('{{ processo.id }}', '{{ processo.processo }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                         </button>
-                                        <button href="#" id="enviarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" {% if processo.status == "Aguardando criação dos documentos iniciais" and ( processo.documento_concessao and processo.documento_concessao|length > 3) %}data-bs-toggle="modal" data-bs-target="#modalEnviarProcessoFormacaoAvancada" onclick="abrirModalEnviarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
+                                        <button href="#" id="enviarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" {% if processo.status == "Aguardando envio para análise" and ( processo.documento_concessao and processo.documento_concessao|length > 3) %}data-bs-toggle="modal" data-bs-target="#modalEnviarProcessoFormacaoAvancada" onclick="abrirModalEnviarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                         </button>
                                         <button href="#" id="assinarProcesso" class="text-decoration-none btn btn-success px-3 py-0" {% if processo.status == "Aguardando assinaturas" %}data-bs-toggle="modal" data-bs-target="#modalAssinarProcessoFormacaoAvancada" onclick="abrirModalAssinarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
@@ -90,10 +112,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, mes_referencia=mes_referencia, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', status=status, mes_referencia=mes_referencia, query=query, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -117,6 +139,7 @@
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_editar_processo/_modal_editar_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_excluir_processo/_modal_excluir_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_enviar_processo/_modal_enviar_processo.html' %}    
-    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_assinar_processo/_modal_assinar_processo.html' %}    
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_assinar_processo/_modal_assinar_processo.html' %}
+
 
 {% endblock %}
