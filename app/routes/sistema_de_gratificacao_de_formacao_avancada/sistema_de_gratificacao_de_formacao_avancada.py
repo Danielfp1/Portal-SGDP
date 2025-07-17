@@ -214,7 +214,7 @@ def editar_processo():
     """
     eventoConcessao = request.form.get("editEventoConcessao")
     tipoDiploma = request.form.get("editTipoDiploma")
-    historicoRhnet = request.form.get("editObservacao")
+    historicoRhnet = request.form.get("editHistorico")
     eventoRequerimento = request.form.get("editEventoRequerimento")
     curso = request.form.get("editCurso")
     instituicao = request.form.get("editInstituicao")
