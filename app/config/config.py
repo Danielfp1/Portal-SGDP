@@ -328,6 +328,8 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Pais import Pais
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.Devolucao import Devolucao
     
 
 def configure_db(app) -> None:
