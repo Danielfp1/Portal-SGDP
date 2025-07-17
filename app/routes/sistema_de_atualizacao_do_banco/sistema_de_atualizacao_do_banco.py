@@ -173,6 +173,7 @@ def update_all():
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
         {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+        {'btn': 'atualizar-verificar_ocorrencias', 'text': 'Atualizar', 'eval': 'verificar_ocorrencias()'}
     ]
 
     @copy_current_request_context

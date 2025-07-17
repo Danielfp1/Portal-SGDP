@@ -44,7 +44,7 @@ except ImportError:
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 1
+num_processos = 5
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -270,14 +270,15 @@ def result_writer(result_queue):
 def verificar_ocorrencias():
 
     # Traz os registros do banco
+    logging.info("Carregando dados de vínculos ativos.")
     chunks = buscar_registros_db()
     
-    # Inicia o processo que se comunica com o banco
+    logging.info("Iniciando processo de atualização.")
     result_queue = Queue()
     writer_process = Process(target=result_writer, args=(result_queue,))
     writer_process.start()
     
-    # Inicia o restante dos processos que extraem os dados do RHNet
+    logging.info("Iniciando busca de ocorrências.")
     processes = []
     for chunk in chunks:
         p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
@@ -288,6 +289,7 @@ def verificar_ocorrencias():
         p.join()
         
     # Envia sinal de finalização
+    logging.info("Atualização de vínculos finalizada.")
     result_queue.put("DONE")
     writer_process.join()
 
