@@ -1,4 +1,10 @@
 # =================================================================================================================================================================
+# Descrição
+# =================================================================================================================================================================
+
+"""Script para buscar os detalhes das ocorrências de frequência que não aparecem durante na tabela de ocorrências sem a consulta individual após a filtragem pelo script filtrar_ocorrencias_lancadas.py."""
+
+# =================================================================================================================================================================
 # Imports
 # =================================================================================================================================================================
 
@@ -19,26 +25,22 @@ from flask import has_app_context
 # Imports locais
 try:
     from app.config.db import db
-    from app.models.base.Ocorrencia import Ocorrencia
-    from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_frequencia.Devolucao import Devolucao
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.selenium_utils import *
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
     from app.config.config import create_context
     from app.config.db import db
-    from app.models.base.Ocorrencia import Ocorrencia
-    from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
+    from app.models.sistema_de_frequencia.Devolucao import Devolucao
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
-    from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
+    from app.utils.rhnet_utils import acessar_rhnet
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.selenium_utils import *
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -69,23 +71,30 @@ def buscar_registros_db():
         # Traz os dados do banco
         rows = db.session.execute(text("""
                 SELECT
-                    *
-                FROM SGDP_OCORRENCIAS o
-                WHERE
-                    -- Filtra ocorrências lançadas durante o fechamento da última folha e agora
-                    o.data_da_transacao > :data_fechamento_ultima_folha AND o.data_da_transacao <= :data_fechamento_folha
-                    
-                    -- Remove ocorrências invalidadas
-                    AND o.data_de_invalidacao IS NULL
-                                       
-                    -- Filtra as ocorrências de frequência e afastamento
-                    AND (o.grupo_de_ocorrencia = 'Afastamento' OR o.grupo_de_ocorrencia = 'Frequencia')
-                """), {"data_fechamento_ultima_folha": data_fechamento_ultima_folha, "data_fechamento_folha": data_fechamento_folha}).all()
+                    s.cpf,
+                    v.vinculo,
+                    d.identificador
+                FROM SGDP_SISTEMA_FREQUENCIA_DEVOLUCOES d
+                JOIN SGDP_VINCULOS v ON v.id = d.vinculo_id
+                JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
+                WHERE d.status = 'Pendente de consulta'
+                """)).all()
+        
+        # Agrupa identificadores por vínculo
+        grouped_data = {}
+        for row in rows:
+            if row.vinculo not in grouped_data:
+                grouped_data[row.vinculo] = {
+                    "cpf": row.cpf,
+                    "vinculo": row.vinculo,
+                    "identificadores": []
+                }
+            grouped_data[row.vinculo]["identificadores"].append(row.identificador)
 
         # Transforma em uma estrutura de dados que pode ser enviada entre processos
         list = []
-        for row in rows:
-            list.append({"vinculo_id": row.id, "vinculo": row.vinculo, "cpf": row.cpf, "atualizado_em": row.atualizado_em})
+        for vinculo in grouped_data:
+            list.append({"vinculo": grouped_data[vinculo]['vinculo'], "cpf": grouped_data[vinculo]['cpf'], "identificadores": grouped_data[vinculo]['identificadores']})
 
         # Retorna a lista de dados dividida
         return split_ordered_data(list, num_processos)
@@ -139,6 +148,135 @@ def finalizar_driver():
     return driver
 
 
+def consultar_ocorrencias(driver: webdriver, row: dict, exception: bool = True) -> list[dict]:
+    """
+    Consulta as ocorrências de frequência no RHNet.
+    """
+
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Acessa a tela de consulta de ocorrências
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
+
+    # Envia o CPF
+    send_keys(driver, (By.NAME, "CPF"), row['cpf'])
+
+    # Clica no botão de consultar
+    click(driver, (By.NAME, 'Consultar'))
+    
+    # Tenta selecionar o vínculo
+    try:
+
+        # Verifica se o select existe e está visível
+        select_element = WebDriverWait(driver, 30).until(
+            EC.presence_of_element_located((By.NAME, "codVinculo")))
+        
+        # Verifica se o select está habilitado. Pode estar desabilitado se o servidor possuir um único vínculo mostrado no RHNet
+        if select_element.is_enabled():
+            
+            # Tenta selecionar o vínculo
+            script = f"""
+                try {{
+                    var select = arguments[0];
+                    var option = select.querySelector('option[value="{row['vinculo']}"]');
+                    
+                    if (option) {{
+                        select.value = "{row['vinculo']}";
+                        // Dispara todos os eventos relevantes
+                        var events = ['change', 'input', 'click'];
+                        events.forEach(function(eventType) {{
+                            var event = new Event(eventType, {{ bubbles: true }});
+                            select.dispatchEvent(event);
+                        }});
+                        return true;
+                    }}
+                    return false;
+                }} catch (e) {{
+                    return false;
+                }}
+            """
+            success = driver.execute_script(script, select_element)
+            
+            # Verifica o resultado retornado pelo JS
+            if not success:
+
+                # Verifica se a flag exception está ativa
+                if exception:
+                    raise Exception(f"Vínculo {row['vinculo']} não encontrado entre as opções do servidor {row['cpf']}.")
+                
+                return []
+            
+        # Verifica o resultado real
+        selected_value = driver.execute_script("return arguments[0].value;", select_element)
+        if selected_value != str(row['vinculo']):
+
+            if alert_is_present(driver):
+                alert = driver.switch_to.alert
+                alert.accept()
+
+                if exception:
+                    raise Exception(f"Não foi possível selecionar o vínculo {row['vinculo']} desejado para o servidor {row['cpf']}.")
+                
+                return []
+
+            # Verifica se a flag exception está ativa
+            if exception:
+                raise Exception(f"Não foi possível selecionar o vínculo {row['vinculo']} desejado para o servidor {row['cpf']}.")
+            
+            return []
+
+    except Exception as e:
+
+        # Verifica se a flag exception está ativa
+        if exception:
+            raise Exception(f"Erro ao selecionar vínculo {row['vinculo']} do servidor {row['cpf']}. Traceback: {str(e)}")
+    
+        return []
+    
+    # Consulta o vínculo selecionado
+    click(driver, (By.NAME, "Consultar"))
+    
+    # Consulta as ocorrências
+    detalhes_ocorrencia = {}
+    for identificador in row['identificadores']:
+
+        # Abre a ocorrência
+        click(driver, (By.XPATH, f'//td[contains(text(), "{identificador}")]/preceding-sibling::td/input'))
+        driver.find_elements(By.NAME, 'Consultar')[1].click()
+        switch_to_window(driver, -1)
+
+        # Busca os dados da ocorrência
+        table_data = get_table_data(driver, (By.ID, 'tabelaDadosAtraso'))
+        horas = 0
+        minutos = 0
+        for tr in table_data:
+
+            # Pula as linhas vazias de header
+            if not tr:
+                continue
+
+            # Pega a quantidade de horas e minutos
+            horas += int(tr[2])
+            minutos += int(tr[3])
+
+        # Retorna os detalhes da ocorrência
+        detalhes_ocorrencia[identificador] = {'horas': horas, 'minutos': minutos}
+    
+        # Volta para o RHNet
+        click(driver, (By.NAME, 'OK'))
+        switch_to_window(driver, 0)
+        switch_to_frame(driver, (By.NAME, "principal"))
+
+        # Retorna o resultado
+        return detalhes_ocorrencia
+
+
+    # Retorna os detalhes da ocorrência
+    return detalhes_ocorrencia
+
+
 def buscar_afastamentos(rows: list, result_queue) -> None:
     """
     Função para buscar ocorrências no sistema do RHNet
@@ -160,8 +298,8 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                     driver = iniciar_driver()
 
                 # Busca os afastamentos do servidor e envia para o banco de dados
-                ocorrencias_rhnet = buscar_ocorrencias_por_valor(driver, row.get("cpf"), row.get("vinculo"), exception=False)
-                result_queue.put({"vinculo_id": row.get("vinculo_id"), "ocorrencias_rhnet": ocorrencias_rhnet})
+                detalhes_ocorrencias = consultar_ocorrencias(driver, row, exception=False)
+                result_queue.put({"detalhes_ocorrencias": detalhes_ocorrencias})
                 break
 
             except Exception as e:
@@ -169,7 +307,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                 # Limita a quantidade de tentativas
                 tentativas += 1
                 if tentativas >= 5:
-                    result_queue.put({"vinculo_id": row.get("vinculo_id"), "ocorrencias_rhnet": []})
+                    result_queue.put({"row": row})
                     break
 
                 # Reinicia o driver para uma nova tentativa
@@ -184,57 +322,21 @@ def atualizar_db(result):
     Atualiza os registros no banco de dados.
     """
 
-    vinculo_id = result.get("vinculo_id")
-    ocorrencias_rhnet = result.get("ocorrencias_rhnet")
-
-    # Verifica se encontrou algum registro
-    if not ocorrencias_rhnet:
+    # Verifica se houve erro na consulta ao passar apenas row
+    if result.get('row'):
+        for identificador in result['row']['identificadores']:
+            devolucao = Devolucao.query.filter(Devolucao.identificador == identificador).first()
+            devolucao.observacao = "Erro durante a consulta da ocorrência."
+            db.session.commit()
         return
 
-    # Busca os registros relacionados ao vínculo no banco
-    ocorrencias_db = Ocorrencia.query.filter(Ocorrencia.vinculo_id == vinculo_id).all()
-
-    # Transforma os registros do banco em um dicionário para acesso direto
-    ocorrencias_db_dict = {ocorrencia.identificador: ocorrencia for ocorrencia in ocorrencias_db}
-
-    # Atualiza os registros encontrados
-    for ocorrencia_rhnet in ocorrencias_rhnet:
-
-        # Atualiza o registro no banco se já existir
-        if ocorrencia_rhnet["Identificador"] in ocorrencias_db_dict:
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].vinculo_id = vinculo_id
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].rubrica = ocorrencia_rhnet["Rubrica"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].tipo_de_ocorrencia = ocorrencia_rhnet["Tipo_de_Ocorrencia"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].grupo_de_ocorrencia = ocorrencia_rhnet["Grupo_de_Ocorrencia"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_da_transacao = datetime.strptime(ocorrencia_rhnet["Data_da_Transacao"], "%d/%m/%Y")
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_inicio = datetime.strptime(ocorrencia_rhnet["Data_de_Inicio"], "%d/%m/%Y")
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_termino = datetime.strptime(ocorrencia_rhnet["Data_de_Termino"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Termino"] != "-" else None
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_invalidacao = datetime.strptime(ocorrencia_rhnet["Data_de_Invalidacao"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Invalidacao"] != "-" else None
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].dados_da_invalidacao = ocorrencia_rhnet["Dados_da_Invalidacao"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].atualizado_em = datetime.now()
-        
-        # Cria um novo registro se não existir
-        else:
-            db.session.add(Ocorrencia(vinculo_id=vinculo_id,
-                identificador=int(ocorrencia_rhnet["Identificador"]),
-                rubrica=ocorrencia_rhnet["Rubrica"],
-                tipo_de_ocorrencia=ocorrencia_rhnet["Tipo_de_Ocorrencia"],
-                grupo_de_ocorrencia=ocorrencia_rhnet["Grupo_de_Ocorrencia"],
-                data_da_transacao=datetime.strptime(ocorrencia_rhnet["Data_da_Transacao"], "%d/%m/%Y"),
-                data_de_inicio=datetime.strptime(ocorrencia_rhnet["Data_de_Inicio"], "%d/%m/%Y"),
-                data_de_termino=datetime.strptime(ocorrencia_rhnet["Data_de_Termino"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Termino"] != "-" else None,
-                data_de_invalidacao=datetime.strptime(ocorrencia_rhnet["Data_de_Invalidacao"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Invalidacao"] != "-" else None,
-                dados_da_invalidacao=ocorrencia_rhnet["Dados_da_Invalidacao"]))
-
-        # Remove do dicionário para posterior verificação
-        ocorrencias_db_dict.pop(ocorrencia_rhnet["Identificador"], None)
-
-    # Remove os registros que por algum motivo sumiram do RHNet
-    for identificador in ocorrencias_db_dict:
-        db.session.delete(ocorrencias_db_dict[identificador])
-
-    # Adiciona as ocorrências ao banco de dados
-    db.session.commit()
+    # Atualiza os dados do banco de dados com os detalhes das ocorrências
+    for identificador in result['detalhes_ocorrencias']:
+        devolucao = Devolucao.query.filter(Devolucao.identificador == identificador).first()
+        devolucao.detalhes_ocorrencia = result['detalhes_ocorrencias'][identificador]
+        devolucao.status = "Pendente de cálculo"
+        devolucao.observacao = None
+        db.session.commit()
 
              
 def result_writer(result_queue):
@@ -272,25 +374,25 @@ def verificar_ocorrencias_de_afastamento():
     logging.info("Carregando ocorrências de afastamento lançadas.")
     chunks = buscar_registros_db()
     
-    # logging.info("Iniciando processo de atualização.")
-    # result_queue = Queue()
-    # writer_process = Process(target=result_writer, args=(result_queue,))
-    # writer_process.start()
+    logging.info("Iniciando processo de atualização.")
+    result_queue = Queue()
+    writer_process = Process(target=result_writer, args=(result_queue,))
+    writer_process.start()
     
-    # logging.info("Iniciando busca de ocorrências.")
-    # processes = []
-    # for chunk in chunks:
-    #     p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
-    #     processes.append(p)
-    #     p.start()
+    logging.info("Iniciando busca de ocorrências.")
+    processes = []
+    for chunk in chunks:
+        p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
+        processes.append(p)
+        p.start()
 
-    # for p in processes:
-    #     p.join()
+    for p in processes:
+        p.join()
         
-    # # Envia sinal de finalização
-    # logging.info("Atualização de vínculos finalizada.")
-    # result_queue.put("DONE")
-    # writer_process.join()
+    # Envia sinal de finalização
+    logging.info("Atualização de vínculos finalizada.")
+    result_queue.put("DONE")
+    writer_process.join()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,10 @@
 # =================================================================================================================================================================
+# Descrição
+# =================================================================================================================================================================
+
+"""Script para filtrar as ocorrências que devem ser cobradas esse mês."""
+
+# =================================================================================================================================================================
 # Imports
 # =================================================================================================================================================================
 
@@ -28,6 +34,7 @@ hoje = datetime.now()
 ultima = datetime.now() - timedelta(days=30)
 data_fechamento_folha = None
 data_fechamento_ultima_folha = None
+tipos_de_ocorrencias_ids = None
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -55,6 +62,26 @@ def _obter_ocorrencias_tabela_ocorrencias():
             """, con=db.engine)
 
 
+def _obter_tipos_ocorrencias():
+    """Busca as ocorrências lançadas desde o fechamento da última folha."""
+    global tipos_de_ocorrencias_ids
+
+    # Busca os tipos na base de dados
+    tipos_de_ocorrencias_ids = db.session.execute(text(f"""SELECT * FROM SGDP_SISTEMA_FREQUENCIA_TIPOS_OCORRENCIAS_DEVOLUCOES;""")).fetchall()
+
+    # Transforma em um dicionário com o nome da ocorrência como chave
+    tipos_de_ocorrencias_ids = {
+        tipo.tipo_de_ocorrencia: {
+            "id": tipo.id,
+            "grupo_de_ocorrencia": tipo.grupo_de_ocorrencia,
+            "devolucao_alimentacao": tipo.devolucao_alimentacao,
+            "devolucao_gdpi": tipo.devolucao_gdpi,
+            "devolucao_geerc": tipo.devolucao_geerc,
+            "devolucao_gratcp": tipo.devolucao_gratcp,
+            "devolucao_locomocacao_gestor": tipo.devolucao_locomocao_gestor,
+        } for tipo in tipos_de_ocorrencias_ids}
+
+
 def _obter_ocorrencias_tabela_devolucoes():
     """ Busca as ocorrências já marcadas para devolução. """
     global data_fechamento_folha, data_fechamento_ultima_folha
@@ -74,6 +101,7 @@ def _obter_ocorrencias_tabela_devolucoes():
 
 def _atualizar_dados(diff):
     """Atualiza as ocorrências no banco de dados de acordo com as diferenças."""
+    global hoje, ultima, data_fechamento_folha, data_fechamento_ultima_folha
 
     # Lista para armazenar os novos registros
     novos_registros = []
@@ -84,14 +112,41 @@ def _atualizar_dados(diff):
         # Verifica se a ocorrência ainda não existe no banco de dados
         if row.merge == "right_only":
             
+            # Verifica se está invalidada
+            if not row.dados_da_invalidacao_tabela_ocorrencias is None:
+                logging.info(f'Ocorrência de {row.tipo_de_ocorrencia} com identificador {row.identificador} está invalidada. Ignorando.')
+                continue
+
+            # Verifica se esse tipo de ocorrência de frequência é cobrada
+            if not tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]['devolucao_alimentacao'] and\
+            not tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]['devolucao_gdpi'] and\
+            not tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]['devolucao_geerc'] and\
+            not tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]['devolucao_gratcp'] and\
+            not tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]['devolucao_locomocacao_gestor']:
+                logging.info(f'Ocorrência de {row.tipo_de_ocorrencia} (cobrança descenecessária) com identificador {row.identificador} lançada em {row.data_da_transacao_tabela_ocorrencias.strftime('%d/%m/%Y')} com data de início em {row.data_de_inicio_tabela_ocorrencias.strftime('%d/%m/%Y')} e término em {row.data_de_termino_tabela_ocorrencias.strftime('%d/%m/%Y') if row.data_de_termino_tabela_ocorrencias else '-'}. Ignorando.')
+                continue
+
+            # Verifica se o afastamento foi lançado com a folha aberta e não é necessário lançar devolução
+            if row.data_da_transacao_tabela_ocorrencias < data_fechamento_folha\
+            and ((row.data_de_inicio_tabela_ocorrencias.year > hoje.year or \
+                (row.data_de_inicio_tabela_ocorrencias.year == hoje.year and row.data_de_inicio_tabela_ocorrencias.month >= hoje.month))):
+                
+                # Verifica se é de frequência (não é cobrado automaticamente)
+                if row.grupo_de_ocorrencia == "Afastamento":
+                    logging.info(f'Ocorrência de {row.tipo_de_ocorrencia} com identificador {row.identificador} lançada em {row.data_da_transacao_tabela_ocorrencias.strftime('%d/%m/%Y')} com data de início em {row.data_de_inicio_tabela_ocorrencias.strftime('%d/%m/%Y')} e término em {row.data_de_termino_tabela_ocorrencias.strftime('%d/%m/%Y') if row.data_de_termino_tabela_ocorrencias else '-'} (folha aberta). Ignorando.')
+                    continue
+
             # Adiciona o novo registro à lista
+            logging.info(f'Ocorrência de {row.grupo_de_ocorrencia} com identificador {row.identificador} lançada em {row.data_da_transacao_tabela_ocorrencias.strftime('%d/%m/%Y')} com data de início em {row.data_de_inicio_tabela_ocorrencias.strftime('%d/%m/%Y')} e término em {row.data_de_termino_tabela_ocorrencias.strftime('%d/%m/%Y') if row.data_de_termino_tabela_ocorrencias else '-'}. Adicionando nova ocorrência.')
             novos_registros.append(_adicionar_novo_registro(row))
 
         # Verifica se a ocorrência já existe no banco de dados, mas foi modificada
         elif row.merge == "both":
             
+            pass
+
             # Atualiza o registro
-            _atualizar_registro(row)
+            # _atualizar_registro(row)
 
         # Verifica se a ocorrência já existe no banco de dados, mas sumiu da modulação
         else:
@@ -105,11 +160,11 @@ def _atualizar_dados(diff):
     db.session.commit()
 
 
-def _calcular_diferencas(df_tabela_ocorrencias, df_tabela_devolucoes):
+def _calcular_diferencas(df_tabela_devolucoes, df_tabela_ocorrencias):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_tabela_ocorrencias, df_tabela_devolucoes, "identificador", ["data_da_transacao", "data_de_inicio", "data_de_termino", "data_de_invalidacao", "dados_da_invalidacao"], ("_tabela_ocorrencias", "_tabela_devolucoes"))
+    diff = return_updates(df_tabela_devolucoes, df_tabela_ocorrencias, "identificador", ["data_da_transacao", "data_de_inicio", "data_de_termino", "data_de_invalidacao", "dados_da_invalidacao"], ("_tabela_devolucoes", "_tabela_ocorrencias"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -126,19 +181,10 @@ def _adicionar_novo_registro(row: pd.Series) -> Devolucao:
     Adiciona um novo registro ao banco de dados.
     """
 
-    #
-    logging.info(f'Adicionando nova ocorrência: {row.identificador} - {row.tipo_de_ocorrencia_tabela_devolucoes} - {row.grupo_de_ocorrencia_tabela_devolucoes}')
-
-    # Status da devolução
-    if row.grupo_de_ocorrencia_tabela_ocorrencias == "Frequencia":
-        status = "Pendente"
-        pass
-
     # Cria e retorna o novo registro
     return Devolucao(
         identificador=row.identificador,
-        tipo_de_ocorrencia=row.tipo_de_ocorrencia_tabela_ocorrencias,
-        grupo_de_ocorrencia=row.grupo_de_ocorrencia_tabela_ocorrencias,
+        tipo_ocorrencia=tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]["id"],
         vinculo_id=row.vinculo_id_tabela_ocorrencias,
         rubrica= row.rubrica_tabela_ocorrencias,
         data_da_transacao=row.data_da_transacao_tabela_ocorrencias,
@@ -146,7 +192,7 @@ def _adicionar_novo_registro(row: pd.Series) -> Devolucao:
         data_de_termino=row.data_de_termino_tabela_ocorrencias,
         data_de_invalidacao=row.data_de_invalidacao_tabela_ocorrencias,
         dados_da_invalidacao=row.dados_da_invalidacao_tabela_ocorrencias,
-        status=status)
+        status="Pendente de cálculo" if tipos_de_ocorrencias_ids[row.tipo_de_ocorrencia]["grupo_de_ocorrencia"] == "Afastamento" else "Pendente de consulta")
 
 
 def _atualizar_registro(row: pd.Series) -> None:
@@ -157,23 +203,21 @@ def _atualizar_registro(row: pd.Series) -> None:
         row (pd.Series): Linha do DataFrame com os dados a serem atualizados.
     """
     
-    # Procura o registro no banco de dados
-    ocorrencia = Devolucao.query.filter(Devolucao.identificador == row.identificador)
+    pass
+    # # Procura o registro no banco de dados
+    # ocorrencia = Devolucao.query.filter(Devolucao.identificador == row.identificador)
 
-    # Atualiza o registro
-    ocorrencia.tipo_de_ocorrencia=row.tipo_de_ocorrencia_tabela_ocorrencias
-    ocorrencia.grupo_de_ocorrencia=row.grupo_de_ocorrencia_tabela_ocorrencias
-    ocorrencia.vinculo_id=row.vinculo_id_tabela_ocorrencias
-    ocorrencia.rubrica= row.rubrica_tabela_ocorrencias
-    ocorrencia.data_da_transacao=row.data_da_transacao_tabela_ocorrencias
-    ocorrencia.data_de_inicio=row.data_de_inicio_tabela_ocorrencias
-    ocorrencia.data_de_termino=row.data_de_termino_tabela_ocorrencias
-    ocorrencia.data_de_invalidacao=row.data_de_invalidacao_tabela_ocorrencias
-    ocorrencia.dados_da_invalidacao=row.dados_da_invalidacao_tabela_ocorrencias
-    ocorrencia.observacao = "Alteração detectada."
-
-    # 
-    logging.info(f'Atualizando ocorrência: {ocorrencia.identificador} - {ocorrencia.tipo_de_ocorrencia} - {ocorrencia.grupo_de_ocorrencia}')
+    # # Atualiza o registro
+    # # ocorrencia.tipo_de_ocorrencia=row.tipo_de_ocorrencia_tabela_ocorrencias
+    # # ocorrencia.grupo_de_ocorrencia=row.grupo_de_ocorrencia_tabela_ocorrencias
+    # # ocorrencia.vinculo_id=row.vinculo_id_tabela_ocorrencias
+    # # ocorrencia.rubrica= row.rubrica_tabela_ocorrencias
+    # # ocorrencia.data_da_transacao=row.data_da_transacao_tabela_ocorrencias
+    # # ocorrencia.data_de_inicio=row.data_de_inicio_tabela_ocorrencias
+    # # ocorrencia.data_de_termino=row.data_de_termino_tabela_ocorrencias
+    # # ocorrencia.data_de_invalidacao=row.data_de_invalidacao_tabela_ocorrencias
+    # # ocorrencia.dados_da_invalidacao=row.dados_da_invalidacao_tabela_ocorrencias
+    # ocorrencia.observacao = "Alteração detectada."
     
 
 # =================================================================================================================================================================
@@ -192,9 +236,10 @@ def atualizar_ocorrencias():
     logging.info("Carregando dados de funções.")
     df_tabela_ocorrencias = _obter_ocorrencias_tabela_ocorrencias()
     df_tabela_devolucoes = _obter_ocorrencias_tabela_devolucoes()
+    _obter_tipos_ocorrencias()
 
     logging.info("Corrigindo as inconsistências de funções.")
-    diff = _calcular_diferencas(df_tabela_ocorrencias, df_tabela_devolucoes)
+    diff = _calcular_diferencas(df_tabela_devolucoes, df_tabela_ocorrencias)
     _atualizar_dados(diff)
     
     logging.info("Atualização das funções finalizada.")
