@@ -19,6 +19,7 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.base.Log import Log
+    from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
 
 # =================================================================================================================================================================
 # Model de NivelAcesso
@@ -44,3 +45,4 @@ class Sistema(db.Model):
 
     acessos:            Mapped[List["Sistema"]] = db.relationship('Acesso', back_populates='sistema')
     logs:               Mapped[List["Log"]] = db.relationship('Log', back_populates='sistema')
+    acesso_dashboard:   Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='sistema')

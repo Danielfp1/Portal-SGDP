@@ -330,6 +330,7 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Curso import Curso
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.sistema_de_frequencia.Devolucao import Devolucao
+    from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     
 
 def configure_db(app) -> None:
