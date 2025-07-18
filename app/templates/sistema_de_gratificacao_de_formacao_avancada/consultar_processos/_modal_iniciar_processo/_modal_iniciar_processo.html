@@ -1,0 +1,20 @@
+  <div class="modal fade" data-bs-backdrop="static" id="modalIniciarProcessoFormacaoAvancada" aria-labelledby="modalIniciarProcessoFormacaoAvancada" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="labelProcessoIniciar"></h5>
+        </div>
+        <div class="modal-footer">
+          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.iniciar_processo') }}" method="POST">
+            <input type="text" class="form-control" id="inputProcessoIniciar" name="inputProcessoIniciar" hidden>
+            <input type="text" class="form-control" id="inputIdProcessoIniciar" name="inputIdProcessoIniciar" hidden>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+            <button type="submit" class="btn btn-primary" id="btnIniciarProcessoModal">INICIAR</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_iniciar_processo/_scripts.html' %}

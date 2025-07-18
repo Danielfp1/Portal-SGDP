@@ -5,12 +5,20 @@
                 <h1 class="text-center fw-bold my-3">EDITAR PROCESSO</h1>
             </div>
             <div class="modal-body">
-                <form class="mt-2 mb-2 ps-3 pe-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.editar_processo') }}" method="POST">
+                <form class="mt-2 mb-2 px-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.editar_processo') }}" method="POST">
                     <h4 class="form-label mt-2">Dados Processo</h4>
                     <div class="row g-3 mt-2 gap-3">
                         <div class="col-2">
                             <label for="editProcesso" class="form-label fw-bold">Processo</label>
                             <input type="text" class="form-control" id="editProcesso" disabled>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="editVinculos" class="form-label fw-bold">Vínculo(s)</label>
+                            <input type="text" class="form-control" id="editVinculos" disabled>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="editDecisao" class="form-label fw-bold">Decisão Comissão</label>
+                            <input type="text" class="form-control" id="editDecisao" disabled>
                         </div>
                         <div class="col-md-2">
                             <label for="editEventoRequerimento" class="form-label fw-bold">N° Evento Req</label>
@@ -20,22 +28,22 @@
                             <label for="editEventoConcessao" class="form-label fw-bold">N° Evento Concessão</label>
                             <input type="text" class="form-control" id="editEventoConcessao" name="editEventoConcessao">
                         </div>
+                        <div class="col-md-6">
+                            <label for="editAnotacoes" class="form-label fw-bold">Observação</label>
+                            <textarea class="form-control" name="editAnotacoes" id="editAnotacoes" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editStatus" class="form-label fw-bold">Status</label>
+                            <textarea class="form-control" id="editStatus" rows="2" disabled></textarea>
+                        </div>
                         <div class="col-md-1">
                             <label for="editPorcentagem" class="form-label fw-bold">Porcentagem</label>
                             <input type="text" class="form-control" id="editPorcentagem" disabled>
                             <input type="text" class="form-control" name="editIdProcesso" id="editIdProcesso" hidden>
                         </div>
-                        <div class="col-md-3">
-                            <label for="editPorcentagem" class="form-label fw-bold">Decisão Comissão</label>
-                            <input type="text" class="form-control" id="editDecisao" disabled>
-                        </div>
                         <div class="col-md-12">
-                            <label for="editObservacao" class="form-label fw-bold">Histórico RHNet</label>
-                            <textarea class="form-control" name="editObservacao" id="editObservacao" rows="2"></textarea>
-                        </div>
-                        <div class="col-md-12">
-                            <label for="editStatus" class="form-label fw-bold">Status</label>
-                            <textarea class="form-control" id="editStatus" rows="1" disabled></textarea>
+                            <label for="editHistorico" class="form-label fw-bold">Histórico RHNet</label>
+                            <textarea class="form-control" name="editHistorico" id="editHistorico" rows="2"></textarea>
                         </div>
                     </div>
                     
@@ -67,6 +75,10 @@
                                 <option value="nacional">Nacional</option>
                                 <option value="estrangeiro">Estrangeiro</option>
                             </select>
+                        </div>
+                        <div class="col-md-3" id="divDataReconhecimento" hidden>
+                            <label for="editDataReconhecimento" class="form-label fw-bold">Data Reconhecimento</label>
+                            <input type="date" class="form-control" id="editDataReconhecimento" name="editDataReconhecimento">
                         </div>
                     </div>
 

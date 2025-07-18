@@ -1,5 +1,5 @@
 {% extends 'base/template/template.html' %}
-{% set status_list=['Todos','Aguardando criação dos documentos iniciais', 'Aguardando envio para análise', 'Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha', 'Finalizado']%}
+{% set status_list=['Todos', 'Em conferência inicial', 'Aguardando criação dos documentos iniciais', 'Aguardando envio para análise', 'Em análise', 'Aguardando assinaturas', 'Aguardando inclusão em folha', 'Finalizado']%}
 
 {% block content %}
 
@@ -49,9 +49,9 @@
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
-                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="max-width: 1%;">Vinculo(s)</th>
-                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap" style="max-width: 300px;">Tags</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Tags</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Obs</th>
                             <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                         </tr>
                     </thead>
@@ -60,7 +60,7 @@
                         {# Verifica se existe algum processo #}
                         {% if processos|length == 0 %}
                             <tr>
-                                <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
+                                <td colspan="6" class="text-center">Nenhum processo encontrado.</td>
                             </tr>
                         {% else %}
                             {# Loop para exibir todos os processos #}
@@ -69,7 +69,6 @@
                                     <td class="text-center align-middle text-nowrap py-2">{{ processo['processo'] }}</td>
                                     <td class="text-truncate align-middle text-nowrap py-0" style="max-width: 400px;">{{ processo['nome'] }}</td>
                                     <td class="text-center align-middle text-nowrap py-0">{{ processo['cpf'] }}</td>
-                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['vinculos'] }}</td>
                                     {# Coluna preenchida dinamicamente com JS com as badges do processo #}
                                     <td id="badges-area-{{ processo.id }}"></td>
                                     <script>
@@ -78,23 +77,41 @@
                                     </script>
                                     {# Exibe a referência se o processo estiver finalizado #}
                                     {% if processo['status'] == 'Finalizado'%}
-                                        <td class="align-middle text-truncate py-0 text-uppercase" style="max-width: 300px;">{{ processo['status'] ~ " - " ~ processo['ref_pagamento']}}</td>
+                                        <td class="align-middle text-truncate py-0 text-uppercase">{{ processo['status'] ~ " - " ~ processo['ref_pagamento']}}</td>
                                     {% else %}
-                                        <td class="align-middle text-truncate py-0 text-uppercase" style="max-width: 300px;">{{ processo['status'] }}</td>
+                                        <td class="align-middle text-truncate py-0 text-uppercase">{{ processo['status'] }}</td>
                                     {% endif %}
-                                    <td class="align-middle text-nowrap py-0 text-center px-3" style="max-width: 230px;">
+                                    <td class="text-truncate align-middle text-nowrap py-0">{{ processo['anotacoes'] }}</td>
+                                    <td class="align-middle text-nowrap py-0 text-center px-3">
+                                        
+                                        <!-- Botão INICIAR -->
+                                        {% if processo.status == "Em conferência inicial" %}
+                                        <button href="#" id="iniciarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIniciarProcessoFormacaoAvancada" onclick="abrirModalIniciarProcesso('{{ processo.id }}', '{{ processo.processo }}')">
+                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Iniciar" style="width: 16px; height: 16px;">
+                                        </button>
+                                        {% endif %}
+                                        
+                                        <!-- Botões sempre renderizados-->
                                         <button href="#" id="editarProcesso" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalEditarProcessoFormacaoAvancada" onclick="editarProcesso('{{ processo.id }}')">
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/consultar_inscricoes/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                                         </button>
                                         <button href="#" id="excluirProcesso" class="text-decoration-none btn btn-danger px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalExluirProcessoFormacaoAvancada" onclick="abrirModalExcluirProcesso('{{ processo.id }}', '{{ processo.processo }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/trash_can.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
                                         </button>
+                                        
+                                        <!-- Botão ENVIAR -->
+                                        {% if processo.status == "Aguardando envio para análise" and (processo.documento_concessao and processo.documento_concessao|length > 3) %}
                                         <button href="#" id="enviarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" {% if processo.status == "Aguardando envio para análise" and ( processo.documento_concessao and processo.documento_concessao|length > 3) %}data-bs-toggle="modal" data-bs-target="#modalEnviarProcessoFormacaoAvancada" onclick="abrirModalEnviarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
-                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
+                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Enviar" style="width: 16px; height: 16px;">
                                         </button>
+                                        {% endif %}
+
+                                        <!-- Botão ASSINAR -->
+                                        {% if processo.status == "Aguardando assinaturas" %}
                                         <button href="#" id="assinarProcesso" class="text-decoration-none btn btn-success px-3 py-0" {% if processo.status == "Aguardando assinaturas" %}data-bs-toggle="modal" data-bs-target="#modalAssinarProcessoFormacaoAvancada" onclick="abrirModalAssinarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
-                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/confirm.svg') }}" alt="Excluir" style="width: 16px; height: 16px;">
+                                            <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/confirm.svg') }}" alt="Assinar" style="width: 16px; height: 16px;">
                                         </button>
+                                        {% endif %}
                                     </td>
                                 </tr>
                             {% endfor %}
@@ -136,6 +153,7 @@
     </div>
 
     {# Modais #}
+    {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_iniciar_processo/_modal_iniciar_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_editar_processo/_modal_editar_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_excluir_processo/_modal_excluir_processo.html' %}
     {% include 'sistema_de_gratificacao_de_formacao_avancada/consultar_processos/_modal_enviar_processo/_modal_enviar_processo.html' %}    

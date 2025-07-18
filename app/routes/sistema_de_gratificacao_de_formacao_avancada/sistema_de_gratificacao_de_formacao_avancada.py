@@ -169,7 +169,42 @@ def cadastrar_processo():
         flash("Erro ao cadastrar processo.", "error")
         logging.error('Erro ao cadastrar processo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
-    
+
+@sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/iniciar_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
+def iniciar_processo():
+    """
+    Inicia o processo e define Status para "Aguardando criação dos documentos iniciais"
+    """
+    try:
+        # Pega os dados enviados pelo front
+        id = request.form.get("inputIdProcessoIniciar")
+        
+        # Chama a API
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/iniciar_processo',
+            headers={"Content-Type": "application/json"},
+            json={"id": id}
+        )
+        data = response.json()
+
+        # Caso dê erro, trata e retorna
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data.get('traceback', '')}")
+            flash(data["message"], "error")
+            return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+        registrar_log("info", f'Processo de ID {id} iniciado.')
+
+        flash(data["message"], "success")
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
+    except Exception as e:
+        logging.error('Erro ao iniciar processo: ' + str(e) + '\n' + traceback.format_exc())
+        flash("Erro ao iniciar o processo.", "error")
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
+
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/editar_processo", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista")
@@ -179,13 +214,14 @@ def editar_processo():
     """
     eventoConcessao = request.form.get("editEventoConcessao")
     tipoDiploma = request.form.get("editTipoDiploma")
-    historicoRhnet = request.form.get("editObservacao")
+    historicoRhnet = request.form.get("editHistorico")
     eventoRequerimento = request.form.get("editEventoRequerimento")
     curso = request.form.get("editCurso")
     instituicao = request.form.get("editInstituicao")
     programaPos = request.form.get("editProgramaPos")
     areaConhecimento = request.form.get("editAreaConhecimento")
     dataConclusao = request.form.get("editDataConclusao")
+    dataReconhecimento = request.form.get("editDataReconhecimento")
     id = request.form.get("editIdProcesso")
 
     try:
@@ -200,7 +236,8 @@ def editar_processo():
              "instituicao": instituicao,
              "programaPos": programaPos,
              "areaConhecimento": areaConhecimento,
-             "dataConclusao": dataConclusao
+             "dataConclusao": dataConclusao,
+             "dataReconhecimento": dataReconhecimento
         })
 
         data = response.json()

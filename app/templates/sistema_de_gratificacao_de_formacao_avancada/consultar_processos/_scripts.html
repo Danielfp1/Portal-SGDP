@@ -3,7 +3,6 @@
     function renderizarBadges(processo) {
         const container = document.getElementById('badges-area-' + processo.id);
         const badges = gerarBadgesDoProcesso(processo);
-        console.log('Badges geradas para o processo:', processo.id, badges);
 
         container.innerHTML = badges.map(badge =>
             `<span class="badge ${badge.classe} mx-1">${badge.texto}</span>`
@@ -60,7 +59,7 @@
                 classe: 'bg-info' // azul claro
             });
 
-            // AL/DL
+            // Antes da Lei/Depois da Lei
             if (processo.data_conclusao_graduacao) {
                 const data = new Date(processo.data_conclusao_graduacao);
                 const dataCorte = new Date("2024-11-11T00:00:00");
@@ -78,7 +77,7 @@
                 }
             
             }
-            // área_conhecimento
+            // Área de conhecimento
             if (processo.area_conhecimento) {
                 const area = normalizarTexto(processo.area_conhecimento);
                 if (area === "ensino" || area === "educacao") {
@@ -95,7 +94,24 @@
             }
         }
 
+        // Resposta da comissão
+        if (processo.resposta_comissao) {
+            const resposta = normalizarTexto(processo.resposta_comissao);
+            if (resposta === "favoravel") {
+                badges.push({
+                    texto: 'Favoravel',
+                    classe: 'bg-success' // azul
+                });
+            } else {
+                badges.push({
+                    texto: 'Contra',
+                    classe: 'bg-danger' // vermelho
+                });
+            }
+        }
+
         return badges;
     }
+
 
 </script>
