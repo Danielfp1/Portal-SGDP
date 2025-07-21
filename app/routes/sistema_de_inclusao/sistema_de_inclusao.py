@@ -96,9 +96,18 @@ def criar_inclusao_cre_page_nova_inclusao():
     unidade = request.form.get("nova-inclusao-unidade")
     funcao = request.form.get("nova-inclusao-funcao")
     disciplina = request.form.get("nova-inclusao-disciplina")
-    ch_aulas = request.form.get("nova-inclusao-ch-aulas")
     observacoes = request.form.get("nova-inclusao-observacoes")
-    tipo_inclusao = request.form.get("nova-inclusao-tipo-inclusao")
+    tipo_inclusao = request.form.get("nova-inclusao-tipo")
+
+    # Verifica se os campos obrigatórios estão preenchidos
+    if not tipo_inclusao or not municipio or not unidade or not funcao:
+        flash("Preencha todos os campos obrigatórios.", "error")
+        return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+    
+    # Verifica se foi selecionada uma disciplina para a função de professor
+    if disciplina == "36" and not disciplina:
+        flash("Preencha o campo 'Disciplina' quando a função for 'Outros'.", "error")
+        return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
     # Dados de desenvolvimento
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
@@ -107,17 +116,17 @@ def criar_inclusao_cre_page_nova_inclusao():
 
         # Cria uma inclusão
         inclusao = Inclusao(
-            municipio_id=municipio,
             unidade_id=unidade,
             funcao_id=funcao,
             disciplina=disciplina,
-            ch_aulas=ch_aulas,
-            observacoes=observacoes,
-            tipo_inclusao=tipo_inclusao)
+            observacao=observacoes,
+            tipo_inclusao=tipo_inclusao,
+            status="Pendente de análise")
         inclusao.save()
         flash("Inclusão criada com sucesso!", "success")
 
     except Exception as e:
+        logging.info(f"Erro ao criar inclusão: {e}")
         flash("Erro ao criar inclusão.", "error")
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))

@@ -1,0 +1,76 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalNovaInclusao" tabindex="-1" aria-labelledby="modalNovaInclusao" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page_nova_inclusao', **request.args) }}" method="POST" id="modalNovaInclusaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovaInclusao">Nova inclusão</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Tipo de inclusão #}
+                    <label for="nova-inclusao-tipo" class="form-label">Selecione o método de contratação.</label>
+                    <select class="form-select mb-4" id="nova-inclusao-tipo" name="nova-inclusao-tipo">
+                        <option value="" selected>Selecione o método de contratação.</option>
+                            <option value="processo_seletivo">Processo Seletivo</option>
+                            <option value="contrato_emergencial">Contrato Emergencial</option>
+                    </select>
+
+                    {# Município da inclusão #}
+                    <label for="nova-inclusao-municipio" class="form-label">Selecione o município.</label>
+                    <select class="form-select mb-4" id="nova-inclusao-municipio" name="nova-inclusao-municipio">
+                        <option value="" selected>Selecione o município.</option>
+                        {% for municipio in data.municipios %}
+                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Unidade da inclusão #}
+                    <label for="nova-inclusao-unidade" class="form-label">Selecione a unidade.</label>
+                    <select class="form-select mb-4" id="nova-inclusao-unidade" name="nova-inclusao-unidade">
+                        <option value="" selected>Selecione a unidade.</option>
+                        {% for unidade in data.unidades %}
+                            <option value="{{ unidade.id }}">{{ unidade.mdl }} - {{ unidade.nome_analitico }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Função da inclusão #}
+                    <label for="nova-inclusao-funcao" class="form-label">Selecione a função.</label>
+                    <select class="form-select mb-4" id="nova-inclusao-funcao" name="nova-inclusao-funcao">
+                        <option value="" selected>Selecione a funcao.</option>
+                        {% for funcao in data.funcoes %}
+                            <option value="{{ funcao.id }}">{{ funcao.id }} - {{ funcao.descricao }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {# Disciplina #}
+                    <div class="col d-none" id="disciplina-div">
+                        <label for="nova-inclusao-disciplina" class="form-label">Informe a disciplina.</label>
+                        <select name="nova-inclusao-disciplina" id="nova-inclusao-disciplina" class="form-select mb-4">
+                            <option value="" selected>Selecione a disciplina.</option>
+                            {% for disciplina in ['CIÊNCIAS/BIOLOGIA', 'EDUCAÇÃO FÍSICA', 'FÍSICA', 'GEOGRAFIA', 'HISTÓRIA', 'LÍNGUA INGLESA', 'LÍNGUA PORTUGUESA', 'MATEMÁTICA', 'QUÍMICA', 'PEDAGOGIA', 'INTÉRPRETE DE LIBRAS'] %}
+                                <option value="{{ disciplina }}">{{ disciplina }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {# Observações #}
+                    <div class="col">
+                        <label for="nova-inclusao-observacoes" class="form-label">Observações.</label>
+                        <textarea type="text" class="form-control mb-4" id="nova-inclusao-observacoes" name="nova-inclusao-observacoes"></textarea>
+                    </div>
+                    
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover disabled" id="botao_submit">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_inclusao/criar_inclusao_cre/_modal_nova_inclusao/_scripts.html' %}
