@@ -63,27 +63,39 @@ def criar_inclusao_cre_page():
     from app.models.base.Municipio import Municipio
     from app.models.base.Funcao import Funcao
     from app.models.base.Unidade import Unidade
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
     # Busca os dados
     municipios = Municipio.query
+    
     unidades = Unidade.query
+
     if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] != "CENTRALIZADA":
         municipios = municipios.filter(Municipio.coordenacao_regional_id == session["modulacao"]["unidade"]["coordenacao_regional_id"])
         unidades = unidades.filter(Unidade.municipio_id == session["modulacao"]["unidade"]["municipio_id"])
     funcoes = Funcao.query
 
+    inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Documentação pendente"])).all()
+
     # Serializa os dados para enviar pela rede
+    inclusoes_serializable = [{
+        **inclusao.to_dict(),
+        "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
+        "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+    } for inclusao in inclusoes]
+
     serialized_data = {
         "municipios": [municipio.to_dict() for municipio in municipios],
         "unidades": [unidade.to_dict() for unidade in unidades],
-        "funcoes": [funcao.to_dict() for funcao in funcoes]
+        "funcoes": [funcao.to_dict() for funcao in funcoes],
+        "inclusoes": inclusoes_serializable,
     }
 
     # Renderiza a página
     return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html", data=serialized_data)
 
 
-@sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_nova_inclusao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_cre_page_nova_inclusao():
@@ -119,9 +131,9 @@ def criar_inclusao_cre_page_nova_inclusao():
             unidade_id=unidade,
             funcao_id=funcao,
             disciplina=disciplina,
-            observacao=observacoes,
+            observacao_cre=observacoes,
             tipo_inclusao=tipo_inclusao,
-            status="Pendente de análise")
+            status="Análise pendente")
         inclusao.save()
         flash("Inclusão criada com sucesso!", "success")
 
@@ -131,6 +143,32 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
+
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_excluir_inclusao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_cre_excluir_inclusao():
+    """
+    Rota para excluir uma inclusão pendente de análise.
+    """
+
+    # Busca o ID da inclusão a ser excluída
+    id_inclusao = request.args.get("id")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    
+    try:
+        # Busca a inclusão pelo ID e exclui
+        inclusao = Inclusao.query.get(id_inclusao)
+        inclusao.delete()
+        flash("Inclusão excluída com sucesso!", "success")
+    except Exception as e:
+        logging.info(f"Erro ao excluir inclusão: {e}")
+        flash("Erro ao excluir inclusão.", "error")
+
+    # Redireciona de volta para a página de criação de inclusão
+    return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["GET"])
 @login_requerido()
@@ -145,8 +183,28 @@ def analise_gemos_page():
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    try:
+
+        # Cria uma inclusão
+        inclusoes = Inclusao.query.filter(Inclusao.status == "Análise pendente")\
+            .order_by(Inclusao.criado_em.desc()).all()
+        
+        inclusoes_serializable = [{
+            **inclusao.to_dict(),
+            "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
+            "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+        } for inclusao in inclusoes]
+
+    except Exception as e:
+        logging.info(f"Erro ao buscar inclusões: {e}")
+        flash("Erro ao buscar inclusões.", "error")
+        inclusoes_serializable = []
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'), inclusoes=inclusoes_serializable)
 
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["POST"])

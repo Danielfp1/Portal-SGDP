@@ -21,9 +21,9 @@
             <thead class="container">
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CRE</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Função</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -31,23 +31,29 @@
             </thead>
 
             <tbody>
-                {% if solicitacoes|length == 0 %}
+                {% if inclusoes|length == 0 %}
                     <tr>
                         <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
                     </tr>
                 {% else %}
-                    {% for solicitacao in solicitacoes %}
+                    {% for inclusao in inclusoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inclusao.id }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inclusao.unidade.coordenacao_regional.nome }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.unidade.municipio.nome }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.numero_processo }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
+                                    {% if inclusao.status == "Pendente de análise" %}
+                                        <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="" title="Analisar solicitação">
+                                            <img src="{{ url_for('static', filename='sistema_de_inclusao/analise_gemos/pencil.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button href="#" class="text-decoration-none btn px-3 py-0 disabled btn-secondary">
+                                            <img src="{{ url_for('static', filename='sistema_de_inclusao/analise_gemos/info.svg') }}" alt="Concluir" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
                                 </td>
                             </tr>
                     {% endfor %}
@@ -72,4 +78,7 @@
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
+    {# Modais #}
+    {% include 'sistema_de_inclusao/analise_gemos/_modal_analisar_solicitacao/_modal_analisar_solicitacao.html' %}
+    
 {% endblock %}

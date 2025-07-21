@@ -1,0 +1,59 @@
+<div class="modal fade" id="modalConcluirSolicitacao" tabindex="-1" aria-labelledby="modalConcluirSolicitacao" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_inclusao.analise_gemos_page_analisar_inclusao', **request.args) }}" method="POST" id="modalConcluirSolicitacaoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalConcluirSolicitacao">Concluir solicitação</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    {# Id do processo seletivo #}
+                    <input type="hidden" name="processo_id" value="{{ request.args.get('processo_id') }}">
+
+                    {# Input para o ID da solicitação #}
+                    <input type="hidden" name="id" value="">
+
+                    {# Município da solicitação #}
+                    <label for="municipio" class="form-label">Município</label>
+                    <input type="text" class="form-control mb-4 " id="municipio" name="municipio" required readonly>
+
+                    {# Disciplina da solicitação #}
+                    <label for="disciplina" class="form-label">Disciplina</label>
+                    <input type="text" class="form-control mb-4 " id="disciplina" name="disciplina" required readonly>
+
+                    {# Processo da solicitação #}
+                    <label for="processo" class="form-label">Processo</label>
+                    <input type="text" class="form-control mb-4" id="processo" name="processo" required readonly>
+
+                    {# Status da solicitação #}
+                    <label for="status-solicitacao" class="form-label">Status</label>
+                    <select class="form-select mb-4" id="status-solicitacao" name="status-solicitacao" required>
+                        <option value="" selected>Selecione o status.</option>
+                        <option value="Deferido">Deferido</option>
+                        <option value="Indeferido">Indeferido</option>
+                    </select>
+
+                    {# Observação #}
+                    <label for="observacao" class="form-label d-none">Detalhes adicionais</label>
+                    <textarea class="form-control d-none" id="observacao" name="observacao" rows="3"></textarea>
+
+                    {# Contador de caracteres para a observacao #}
+                    <div class="d-flex justify-content-end mb-4 d-none" id="observacaoCounter">
+                        <span class="text-muted"><span id="observacaoLength">0</span>/255</span>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_inclusao/analise_gemos/_modal_analisar_solicitacao/_scripts.html' %}
