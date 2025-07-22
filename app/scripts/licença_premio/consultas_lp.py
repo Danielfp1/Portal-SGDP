@@ -2,8 +2,7 @@
 import pyodbc
 import pandas as pd
 from flask import jsonify
-from datetime import date
-from datetime import datetime
+from datetime import date, datetime
 from sqlalchemy import create_engine, or_
 import os
 import sys
@@ -429,4 +428,4 @@ if __name__ == "__main__":
 
     # Cria o contexto do app
     with app.app_context():
-        consulta_lp_invalidadas()
+        atualizar_vinculo_id()
