@@ -49,6 +49,17 @@
             document.getElementById("editAreaConhecimento").value = data['data']['areaConhecimento']
             document.getElementById("editDataConclusao").value = new Date(data['data']['dataConclusao']).toISOString().split("T")[0];
             document.getElementById("editDataReconhecimento").value = new Date(data['data']['dataReconhecimento']).toISOString().split("T")[0];
+
+            if (data['data']['status'] === 'Finalizado') {
+                document.querySelectorAll(".desabilitar-finalizado").forEach(el => {
+                    el.disabled = true;
+                });
+            }else {
+                document.querySelectorAll(".desabilitar-finalizado").forEach(el => {
+                    el.disabled = false;
+                });
+            }
+
         }else{
             modalAviso("error", "Erro ao editar processo", data['message']);
             location.reload();

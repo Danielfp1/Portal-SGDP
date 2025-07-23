@@ -130,6 +130,7 @@ def cadastrar_processo():
     programaPosGraduacao = request.form.get("inputProgramaPos")
     dataReconhecimento = request.form.get("inputDataReconhecimento")
     respostaComissao = request.form.get("selectRespostaComissao")
+    anotacoes = request.form.get("inputAnotacoes")
     try:
         # Faz a requisição POST para a API 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/cadastrar_processo', headers={"Content-Type": "application/json"}, json={
@@ -144,7 +145,8 @@ def cadastrar_processo():
             "dataConclusao": dataConclusao,
             "programaPosGraduacao": programaPosGraduacao,
             "dataReconhecimento": dataReconhecimento,
-            "respostaComissao": respostaComissao
+            "respostaComissao": respostaComissao,
+            "anotacoes": anotacoes
         })
         
         # Traz o resultado da requisição
@@ -215,6 +217,7 @@ def editar_processo():
     eventoConcessao = request.form.get("editEventoConcessao")
     tipoDiploma = request.form.get("editTipoDiploma")
     historicoRhnet = request.form.get("editHistorico")
+    anotacoes = request.form.get("editAnotacoes")
     eventoRequerimento = request.form.get("editEventoRequerimento")
     curso = request.form.get("editCurso")
     instituicao = request.form.get("editInstituicao")
@@ -231,6 +234,7 @@ def editar_processo():
              "eventoConcessao": eventoConcessao,
              "eventoRequerimento": eventoRequerimento,
              "observacao": historicoRhnet,
+             "anotacoes": anotacoes,
              "id": id,
              "curso": curso,
              "instituicao": instituicao,
