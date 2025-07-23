@@ -5,30 +5,39 @@
     */
     document.getElementById('status-solicitacao').addEventListener('change', function() {
         if (this.value === 'Indeferido') {
-            document.getElementById('observacao').classList.remove('d-none');
-            document.querySelector('label[for="observacao"]').classList.remove('d-none');
-            document.querySelector('#observacaoCounter').classList.remove('d-none');
-            document.getElementById('observacao').required = true;
+            document.getElementById('observacao-analista').classList.remove('d-none');
+            document.querySelector('label[for="observacao-analista"]').classList.remove('d-none');
+            document.getElementById('observacao-analista').required = true;
         } else {
-            document.getElementById('observacao').classList.add('d-none');
-            document.querySelector('label[for="observacao"]').classList.add('d-none');
-            document.querySelector('#observacaoCounter').classList.add('d-none');
-            document.getElementById('observacao').required = false;
+            document.getElementById('observacao-analista').classList.add('d-none');
+            document.querySelector('label[for="observacao-analista"]').classList.add('d-none');
+            document.getElementById('observacao-analista').required = false;
         }
     });
 
     /*
     * Função para abrir o modal para concluir uma solicitação
     */
-    function setUpdateItem(id, municipio, disciplina, processo) {
-        // Atualiza os campos do modal com os dados da solicitação selecionada
-        document.querySelector('input[name="id"]').value = id;
-        document.querySelector('input[name="disciplina"]').value = disciplina;
-        document.querySelector('input[name="municipio"]').value = municipio;
-        document.querySelector('input[name="processo"]').value = processo;
+    function setUpdateItem(id, cre, municipio, funcao, processo, observacao) {
 
         // Limpa os campos do modal
-        document.querySelector('select[name="status-solicitacao"]').value = '';
-        document.querySelector('textarea[name="observacao"]').value = '';
+        document.querySelector('input[name="id"]').value = '';
+        document.querySelector('input[name="cre"]').value = '';
+        document.querySelector('input[name="municipio"]').value = '';
+        document.querySelector('input[name="funcao"]').value = '';
+        document.querySelector('input[name="processo"]').value = '';
+        document.querySelector('textarea[name="observacao-cre"]').value = '';
+        document.querySelector('textarea[name="observacao-analista"]').value = '';
+
+
+        // Atualiza os campos do modal com os dados da solicitação selecionada
+        document.querySelector('input[name="id"]').value = id;
+        document.querySelector('input[name="cre"]').value = cre;
+        document.querySelector('input[name="municipio"]').value = municipio;
+        document.querySelector('input[name="funcao"]').value = funcao;
+        document.querySelector('input[name="processo"]').value = processo;
+        document.querySelector('textarea[name="observacao-cre"]').value = observacao;
+        document.querySelector('textarea[name="observacao-analista"]').value = '';
+
     }
 </script>

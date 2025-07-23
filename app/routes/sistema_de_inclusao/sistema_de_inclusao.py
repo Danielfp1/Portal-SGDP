@@ -32,11 +32,6 @@ sistema_de_inclusao_blueprint = Blueprint('sistema_de_inclusao', __name__)
 def home_page():
     """
     Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
     # Busca o nível de acesso do usuário para esse sistema
@@ -51,12 +46,7 @@ def home_page():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_cre_page():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a página de criar solicitações de inclusão no sistema de inclusão.
     """
 
     # Dados de desenvolvimento
@@ -175,12 +165,7 @@ def criar_inclusao_cre_excluir_inclusao():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def analise_gemos_page():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a página de análise de solicitações de inclusão no sistema de inclusão.
     """
 
     # Dados de desenvolvimento
