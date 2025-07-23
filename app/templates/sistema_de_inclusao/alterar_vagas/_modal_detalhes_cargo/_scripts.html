@@ -1,3 +1,83 @@
 <script>
+    // Paginação da tabela de vagas
+    document.querySelector("#page_input").addEventListener("change", function() {
+        var page = document.querySelector("#page_input").value;
+        consultarCargo(global_cargo_id, paginate=true, pagina=page)
+    })
+
+    function incremento() {
+        if (ultima_pagina) {
+            return;
+        }
+        var page = parseInt(document.querySelector("#page_input").value);
+        page++;
+        document.querySelector("#page_input").value = page;
+        consultarCargo(global_cargo_id, paginate=true, pagina=page)
+    }
     
+    function decremento() {
+        var page = parseInt(document.querySelector("#page_input").value);
+        if (page === 1) {
+            return;
+        }
+        page--;
+        document.querySelector("#page_input").value = page;
+        consultarCargo(global_cargo_id, paginate=true, pagina=page)
+    }
+
+    /*
+    * Requisição para salvar as alterações da vaga.
+    */
+    async function salvarAlteracoesVaga() {
+        const cargo_id = global_cargo_id;
+        const total_por_lei = document.querySelector("#total_por_lei").value;
+
+        try {
+
+            // Transforma o botão em spinner
+            const btnSalvar = document.querySelector("#btn-salvar");
+            const btnHtml = btnSalvar.innerHTML;
+            btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Salvando...';
+            btnSalvar.disabled = true;
+
+            // Faz a requisição para salvar as alterações
+            const response = await fetch('/sistema_de_inclusao/salvar_vagas', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    "cargo_id": cargo_id,
+                    "total_por_lei": total_por_lei,
+                    "vagas_marcadas": vagas_marcadas
+                })
+            });
+
+            // Verifica a resposta da requisição
+            const data = await response.json();
+            if (data.success) {
+
+                // Atualiza a tabela de vagas
+                consultarCargo(cargo_id);
+
+                // Exibe mensagem de sucesso
+                alert("Alterações salvas com sucesso!");
+
+            } else {
+
+                // Exibe mensagem de erro
+                alert("Erro ao salvar as alterações: " + data.error);
+
+            }
+
+        } 
+        finally {
+            
+            // Restaura o botão
+            const btnSalvar = document.querySelector("#btn-salvar");
+            btnSalvar.innerHTML = 'Salvar';
+            btnSalvar.disabled = false;
+            
+        }
+    }
 </script>

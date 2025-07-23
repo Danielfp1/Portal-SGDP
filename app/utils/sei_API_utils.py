@@ -12,6 +12,7 @@ import requests
 import base64
 
 # Imports de terceiros
+from flask import session
 
 # Imports locais
 from app.config.requests import requests_session
@@ -66,8 +67,6 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
 
 
 def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
-    # Usa essa função pra transformar de uma lista normal em python para uma string que será usada no json
-    
     response = requests.post(
         'https://sgdp.dev.educacao.go.gov.br/api/sei_api/enviar_processo',
         json={
@@ -97,6 +96,39 @@ def requisicao_reabrir_processo(idUnidade, processo):
         headers={'Authorization': f'Bearer {get_token()}'}
     )
     return response
+
+def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape, descricao, nome):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 457,
+                "Descricao": descricao,
+                "Interessados":  [
+                    {"Nome": nome}
+                ],
+                "ConteudoSecoes": [
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data', 'Conteudo': data},
+                    {"Nome": 'Rodapé', 'Conteudo': rodape}
+                ]
+            }
+        },
+        # headers={'Authorization': f'Bearer {get_token()}'}
+        headers={'Authorization': f'Bearer {buscar_token()}'}
+    )
+
+    return response
+
+def buscar_token():
+    token = session.get("jwt")
+    if not token:
+        raise ValueError("Token JWT não encontrado na sessão. Usuário precisa fazer login.")
+    
+    return token
 
 
 def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, anotacao ="Documento inserido no bloco via API"):

@@ -18,7 +18,7 @@ from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_A
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao_via_API import gerar_concessao
 from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final_via_API import gerar_despacho_sei
-from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento
+from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento, requisicao_enviar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -53,18 +53,22 @@ def consultar_processos_page():
     """
     try:
         status = request.args.get('status', default="Todos", type=str)
+        mes_referencia = request.args.get('mes_referencia', default="Todos os meses", type=str)
         query = request.args.get('query', default=None, type=str)
         page = request.args.get('page', default=1, type=int)
 
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "mes_referencia": mes_referencia, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
         data = response.json()
         
         return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
                                processos=data['processos'],
                                status=status,
+                               mes_referencia=mes_referencia,
                                query=query,
                                page=page,
-                               pages=data['paginas_total'])
+                               pages=data['paginas_total'],
+                               meses_referencia=data['meses_referencia'],
+                            )
     
     except Exception as e:
         
@@ -118,7 +122,7 @@ def cadastrar_processo():
     eventoRequerimento = request.form.get("inputEventoRequerimento")
     porcentagem = request.form.get("radioPorcentagem")
     tipoDiploma = request.form.get("selectTipoDiploma")
-    vinculos = request.form.getlist("selectVinculo")
+    vinculos = request.form.getlist("vinculosSelecionados")
     curso = request.form.get("inputCurso")
     instituicao = request.form.get("inputInstituicao")
     areaConhecimento = request.form.get("inputAreaConhecimento")
@@ -440,6 +444,13 @@ def assinar_processo():
     processo = request.form.get("inputProcessoAssinar")
 
     try:
+        
+        # Envia o processo da SUPFV para a SGDP:
+        response_enviar = requisicao_enviar_processo(12482, processo, ['15916'])
+        response_enviar_data = response_enviar.json()
+        if response_enviar_data['status'] == 'error':
+            raise Exception(f"Não foi possível enviar processo para a SGDP")
+        
         # A requisição para a API    
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/assinar_processo', headers={"Content-Type": "application/json"}, json={
             "id": id

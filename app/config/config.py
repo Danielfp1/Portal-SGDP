@@ -44,6 +44,7 @@ from app.routes.sistema_de_atualizacao_do_banco.sistema_de_atualizacao_do_banco 
 from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_blueprint
 from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
 from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
+from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -83,6 +84,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações'] = '1.0.3'
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
+    app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
 
 
 def configure_blueprints(app) -> None:
@@ -109,6 +111,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
 
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
+    app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
 
 def configure_dotenv() -> dict:
     """

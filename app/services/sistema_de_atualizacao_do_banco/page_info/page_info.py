@@ -39,6 +39,8 @@ PATH_UNIDADES_ANALITICO = RELATIVE_PATH + r"\analitico_unidades.xlsx"
 PATH_MODULACOES_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes.xlsx"
 PATH_MODULACOES_SEM_VINCULO_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes_sem_vinculo.xlsx"
 PATH_AULAS_ANALITICO = RELATIVE_PATH + r"\analitico_aulas.xlsx"
+PATH_INSTITUICOES_ENSINO = RELATIVE_PATH + r"\rhnet_instituicoes_ensino.xlsx"
+PATH_CURSOS = RELATIVE_PATH + r"\rhnet_cursos.xlsx"
 
 
 WEBSCRAPING_INFO = [

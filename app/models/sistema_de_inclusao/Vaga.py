@@ -59,7 +59,11 @@ class Vaga(db.Model):
     @property
     def esta_ocupada(self) -> bool:
         """Retorna um boolean indicando se a vaga está disponível."""
-        inclusao_ativa = Inclusao.query.filter(Inclusao.vaga_id == self.id, Inclusao.data_fim.is_(None)).first()
+        
+        inclusao_ativa = Inclusao.query\
+            .filter(Inclusao.vaga_id == self.id, 
+                or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now()))\
+            .first()
 
         if inclusao_ativa:
             return True
@@ -68,6 +72,7 @@ class Vaga(db.Model):
     
     @staticmethod
     def vagas_disponiveis(cargo_id: int) -> List["Vaga"]:
+        """Retorna uma lista de vagas disponíveis para serem utilizadas em uma inclusão."""
         return Vaga.query\
             .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
             .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
@@ -77,3 +82,20 @@ class Vaga(db.Model):
                 Cargo.id == cargo_id,
                 or_(Inclusao.id.is_(None), Inclusao.data_fim < datetime.now().date()))
                 
+    @staticmethod
+    def vagas_existentes(cargo_id: int) -> List["Vaga"]:
+        """Retorna uma lista de todas as vagas não extintas de um cargo."""
+        return Vaga.query\
+            .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+            .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+            .outerjoin(Inclusao, Inclusao.vaga_id == Vaga.id)\
+            .filter(Vaga.extinta == False, Cargo.id == cargo_id) 
+    
+    @staticmethod
+    def vagas_extintas(cargo_id: int) -> List["Vaga"]:
+        """Retorna uma lista de todas as vagas extintas de um cargo."""
+        return Vaga.query\
+            .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+            .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+            .outerjoin(Inclusao, Inclusao.vaga_id == Vaga.id)\
+            .filter(Vaga.extinta == True, Cargo.id == cargo_id) 

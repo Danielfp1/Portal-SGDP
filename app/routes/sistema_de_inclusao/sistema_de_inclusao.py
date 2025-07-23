@@ -10,6 +10,7 @@ import logging
 import traceback
 import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+from werkzeug.exceptions import NotFound
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -260,19 +261,39 @@ def alterar_vagas_page_consultar_cargo():
 
     # Busca os parâmetros da URL
     cargo_id = request.json.get("cargo_id")
+    paginate = request.json.get("paginate", True)
+    page = int(request.json.get("page", 1))
 
     # Organiza os dados de desenvolvimento
+    from datetime import date
     from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
     from app.models.base.Cargo import Cargo
     from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
     quantitativo = QuantitativoCargo.query\
         .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
         .filter(Cargo.id == cargo_id).first()
     
+    qtd_em_folha = Inclusao.query\
+        .join(Vaga, Vaga.id == Inclusao.vaga_id)\
+        .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
+        .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
+
+    vagas = Vaga.vagas_existentes(cargo_id)\
+        .order_by(Vaga.id)
+    
+    if paginate:
+        try:
+            vagas = vagas\
+            .paginate(page=page, per_page=10)
+        except NotFound:
+            vagas = []
+    
     # Organiza as vagas
-    vagas = []
-    qtd_em_folha = 0
-    for vaga in quantitativo.vagas:
+    vagas_serializable = []
+    for vaga in vagas:
 
         inclusoes = []
         for inclusao in vaga.inclusoes:
@@ -283,10 +304,7 @@ def alterar_vagas_page_consultar_cargo():
                 "data_fim": inclusao.data_fim.strftime("%d/%m/%Y") if inclusao.data_fim else ""
             })
 
-            if inclusao.data_fim is None or inclusao.data_fim > datetime.now().date():
-                qtd_em_folha += 1
-
-        vagas.append({
+        vagas_serializable.append({
             **vaga.to_dict(),
             "unidade": vaga.unidade.to_dict() if vaga.unidade else None,
             "coordenacao_regional": vaga.coordenacao_regional.to_dict() if vaga.coordenacao_regional else None,
@@ -300,25 +318,116 @@ def alterar_vagas_page_consultar_cargo():
                 **quantitativo.cargo.to_dict(),
                 "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
             },
-            "vagas": vagas
+            "vagas": vagas_serializable,
+            "pagination": {
+                "page": page,
+                "pages": vagas.pages
+            } if paginate and vagas else None
         }
 
     # Retorna os dados
     return quantitativo_serializable, 200
 
 
-@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/salvar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def alterar_vagas_page_criar_vaga():
+def alterar_vagas_page_salvar_vagas():
     """
     Rota para a página inicial do sistema de inclusão.
 
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
+    - / (POST) - Rota para a página inicial do sistema de inclusão.
 
     Returns:
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+    vagas_marcadas = request.json.get("vagas_marcadas", [])
+    total_por_lei = int(request.json.get("total_por_lei"))
+
+    # Organiza os dados de desenvolvimento
+    from datetime import date
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
+    # Verifica a diferença entre o total de vagas por lei e o quantitativo do cargo
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    dif = total_por_lei - quantitativo.qtd
+    
+    # Necessário aumentar o quantitativo do cargo
+    if dif > 0:
+
+        # Reabilita as vagas extintas associadas e com inclusão ainda em folha
+        vagas_associadas_em_folha = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now()))\
+            .all()
+        while dif > 0 and vagas_associadas_em_folha:
+            vaga = vagas_associadas_em_folha.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Reabilita as vagas extintas associadas e sem inclusão em folha
+        vagas_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    Inclusao.data_fim < datetime.now())\
+            .all()
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Se ainda precisar de vagas, reabilita as vagas extintas não associadas
+        vagas_nao_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        while dif > 0 and vagas_nao_associadas:
+            vaga = vagas_nao_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Se ainda precisar de vagas, cria novas vagas
+        while dif > 0:
+            vaga = Vaga(quantitativo_id=quantitativo.id, extinta=False)
+            vaga.save()
+            dif -= 1
+
+    # Necessário diminuir o quantitativo do cargo
+    else:
+
+        # Inicia pelas vagas livres e não associadas a uma unidade
+        vagas_associadas = Vaga.vagas_disponiveis(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        dif = abs(dif)
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = True
+            dif -= 1
+
+        # Se ainda precisar de vagas, utiliza as vagas marcadas
+        while dif > 0 and vagas_marcadas:
+            vaga_id = vagas_marcadas.pop(0)
+            vaga = Vaga.query.filter(Vaga.id == vaga_id).first()
+            if vaga:
+                vaga.extinta = True
+                dif -= 1
+
+        if dif > 0:
+
+            # Avisa o usuário que ainda é necessário extinguir vagas
+            Vaga.rollback()
+            logging.error(f"Ainda é necessário extinguir {dif} vagas.")
+            return {"error": f"Ainda é necessário extinguir {dif} vagas."}, 400
+        
+    # Salva as alterações no banco de dados
+    quantitativo.qtd = total_por_lei
+    quantitativo.save()
+    return {"success": "Vagas atualizadas com sucesso."}, 200

@@ -17,24 +17,38 @@ from app.config.requests import requests_session
 # Blueprint
 ################################################################################################################################################################################################
 
-sistema_de_progressao_horizontal_blueprint = Blueprint('sistema_de_progressao_horizontal', __name__)
+painel_sgdp_blueprint = Blueprint('painel_sgdp', __name__)
 
 ################################################################################################################################################################################################
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_progressao_horizontal_blueprint.route("/")
+@painel_sgdp_blueprint.route("/")
 @login_requerido()
-@acesso_requerido(sistema="PBIX Resumo da Folha", descricao_nivel_minimo="Usuário")
-def home():
+@acesso_requerido(sistema="Painel SGDP", descricao_nivel_minimo="Usuário")
+def menu():
     # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("PBIX Resumo da Folha")
+    nivel_acesso = get_nivel_acesso_usuario("Painel Contratos")
 
     # Renderiza a página
-    return render_template("sistema_de_progressao_horizontal/home.html", nivel_acesso=nivel_acesso)
+    return render_template("painel_sgdp/painel_contratos.html", nivel_acesso=nivel_acesso)
 
-@sistema_de_progressao_horizontal_blueprint.route("/resumo_da_folha")
+@painel_sgdp_blueprint.route("/painel_contratos")
 @login_requerido()
-@acesso_requerido(sistema="PBIX Resumo da Folha", descricao_nivel_minimo="Usuário")
-def menu_planilha_inicial():
-    pass
+@acesso_requerido(sistema="Painel SGDP", descricao_nivel_minimo="Usuário")
+def painel_contratos():
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Painel Contratos")
+
+    # Renderiza a página
+    return render_template("painel_sgdp/painel_contratos/painel_contratos.html", nivel_acesso=nivel_acesso)
+
+@painel_sgdp_blueprint.route("/disciplina_graduacao")
+@login_requerido()
+@acesso_requerido(sistema="Painel SGDP", descricao_nivel_minimo="Usuário")
+def disciplina_graduacao():
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("")
+
+    # Renderiza a página
+    return render_template("painel_sgdp/disciplina_graduacao/disciplina_graduacao.html", nivel_acesso=nivel_acesso)
