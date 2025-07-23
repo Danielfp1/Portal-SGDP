@@ -9,6 +9,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import logging
 import os
 import sys
 from datetime import datetime
@@ -42,10 +43,18 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Procura a inscrição
-        inscricao = Inscricao.query.filter(Inscricao.inscricao == 129853).first()
+        inscricao = Inscricao.query.filter(Inscricao.inscricao == 94297).first()
 
-        # Reverte a convocação
+        # Verifica se já foi feita uma nova convocação na mesma convocação
         convocacao = inscricao.convocacoes[-1]
+        convocacoes = convocacao.solicitacao.convocacoes
+        if convocacoes[-1].inscricao.inscricao != inscricao.inscricao:
+            logging.info(f"Já foi feita uma nova convocação na mesma solicitação: Solicitação de id nº {convocacoes[-1].solicitacao.id} - Inscrição nº {convocacoes[-1].inscricao.inscricao} - Convocação de id nº {convocacoes[-1].id}.")
+            sys.exit(0)
+        
+        # Reverte a convocação
         convocacao.status_id = 1
         convocacao.solicitacao.status_id = 3
+        convocacao.motivo_indeferimento = None
         db.session.commit()
+        logging.info(f"Status da convocação revertida com sucesso para a inscrição {inscricao.inscricao}.")
