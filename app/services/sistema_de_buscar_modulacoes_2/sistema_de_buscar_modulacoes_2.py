@@ -191,9 +191,9 @@ def baixar_modulacoes(vinculos: list):
 
                     # KEY LOGIC: CHECK FOR "NO DATA" MESSAGE *BEFORE* TRYING TO CLICK PDF
                     try:
-                        no_data_element = driver.find_element(By.XPATH, "//*[contains(text(),'Nenhuma modulação encontrada.')]")
+                        no_data_element = driver.find_element(By.XPATH, "//*[contains(text(),'Nenhum resumo disponível.')]")
                         if no_data_element.is_displayed():
-                            # print(f"INFO: 'Nenhuma modulação encontrada' para data {data_str}. Pulando download.")
+                            # print(f"INFO: 'Nenhum resumo disponível' para data {data_str}. Pulando download.")
                             continue
                     except NoSuchElementException:
                         # print(f"INFO: modulação encontrada para data {data_str}. Tentando gerar PDF.")
