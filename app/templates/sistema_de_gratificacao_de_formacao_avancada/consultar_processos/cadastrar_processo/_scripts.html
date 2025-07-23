@@ -78,13 +78,16 @@
                     renderSeletorPorcentagem(data['data']['ocorrencias']);
                 }
             } else {
-                alert(data['data']['message']);
+                alert(data['message']);
+                limpaCampos()
             }
         }else if(cpf.length === 0) {
         }else {
             alert("CPF inválido");
+            limpaCampos()
         }
     });
+
 
     function renderSeletorPorcentagem(ocorrencias) {
         let container = document.getElementById("selecaoPorcentagem");
@@ -149,7 +152,6 @@
     function preencherTabelaVinculos(vinculos, ocorrencias) {
         let tbody = document.getElementById("tbodyVinculos");
         tbody.innerHTML = "";
-        console.log(ocorrencias)
 
         vinculos.forEach((vinculo, idx) => {
             const lap = obterUltimaLAP(vinculo.id, ocorrencias);
@@ -185,9 +187,10 @@
     }
 
     function limpaCampos(){
-       document.getElementById("tbodyVinculos").innerHTML = "";
-       document.getElementById("selecaoPorcentagem").innerHTML = "";
-       document.getElementById('btnCadastrar').disabled = false;
+        document.getElementById("inputNome").value = "";
+        document.getElementById("tbodyVinculos").innerHTML = "";
+        document.getElementById("selecaoPorcentagem").innerHTML = "";
+        document.getElementById('btnCadastrar').disabled = false;
     }
 
     document.getElementById("selectTipoDiploma").addEventListener("change", function(){
