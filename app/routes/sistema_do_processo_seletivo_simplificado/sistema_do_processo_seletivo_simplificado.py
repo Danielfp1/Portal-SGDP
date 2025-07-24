@@ -760,6 +760,11 @@ def lancar_convocacoes_page():
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
+            if eval(request.form.get('ciranda')):
+                email_afin = "euzamary.gouveia@seduc.go.gov.br"
+            else:
+                email_afin = contato['afin']['contato']
+
             # Encaminha os emails de convocação e aviso
             if('Libras' in request.form.get('disciplina')):
                 encaminhar_email_convocacao_interprete(dados_inscricao["data"]["inscricoes"][0]['email'], 
@@ -771,7 +776,7 @@ def lancar_convocacoes_page():
                                             request.form.get('posicao'),
                                             request.form.get('modalidade'),
                                             url_page_convocacao)
-                encaminhar_email_afin_interprete(contato['afin']['contato'], 
+                encaminhar_email_afin_interprete(email_afin, 
                                       request.form.get('processo_sei'), 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
                 encaminhar_email_afin_interprete("casgoiania@seduc.go.gov.br", 
@@ -790,7 +795,7 @@ def lancar_convocacoes_page():
                                             request.form.get('horaInicio'),
                                             linksReuniao['linkCandidato'],
                                             url_page_convocacao)
-                encaminhar_email_afin(contato['afin']['contato'], 
+                encaminhar_email_afin(email_afin, 
                                       request.form.get('processo_sei'), 
                                       request.form.get('diaReuniao'), 
                                       request.form.get('horaInicio'), 
