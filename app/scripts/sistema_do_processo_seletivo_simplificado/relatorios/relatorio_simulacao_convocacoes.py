@@ -236,15 +236,23 @@ if __name__ == "__main__":
         
         # Simula a cadeia de convocações até acabar os candidatos da região e disciplina, mas sem criar a convocação no ambiente de produção
         processo_id = 2
-        regiao = "GOIÂNIA/GO"
-        disciplina = "Matemática"
-        while True:
-            resultado = selecionar_inscricao_service(processo_id, regiao, disciplina)
-            if resultado[0]["message"] == 'Não há inscrições que atendam aos critérios de seleção.':
-                break
-            print(resultado[0]["data"])
+        
 
-        # Exporta os resultados para uma planilha
-        lista = [inscricao for inscricao in simulacoes_dict]
-        df = pd.DataFrame(lista)
-        df.to_excel("convocacoes_simuladas.xlsx", index=False)
+        regioes = Regiao.query.all()
+        diciplinas = ['Ciências/Biologia', 'Educação Física', 'Física', 'Geografia', 'História', 'Intérprete de Libras', 'Língua Inglesa', 'Língua Portuguesa', 'Matemática', 'Pedagogia', 'Química']
+        # regiao = "GOIÂNIA/GO"
+        # disciplina = "Matemática"
+        
+        for regiao in regioes:
+            for disciplina in diciplinas:
+
+                while True:
+                    resultado = selecionar_inscricao_service(processo_id, regiao, disciplina)
+                    if resultado[0]["message"] == 'Não há inscrições que atendam aos critérios de seleção.':
+                        break
+                    print(resultado[0]["data"])
+
+                # Exporta os resultados para uma planilha
+                lista = [inscricao for inscricao in simulacoes_dict]
+                df = pd.DataFrame(lista)
+                df.to_excel(f"convocacoes_simuladas - {regiao} - {disciplina}.xlsx", index=False)
