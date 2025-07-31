@@ -23,7 +23,6 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PREPROCESSING_INFO,
     ATUALIZACOES_DIARIAS,
     ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS,
-    VERIFICACOES_INFO,
 )
 
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -53,9 +52,9 @@ from app.services.sistema_de_atualizacao_do_banco.updates.referencias import atu
 from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_vinculos import atualizar_rubricas_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_sem_vinculos import atualizar_rubricas_sem_vinculo    # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.modulacoes_sem_vinculo import atualizar_modulacoes_sem_vinculo # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.verificacoes.vinculos import verificar_vinculos                        # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo import verificar_processo_seletivo      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.verificacoes.ocorrencias import verificar_ocorrencias                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 
 ################################################################################################################################################################################################
@@ -89,7 +88,7 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Procura a data da última atualização de cada tabela
-    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + VERIFICACOES_INFO:
+    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS:
         atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
         if atualizacao:
             info["ultima_atualizacao"] = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
@@ -101,8 +100,7 @@ def home():
                            webscraping=WEBSCRAPING_INFO, 
                            preprocessing=PREPROCESSING_INFO, 
                            atualizacoes_diarias=ATUALIZACOES_DIARIAS, 
-                           atualizacoes_diarias_outros_sistemas=ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS, 
-                           verificacoes=VERIFICACOES_INFO)
+                           atualizacoes_diarias_outros_sistemas=ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS)
 
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])
@@ -174,7 +172,8 @@ def update_all():
         {'btn': 'atualizar-atualizar_rubricas_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_sem_vinculo()'},
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
-        {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()'},
+        {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+        {'btn': 'atualizar-verificar_ocorrencias', 'text': 'Atualizar', 'eval': 'verificar_ocorrencias()'}
     ]
 
     @copy_current_request_context

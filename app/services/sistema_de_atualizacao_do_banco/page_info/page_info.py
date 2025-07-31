@@ -84,8 +84,5 @@ ATUALIZACOES_DIARIAS = [
 ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
     {"nome": "Processo Seletivo", "descricao": "Verifica pela inclusão de um vínculo relacionado a uma convocação do processo seletivo.", "id": "verificar_processo_seletivo", "action": "verificar_processo_seletivo()", "tabela": "SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES", "sistema": "Expresso"},
     {"nome": "Declarações", "descricao": "Verifica se as declarações de tempo de serviço foram assinadas pela Tânia.", "id": "verificar_declaracoes", "action": "verificar_declaracoes()", "tabela": "SGDP_SISTEMA_DECLARACOES_SUPONTO_DECLARACOES", "sistema": "Expresso"},
-]
-
-VERIFICACOES_INFO = [
-    # {"nome": "Vínculos", "descricao": "Verifica os vínculos separados durante a atualização do banco de dados.", "id": "verificar_vinculos", "action": "verificar_vinculos()", "tabela": "SGDP_SISTEMA_ATUALIZACAO_BANCO_LOG_VINCULOS", "sistema": "Expresso"},
+    {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "verificar_ocorrencias", "action": "verificar_ocorrencias()", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso"},
 ]

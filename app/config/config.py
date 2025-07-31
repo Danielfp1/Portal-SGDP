@@ -35,6 +35,7 @@ from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import
 from app.routes.sistema_de_buscar_modulacoes_2.sistema_de_buscar_modulacoes_2 import sistema_de_buscar_modulacoes_2_blueprint
 from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
 from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio import sistema_de_estagio_probatorio_blueprint
+from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -65,7 +66,7 @@ def configure_flask(app) -> None:
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
-    app.config['Sistema de Atualização do Banco'] = '1.1.0'
+    app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.1.1'
@@ -109,6 +110,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_blueprint, url_prefix='/sistema_de_buscar_modulacoes')
     app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_de_aposentadoria')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
+    app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
 
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
@@ -326,6 +328,11 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Pais import Pais
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.Devolucao import Devolucao
+    from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
+    from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
+    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
     
 
 def configure_db(app) -> None:

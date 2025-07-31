@@ -43,18 +43,18 @@ def consulta_desativados():
     conn_access = con_access()
 
     # Consulta os CPFs no Access
-    licencas_premio_access = pd.read_sql("select CPF from AVERBACAO group by (CPF)", conn_access) #dframe
+    averbacoes_access = pd.read_sql("select CPF from AVERBACAO group by (CPF)", conn_access) #dframe
 
     # Consulta os CPFs no SQLServer
     query_sqlserver = db.session.query(Servidor.cpf)
     cpfs_ativos = pd.read_sql(query_sqlserver.statement, db.engine)
 
     # Limpa CPFs
-    licencas_premio_access['CPF'] = licencas_premio_access['CPF'].str.strip()
+    averbacoes_access['CPF'] = averbacoes_access['CPF'].str.strip()
     cpfs_ativos['cpf'] = cpfs_ativos['cpf'].str.strip()
 
     # Converte para sets(conjuntos) para facilitar a comparação
-    cpfs_access_set = set(licencas_premio_access['CPF'])
+    cpfs_access_set = set(averbacoes_access['CPF'])
     cpfs_ativos_set = set(cpfs_ativos['cpf'])
 
     # Encontra CPFs que estão no Access, mas não estão no SQLServer
@@ -105,10 +105,10 @@ def atualizar_vinculo_id():
         cursor = conn_access.cursor()
 
         # Consulta as licenças-prêmio no Access
-        licencas_premio_access = pd.read_sql("select [Identificação] as ID, [CPF], [VINCULO], [DATA_INICIO], [ckDataFim], [id_vinculo] from AVERBACAO WHERE HISTORICO = '2' AND (obs = '' or obs IS NULL)", conn_access)
+        averbacoes_access = pd.read_sql("select [Identificação] as ID, [CPF], [VINCULO], [DATA_INICIO], [ckDataFim], [id_vinculo] from AVERBACAO WHERE HISTORICO = '2' AND (obs = '' or obs IS NULL)", conn_access)
 
         # Criar query de consulta no SQLServer
-        query_licencas_premio_sqlserver = (
+        query_averbacoes_sqlserver = (
                 Ocorrencia.query
                 .join(Vinculo, Ocorrencia.vinculo_id == Vinculo.id)
                 .join(Servidor, Vinculo.servidor_id == Servidor.id)
@@ -125,20 +125,20 @@ def atualizar_vinculo_id():
                     Ocorrencia.data_de_invalidacao,
                 )
                 .filter(
-                    Ocorrencia.grupo_de_ocorrencia == 'Afastamento',
-                    Ocorrencia.tipo_de_ocorrencia.ilike('Licença-Prêmio'),
+                    Ocorrencia.grupo_de_ocorrencia == 'Cadastro Funcional',
+                    Ocorrencia.tipo_de_ocorrencia.ilike('%Averbação%'),
                     Ocorrencia.data_de_invalidacao.is_(None)  # ← MANTIDO: Apenas licenças-prêmio válidas
                 )
             )
         
         # Executa a consulta no SQLServer
-        licencas_premio_sqlserver = pd.read_sql(query_licencas_premio_sqlserver.statement, db.engine)
+        averbacoes_sqlserver = pd.read_sql(query_averbacoes_sqlserver.statement, db.engine)
 
         # Criar lista dos CPFs não encontrados 
         registros_nao_encontrados = []
 
         # Percorrer dataframe do Access
-        for index, row_access in licencas_premio_access.iterrows():
+        for index, row_access in averbacoes_access.iterrows():
             # Definir variáveis da tabela do Access
             id_access = row_access.get('ID')
             cpf_access = row_access.get('CPF').strip()
@@ -158,10 +158,10 @@ def atualizar_vinculo_id():
             if precisa_atualizar and data_fim_access:
 
                 # Verificar se os dados do Access coincidem com os do SQLServer
-                match_sqlserver = licencas_premio_sqlserver[
-                    (licencas_premio_sqlserver['cpf'].str.strip() == cpf_access) &
-                    (licencas_premio_sqlserver['data_de_inicio'] == data_inicio_access.date()) &
-                    (licencas_premio_sqlserver['data_de_termino'] == data_fim_access.date())
+                match_sqlserver = averbacoes_sqlserver[
+                    (averbacoes_sqlserver['cpf'].str.strip() == cpf_access) &
+                    (averbacoes_sqlserver['data_de_inicio'] == data_inicio_access.date()) &
+                    (averbacoes_sqlserver['data_de_termino'] == data_fim_access.date())
                 ]
 
                 # Verificar se os dados do Access coincidiram com algum registro do SQLServer
@@ -237,7 +237,7 @@ def parear_bi_access():
     # Conecta ao MS Access
     conn_access = con_access()
 
-    diretorio_bi = r"Z:\\SUPGDP\\SISTEMA_SGDP\\Gabriel\\LicencaPremio\\LICENÇA-PRÊMIO_BI_tratada.xlsx"
+    diretorio_bi = r"Z:\\SUPGDP\\SISTEMA_SGDP\\Gabriel\\LicencaPremio\\averbacoes.xlsx"
 
     # Cria um cursor para executar comandos SQL
     cursor = conn_access.cursor()
@@ -246,7 +246,7 @@ def parear_bi_access():
 
     dados_bi = pd.read_excel(diretorio_bi)
 
-    licencas_premio_access = pd.read_sql("select [Identificação] as ID, [CPF], [VINCULO], [DATA_INICIO], [ckDataFim], [id_vinculo] from AVERBACAO WHERE HISTORICO is not null and id_vinculo IS NULL AND (obs = '' or obs IS NULL)", conn_access)
+    averbacoes_access = pd.read_sql("select [Identificação] as ID, [CPF], [VINCULO], [DATA_INICIO], [ckDataFim], [id_vinculo] from AVERBACAO WHERE HISTORICO is not null and id_vinculo IS NULL AND (obs = '' or obs IS NULL)", conn_access)
 
     # Converte para sets(conjuntos) para facilitar a comparação
     bi_set = set(
@@ -256,9 +256,9 @@ def parear_bi_access():
         )
     
     access_set = set(
-        licencas_premio_access['CPF'].astype(str).str.strip() + '|' +
-        licencas_premio_access['DATA_INICIO'].astype(str).str.strip() + '|' +
-        licencas_premio_access['ckDataFim'].astype(str).str.strip() + '|'
+        averbacoes_access['CPF'].astype(str).str.strip() + '|' +
+        averbacoes_access['DATA_INICIO'].astype(str).str.strip() + '|' +
+        averbacoes_access['ckDataFim'].astype(str).str.strip() + '|'
         )
     
     # Encontra Dados que estão no Bi, mas não estão no Access
