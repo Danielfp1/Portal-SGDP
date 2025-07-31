@@ -144,7 +144,16 @@ def buscar_periodos(rows: list, result_queue) -> None:
 
                 # Reinicia o driver para uma nova tentativa
                 try:
+
+                    # Verifica se há janelas abertas
+                    if len(driver.window_handles) > 1:
+                        driver.switch_to.window(driver.window_handles[1])
+                        driver.close()
+                        driver.switch_to.window(driver.window_handles[0])
+
+                    # Tenta acessar o portal novamente
                     acessar_rhnet(driver, portal="Goiás")
+
                 except:
                     driver = finalizar_driver()
 
@@ -158,22 +167,31 @@ def atualizar_db(cursor, result):
     vinculo_id = result.get("vinculo_id")
     periodos = result.get("periodos", [])
 
-    # Insere na base de dados
-    for periodo in periodos:
+    try:
 
-        # Insere o período aquisitivo
-        cursor.execute("""INSERT INTO PERIODOS_AQUISITIVOS (VINCULO_ID, DATA_INICIO, DATA_TERMINO, NUMERO_DE_PARCELAS, OBSERVACAO) VALUES (?, ?, ?, ?, ?)""",
-                       (vinculo_id, periodo.get("data_de_inicio"), periodo.get("data_de_termino"), periodo.get("numero_de_parcelas"), periodo.get("observacao")))
-        periodo_aquisitivo_id = cursor.execute("SELECT @@IDENTITY").fetchone()[0]
+        # Insere na base de dados
+        for periodo in periodos:
 
-        # Insere os períodos de gozo
-        for gozo in periodo.get("gozos", []):
-            cursor.execute("""INSERT INTO PERIODOS_GOZO (PERIODO, AQUISITIVO_ID, DATA_INICIO, DATA_TERMINO, DIAS_DE_GOZO, STATUS) VALUES (?, ?, ?, ?, ?, ?)""",
-                           (gozo.get("periodo_gozo"), periodo_aquisitivo_id, gozo.get("data_de_inicio_gozo"), gozo.get("data_de_termino_gozo"),
-                            gozo.get("dias_de_gozo"), gozo.get("status")))
+            # Insere o período aquisitivo
+            cursor.execute("""INSERT INTO PERIODOS_AQUISITIVOS (VINCULO_ID, DATA_INICIO, DATA_TERMINO, NUMERO_DE_PARCELAS, OBSERVACAO) VALUES (?, ?, ?, ?, ?)""",
+                        (vinculo_id, periodo.get("data_de_inicio"), periodo.get("data_de_termino"), periodo.get("numero_de_parcelas"), periodo.get("observacao")))
+            periodo_aquisitivo_id = cursor.execute("SELECT @@IDENTITY").fetchone()[0]
 
-    # Atualiza a base de dados
-    cursor.commit()
+            # Insere os períodos de gozo
+            for gozo in periodo.get("gozos", []):
+                cursor.execute("""INSERT INTO PERIODOS_GOZO (PERIODO, AQUISITIVO_ID, DATA_INICIO, DATA_TERMINO, DIAS_DE_GOZO, STATUS) VALUES (?, ?, ?, ?, ?, ?)""",
+                            (gozo.get("periodo_gozo"), periodo_aquisitivo_id, gozo.get("data_de_inicio_gozo"), gozo.get("data_de_termino_gozo"),
+                                gozo.get("dias_de_gozo"), gozo.get("status")))
+
+        # Atualiza a base de dados
+        cursor.commit()
+
+    except Exception as e:
+
+        # Em caso de erro, faz rollback e insere mensagem de erro no período aquisitivo
+        cursor.rollback()
+        cursor.execute("""INSERT INTO PERIODOS_AQUISITIVOS (VINCULO_ID, DATA_INICIO, DATA_TERMINO, NUMERO_DE_PARCELAS, OBSERVACAO) VALUES (?, ?, ?, ?, ?)""", (vinculo_id, None, None, None, "Erro ao inserir período aquisitivo: " + str(e)))
+        cursor.commit()
 
 
 def result_writer(result_queue):

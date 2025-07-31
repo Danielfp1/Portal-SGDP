@@ -1,4 +1,22 @@
 <script>
+    function atualizarVisibilidadeDataReconhecimento() {
+        let tipo = document.getElementById("editTipoDiploma").value;
+        let dataReconhecimento = document.getElementById("divDataReconhecimento");
+        if (tipo === "estrangeiro") {
+            dataReconhecimento.removeAttribute("hidden");
+        } else {
+            dataReconhecimento.setAttribute("hidden", true);
+        }
+    }
+
+    // Se mudar o tipo de diploma exibe ou oculta a data de reconhecimento 
+    document.getElementById("editTipoDiploma").addEventListener("change", atualizarVisibilidadeDataReconhecimento);
+
+    // Verifica sempre que abrir o modal
+    document.getElementById('modalEditarProcessoFormacaoAvancada').addEventListener('shown.bs.modal', function () {
+        atualizarVisibilidadeDataReconhecimento();
+    });
+
     async function editarProcesso(id){
         // Faz a requisição para a API
         response = await fetch(`/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/${id}`)
@@ -11,12 +29,16 @@
         // Pega os dados da resposta
         const data = await response.json();
 
+        console.log(data)
+
         if(data['status'] == "success"){
             document.getElementById("editProcesso").value = data['data']['processo']
+            document.getElementById("editVinculos").value = data['data']['vinculos'].join(" - ");
             document.getElementById("editEventoRequerimento").value = data['data']['eventoRequerimento']
             document.getElementById("editEventoConcessao").value = data['data']['eventoConcessao']
             document.getElementById("editPorcentagem").value = data['data']['porcentagem']
-            document.getElementById("editObservacao").value = data['data']['observacao']
+            document.getElementById("editHistorico").value = data['data']['observacao']
+            document.getElementById("editAnotacoes").value = data['data']['anotacoes']
             document.getElementById("editTipoDiploma").value = data['data']['tipo_diploma']
             document.getElementById("editDecisao").value = data['data']['respostaComissao'] == 'favoravel' ? 'Favorável' : 'Contrária'
             document.getElementById("editIdProcesso").value = id
@@ -26,6 +48,18 @@
             document.getElementById("editProgramaPos").value = data['data']['programaPos']
             document.getElementById("editAreaConhecimento").value = data['data']['areaConhecimento']
             document.getElementById("editDataConclusao").value = new Date(data['data']['dataConclusao']).toISOString().split("T")[0];
+            document.getElementById("editDataReconhecimento").value = new Date(data['data']['dataReconhecimento']).toISOString().split("T")[0];
+
+            if (data['data']['status'] === 'Finalizado') {
+                document.querySelectorAll(".desabilitar-finalizado").forEach(el => {
+                    el.disabled = true;
+                });
+            }else {
+                document.querySelectorAll(".desabilitar-finalizado").forEach(el => {
+                    el.disabled = false;
+                });
+            }
+
         }else{
             modalAviso("error", "Erro ao editar processo", data['message']);
             location.reload();

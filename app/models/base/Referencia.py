@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, date
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
@@ -37,7 +37,8 @@ class Referencia(db.Model):
     comparativos:               Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite para a comparação conforme mostrado na tabela do RHNet.
     bloqueios:                  Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite para bloqueio conforme mostrado na tabela do RHNet.
     entrega_tesouro:            Mapped[Optional[str]] = mapped_column(String(20)) # Dia limite da entrega conforme mostrado na tabela do RHNet.
-    fechamento_real:            Mapped[Optional[int]] = mapped_column() # Dia que o fechamento realmente aconteceu. Preenchido manualmente.
+    abertura_real:              Mapped[Optional[date]] = mapped_column() # Dia que o fechamento realmente aconteceu. Preenchido manualmente.
+    fechamento_real:            Mapped[Optional[date]] = mapped_column() # Dia que o fechamento realmente aconteceu. Preenchido manualmente.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 

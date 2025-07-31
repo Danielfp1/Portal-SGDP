@@ -15,7 +15,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find
+from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find, remove_implicit_wait_for
 
 # =================================================================================================================================================================
 # Funções
@@ -208,24 +208,51 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
     Returns:
         str: URL da convocação publicada com sucesso, ou False em caso de falha.
     """
-        
-    # Inicia o navegador e faz login no WordPress
-    browser = faz_login_wp()
-    url_convocacao = get_link_page_convocacao(url, materia)
-    browser.get(url_convocacao)
-    botao_cookies = find(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
-    if botao_cookies:
-        click(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
 
-    # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
-    browser.implicitly_wait(0.25) # Diminui o implicitly wait pra aumentar a velocidade de reload da página até funcionar
     while True:
-        resultado = click(browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+        
+        # Inicia o navegador e faz login no WordPress
+        browser = faz_login_wp()
+        url_convocacao = get_link_page_convocacao(url, materia)
+        browser.get(url_convocacao)
+        
+        # Fecha o aviso de cookies
+        botao_cookies = find(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
+        if botao_cookies:
+            click(driver=browser, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
+
+        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
+        browser.implicitly_wait(0.25)
+        tentativas = 0
+        for i in range(3):
+
+            # Tenta clicar no botão de editar post
+            resultado = remove_implicit_wait_for(browser, click, browser, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+            if resultado:
+                break
+
+            # Se não conseguiu clicar no botão de editar post, tenta novamente
+            else:
+
+                # Incrementa o contador
+                tentativas += 1
+
+                # Recarrega a página
+                browser.refresh()
+
+        # Se não conseguiu clicar no botão de editar post após 3 tentativas, encerra o navegador
+        if tentativas == 3:
+            try:
+                browser.quit()
+            except:
+                pass
+
+        # Se conseguiu clicar no botão de editar post, sai do loop
         if resultado:
             break
-        else:
-            browser.refresh()
-    browser.implicitly_wait(2) # Retorna o implicitly wait
+
+    # Retorna o implicitly wait
+    browser.implicitly_wait(2) 
             
     # Gera o html
     if 'Libras' in materia:

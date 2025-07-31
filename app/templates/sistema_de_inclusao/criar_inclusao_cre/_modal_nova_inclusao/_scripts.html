@@ -1,3 +1,42 @@
 <script>
-    
+    /*
+    * Mostra a disciplina ao selecionar as funções 36
+    */
+    function toggleDisciplina() {
+        const disciplinaDiv = document.getElementById('disciplina-div');
+        const funcaoSelect = document.getElementById('nova-inclusao-funcao');
+        
+        if (funcaoSelect.value === '36') {
+            disciplinaDiv.classList.remove('d-none');
+        } else {
+            disciplinaDiv.classList.add('d-none');
+        }
+    }
+
+    /*
+    * Verifica se todos os campos foram preenchidos antes de habilitar o botão de submit
+    */ 
+    document.getElementById('modalNovaInclusaoForm').addEventListener('input', function() {
+        const metodo = document.getElementById('nova-inclusao-tipo');
+        const municipio = document.getElementById('nova-inclusao-municipio');
+        const unidade = document.getElementById('nova-inclusao-unidade');
+        const funcao = document.getElementById('nova-inclusao-funcao');
+        const disciplina = document.getElementById('nova-inclusao-disciplina');
+        const observacao = document.getElementById('nova-inclusao-observacoes');
+        const botaoSubmit = document.getElementById('botao_submit');
+
+        // Verifica a função
+        if (disciplina.value == 36) {
+            toggleDisciplina();
+        } else {
+            toggleDisciplina();
+        }
+
+        // Verifica os campos obrigatórios
+        if (metodo.value && municipio.value && unidade.value && funcao.value && (funcao.value !== '36' || disciplina.value)) {
+            botaoSubmit.classList.remove('disabled');
+        } else {
+            botaoSubmit.classList.add('disabled');
+        }
+    });
 </script>

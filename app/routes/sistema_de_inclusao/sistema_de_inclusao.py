@@ -32,11 +32,6 @@ sistema_de_inclusao_blueprint = Blueprint('sistema_de_inclusao', __name__)
 def home_page():
     """
     Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
     # Busca o nível de acesso do usuário para esse sistema
@@ -51,50 +46,150 @@ def home_page():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_cre_page():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a página de criar solicitações de inclusão no sistema de inclusão.
     """
 
+    # Dados de desenvolvimento
+    from app.models.base.Municipio import Municipio
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    # Busca os dados
+    municipios = Municipio.query
+    
+    unidades = Unidade.query
+
+    if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] != "CENTRALIZADA":
+        municipios = municipios.filter(Municipio.coordenacao_regional_id == session["modulacao"]["unidade"]["coordenacao_regional_id"])
+        unidades = unidades.filter(Unidade.municipio_id == session["modulacao"]["unidade"]["municipio_id"])
+    funcoes = Funcao.query
+
+    inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Documentação pendente"])).all()
+
+    # Serializa os dados para enviar pela rede
+    inclusoes_serializable = [{
+        **inclusao.to_dict(),
+        "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
+        "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+    } for inclusao in inclusoes]
+
+    serialized_data = {
+        "municipios": [municipio.to_dict() for municipio in municipios],
+        "unidades": [unidade.to_dict() for unidade in unidades],
+        "funcoes": [funcao.to_dict() for funcao in funcoes],
+        "inclusoes": inclusoes_serializable,
+    }
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html", data=serialized_data)
 
 
-@sistema_de_inclusao_blueprint.route("/inclusao_cre", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_nova_inclusao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_cre_page_nova_inclusao():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para incluir nova inclusão no sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html")
+    # Busca os dados da requisição
+    municipio = request.form.get("nova-inclusao-municipio")
+    unidade = request.form.get("nova-inclusao-unidade")
+    funcao = request.form.get("nova-inclusao-funcao")
+    disciplina = request.form.get("nova-inclusao-disciplina")
+    observacoes = request.form.get("nova-inclusao-observacoes")
+    tipo_inclusao = request.form.get("nova-inclusao-tipo")
 
+    # Verifica se os campos obrigatórios estão preenchidos
+    if not tipo_inclusao or not municipio or not unidade or not funcao:
+        flash("Preencha todos os campos obrigatórios.", "error")
+        return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+    
+    # Verifica se foi selecionada uma disciplina para a função de professor
+    if disciplina == "36" and not disciplina:
+        flash("Preencha o campo 'Disciplina' quando a função for 'Outros'.", "error")
+        return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    try:
+
+        # Cria uma inclusão
+        inclusao = Inclusao(
+            unidade_id=unidade,
+            funcao_id=funcao,
+            disciplina=disciplina,
+            observacao_cre=observacoes,
+            tipo_inclusao=tipo_inclusao,
+            status="Análise pendente")
+        inclusao.save()
+        flash("Inclusão criada com sucesso!", "success")
+
+    except Exception as e:
+        logging.info(f"Erro ao criar inclusão: {e}")
+        flash("Erro ao criar inclusão.", "error")
+
+    return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+
+
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_excluir_inclusao", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_cre_excluir_inclusao():
+    """
+    Rota para excluir uma inclusão pendente de análise.
+    """
+
+    # Busca o ID da inclusão a ser excluída
+    id_inclusao = request.args.get("id")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    
+    try:
+        # Busca a inclusão pelo ID e exclui
+        inclusao = Inclusao.query.get(id_inclusao)
+        inclusao.delete()
+        flash("Inclusão excluída com sucesso!", "success")
+    except Exception as e:
+        logging.info(f"Erro ao excluir inclusão: {e}")
+        flash("Erro ao excluir inclusão.", "error")
+
+    # Redireciona de volta para a página de criação de inclusão
+    return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def analise_gemos_page():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a página de análise de solicitações de inclusão no sistema de inclusão.
     """
 
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    try:
+
+        # Cria uma inclusão
+        inclusoes = Inclusao.query.filter(Inclusao.status == "Análise pendente")\
+            .order_by(Inclusao.criado_em.desc()).all()
+        
+        inclusoes_serializable = [{
+            **inclusao.to_dict(),
+            "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
+            "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+        } for inclusao in inclusoes]
+
+    except Exception as e:
+        logging.info(f"Erro ao buscar inclusões: {e}")
+        flash("Erro ao buscar inclusões.", "error")
+        inclusoes_serializable = []
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'), inclusoes=inclusoes_serializable)
 
 
 @sistema_de_inclusao_blueprint.route("/analise_gemos", methods=["POST"])
@@ -281,8 +376,7 @@ def alterar_vagas_page_consultar_cargo():
         .join(QuantitativoCargo, QuantitativoCargo.id == Vaga.quantitativo_id)\
         .filter(QuantitativoCargo.id == quantitativo.id, or_(Inclusao.data_fim.is_(None), Inclusao.data_fim < date.today())).count()
 
-    vagas = Vaga.query\
-        .filter(Vaga.quantitativo_id == quantitativo.id)\
+    vagas = Vaga.vagas_existentes(cargo_id)\
         .order_by(Vaga.id)
     
     if paginate:
@@ -330,18 +424,105 @@ def alterar_vagas_page_consultar_cargo():
     return quantitativo_serializable, 200
 
 
-@sistema_de_inclusao_blueprint.route("/alterar_vagas", methods=["POST"])
+@sistema_de_inclusao_blueprint.route("/salvar_vagas", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
-def alterar_vagas_page_criar_vaga():
+def alterar_vagas_page_salvar_vagas():
     """
     Rota para a página inicial do sistema de inclusão.
 
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
+    - / (POST) - Rota para a página inicial do sistema de inclusão.
 
     Returns:
         render_template: Template HTML da página inicial do sistema de inclusão.
     """
 
-    # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_vagas/criar_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    # Busca os parâmetros da URL
+    cargo_id = request.json.get("cargo_id")
+    vagas_marcadas = request.json.get("vagas_marcadas", [])
+    total_por_lei = int(request.json.get("total_por_lei"))
+
+    # Organiza os dados de desenvolvimento
+    from datetime import date
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from sqlalchemy import or_
+
+    # Verifica a diferença entre o total de vagas por lei e o quantitativo do cargo
+    quantitativo = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .filter(Cargo.id == cargo_id).first()
+    dif = total_por_lei - quantitativo.qtd
+    
+    # Necessário aumentar o quantitativo do cargo
+    if dif > 0:
+
+        # Reabilita as vagas extintas associadas e com inclusão ainda em folha
+        vagas_associadas_em_folha = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now()))\
+            .all()
+        while dif > 0 and vagas_associadas_em_folha:
+            vaga = vagas_associadas_em_folha.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Reabilita as vagas extintas associadas e sem inclusão em folha
+        vagas_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.isnot(None),
+                    Inclusao.id.isnot(None),
+                    Inclusao.data_fim < datetime.now())\
+            .all()
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Se ainda precisar de vagas, reabilita as vagas extintas não associadas
+        vagas_nao_associadas = Vaga.vagas_extintas(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        while dif > 0 and vagas_nao_associadas:
+            vaga = vagas_nao_associadas.pop(0)
+            vaga.extinta = False
+            dif -= 1
+
+        # Se ainda precisar de vagas, cria novas vagas
+        while dif > 0:
+            vaga = Vaga(quantitativo_id=quantitativo.id, extinta=False)
+            vaga.save()
+            dif -= 1
+
+    # Necessário diminuir o quantitativo do cargo
+    else:
+
+        # Inicia pelas vagas livres e não associadas a uma unidade
+        vagas_associadas = Vaga.vagas_disponiveis(cargo_id)\
+            .filter(Vaga.unidade_id.is_(None)).all()
+        dif = abs(dif)
+        while dif > 0 and vagas_associadas:
+            vaga = vagas_associadas.pop(0)
+            vaga.extinta = True
+            dif -= 1
+
+        # Se ainda precisar de vagas, utiliza as vagas marcadas
+        while dif > 0 and vagas_marcadas:
+            vaga_id = vagas_marcadas.pop(0)
+            vaga = Vaga.query.filter(Vaga.id == vaga_id).first()
+            if vaga:
+                vaga.extinta = True
+                dif -= 1
+
+        if dif > 0:
+
+            # Avisa o usuário que ainda é necessário extinguir vagas
+            Vaga.rollback()
+            logging.error(f"Ainda é necessário extinguir {dif} vagas.")
+            return {"error": f"Ainda é necessário extinguir {dif} vagas."}, 400
+        
+    # Salva as alterações no banco de dados
+    quantitativo.qtd = total_por_lei
+    quantitativo.save()
+    return {"success": "Vagas atualizadas com sucesso."}, 200

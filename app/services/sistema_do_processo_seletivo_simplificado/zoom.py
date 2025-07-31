@@ -65,10 +65,10 @@ def criar_reuniao_zoom(token, dia, horaInicio, nomeCandidato):
     return links
 
 
-def excluir_reuniao_zoom(meeting_id):
+def excluir_reuniao_zoom(meeting_id, client_id, client_secret, account_id):
 
     # Requisição para excluir a reunião
-    token = gerar_token_zoom()
+    token = gerar_token_zoom(client_id, client_secret, account_id)
     response = requests.delete(f"https://api.zoom.us/v2/meetings/{meeting_id}", headers={
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json"

@@ -234,6 +234,5 @@ def atualizar_aulas():
 
     logging.info("Atualização de aulas finalizada.")
     return {
-        "html": diff_to_html(diff, ["vinculo", "funcao_id", "mdl", "codigo_composicao", "composicao", "serie", "codigo_turma", "turma", "turno", "integral", "semestral", "codigo_disciplina", "disciplina", "base_matriz", "codigo_area_do_conhecimento", "area_do_conhecimento", "carga_horaria_matriz", "carga_horaria_aulas", "carga_horaria_horas", "substituicao", "fase", "ensino_modalidade", "ensino_nivel", "data_inicio", "data_fim"], ("banco", "analitico")),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')
     }

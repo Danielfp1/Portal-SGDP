@@ -1,0 +1,8 @@
+<script>
+    /* Função para excluir uma inclusão ainda pendente de análise */
+    function excluirInclusao(id) {
+        if (confirm("Você tem certeza que deseja excluir esta inclusão?")) {
+            window.location.href = "{{ url_for('sistema_de_inclusao.criar_inclusao_cre_excluir_inclusao', id='') }}" + id;
+        }
+    }
+</script>
