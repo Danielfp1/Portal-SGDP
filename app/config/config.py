@@ -331,6 +331,8 @@ def initialize_models():
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.sistema_de_frequencia.Devolucao import Devolucao
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
+    from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
+    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
     
 
 def configure_db(app) -> None:
