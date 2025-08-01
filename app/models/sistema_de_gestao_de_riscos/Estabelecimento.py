@@ -39,7 +39,7 @@ class Estabelecimento(db.Model):
     cep:                        Mapped[Optional[str]] = mapped_column(String(100)) # CEP do estabelecimento, ex.: "12345-678".
     quadra:                     Mapped[Optional[str]] = mapped_column(String(100)) # Quadra do estabelecimento, ex.: "Qd 10".
     lote:                       Mapped[Optional[str]] = mapped_column(String(100)) # Lote do estabelecimento, ex.: "L 10".
-    cidade:                     Mapped[Optional[str]] = mapped_column(String(100)) # Cidade do estabelecimento, ex.: "Goiânia".
+    municipio:                  Mapped[Optional[str]] = mapped_column(String(100)) # Cidade do estabelecimento, ex.: "Goiânia".
     codigo_sgg:                 Mapped[Optional[str]] = mapped_column(String(100)) # Código do estabelecimento no sistema SGG.
     codigo_rh:                  Mapped[Optional[str]] = mapped_column(String(100)) # Outro código (Não é o código do SEI).
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now) # Data e hora da última atualização do registro.
