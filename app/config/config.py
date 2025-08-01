@@ -75,7 +75,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.0'
     app.config['Sistema de Frequência'] = '0.1.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.2'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.3'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
