@@ -22,9 +22,10 @@ from app.services.sistema_do_processo_seletivo_simplificado.email import *
 # from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao import inserir_despacho_convocacao
 from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
 # from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao_aptos_inaptos import declaracao_aptos_inaptos
-from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao
+from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao, publica_convocacao_emergencial
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
 from app.utils.email_utils import testar_conexao_smtp
+from app.utils.sei_API_utils import requisicao_consultar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -625,8 +626,19 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
             # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
+            # Faz a publicação de uma convocação emergencial
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção."})
+                # Faz a publicação da convocação emergencial
+                resposta = publica_convocacao_emergencial(request.form.get('disciplina'),
+                                               request.form.get("municipio"),
+                                               request.form.get("inputLotacao"))
+                
+                # Verifica se a convocação foi bem sucedida
+                if resposta['status'] == "error":
+                    raise Exception(resposta['message'])
+                
+                # Faz a requsição para concluir a convocação no banco e encmainhar o email
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção. Contrato Emergencial", "link": resposta["link"]})
                 data = response.json()
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
@@ -1381,6 +1393,48 @@ def quantidade_de_convocacoes_por_horario():
         # Retorna mensagem de erro
         return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
     
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/escolas_por_regional", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
+def escolas_por_regional():
+    """
+    Rota usada para buscar as escolas de uma regional.
+
+    - / (POST) - Rota para buscar as escolas de uma regional.
+
+    Returns:
+        jsonify: JSON com as escolas de uma regional.
+    """
+
+    # Busca os argumentos da requisição
+    municipio = request.json.get('municipio')
+
+    # Verifica se os parâmetros são válidos
+    if not municipio:
+        return {"message": "Parâmetros inválidos.", "status": "error"}, 400
+
+    try:
+
+        # Busca as escolas da regional
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/escolas_por_regional", json={"municipio": municipio})
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"Erro ao buscar as escolas da regional: {data['message']} - {data['traceback']}")
+            return data, 404
+
+        # Retorna as escolas da regional
+        return data, 200
+    
+    except Exception as e:
+
+        # Loga o erro
+        logging.error('Erro ao buscar a próxima inscrição: ' + str(e) + '\n' + traceback.format_exc())
+
+        # Retorna mensagem de erro
+        return {"message": "Erro ao buscar a próxima inscrição.", "status": "error", "traceback": traceback.format_exc()}, 500
+    
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_detalhes_inscricao", methods=["POST"])
 @login_requerido()
@@ -1543,3 +1597,29 @@ def retificar_inscricao_page_retificar_inscricao():
         logging.error('Erro ao retificar a inscrição: ' + str(e) + '\n' + traceback.format_exc())
         flash("Erro ao retificar a inscrição.", "error")
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.retificar_inscricao_page", **request.args))
+
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/get_link_processo", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista")
+def get_link_processo():
+    """
+    Retorna a URL do processo para o cliente para que uma janela no SEI possa ser aberta
+    
+    """
+    dados = request.json # Busca os dados da requisição
+    processo = dados['processo']
+    
+    try:
+        # Pega o link do processo vi API 
+        response_processo = requisicao_consultar_processo(10994, processo)
+        response_processo_data = response_processo.json()
+        link_processo = response_processo_data['data']['LinkAcesso']
+        
+        if link_processo:
+            return {"status": "success", "link": link_processo}
+        else:
+            return {"status": "error", "message": "Link do processo não encontrado."}
+      
+    except Exception as e:
+        logging.error('Erro ao recuperar o link do processo: ' + str(e) + '\n' + traceback.format_exc())
+        return {"status": "error", "message": "Erro ao recuperar o link do processo."}

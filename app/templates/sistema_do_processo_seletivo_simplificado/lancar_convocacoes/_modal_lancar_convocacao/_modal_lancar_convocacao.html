@@ -3,7 +3,7 @@
         <div class="modal-content">
             <form action="{{ url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page', **request.args) }}" method="POST" id="modalLancarConvocacaoForm">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5" id="modalLancarConvocacao">Lançar convocação</h1>
+                    <h1 class="modal-title fs-5" id="titleModalLancarConvocacao">Lançar convocação</h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -32,6 +32,21 @@
                     {# Próxima inscrição #}
                     <label for="inscricao_id" class="form-label">Inscrição</label>
                     <input type="text" class="form-control mb-4" id="inscricao" name="inscricao" required readonly>
+                    
+                    {# Horário da entrevista #}
+                    <div class="row g-3">
+                        <div class="col-3">
+                            <label for="codInep" class="form-label">INEP</label>
+                            <input type="text" class="form-control mb-4" id="codInep" name="codInep" required>
+                        </div>
+                        <div class="col-md">
+                            <label for="lotacao" class="form-label">Lotação</label>
+                            <select class="form-select mb-4" id="lotacao" name="lotacao" required>
+                                <option value="" selected>Selecione a lotação</option>
+                            </select>
+                        </div>
+                        <input type="text" class="form-control mb-4" id="inputLotacao" name="inputLotacao" hidden>
+                    </div>
 
                     {# Posição na ampla concorrência #}
                     <label for="posicao" class="form-label">Posição</label>
@@ -79,6 +94,7 @@
                 </div>
 
                 <div class="modal-footer">
+                    <button id="btnSei" type="button" class="btn btn-info" onclick="abrirProcessoNoSEI()" title="Abrir processo">SEI</button>
                     <button id="btnFechar" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
                     <button id="btnConfirmar" type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
                 </div>

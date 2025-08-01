@@ -6,6 +6,7 @@
 import logging
 import time
 import os
+import unicodedata
 from datetime import datetime
 import locale
 
@@ -15,7 +16,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find, remove_implicit_wait_for
+from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find, remove_implicit_wait_for, click_on_invisible_element
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Funções
@@ -293,3 +295,110 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
     time.sleep(2)
     browser.quit()
     return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
+
+def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str):
+    """
+    Publica um convocação emergencial no WordPress.
+    """
+    try:
+        publicacao = datetime.now().date().strftime("%d/%m/%Y")
+
+        # Faz login no site
+        driver = faz_login_wp()
+
+        # Busca a regional no banco
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_regional_convocacao", json={"municipio": municipio})
+        data = response.json()
+
+        if data["status"] == "error":
+            raise Exception("Não foi possivel buscar a regional.")
+
+        regional = unicodedata.normalize('NFD', data['regional']).encode('ascii', 'ignore').decode('utf-8')
+        email = data['email_afim']
+        municipioo = data['municipio']
+        regional_link = regional.replace(" ", "-")
+        link = f"https://goias.gov.br/educacao/{regional_link}"
+        driver.implicitly_wait(0.5)
+        
+        # Acessa a página de convocação da regional
+        driver.get(link)
+
+        regional = regional.replace("CRE-", "")
+        
+        # Fecha o aviso de cookies
+        botao_cookies = find(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
+        if botao_cookies:
+            click(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
+
+        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
+        driver.implicitly_wait(0.5)
+        tentativas = 0
+        for i in range(4):
+        
+            # Tenta clicar no botão de editar post
+            resultado = remove_implicit_wait_for(driver, click, driver, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+            if resultado:
+                break
+
+            # Se não conseguiu clicar no botão de editar post, tenta novamente
+            else:
+
+                # Incrementa o contador
+                tentativas += 1
+
+                # Recarrega a página
+                driver.refresh()
+
+        # Se não conseguiu clicar no botão de editar post após 3 tentativas, encerra o navegador
+        if tentativas == 4:
+            try:
+                driver.quit()
+            except:
+                pass
+        
+        # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
+        with open(r"C:\Users\06343161171\Desktop\EMERGENCIAL.html", "r", encoding="utf-8") as f:
+            # Define e lê o corpo do texto
+            html_content = f.read()
+
+        html_content = html_content.replace("@regional@", regional)
+        html_content = html_content.replace("@disciplina@", disciplina)
+        html_content = html_content.replace("@municipio@", municipioo)
+        html_content = html_content.replace("@email_afim@", email)
+        html_content = html_content.replace("@lotacao@", lotacao)
+        html_content = html_content.replace("@dia_publicacao@", publicacao)
+        html_content = html_content.replace("@dia_encerramento@", "05/08/2025")
+
+        titulos = driver.find_elements(By.TAG_NAME, "h2")
+        titulos[0].click()
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Ver']"))
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Código-fonte']"))
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto[-1].click()
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(Keys.ENTER)
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(html_content)
+        click(driver, (By.XPATH, "//*[text()='OK']"))
+
+        # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
+        while len(driver.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
+
+            try:
+                # Clica no botão de publicar
+                click(driver, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
+
+            except:
+                # Tenta fechar a popup de autenticação
+                if len(driver.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+                    click(driver, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+
+        # Aguarda 2 segundos para possibilitar verificação manual do sucesso da publicação
+        time.sleep(2)
+        driver.quit()
+        return {"status": "success", "message": "Convocação emergencial publicada com sucesso.", "link": link}
+    
+    except Exception as e:
+        
+        return {"status": "error", "message": f"Erro ao gerar a convocação: {str(e)}"}

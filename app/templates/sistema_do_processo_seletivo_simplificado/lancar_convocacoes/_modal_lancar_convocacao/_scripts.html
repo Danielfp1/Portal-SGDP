@@ -24,6 +24,7 @@
     async function setUpdateItem(solicitacao_id, municipio, disciplina, processo_sei, processo_seletivo, ciranda) {
 
         // Reseta o modal
+        document.getElementById('titleModalLancarConvocacao').textContent = 'Lançar convocação';
         document.querySelector('input[name="solicitacao_id"]').value = '';
         document.querySelector('input[name="ciranda"]').value = '';
         document.querySelector('input[name="municipio"]').value = '';
@@ -50,6 +51,12 @@
         document.getElementById('referencia').required = false;
         document.getElementById('referencia').classList.remove('d-none');
         document.querySelector('label[for="referencia"]').classList.remove('d-none');
+        document.getElementById('codInep').classList.add('d-none');
+        document.getElementById('lotacao').classList.add('d-none');
+        document.querySelector('label[for="codInep"]').classList.add('d-none');
+        document.querySelector('label[for="lotacao"]').classList.add('d-none');
+        document.getElementById('codInep').required = false;
+        document.getElementById('lotacao').required = false;
 
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
@@ -94,7 +101,7 @@
 
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
         if (data.message === 'Não há inscrições que atendam aos critérios de seleção.') {
-            document.getElementById('btnConfirmar').classList.remove('disabled');
+            document.getElementById('titleModalLancarConvocacao').textContent = 'Lançar convocação emergencial';
             document.querySelector('input[name="inscricao"]').value = data['message'];
             document.querySelector('input[name="posicao"]').value = '';
             document.querySelector('input[name="modalidade"]').value = '';
@@ -109,7 +116,51 @@
             document.querySelector('label[for="entrevistador"]').classList.add('d-none');   
             document.getElementById('referencia').required = false;
             document.getElementById('referencia').classList.add('d-none');
-            document.querySelector('label[for="referencia"]').classList.add('d-none');         
+            document.querySelector('label[for="referencia"]').classList.add('d-none');
+            document.querySelector('label[for="posicao"]').classList.add('d-none');
+            document.querySelector('label[for="modalidade"]').classList.add('d-none');
+            document.querySelector('input[name="posicao"]').classList.add('d-none');
+            document.querySelector('input[name="modalidade"]').classList.add('d-none');
+            document.getElementById('codInep').classList.remove('d-none');
+            document.getElementById('lotacao').classList.remove('d-none');
+            document.querySelector('label[for="codInep"]').classList.remove('d-none');
+            document.querySelector('label[for="lotacao"]').classList.remove('d-none');
+            document.getElementById('codInep').required = true;
+            document.getElementById('lotacao').required = true;
+            document.getElementById('inputLotacao').value = '';
+            document.getElementById('codInep').value = '';
+
+            // Busca a próxima inscrição
+            const resposta = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.escolas_por_regional', **request.args) }}",
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        'municipio': municipio,
+                    })
+                });
+                
+            const dados = await resposta.json();
+            
+            // Select de lotação
+            const lotacaoSelect = document.getElementById("lotacao");
+
+            if (dados.status === 'error') {
+                lotacaoSelect.innerHTML = '<option value="" selected>Não foi possivel buscar as escolas dessa regional</option>';
+                return;
+            }
+            
+            // Atualiza o campo de lotação com as escolas da regional
+            lotacaoSelect.innerHTML = '<option value="" selected>Selecione a lotação</option>';
+            dados.escolas.forEach(function (escola) {
+                const option = document.createElement("option");
+                option.value = escola.inep;
+                option.textContent = escola.nome_analitico;
+                lotacaoSelect.appendChild(option);
+            });
+
             return;
         }
 
@@ -129,6 +180,41 @@
                 break;
         }
     }
+
+    // Preenche o campo de lotação de acordo com o INEP informado
+    document.getElementById('codInep').addEventListener('change', function (){
+        const selectLotacao = document.getElementById('lotacao');
+
+        // Verifica se o INEP informado corresponde a alguma lotação disponível
+        const optionExiste = Array.from(selectLotacao.options).some(opt => opt.value === this.value);
+
+        if (optionExiste && this.value !== '') {
+            selectLotacao.value = this.value;
+            document.getElementById('inputLotacao').value = selectLotacao.options[selectLotacao.selectedIndex].textContent;
+            document.getElementById('btnConfirmar').classList.remove('disabled');
+        } else {
+            alert('O INEP informado não corresponde a nenhuma lotação disponível.');
+            document.getElementById('btnConfirmar').classList.add('disabled');
+            document.getElementById('inputLotacao').value = '';
+            selectLotacao.value = '';
+        }
+    })
+
+    // Atualiza o campo de INEP de acordo com a lotação slecionada
+    document.getElementById('lotacao').addEventListener('change', function (){
+        const inputInep = document.getElementById('codInep');
+
+        inputInep.value = this.value;
+
+        if (this.value === '') {
+            document.getElementById('btnConfirmar').classList.add('disabled');
+            document.getElementById('inputLotacao').value = '';
+            return;
+        }
+
+        document.getElementById('inputLotacao').value = this.options[this.selectedIndex].textContent;
+        document.getElementById('btnConfirmar').classList.remove('disabled');
+    })
 
     /*
     * Função enviar o formulário do modal para o servidor
@@ -189,4 +275,30 @@
     document.querySelector('input[name="horaInicio"]').addEventListener('change', verificarHorarioConvocacao);
     document.getElementById('entrevistador').addEventListener('change', verificarHorarioConvocacao);
 
+    async function abrirProcessoNoSEI(){
+        const processo = document.getElementById("processo_sei").value;
+
+        fetch('{{ url_for("sistema_do_processo_seletivo_simplificado.get_link_processo") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ processo: processo })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "success") {
+                window.open(
+                data.link,
+                '_blank', 
+                'toolbar=yes,scrollbars=yes,resizable=yes,top=100,left=100,width=800,height=600'
+            );
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(() => {
+            alert("Erro inesperado. Tente novamente.");
+        });
+    }
 </script>
