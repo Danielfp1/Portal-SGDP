@@ -21,7 +21,9 @@
                     <select class="form-select mb-4" id="nova-inclusao-municipio" name="nova-inclusao-municipio">
                         <option value="" selected>Selecione o município.</option>
                         {% for municipio in data.municipios %}
-                            <option value="{{ municipio.id }}">{{ municipio.nome }}</option>
+                            <option value="{{ municipio.id }}" data-regioes='{{ municipio.regioes | tojson | safe }}'>
+                                {{ municipio.nome }}
+                            </option>
                         {% endfor %}
                     </select>
 

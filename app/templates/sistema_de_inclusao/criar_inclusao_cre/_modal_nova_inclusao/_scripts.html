@@ -5,7 +5,6 @@
     function toggleDisciplina() {
         const disciplinaDiv = document.getElementById('disciplina-div');
         const funcaoSelect = document.getElementById('nova-inclusao-funcao');
-        
         if (funcaoSelect.value === '36') {
             disciplinaDiv.classList.remove('d-none');
         } else {
@@ -13,10 +12,45 @@
         }
     }
 
+    async function validaCandidato(metodoInclusao, disciplina, regiaoId) {
+
+        debugger;
+
+        // Verifica se preencheu o necessário pra validar (se tem disciplina então é 36)
+        if (!metodoInclusao || !regiaoId || !disciplina) return false;
+
+        try {
+            const resp = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page_selecionar_proxima_inscricao', **request.args) }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    processo_seletivo_id: "2",
+                    municipio: regiaoId,
+                    disciplina: disciplina
+                })
+            });
+
+            const data = await resp.json();
+            console.log(data)
+
+            if (data.status === "success" && data.message !== "Não há inscrições que atendam aos critérios de seleção.") {
+                return true; // bloqueia emergencial
+            } else {
+                return false; // emergencial permitido
+            }
+
+        } catch (err) {
+            console.error("Erro ao consultar inscrições:", err);
+            return false;
+        }
+    }
+
     /*
     * Verifica se todos os campos foram preenchidos antes de habilitar o botão de submit
     */ 
-    document.getElementById('modalNovaInclusaoForm').addEventListener('input', function() {
+    document.getElementById('modalNovaInclusaoForm').addEventListener('input', async function() {
         const metodo = document.getElementById('nova-inclusao-tipo');
         const municipio = document.getElementById('nova-inclusao-municipio');
         const unidade = document.getElementById('nova-inclusao-unidade');
@@ -24,12 +58,31 @@
         const disciplina = document.getElementById('nova-inclusao-disciplina');
         const observacao = document.getElementById('nova-inclusao-observacoes');
         const botaoSubmit = document.getElementById('botao_submit');
+        const optionEmergencial = metodo.querySelector('option[value="contrato_emergencial"]');
 
         // Verifica a função
-        if (disciplina.value == 36) {
+        if (funcao.value == 36) {
             toggleDisciplina();
         } else {
             toggleDisciplina();
+        }
+
+        const option = municipio.options[municipio.selectedIndex];
+        const regioes = JSON.parse(option.dataset.regioes)
+        
+        // chama a validacão
+        for (const regiao of regioes){
+            if (await validaCandidato(metodo.value, disciplina.value, regiao.id)) {
+                console.log("entrou no iffer")
+                optionEmergencial.disabled = true;
+                if (metodoInclusao === "contrato_emergencial") {
+                    metodo.value = "";
+                    alert("Já existe inscrição para essa disciplina e município. Contrato Emergencial não permitido.");
+                    break;
+                }
+            } else {
+                optionEmergencial.disabled = false;
+            }
         }
 
         // Verifica os campos obrigatórios
@@ -39,4 +92,5 @@
             botaoSubmit.classList.add('disabled');
         }
     });
+
 </script>

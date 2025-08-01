@@ -11,6 +11,7 @@ import traceback
 import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 from werkzeug.exceptions import NotFound
+from sqlalchemy.orm import selectinload
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
@@ -56,9 +57,14 @@ def criar_inclusao_cre_page():
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
     # Busca os dados
-    municipios = Municipio.query
-    
     unidades = Unidade.query
+    municipios = Municipio.query.all()
+    
+    # Serializa os dados para enviar pela rede
+    municipios_serializable = [{
+        **municipio.to_dict(),
+        "regioes": [regiao.to_dict() for regiao in municipio.regioes]
+    } for municipio in municipios]
 
     if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] != "CENTRALIZADA":
         municipios = municipios.filter(Municipio.coordenacao_regional_id == session["modulacao"]["unidade"]["coordenacao_regional_id"])
@@ -67,7 +73,6 @@ def criar_inclusao_cre_page():
 
     inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Documentação pendente"])).all()
 
-    # Serializa os dados para enviar pela rede
     inclusoes_serializable = [{
         **inclusao.to_dict(),
         "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
@@ -75,7 +80,7 @@ def criar_inclusao_cre_page():
     } for inclusao in inclusoes]
 
     serialized_data = {
-        "municipios": [municipio.to_dict() for municipio in municipios],
+        "municipios": municipios_serializable,
         "unidades": [unidade.to_dict() for unidade in unidades],
         "funcoes": [funcao.to_dict() for funcao in funcoes],
         "inclusoes": inclusoes_serializable,
