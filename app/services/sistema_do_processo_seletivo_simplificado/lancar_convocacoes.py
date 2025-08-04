@@ -350,9 +350,12 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         municipioo = data['municipio']
         regional_link = regional.replace(" ", "-")
         link = f"https://goias.gov.br/educacao/{regional_link}"
-        
         time.sleep(1)
         
+        # Trata a regional para o caso de ser a CRE-GOIAS
+        if link == f"https://goias.gov.br/educacao/CRE-GOIAS":
+            link = f"https://goias.gov.br/educacao/cre-cidade-de-goias"
+            
         # Acessa a página de convocação da regional
         driver.get(link)
 
