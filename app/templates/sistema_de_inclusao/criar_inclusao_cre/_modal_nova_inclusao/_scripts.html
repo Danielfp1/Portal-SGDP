@@ -43,6 +43,12 @@
         const valorDisciplina = disciplina.value;
         const optionMunicipio = municipio.options[municipio.selectedIndex];
         
+        // faz a requisição pra pegar o id do processo seletivo ativo no momento
+        const processoIdResp = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_processo_ativo', **request.args) }}");
+        const processoId = await processoIdResp.text();
+
+        console.log(processoId)
+        
         let regioes = [];
         try {
             regioes = JSON.parse(optionMunicipio.dataset.regioes || "[]");
@@ -64,7 +70,7 @@
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        processo_seletivo_id: "2",
+                        processo_seletivo_id: processoId,
                         municipio: nomeRegiao,
                         disciplina: valorDisciplina
                     })
