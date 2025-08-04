@@ -971,7 +971,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
-            return data, 404
+            return data, 500
 
         # Retorna a próxima inscrição
         return data, 200
