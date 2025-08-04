@@ -619,6 +619,7 @@ def lancar_convocacoes_page():
     if request.method == "POST":
 
         try:
+            linksReuniao = None
 
             # Valida a ação
             if request.form.get("action") not in ["lancar_convocacao", "apenas_concluir"]:
@@ -670,7 +671,6 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # # Testa a conexão para ver se o usuário está apto a encminhar o email
-            linksReuniao = None
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('EMAIL_PSS_KEY'))
 
             # Busca os dados do candidato
