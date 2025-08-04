@@ -9,7 +9,8 @@ import os
 import unicodedata
 from datetime import datetime, timedelta
 import locale
-import holidays
+from holidays import Brazil
+import holidays.countries
 
 # Imports de terceiros
 from selenium import webdriver
