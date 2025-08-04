@@ -41,6 +41,7 @@ class Ocorrencia(db.Model):
     data_de_invalidacao:            Mapped[Optional[date]] = mapped_column() # Data de invalidacao registrada na tabela de consultar ocorrências.
     dados_da_invalidacao:           Mapped[Optional[str]] = mapped_column(String(30)) # Dados da invalidacao registrada na tabela de consultar ocorrências.
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação da ocorrência registrada na tabela de consultar ocorrências.
+    detalhes:                       Mapped[Optional[dict]] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
