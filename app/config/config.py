@@ -333,7 +333,8 @@ def initialize_models():
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
     from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
-    
+    from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
+    from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCs_servidor
 
 def configure_db(app) -> None:
     """
