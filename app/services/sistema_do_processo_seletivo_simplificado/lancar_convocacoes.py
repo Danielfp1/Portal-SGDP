@@ -7,8 +7,9 @@ import logging
 import time
 import os
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 import locale
+import holidays
 
 # Imports de terceiros
 from selenium import webdriver
@@ -194,6 +195,33 @@ def cria_html_convocacao_interprete(nome_convocado: str, nro_inscricao: str, pos
 
     return html
 
+def adiciona_dias_uteis(dataInicial: datetime, dias_uteis: int) -> datetime:
+    """
+    Adiciona o número de dias úteis a partir da data inicial.
+    Args:
+        dataInicial (datetime): Data inicial.
+        dias_uteis (int): Número de dias úteis a serem adicionados.
+
+    Returns:
+        datetime: Nova data com os dias úteis adicionados.
+    """
+    # Define as varáveis iniciais
+    data_atual = dataInicial 
+    feriados = holidays.Brazil(years=data_atual.year, subdiv="GO")  # Feriados de Goiás
+    dias_adicionados = 0
+
+    # Loop para adicionar os dias úteis
+    while dias_adicionados < dias_uteis:
+        # Acrescenta um dia
+        data_atual += timedelta(days=1)
+
+        # Verifica se o dia é util
+        if data_atual.weekday() < 5 and data_atual not in feriados:
+            dias_adicionados += 1
+
+    return data_atual
+
+
 
 def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, data: str, hora: str, materia: str, url: str) -> str:
     """
@@ -301,7 +329,10 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
     Publica um convocação emergencial no WordPress.
     """
     try:
+        # Busca as datas que vão compor o corpo do texto
         publicacao = datetime.now().date().strftime("%d/%m/%Y")
+        encerramento = adiciona_dias_uteis(datetime.now(), 2)
+        encerramento = encerramento.strftime('%d/%m/%Y')
 
         # Faz login no site
         driver = faz_login_wp()
@@ -318,7 +349,8 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         municipioo = data['municipio']
         regional_link = regional.replace(" ", "-")
         link = f"https://goias.gov.br/educacao/{regional_link}"
-        driver.implicitly_wait(0.5)
+        
+        time.sleep(1)
         
         # Acessa a página de convocação da regional
         driver.get(link)
@@ -357,7 +389,7 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
                 pass
         
         # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
-        with open(r"C:\Users\06343161171\Desktop\EMERGENCIAL.html", "r", encoding="utf-8") as f:
+        with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
             # Define e lê o corpo do texto
             html_content = f.read()
 
@@ -367,7 +399,7 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         html_content = html_content.replace("@email_afim@", email)
         html_content = html_content.replace("@lotacao@", lotacao)
         html_content = html_content.replace("@dia_publicacao@", publicacao)
-        html_content = html_content.replace("@dia_encerramento@", "05/08/2025")
+        html_content = html_content.replace("@dia_encerramento@", encerramento)
 
         titulos = driver.find_elements(By.TAG_NAME, "h2")
         titulos[0].click()

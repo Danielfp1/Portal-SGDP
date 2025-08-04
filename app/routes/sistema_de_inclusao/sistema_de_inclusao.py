@@ -106,13 +106,14 @@ def criar_inclusao_cre_page_nova_inclusao():
     # Busca os dados da requisição
     municipio = request.form.get("nova-inclusao-municipio")
     unidade = request.form.get("nova-inclusao-unidade")
-    funcao = request.form.get("nova-inclusao-funcao")
+    funcao_id = request.form.get("nova-inclusao-funcao")
     disciplina = request.form.get("nova-inclusao-disciplina")
     observacoes = request.form.get("nova-inclusao-observacoes")
     tipo_inclusao = request.form.get("nova-inclusao-tipo")
+    cargo_id = request.form.get("nova-inclusao-cargo")
 
     # Verifica se os campos obrigatórios estão preenchidos
-    if not tipo_inclusao or not municipio or not unidade or not funcao:
+    if not tipo_inclusao or not municipio or not unidade or not funcao_id or not cargo_id:
         flash("Preencha todos os campos obrigatórios.", "error")
         return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
     
@@ -123,13 +124,19 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     # Dados de desenvolvimento
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.Vaga import Vaga
+    from sqlalchemy import or_
+    from datetime import date
 
     try:
 
         # Cria uma inclusão
         inclusao = Inclusao(
             unidade_id=unidade,
-            funcao_id=funcao,
+            funcao_id=funcao_id,
+            cargo_id=cargo_id,
             disciplina=disciplina,
             observacao_cre=observacoes,
             tipo_inclusao=tipo_inclusao,
