@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.base.Unidade import Unidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCs_servidor
+
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -75,6 +77,7 @@ class Vinculo(db.Model):
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
     inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
     inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
+    fcs_servidores:               Mapped[List["FCs_servidor"]] = db.relationship("FCs_servidor", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
