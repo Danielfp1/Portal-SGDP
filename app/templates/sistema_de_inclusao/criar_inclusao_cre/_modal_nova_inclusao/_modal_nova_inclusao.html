@@ -36,6 +36,15 @@
                         {% endfor %}
                     </select>
 
+                    {# Cargo da inclusão #}
+                    <label for="nova-inclusao-cargo" class="form-label">Selecione o cargo.</label>
+                    <select class="form-select mb-4" id="nova-inclusao-cargo" name="nova-inclusao-cargo">
+                        <option value="" selected>Selecione o cargo.</option>
+                        {% for cargo in data.cargos %}
+                            <option value="{{ cargo.id }}">{{ cargo.id }} - {{ cargo.descricao }}</option>
+                        {% endfor %}
+                    </select>
+
                     {# Função da inclusão #}
                     <label for="nova-inclusao-funcao" class="form-label">Selecione a função.</label>
                     <select class="form-select mb-4" id="nova-inclusao-funcao" name="nova-inclusao-funcao">

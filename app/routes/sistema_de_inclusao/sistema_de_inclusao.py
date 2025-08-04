@@ -54,6 +54,8 @@ def criar_inclusao_cre_page():
     from app.models.base.Municipio import Municipio
     from app.models.base.Funcao import Funcao
     from app.models.base.Unidade import Unidade
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
 
     # Busca os dados
@@ -70,6 +72,8 @@ def criar_inclusao_cre_page():
         municipios = municipios.filter(Municipio.coordenacao_regional_id == session["modulacao"]["unidade"]["coordenacao_regional_id"])
         unidades = unidades.filter(Unidade.municipio_id == session["modulacao"]["unidade"]["municipio_id"])
     funcoes = Funcao.query
+    cargos = Cargo.query.join(QuantitativoCargo, QuantitativoCargo.cargo_id == Cargo.id)\
+        .filter(QuantitativoCargo.qtd > 0)
 
     inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Documentação pendente"])).all()
 
@@ -83,6 +87,7 @@ def criar_inclusao_cre_page():
         "municipios": municipios_serializable,
         "unidades": [unidade.to_dict() for unidade in unidades],
         "funcoes": [funcao.to_dict() for funcao in funcoes],
+        "cargos": [cargo.to_dict() for cargo in cargos],
         "inclusoes": inclusoes_serializable,
     }
 

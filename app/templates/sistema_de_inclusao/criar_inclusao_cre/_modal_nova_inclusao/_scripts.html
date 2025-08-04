@@ -11,6 +11,7 @@
     const observacao = document.getElementById('nova-inclusao-observacoes');
     const botaoSubmit = document.getElementById('botao_submit');
     const optionEmergencial = metodo.querySelector('option[value="contrato_emergencial"]');
+    const cargo = document.getElementById('nova-inclusao-cargo');
 
     // vê se exibe disciplina ou não
     funcao.addEventListener('change', toggleDisciplina);
@@ -96,6 +97,7 @@
             municipio.value &&
             unidade.value &&
             funcao.value &&
+            cargo.value &&
             (funcao.value !== '36' || disciplina.value);
 
         if (todosPreenchidos) {
