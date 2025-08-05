@@ -692,7 +692,6 @@ def lancar_convocacoes_page():
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
             
             # Gera a sala de reunião no Zoom
-            linksReuniao = None
             entrevistador = request.form.get('entrevistador')
             if entrevistador == 'SEDUC':
                 client_id = os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID')
