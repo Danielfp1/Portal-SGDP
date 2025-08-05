@@ -356,6 +356,34 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         if link == f"https://goias.gov.br/educacao/CRE-GOIAS":
             link = f"https://goias.gov.br/educacao/cre-cidade-de-goias"
             
+        # Trata a regional para o caso de ser a CRE-SAO-L-M-BELOS
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-L.-M.-BELOS":
+            link = f"https://goias.gov.br/educacao/cre-sao-luis-de-montes-belos"
+        
+        # Trata a regional para o caso de ser a CRE-SAO-M-ARAGUAIA
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-M.-ARAGUAIA":
+            link = f"https://goias.gov.br/educacao/cre-sao-miguel-do-araguaia"
+
+        # Trata a regional para o caso de ser a CRE-AGUAS-LINDAS
+        if link == f"https://goias.gov.br/educacao/CRE-AGUAS-LINDAS":
+            link = f"https://goias.gov.br/educacao/cre-aguas-lindas-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-APARECIDA
+        if link == f"https://goias.gov.br/educacao/CRE-APARECIDA":
+            link = f"https://goias.gov.br/educacao/cre-aparecida-de-goiania"
+
+        # Trata a regional para o caso de ser a CRE-PLANALTINA
+        if link == f"https://goias.gov.br/educacao/CRE-PLANALTINA":
+            link = f"https://goias.gov.br/educacao/cre-planaltina-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-SANTA-HELENA
+        if link == f"https://goias.gov.br/educacao/CRE-SANTA-HELENA":
+            link = f"https://goias.gov.br/educacao/cre-santa-helena-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-PALMEIRAS
+        if link == f"https://goias.gov.br/educacao/CRE-PALMEIRAS":
+            link = f"https://goias.gov.br/educacao/cre-palmeiras-de-goias"
+
         # Acessa a página de convocação da regional
         driver.get(link)
 
