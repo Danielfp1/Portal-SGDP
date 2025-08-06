@@ -638,12 +638,12 @@ def lancar_convocacoes_page():
                 if resposta['status'] == "error":
                     raise Exception(resposta['message'])
 
-                resposta = gerar_informativo_convocacao_emergencial(request.form.get('disciplina'),
+                resposta_ = gerar_informativo_convocacao_emergencial(request.form.get('disciplina'),
                                                                     request.form.get("municipio"),
                                                                     request.form.get('processo_sei'))
                 
                 # Verifica se a convocação foi bem sucedida
-                if resposta['status'] == "error":
+                if resposta_['status'] == "error":
                     raise Exception("Não foi possível incluir o informativo no processo, exclua a publicação no site da SEDUC e tente novamente.")
 
                 # Faz a requsição para concluir a convocação no banco e encmainhar o email
