@@ -99,7 +99,7 @@ def gerar_informativo_convocacao_emergencial(disciplina: str, municipio: str, pr
 
             if response_consultar_data['status'] != 'error':
                 # Faz requisição para API do SEI
-                response_incluir = requisicao_incluir_infromacao(unidade, processo, corpoTextoProcessado, "", "", "Concessão inserida via API", "")
+                response_incluir = requisicao_incluir_infromacao(unidade, processo, corpoTextoProcessado, "", "", "Concessão inserida via API", "API")
         
                 # Guarda a resposta da API do SEI
                 response_incluir_data = response_incluir.json()
@@ -109,11 +109,11 @@ def gerar_informativo_convocacao_emergencial(disciplina: str, municipio: str, pr
 
                 # Verifico se o status é de sucesso
                 if status_incluir in ["success", "sucesso"]:
-                    return {"status": "success", "message": "Documento incluído com sucesso"}, 200                
+                    return {"status": "success", "message": "Documento incluído com sucesso"}
                 
         except Exception as e:
             pass
 
-    return {"status": "error", "message": "Não foi possível incluir o documento"}, 500
+    return {"status": "error", "message": "Não foi possível incluir o documento"}
         
     
