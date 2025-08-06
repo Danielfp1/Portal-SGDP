@@ -81,6 +81,7 @@ def criar_inclusao_cre_page():
         **inclusao.to_dict(),
         "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
         "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+        "cargo": inclusao.cargo.to_dict() if inclusao.cargo else None,
     } for inclusao in inclusoes]
 
     serialized_data = {
@@ -198,6 +199,7 @@ def analise_gemos_page():
             **inclusao.to_dict(),
             "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
             "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+            "cargo": inclusao.cargo.to_dict() if inclusao.cargo else None,
         } for inclusao in inclusoes]
 
     except Exception as e:
