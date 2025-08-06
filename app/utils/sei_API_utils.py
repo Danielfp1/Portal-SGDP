@@ -121,6 +121,30 @@ def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape,
         headers={'Authorization': f'Bearer {buscar_token()}'}
     )
 
+def requisicao_incluir_infromacao(idUnidade, processo, corpoTexto, data, rodape, descricao, nome):
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 310,
+                "Descricao": descricao,
+                "Interessados":  [
+                    {"Nome": nome}
+                ],
+                "ConteudoSecoes": [
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data do documento', 'Conteudo': data},
+                    {"Nome": 'Rodapé', 'Conteudo': rodape}
+                ]
+            }
+        },
+        # headers={'Authorization': f'Bearer {get_token()}'}
+        headers={'Authorization': f'Bearer {buscar_token()}'}
+    )
+
     return response
 
 def buscar_token():

@@ -21,6 +21,7 @@ from app.utils.log_utils import registrar_log
 from app.services.sistema_do_processo_seletivo_simplificado.email import *
 # from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao import inserir_despacho_convocacao
 from app.services.sistema_do_processo_seletivo_simplificado.zoom import agendar_entrevista_convocado, excluir_reuniao_zoom
+from app.services.sistema_do_processo_seletivo_simplificado.informativo_convocacao_emergencial import gerar_informativo_convocacao_emergencial
 # from app.services.sistema_do_processo_seletivo_simplificado.despacho_convocacao_aptos_inaptos import declaracao_aptos_inaptos
 from app.services.sistema_do_processo_seletivo_simplificado.lancar_convocacoes import publica_convocacao, publica_convocacao_emergencial
 from app.utils.exceptions import ErroEncaminharEmail, ErroCriarReuniao
@@ -626,7 +627,6 @@ def lancar_convocacoes_page():
                 flash("Ação inválida.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
-            # Conclui a solicitação e notifica a CRE que não há candidatos disponíveis para essa disciplina/município
             # Faz a publicação de uma convocação emergencial
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
                 # Faz a publicação da convocação emergencial
@@ -637,7 +637,15 @@ def lancar_convocacoes_page():
                 # Verifica se a convocação foi bem sucedida
                 if resposta['status'] == "error":
                     raise Exception(resposta['message'])
+
+                resposta = gerar_informativo_convocacao_emergencial(request.form.get('disciplina'),
+                                                                    request.form.get("municipio"),
+                                                                    request.form.get('processo_sei'))
                 
+                # Verifica se a convocação foi bem sucedida
+                if resposta['status'] == "error":
+                    raise Exception("Não foi possível incluir o informativo no processo, exclua a publicação no site da SEDUC e tente novamente.")
+
                 # Faz a requsição para concluir a convocação no banco e encmainhar o email
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/concluir_solicitacao_sem_convocacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "motivo": "Não há inscrições que atendam aos critérios de seleção. Contrato Emergencial", "link": resposta["link"]})
                 data = response.json()
