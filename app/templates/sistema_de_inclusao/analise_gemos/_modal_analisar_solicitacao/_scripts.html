@@ -4,7 +4,7 @@
     * Mostra os campos de observação e contador de caracteres quando o status da solicitação é indeferido e faz com que eles sejam requeridos.
     */
     document.getElementById('status-solicitacao').addEventListener('change', function() {
-        if (this.value === 'Indeferido') {
+        if (this.value === 'Indeferido pela GEMOS') {
             document.getElementById('observacao-analista').classList.remove('d-none');
             document.querySelector('label[for="observacao-analista"]').classList.remove('d-none');
             document.getElementById('observacao-analista').required = true;

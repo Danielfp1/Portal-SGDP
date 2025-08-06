@@ -75,7 +75,7 @@ def criar_inclusao_cre_page():
     cargos = Cargo.query.join(QuantitativoCargo, QuantitativoCargo.cargo_id == Cargo.id)\
         .filter(QuantitativoCargo.qtd > 0)
 
-    inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Documentação pendente"])).all()
+    inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Análise pendente", "Deferido pela GEMOS"])).all()
 
     inclusoes_serializable = [{
         **inclusao.to_dict(),
@@ -216,15 +216,40 @@ def analise_gemos_page():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def analise_gemos_page_analisar_inclusao():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a requisição de análise da GEMOS.
     """
 
+    # Busca os dados da requisição
+    id_inclusao = request.form.get("id")
+    status = request.form.get("status-solicitacao")
+    observacao = request.form.get("observacao-analista")
+
+    # Verifica se os campos obrigatórios estão preenchidos
+    if not id_inclusao or not status:
+        flash("Preencha todos os campos obrigatórios.", "error")
+        return redirect(url_for("sistema_de_inclusao.analise_gemos_page", **request.args))
+    
+    if status == "Indeferido" and not observacao:
+        flash("Preencha o campo 'Observação' quando o status for 'Indeferido'.", "error")
+        return redirect(url_for("sistema_de_inclusao.analise_gemos_page", **request.args))
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    try:
+
+        inclusao = Inclusao.query.filter(Inclusao.id == id_inclusao).first()
+        inclusao.status = status
+        inclusao.observacao_gemos = observacao
+        inclusao.save()
+
+    except Exception as e:
+        logging.info(f"Erro ao analisar inclusão: {e}")
+        flash("Erro ao analisar inclusão.", "error")
+        return redirect(url_for("sistema_de_inclusao.analise_gemos_page", **request.args))
+
     # Renderiza a página
+    flash("Inclusão analisada com sucesso!", "success")
     return render_template("sistema_de_inclusao/analise_gemos/analise_gemos.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
 
 
