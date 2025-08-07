@@ -2,6 +2,9 @@
 
 {% block content %}
 
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 90%;}</style>
+
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">INCLUSÃO (CRE)</h1>
 
@@ -40,12 +43,12 @@
                     {% for inclusao in data.inclusoes %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inclusao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ inclusao.unidade.coordenacao_regional.nome }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.unidade.municipio.nome }}</td>
+                                <td class="text-nowrap py-0">{{ inclusao.unidade.coordenacao_regional.nome }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.unidade.municipio.nome }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{{ inclusao.cargo.id }} - {{ inclusao.cargo.descricao }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.numero_processo }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.status }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     {% if inclusao.status == "Análise pendente" %}
                                         <button href="#" class="text-decoration-none btn px-3 py-0 bg-danger">
