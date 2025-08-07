@@ -152,6 +152,34 @@ def criar_inclusao_cre_page_nova_inclusao():
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
 
+
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_incluir_documentos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_cre_page_incluir_documentos():
+    """
+    Rota para incluir os dados pessoais e os documentos no SEI.
+    """
+
+    # Busca os dados da requisição
+
+    # Verifica se os campos obrigatórios estão preenchidos
+    if False:
+        flash("Preencha todos os campos obrigatórios.", "error")
+        return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+
+    # Dados de desenvolvimento
+    try:
+
+        pass
+
+    except Exception as e:
+        logging.info(f"Erro ao incluir documentos: {e}")
+        flash("Erro ao incluir documentos.", "error")
+
+    return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+
+
 @sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_excluir_inclusao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
@@ -258,16 +286,37 @@ def analise_gemos_page_analisar_inclusao():
 @acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
 def criar_inclusao_sucot_page():
     """
-    Rota para a página inicial do sistema de inclusão.
-
-    - / (GET) - Rota para a página inicial do sistema de inclusão.
-
-    Returns:
-        render_template: Template HTML da página inicial do sistema de inclusão.
+    Rota para a inclusão de solicitações pela SUCOT.
     """
 
+    # Dados de desenvolvimento
+    from app.models.base.Municipio import Municipio
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
+    from app.models.base.Cargo import Cargo
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.sistema_de_inclusao.Inclusao import Inclusao
+
+    # Busca os dados
+    unidades = Unidade.query
+    municipios = Municipio.query.all()
+    
+    # Serializa os dados para enviar pela rede
+    inclusoes = Inclusao.query.filter(Inclusao.status.in_(["Inclusão pendente"])).all()
+
+    inclusoes_serializable = [{
+        **inclusao.to_dict(),
+        "unidade": {**inclusao.unidade.to_dict(), "municipio": inclusao.unidade.municipio.to_dict(), "coordenacao_regional": inclusao.unidade.coordenacao_regional.to_dict()} if inclusao.unidade else None,
+        "funcao": inclusao.funcao.to_dict() if inclusao.funcao else None,
+        "cargo": inclusao.cargo.to_dict() if inclusao.cargo else None,
+    } for inclusao in inclusoes]
+
+    serialized_data = {
+        "inclusoes": inclusoes_serializable,
+    }
+
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", voltar_href=url_for('sistema_de_inclusao.home_page'))
+    return render_template("sistema_de_inclusao/criar_inclusao_sucot/criar_inclusao_sucot.html", data=serialized_data,voltar_href=url_for('sistema_de_inclusao.home_page'))
 
 
 @sistema_de_inclusao_blueprint.route("/inclusao_sucot", methods=["POST"])
