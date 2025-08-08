@@ -23,6 +23,10 @@
                     <label for="funcao" class="form-label">Função</label>
                     <input type="text" class="form-control mb-4 " id="funcao" name="funcao" readonly>
 
+                    {# Cargo da solicitação #}
+                    <label for="cargo" class="form-label">Cargo</label>
+                    <input type="text" class="form-control mb-4 " id="cargo" name="cargo" readonly>
+
                     {# Processo da solicitação #}
                     <label for="processo" class="form-label">Processo</label>
                     <input type="text" class="form-control mb-4" id="processo" name="processo" readonly>
@@ -35,8 +39,8 @@
                     <label for="status-solicitacao" class="form-label">Status</label>
                     <select class="form-select mb-4" id="status-solicitacao" name="status-solicitacao" required>
                         <option value="" selected>Selecione o status.</option>
-                        <option value="Deferido">Deferido</option>
-                        <option value="Indeferido">Indeferido</option>
+                        <option value="Deferido pela GEMOS">Deferido</option>
+                        <option value="Indeferido pela GEMOS">Indeferido</option>
                     </select>
 
                     {# Observação do analista #}

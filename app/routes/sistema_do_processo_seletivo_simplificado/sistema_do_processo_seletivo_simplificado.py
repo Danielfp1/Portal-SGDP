@@ -78,7 +78,36 @@ def selecionar_processo_page():
 
         # Redireciona para a página inicial
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.home_page", **request.args))
+    
+@sistema_do_processo_seletivo_simplificado_blueprint.route("/get_processo_ativo")
+@login_requerido()
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
+def consultar_processo_ativo():
+    """
+    Rota para retornar o processo seletivo ativo.
 
+    - / (GET) - Rota para retornar o id do processo seletivo ativo.
+
+    Returns:
+        processoId: Id do processo seletivo que está atualmente com status "ativo".
+    """
+    try:
+        # Faz uma requisição para buscar o processo seletivo ativo
+        response = requests_session.get(f"{os.getenv("API_BASE_URL")}/api/sistema_do_processo_seletivo_simplificado/get_processo_ativo")
+
+        # Tenta extrair os dados da resposta
+        data = response.json()
+
+        # Verifica se houve erro na resposta
+        if data["status"] == "error":
+            return "Erro ao recuperar o processo ativo."
+
+        # Retorna o id do processo ativo como texto simples (ou usa como quiser)
+        return str(data["data"]["processo_id"])
+
+    except Exception as e:
+        return "Erro ao recuperar o processo ativo."
+       
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/home")
 @login_requerido()
@@ -996,7 +1025,7 @@ def lancar_convocacoes_page_selecionar_proxima_inscricao():
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
             logging.error(f"Erro ao buscar a próxima inscrição: {data['message']} - {data['traceback']}")
-            return data, 404
+            return data, 500
 
         # Retorna a próxima inscrição
         return data, 200

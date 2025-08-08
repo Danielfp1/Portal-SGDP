@@ -1,0 +1,167 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalDocumentacao" tabindex="-1" aria-labelledby="modalDocumentacao" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page_nova_inclusao', **request.args) }}" method="POST" id="modalDocumentacaoForm">
+                <div class="modal-header w-100">
+                    <h1 class="modal-title fs-5 text-center w-100 ps-4" id="modalDocumentacao">Nova inclusão</h1>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    <h5 class="mb-3 text-center">Dados pessoais</h5>
+                    <div class="row">
+
+                        {# CPF do servidor #}
+                        <div class="col-3">
+                            <label for="CPF" class="form-label">Informe o CPF.</label>
+                            <input type="text" class="form-control mb-4" id="CPF" name="CPF" required>
+                        </div>
+
+                        {# Nome do servidor #}
+                        <div class="col-6">
+                            <label for="nome" class="form-label">Informe o nome.</label>
+                            <input type="text" class="form-control mb-4" id="nome" name="nome" required>
+                        </div>
+
+                        {# Sexo do servidor #}
+                        <div class="col-3">
+                            <label for="sexo" class="form-label">Informe o sexo.</label>
+                            <select class="form-select mb-4" id="sexo" name="sexo" required>
+                                <option value="">Selecione</option>
+                                <option value="M">Masculino</option>
+                                <option value="F">Feminino</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    {# Cor e raça #}
+                    <label for="cor" class="form-label">Informe a cor e raça.</label>
+                    <input type="text" class="form-control mb-4" id="cor" name="cor" required>
+
+                    {# Data de nascimento #}
+                    <label for="data-nascimento" class="form-label">Informe a data de nascimento.</label>
+                    <input type="date" class="form-control mb-4" id="data-nascimento" name="data-nascimento" required>
+
+                    <div class="row">
+
+                        {# E-mail #}
+                        <div class="col-6">
+                            <label for="email" class="form-label">Informe o e-mail.</label>
+                            <input type="email" class="form-control mb-4" id="email" name="email" required>
+                        </div>
+
+                        {# Telefone residencial #}
+                        <div class="col-3">
+                            <label for="telefone" class="form-label">Informe o telefone residencial.</label>
+                            <input type="text" class="form-control mb-4" id="telefone" name="telefone" required>
+                        </div>
+
+                        {# Telefone celular #}
+                        <div class="col-3">
+                            <label for="celular" class="form-label">Informe o telefone celular.</label>
+                            <input type="text" class="form-control mb-4" id="celular" name="celular" required>
+                        </div>
+
+                    </div>
+
+
+                    {# PIS/PASEP #}
+                    <label for="pis" class="form-label">Informe o PIS/PASEP.</label>
+                    <input type="text" class="form-control mb-4" id="pis" name="pis" required>
+
+                    <div class="row">
+
+                        {# Curso #}
+                        <div class="col-3">
+                            <label for="curso" class="form-label">Informe o curso.</label>
+                            <input type="text" class="form-control mb-4" id="curso" name="curso" required>
+                        </div>
+
+                        {# Instituição de ensino #}
+                        <div class="col-6">
+                            <label for="instituicao-ensino" class="form-label">Informe a instituição de ensino.</label>
+                            <input type="text" class="form-control mb-4" id="instituicao-ensino" name="instituicao-ensino" required>
+                        </div>
+
+                        {# Data de conclusão #}
+                        <div class="col-3">
+                            <label for="data-conclusao" class="form-label">Informe a data de conclusão.</label>
+                            <input type="date" class="form-control mb-4" id="data-conclusao" name="data-conclusao" required>
+                        </div>
+
+                    </div>
+
+
+
+                    {# Data de início #}
+                    <label for="data-inicio" class="form-label">Informe a data de início.</label>
+                    <input type="date" class="form-control mb-4" id="data-inicio" name="data-inicio" required>
+
+                    {# Documentos #}
+                    <h5 class="mb-3 text-center">Documentos pessoais</h5>
+                    <label for="oficio" class="form-label">Anexe o ofício.</label>
+                    <input type="file" class="form-control mb-4" id="oficio" name="oficio" required>
+                    <label for="termo-de-contrato" class="form-label">Anexe o termo de contrato.</label>
+                    <input type="file" class="form-control mb-4" id="termo-de-contrato" name="termo-de-contrato" required>
+                    <label for="termo-de-efetivo-exercicio" class="form-label">Anexe o termo de efetivo exercício.</label>
+                    <input type="file" class="form-control mb-4" id="termo-de-efetivo-exercicio" name="termo-de-efetivo-exercicio" required>
+                    <label for="carteira-de-registro-de-identidade-civil-rg" class="form-label">Anexe a carteira de registro de identidade civil - RG.</label>
+                    <input type="file" class="form-control mb-4" id="carteira-de-registro-de-identidade-civil-rg" name="carteira-de-registro-de-identidade-civil-rg" required>
+                    <label for="comprovante-de-situacao-cadastral-cpf" class="form-label">Anexe o comprovante de situação cadastral - CPF.</label>
+                    <input type="file" class="form-control mb-4" id="comprovante-de-situacao-cadastral-cpf" name="comprovante-de-situacao-cadastral-cpf" required>
+                    <label for="certidao-nascimento-casamento-divorcio-viuvo" class="form-label">Anexe a certidão de nascimento/casamento/divórcio/viúvo.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-nascimento-casamento-divorcio-viuvo" name="certidao-nascimento-casamento-divorcio-viuvo" required>
+                    <label for="titulo-de-eleitor" class="form-label">Anexe o título de eleitor.</label>
+                    <input type="file" class="form-control mb-4" id="titulo-de-eleitor" name="titulo-de-eleitor" required>
+                    <div class="row">
+                        <div class="col-9">
+                            <label for="certificado-de-reservista-dispensa" class="form-label">Anexe o certificado de reservista ou de dispensa para os candidatos do sexo masculino de até 45 anos.</label>
+                            <input type="file" class="form-control mb-4" id="certificado-de-reservista-dispensa" name="certificado-de-reservista-dispensa">
+                        </div>
+                        <div class="col-3 d-inline-flex justify-content-center align-items-center">
+                            <input type="checkbox" class="text-center" id="nao-se-aplica" name="nao-se-aplica">
+                            <label for="nao-se-aplica" class="form-label text-center ms-2 mt-1">Não se aplica</label>
+                        </div>
+                    </div>
+                    <label for="pis-pasep" class="form-label">Anexe o PIS/PASEP.</label>
+                    <input type="file" class="form-control mb-4" id="pis-pasep" name="pis-pasep" required>
+                    <label for="comprovante-de-endereco" class="form-label">Anexe o comprovante de endereço.</label>
+                    <input type="file" class="form-control mb-4" id="comprovante-de-endereco" name="comprovante-de-endereco" required>
+                    <label for="comprovante-de-escolaridade" class="form-label">Anexe o comprovante de escolaridade.</label>
+                    <input type="file" class="form-control mb-4" id="comprovante-de-escolaridade" name="comprovante-de-escolaridade" required>
+
+                    <h5 class="mb-3 text-center">Certidões</h5>
+                    <label for="certidao-federal-1-regiao-criminal" class="form-label">Anexe a certidão Federal 1ª Região - CRIMINAL.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-federal-1-regiao-criminal" name="certidao-federal-1-regiao-criminal" required>
+                    <label for="certidao-federal-1-regiao-civil" class="form-label">Anexe a certidão Federal 1ª Região - CIVIL.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-federal-1-regiao-civil" name="certidao-federal-1-regiao-civil" required>
+                    <label for="certidao-estadual-todas-as-comarcas-criminal" class="form-label">Anexe a certidão Estadual Todas as Comarcas - CRIMINAL.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-estadual-todas-as-comarcas-criminal" name="certidao-estadual-todas-as-comarcas-criminal" required>
+                    <label for="certidao-estadual-todas-as-comarcas-civil" class="form-label">Anexe a certidão Estadual Todas as Comarcas - CIVIL.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-estadual-todas-as-comarcas-civil" name="certidao-estadual-todas-as-comarcas-civil" required>
+                    <label for="certidao-economia-sefaz" class="form-label">Anexe a certidão da Economia SEFAZ.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-economia-sefaz" name="certidao-economia-sefaz" required>
+                    <label for="certidao-tribunal-de-contas-municipal" class="form-label">Anexe a certidão do Tribunal de Contas Municipal.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-tribunal-de-contas-municipal" name="certidao-tribunal-de-contas-municipal" required>
+                    <label for="certidao-tribunal-de-contas-do-estado" class="form-label">Anexe a certidão do Tribunal de Contas do Estado.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-tribunal-de-contas-do-estado" name="certidao-tribunal-de-contas-do-estado" required>
+                    <label for="certidao-tribunal-superior-eleitoral" class="form-label">Anexe a certidão do Tribunal Superior Eleitoral.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-tribunal-superior-eleitoral" name="certidao-tribunal-superior-eleitoral" required>
+                    <label for="certidao-e-social" class="form-label">Anexe a certidão do E-Social.</label>
+                    <input type="file" class="form-control mb-4" id="certidao-e-social" name="certidao-e-social" required>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover disabled" id="botao_submit">Confirmar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Script para validação de dados #}
+{% include 'sistema_de_inclusao/criar_inclusao_cre/_modal_documentos/_scripts.html' %}

@@ -23,6 +23,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CRE</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Função</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
@@ -41,7 +42,8 @@
                                 <td class="text-center align-middle text-nowrap py-0">{{ inclusao.id }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ inclusao.unidade.coordenacao_regional.nome }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.unidade.municipio.nome }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.cargo.id }} - {{ inclusao.cargo.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.numero_processo }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
@@ -49,6 +51,7 @@
                                         <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalConcluirSolicitacao" onclick="setUpdateItem('{{ inclusao.id }}', 
                                                                                                                                                                                                         '{{ inclusao.unidade.coordenacao_regional.nome }}', 
                                                                                                                                                                                                         '{{ inclusao.unidade.municipio.nome }}', 
+                                                                                                                                                                                                        '{{ inclusao.cargo.id }} - {{ inclusao.cargo.descricao }}',
                                                                                                                                                                                                         '{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}', 
                                                                                                                                                                                                         '{{ inclusao.numero_processo }}',
                                                                                                                                                                                                         '{{ inclusao.observacao_cre }}')" title="Analisar solicitação">
