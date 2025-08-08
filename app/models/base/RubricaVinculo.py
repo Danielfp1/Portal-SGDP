@@ -20,6 +20,8 @@ if TYPE_CHECKING:
     from app.models.base.Referencia import Referencia
     from app.models.base.Vinculo import Vinculo
     from app.models.base.Rubrica import Rubrica
+    from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+
 
 # =================================================================================================================================================================
 # Model de RubricaVinculo
@@ -45,3 +47,5 @@ class RubricaVinculo(db.Model):
     referencia:         Mapped["Referencia"] = db.relationship("Referencia", back_populates='rubricas_vinculos')
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='rubricas_vinculos')
     rubrica:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='rubricas_vinculos')
+    fcs_ramificadas:    Mapped["FCsRamificadas"] = db.relationship("FCsRamificadas", back_populates='rubrica_vinculo')
+

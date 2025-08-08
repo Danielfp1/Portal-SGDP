@@ -11,11 +11,13 @@ from datetime import datetime, date
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCs_servidor
+    from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+
 
 # =================================================================================================================================================================
 # Model de FCs Servidores
 # =================================================================================================================================================================
+    # caracteristica:             Mapped[str] = mapped_column(String(50)) # Detalhar ramificações do tipo da FC
 
 class FCsGeral(db.Model):
     # Define o nome da tabela no banco de dados
@@ -29,8 +31,7 @@ class FCsGeral(db.Model):
 
     # Classificação
     lotacao:                    Mapped[str] = mapped_column(String(50)) # Centralizada/CRE/Escola
-    caracteristica:             Mapped[str] = mapped_column(String(50)) # Detalhar ramificações do tipo da FC
-    tabela_origem:              Mapped[str] = mapped_column(String(20)) # TABELA 1, TABELA 2, etc.
+    tabela_origem:              Mapped[str] = mapped_column(String(50)) # TABELA 1, TABELA 2, etc.
 
     # Quantidades
     qtd_total:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Soma das colunas qtd_utilizada_fc|qtd_utilizada_grat + qtd_livre
@@ -45,6 +46,7 @@ class FCsGeral(db.Model):
     # Controle de mudanças
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
     data_movimentacao:          Mapped[Optional[date]] = mapped_column() # Data da movimentação
+    data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
 
     simbolo:                    Mapped[str] = mapped_column(String(50)) # Porte/Tipologia 
     fixa:                       Mapped[bool] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
@@ -55,4 +57,5 @@ class FCsGeral(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
     
-    fcs_servidores:             Mapped[List["FCs_servidor"]] = db.relationship("FCs_servidor", back_populates='id_fc')
+    fcs_ramificadas:            Mapped[List["FCsRamificadas"]] = db.relationship("FCsRamificadas", back_populates='fc_geral')
+
