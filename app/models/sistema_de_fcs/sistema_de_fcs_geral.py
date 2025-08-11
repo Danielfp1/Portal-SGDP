@@ -26,7 +26,7 @@ class FCsGeral(db.Model):
     # Define as colunas da tabela
     # Identificação
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    cod:                        Mapped[int] = mapped_column(String(50)) # Código FC/Grat
+    cod_tipo_ocorrencia:        Mapped[str] = mapped_column(String(50)) # Código do tipo de ocorrência
     descricao:                  Mapped[str] = mapped_column(String(200)) # Nome da FC/Grat
 
     # Classificação

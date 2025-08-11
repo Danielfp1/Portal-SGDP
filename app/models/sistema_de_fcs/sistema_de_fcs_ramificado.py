@@ -24,7 +24,6 @@ class FCsRamificadas(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_GERAL.id")) # Id referente a FC do vínculo relacionado.
     caracteristica:             Mapped[str] = mapped_column(String(50)) # Definir se a FC é FIXA, VARIÁVEL ou PORTE
-    cod_tipo_ocorrencia:        Mapped[str] = mapped_column(String(50)) # Código do tipo de ocorrência
     cod_fc:                     Mapped[str] = mapped_column(String(50)) # Código da FC)
     
     # Quantidades
