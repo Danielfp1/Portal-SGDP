@@ -24,10 +24,10 @@ class FCsRamificadas(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_GERAL.id")) # Id referente a FC do vínculo relacionado.
     caracteristica:             Mapped[str] = mapped_column(String(50)) # Definir se a FC é FIXA, VARIÁVEL ou PORTE
-    cod_fc:                     Mapped[str] = mapped_column(String(50)) # Código da FC)
+    cod_fc:                     Mapped[int] = mapped_column(String(50)) # Código da FC)
     
     # Quantidades
-    rubrica_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # rubrica vinculada a FC
+    rubrica_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # rubrica vinculada a FC
     qtd_total:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Soma das colunas qtd_utilizada_fc|qtd_utilizada_grat + qtd_livre
     qtd_utilizada_fc:           Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Efetivo
     qtd_utilizada_grat:         Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Ctr Comissionado
