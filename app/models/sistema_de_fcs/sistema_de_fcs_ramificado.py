@@ -12,7 +12,7 @@ from datetime import datetime, date
 
 if TYPE_CHECKING:
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
-    from app.models.base.RubricaVinculo import RubricaVinculo
+    from app.models.base.RubricaVinculo import Rubrica
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
 
 class FCsRamificadas(db.Model):
@@ -27,7 +27,7 @@ class FCsRamificadas(db.Model):
     cod_fc:                     Mapped[int] = mapped_column(String(50)) # Código da FC)
     
     # Quantidades
-    rubrica_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # rubrica vinculada a FC
+    rubrica:                    Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS.id")) # rubrica vinculada a FC
     qtd_total:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Soma das colunas qtd_utilizada_fc|qtd_utilizada_grat + qtd_livre
     qtd_utilizada_fc:           Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Efetivo
     qtd_utilizada_grat:         Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Ctr Comissionado
@@ -50,5 +50,5 @@ class FCsRamificadas(db.Model):
 # =================================================================================================================================================================
     
     fc_geral:                   Mapped[List["FCsGeral"]] = db.relationship("FCsGeral", back_populates='fcs_ramificadas')
-    rubrica_vinculo:            Mapped["RubricaVinculo"] = db.relationship("RubricaVinculo", back_populates='fcs_ramificadas')
+    rubrica_fc:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='fcs_ramificadas')
     fcs_servidores:             Mapped["FCsServidor"] = db.relationship("FCsServidor", back_populates='fc_ramificada')
