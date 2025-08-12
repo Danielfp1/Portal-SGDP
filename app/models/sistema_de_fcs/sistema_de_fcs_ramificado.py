@@ -24,6 +24,7 @@ class FCsRamificadas(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_GERAL.id")) # Id referente a FC do vínculo relacionado.
     caracteristica:             Mapped[str] = mapped_column(String(50)) # Definir se a FC é FIXA, VARIÁVEL ou PORTE
+    cod_tipo_ocorrencia:        Mapped[Optional[int]] = mapped_column(String(50)) # Código do tipo de ocorrência
     cod_fc:                     Mapped[int] = mapped_column(String(50)) # Código da FC)
     
     # Quantidades
@@ -40,7 +41,8 @@ class FCsRamificadas(db.Model):
     # Controle de mudanças
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
     data_movimentacao:          Mapped[Optional[date]] = mapped_column() # Data da movimentação
-    data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC 
+    data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
+    fixa:                       Mapped[Optional[bool]] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
 
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
