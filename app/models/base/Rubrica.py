@@ -39,8 +39,8 @@ class Rubrica(db.Model):
     tipo:               Mapped[str] = mapped_column(String(50)) # Tipo da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
     data_inclusao:      Mapped[date] = mapped_column() # Data de início da vigência da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
     status:             Mapped[str] = mapped_column(String(50)) # Status da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

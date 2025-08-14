@@ -40,8 +40,8 @@ class DeclaracaoSUPONTO(db.Model):
     numero_email:                   Mapped[Optional[int]] = mapped_column()
     situacao:                       Mapped[str] = mapped_column(String(255)) # Situação da declaração.
     excluido:                       Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag para indicar que o registro foi excluído.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

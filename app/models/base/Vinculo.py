@@ -53,8 +53,8 @@ class Vinculo(db.Model):
     situacao_vinculo:             Mapped[Optional[str]] = mapped_column(String(50)) # Descrição da situação do vínculo.
     data_inicio:                  Mapped[Optional[date]] = mapped_column() # Data de inclusão do vínculo.
     data_fim:                     Mapped[Optional[date]] = mapped_column() # Data de exclusão do vínculo.
-    atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -101,13 +101,13 @@ class Vinculo(db.Model):
     @property
     def modulacoes_ativas(self) -> List["Modulacao"]:
         """Retorna as modulações ativas do servidor."""
-        return Modulacao.query.filter(Modulacao.vinculo_id == self.id, or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now())).all()
+        return Modulacao.query.filter(Modulacao.vinculo_id == self.id, or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now)).all()
     
     @property
     def esta_ativo(self) -> bool:
         """Retorna um boolean indicando se o vínculo está ativo."""
-        return self.data_fim is None or self.data_fim > datetime.now().date()
+        return self.data_fim is None or self.data_fim > datetime.now.date()
     
     @staticmethod
     def vinculos_ativos():
-        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
+        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now.date()))

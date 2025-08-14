@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Optional
 
 # Imports de terceiros
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import String, Text
+from sqlalchemy import String, Text, func
 
 # Imports locais
 from app.config.db import db
@@ -36,4 +36,4 @@ class AutoLog(db.Model):
     request:                    Mapped[Optional[str]] = mapped_column(Text)
     request_params:             Mapped[Optional[str]] = mapped_column(Text)
     response:                   Mapped[Optional[str]] = mapped_column(Text)
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(server_default=func.now()) # Data e hora da criação do registro.

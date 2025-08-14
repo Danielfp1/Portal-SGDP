@@ -35,8 +35,8 @@ class CessaoVinculos(db.Model):
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_RESSARCIMENTOS_DADOS_CESSAO.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_GRATIFICACAO_FORMACAO_AVANCADA_PROCESSOS.
     vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id"), nullable=True) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     vinculo_externo_id:             Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_RESSARCIMENTOS_VINCULOS_EXTERNOS.id"), nullable=True) # Id referente ao vínculo provido da tabela VINCULOS_EXTERNOS.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

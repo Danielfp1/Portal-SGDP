@@ -41,8 +41,8 @@ class Endereco(db.Model):
     municipio:                  Mapped[Optional[str]] = mapped_column(String(50))
     uf:                         Mapped[Optional[str]] = mapped_column(String(2))
     cep:                        Mapped[Optional[str]] = mapped_column(String(10))
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

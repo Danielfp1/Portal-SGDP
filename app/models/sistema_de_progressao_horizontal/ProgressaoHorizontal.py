@@ -18,7 +18,7 @@ class ProgressaoHorizontal(db.Model):
     referencia:                 Mapped[str] = mapped_column(String(1))
     data_inicio:                Mapped[datetime] = mapped_column()
     data_ultima_progressao:     Mapped[Optional[datetime]] = mapped_column()
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     impedido:                   Mapped[bool] = mapped_column(server_default=db.false())
     razao_impedido:             Mapped[Optional[str]] = mapped_column(String(40))

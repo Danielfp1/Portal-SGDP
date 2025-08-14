@@ -37,8 +37,8 @@ class CargoGrupo(db.Model):
     tipo_de_contrato_de_trabalho:   Mapped[str] = mapped_column(String(80)) # Tipo de contrato de trabalho. Consultar no RHNET > Cadastro > Cargo.
     regime_previdencia:             Mapped[str] = mapped_column(String(50)) # Regime previdenciário. Consultar no RHNET > Cadastro > Cargo.
     status:                         Mapped[str] = mapped_column(String(15)) # Status do grupo de cargos. Consultar no RHNET > Cadastro > Cargo.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

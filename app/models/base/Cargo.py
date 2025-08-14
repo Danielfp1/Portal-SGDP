@@ -38,8 +38,8 @@ class Cargo(db.Model):
     jornada_de_trabalho:    Mapped[str] = mapped_column(String(50)) # Jornada de trabalho do cargo. Consultar no RHNET > Cadastro > Cargo.
     simbolo:                Mapped[str] = mapped_column(String(25)) # Símbolo do cargo. Consultar no RHNET > Cadastro > Cargo.
     data_de_extincao:       Mapped[Optional[date]] = mapped_column() # Data de extinção do cargo. Consultar no RHNET > Cadastro > Cargo.
-    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

@@ -32,8 +32,8 @@ class Ajuste(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     tipo_ajuste:                    Mapped[str] = mapped_column(String(30)) # Tipo de ajuste, ex.: "Inclusão", "Exclusão", "Alteração".
     detalhes_ocorrencia:            Mapped[dict] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

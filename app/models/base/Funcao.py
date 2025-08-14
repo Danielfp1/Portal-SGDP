@@ -36,8 +36,8 @@ class Funcao(db.Model):
     classificacao:              Mapped[str] = mapped_column(String(50)) # Classificação da função. Consulte em MDL > Manter Funções.
     data_inicio_da_vigencia:    Mapped[date] = mapped_column() # Data de início da vigência da função. Consulte em MDL > Manter Funções.
     data_fim_da_vigencia:       Mapped[Optional[date]] = mapped_column() # Data de fim da vigência da função. Consulte em MDL > Manter Funções.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

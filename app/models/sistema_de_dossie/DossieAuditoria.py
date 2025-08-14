@@ -35,8 +35,8 @@ class DossieAuditoria(db.Model):
     para:           Mapped[str] = mapped_column(String(255))                                             # Campo e dados auterados.
     por:            Mapped[str] = mapped_column(String(15))                                              # Quem fez a alteração User, qual PC, e usuario logado no PC.
     data_log:       Mapped[str] = mapped_column(String(15))                                              # Data e hora da alteração.
-    ataulizado_em:  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now())    # Data e hora da última atualização do registro.
-    criado_em:      Mapped[datetime] = mapped_column(default=datetime.now())                             # Data e hora da criação do registro.
+    ataulizado_em:  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)    # Data e hora da última atualização do registro.
+    criado_em:      Mapped[datetime] = mapped_column(default=datetime.now)                             # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

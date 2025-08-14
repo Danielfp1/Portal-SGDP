@@ -40,8 +40,8 @@ class Vaga(db.Model):
     unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
     extinta:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a vaga foi extinta.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -62,7 +62,7 @@ class Vaga(db.Model):
         
         inclusao_ativa = Inclusao.query\
             .filter(Inclusao.vaga_id == self.id, 
-                or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now()))\
+                or_(Inclusao.data_fim.is_(None), Inclusao.data_fim > datetime.now))\
             .first()
 
         if inclusao_ativa:
@@ -80,7 +80,7 @@ class Vaga(db.Model):
             .filter(
                 Vaga.extinta == False,
                 Cargo.id == cargo_id,
-                or_(Inclusao.id.is_(None), Inclusao.data_fim < datetime.now().date()))
+                or_(Inclusao.id.is_(None), Inclusao.data_fim < datetime.now.date()))
                 
     @staticmethod
     def vagas_existentes(cargo_id: int) -> List["Vaga"]:

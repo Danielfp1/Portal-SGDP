@@ -22,5 +22,5 @@ class RegistroAdmissaoTCE(db.Model):
     data_inicio:                Mapped[Optional[datetime]] = mapped_column()
     data_posse:                 Mapped[Optional[datetime]] = mapped_column()
     processo_sei:               Mapped[Optional[str]] = mapped_column(String(15))
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.

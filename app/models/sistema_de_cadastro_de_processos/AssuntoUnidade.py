@@ -35,8 +35,8 @@ class AssuntoUnidade(db.Model):
     unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Id da unidade que o servidor está modulado.
     sub_unidade:                    Mapped[str] = mapped_column(String(100)) # Subunidade criadas no SEI que não possuem pessoas moduladas, mas recebem processos.
     descricao:                      Mapped[str] = mapped_column(String(255)) # Assunto do processo.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

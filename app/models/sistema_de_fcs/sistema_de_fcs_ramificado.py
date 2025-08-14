@@ -44,8 +44,8 @@ class FCsRamificadas(db.Model):
     data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
     fixa:                       Mapped[Optional[bool]] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
 
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

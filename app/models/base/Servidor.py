@@ -43,8 +43,8 @@ class Servidor(db.Model, UserMixin):
     rg:                 Mapped[Optional[str]] = mapped_column(String(20)) # Número do RG do servidor.
     escolaridade:       Mapped[Optional[str]] = mapped_column(String(150)) # Escolaridade do servidor.
     nome_mae:           Mapped[Optional[str]] = mapped_column(String(100)) # Nome da mãe do servidor.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -64,4 +64,4 @@ class Servidor(db.Model, UserMixin):
     @property
     def vinculos_ativos(self) -> List["Vinculo"]:
         """Retorna os vínculos ativos do servidor."""
-        return Vinculo.query.filter(Vinculo.servidor_id == self.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now())).all()
+        return Vinculo.query.filter(Vinculo.servidor_id == self.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now)).all()

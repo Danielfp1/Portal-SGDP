@@ -23,8 +23,8 @@ class Atualizacao(db.Model):
     # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
     tabela:                 Mapped[str] = mapped_column(String(50),unique=True)
-    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now())
-    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now())
+    atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
+    criado_em:              Mapped[datetime] = mapped_column(default=datetime.now)
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

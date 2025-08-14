@@ -42,8 +42,8 @@ class UnidadeHistorico(db.Model):
     caracteristica:             Mapped[Optional[str]] = mapped_column(String(100)) # Característica da unidade. Exemplo: CEPI 9h, CEPI 7h, etc.
     tipo:                       Mapped[Optional[str]] = mapped_column(String(100)) # Tipo da escola no Escola Estrutura.xlsx do Goiás 360.
     unidade_superior:           Mapped[Optional[int]] = mapped_column() # MDL da unidade superior.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
