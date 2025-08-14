@@ -35,8 +35,8 @@ class FCsRamificadas(db.Model):
     qtd_livre:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # FC/Grat livre       
 
     # Valores financeiros
-    valor_unitario:             Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor individual FC/GRAT
-    valor_total:                Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor Total FC/GRAT
+    valor_unitario:             Mapped[Optional[float]] = mapped_column(Integer, nullable=True) # Valor individual FC/GRAT
+    valor_total:                Mapped[Optional[float]] = mapped_column(Integer, nullable=True) # Valor Total FC/GRAT
 
     # Controle de mudanças
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
