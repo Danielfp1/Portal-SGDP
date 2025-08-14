@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -132,8 +133,11 @@ def criar_inclusao_cre_page_nova_inclusao():
     from datetime import date
 
     try:
+        # cria o processo no SEI
+        resp = criar_processo_com_oficio(15916, 588, 0)
 
-        # Cria uma inclusão
+        numero_processo = resp["data"]["ProcedimentoFormatado"]
+
         inclusao = Inclusao(
             unidade_id=unidade,
             funcao_id=funcao_id,
@@ -141,16 +145,18 @@ def criar_inclusao_cre_page_nova_inclusao():
             disciplina=disciplina,
             observacao_cre=observacoes,
             tipo_inclusao=tipo_inclusao,
-            status="Análise pendente")
+            status="Análise pendente",
+            numero_processo=numero_processo
+        )
         inclusao.save()
-        flash("Inclusão criada com sucesso!", "success")
+
+        flash(f"Inclusão criada com sucesso! Processo: {numero_processo}", "success")
 
     except Exception as e:
-        logging.info(f"Erro ao criar inclusão: {e}")
-        flash("Erro ao criar inclusão.", "error")
+        logging.error(f"Erro ao criar inclusão ou processo: {e}")
+        flash("Erro ao criar inclusão!", "error")
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
-
 
 
 @sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_incluir_documentos", methods=["POST"])

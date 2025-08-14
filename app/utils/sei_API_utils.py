@@ -44,6 +44,54 @@ def get_token():
 
     return token
 
+def requisicao_gerar_processo(
+    id_unidade,
+    procedimento,
+    documentos=None,
+    procedimentos_relacionados=None,
+    unidades_envio=None,
+    sin_manter_aberto_unidade="S",
+    sin_enviar_email_notificacao="N",
+    data_retorno_programado=None,
+    dias_retorno_programado=None,
+    sin_dias_uteis_retorno_programado="N",
+    id_marcador=None,
+    texto_marcador=None,
+    data_controle_prazo=None,
+    dias_controle_prazo=None,
+    sin_dias_uteis_controle_prazo="N"
+):
+    """
+    Gera um novo procedimento (processo) no SEI.
+    """
+    
+    payload = {k: v for k, v in {
+        "IdUnidade": id_unidade,
+        "Procedimento": procedimento,
+        "Documentos": documentos,
+        "ProcedimentosRelacionados": procedimentos_relacionados,
+        "UnidadesEnvio": unidades_envio,
+        "SinManterAbertoUnidade": sin_manter_aberto_unidade,
+        "SinEnviarEmailNotificacao": sin_enviar_email_notificacao,
+        "DataRetornoProgramado": data_retorno_programado,
+        "DiasRetornoProgramado": dias_retorno_programado,
+        "SinDiasUteisRetornoProgramado": sin_dias_uteis_retorno_programado,
+        "IdMarcador": id_marcador,
+        "TextoMarcador": texto_marcador,
+        "DataControlePrazo": data_controle_prazo,
+        "DiasControlePrazo": dias_controle_prazo,
+        "SinDiasUteisControlePrazo": sin_dias_uteis_controle_prazo
+    }.items() if v is not None and v != ""}
+
+
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+        json=payload,
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
 
 def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarAssuntos="N", SinRetornarInteressados="N", SinRetornarObservacoes="N", SinRetornarAndamentoGeracao="N", SinRetornarAndamentoConclusao="N", SinRetornarUltimoAndamento="N", SinRetornarUnidadesProcedimentoAberto="N", SinRetornarProcedimentosRelacionados="N", SinRetornarProcedimentosAnexados="N"):
     response = requests.post(
