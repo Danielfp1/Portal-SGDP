@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
+from app.services.sistema_de_inclusao.sistema_de_inclusao import buscar_dados_pessoais
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -94,7 +95,7 @@ def criar_inclusao_cre_page():
     }
 
     # Renderiza a página
-    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html", data=serialized_data)
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/criar_inclusao_cre.html", data=serialized_data, base_url=os.getenv)
 
 
 @sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_nova_inclusao", methods=["POST"])
@@ -158,6 +159,22 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
+
+
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_buscar_dados_pessoais", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_buscar_dados_pessoais():
+    """
+    Rota para buscar os dados pessoais de uma inclusão.
+    """
+    # Busca o CPF da pessoa
+    cpf = request.json.get("cpf")
+
+    # Busca os dados
+    dados = buscar_dados_pessoais(cpf)
+
+    return dados
 
 @sistema_de_inclusao_blueprint.route("/criar_inclusao_cre_page_incluir_documentos", methods=["POST"])
 @login_requerido()
