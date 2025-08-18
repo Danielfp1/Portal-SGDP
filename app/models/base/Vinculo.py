@@ -101,12 +101,12 @@ class Vinculo(db.Model):
     @property
     def modulacoes_ativas(self) -> List["Modulacao"]:
         """Retorna as modulações ativas do servidor."""
-        return Modulacao.query.filter(Modulacao.vinculo_id == self.id, or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now)).all()
+        return Modulacao.query.filter(Modulacao.vinculo_id == self.id, or_(Modulacao.data_retirada.is_(None), Modulacao.data_retirada > datetime.now())).all()
     
     @property
     def esta_ativo(self) -> bool:
         """Retorna um boolean indicando se o vínculo está ativo."""
-        return self.data_fim is None or self.data_fim > datetime.now.date()
+        return self.data_fim is None or self.data_fim > datetime.now().date()
     
     @staticmethod
     def vinculos_ativos():

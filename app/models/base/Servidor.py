@@ -64,4 +64,4 @@ class Servidor(db.Model, UserMixin):
     @property
     def vinculos_ativos(self) -> List["Vinculo"]:
         """Retorna os vínculos ativos do servidor."""
-        return Vinculo.query.filter(Vinculo.servidor_id == self.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now)).all()
+        return Vinculo.query.filter(Vinculo.servidor_id == self.id, or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now())).all()
