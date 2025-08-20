@@ -333,7 +333,7 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
 @sistema_do_processo_seletivo_simplificado_blueprint.route("/buscar_inscricao_convocacao", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Analista 2")
+@acesso_requerido(sistema="Sistema do Processo Seletivo Simplificado", descricao_nivel_minimo="Usuário")
 def criar_solicitacoes_page_buscar_inscricao_convocacao():
     """
     Rota para buscar a inscrição relacionada à última convocação de uma solicitação.
