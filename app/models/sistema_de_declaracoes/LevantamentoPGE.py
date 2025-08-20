@@ -19,5 +19,5 @@ class LevantamentoPGE(db.Model):
     ch_semanal:                 Mapped[Optional[int]] = mapped_column()
     ch_mensal:                  Mapped[Optional[int]] = mapped_column()
     invalidado:                 Mapped[bool] = mapped_column(server_default=db.false())
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.

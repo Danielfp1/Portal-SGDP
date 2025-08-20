@@ -36,8 +36,8 @@ class Sistema(db.Model):
     desktop:            Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag que indica se o sistema deve ser exibido no desktop.
     web:                Mapped[bool] = mapped_column(default=False, server_default=db.false()) # Flag que indica se o sistema deve ser exibido na web.
     desenvolvimento:    Mapped[bool] = mapped_column(default=False, server_default=db.true()) # Flag que indica que o sistema só deve ser exibido em desenvolvimento.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

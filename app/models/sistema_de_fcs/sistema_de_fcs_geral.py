@@ -26,7 +26,7 @@ class FCsGeral(db.Model):
     # Define as colunas da tabela
     # Identificação
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    cod_tipo_ocorrencia:        Mapped[str] = mapped_column(String(50)) # Código do tipo de ocorrência
+    cod_tipo_ocorrencia:        Mapped[int] = mapped_column(String(50)) # Código do tipo de ocorrência
     descricao:                  Mapped[str] = mapped_column(String(200)) # Nome da FC/Grat
 
     # Classificação
@@ -40,8 +40,8 @@ class FCsGeral(db.Model):
     qtd_livre:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # FC/Grat livre
 
     # Valores financeiros
-    valor_unitario:             Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor individual FC/GRAT
-    valor_total:                Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor Total FC/GRAT
+    valor_unitario:             Mapped[Optional[float]] = mapped_column(nullable=True) # Valor individual FC/GRAT
+    valor_total:                Mapped[Optional[float]] = mapped_column(nullable=True) # Valor Total FC/GRAT
 
     # Controle de mudanças
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
@@ -50,8 +50,8 @@ class FCsGeral(db.Model):
 
     simbolo:                    Mapped[str] = mapped_column(String(50)) # Porte/Tipologia 
     fixa:                       Mapped[bool] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

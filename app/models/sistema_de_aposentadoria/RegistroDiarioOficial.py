@@ -33,8 +33,8 @@ class RegistroDiarioOficial(db.Model):
     vinculo_id:                         Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id'))
     tipo_de_registro:                   Mapped[str] = mapped_column(String(50))
     data_oficial:                       Mapped[date] = mapped_column()
-    atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now())
-    criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now())
+    atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
+    criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

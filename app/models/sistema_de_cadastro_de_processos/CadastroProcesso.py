@@ -44,8 +44,8 @@ class CadastroProcesso(db.Model):
     nome_servidor_externo:          Mapped[Optional[str]] = mapped_column(String(255)) # Nome do servidor externo.
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação sobre o processo.
     excluido:                       Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o registro foi excluído.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

@@ -12,7 +12,7 @@ from datetime import datetime, date
 
 if TYPE_CHECKING:
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
-    from app.models.base.RubricaVinculo import RubricaVinculo
+    from app.models.base.RubricaVinculo import Rubrica
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
 
 class FCsRamificadas(db.Model):
@@ -24,31 +24,33 @@ class FCsRamificadas(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_GERAL.id")) # Id referente a FC do vínculo relacionado.
     caracteristica:             Mapped[str] = mapped_column(String(50)) # Definir se a FC é FIXA, VARIÁVEL ou PORTE
-    cod_fc:                     Mapped[str] = mapped_column(String(50)) # Código da FC)
+    cod_tipo_ocorrencia:        Mapped[Optional[int]] = mapped_column(String(50)) # Código do tipo de ocorrência
+    cod_fc:                     Mapped[int] = mapped_column(String(50)) # Código da FC)
     
     # Quantidades
-    rubrica_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # rubrica vinculada a FC
+    rubrica:                    Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS.id")) # rubrica vinculada a FC
     qtd_total:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Soma das colunas qtd_utilizada_fc|qtd_utilizada_grat + qtd_livre
     qtd_utilizada_fc:           Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Efetivo
     qtd_utilizada_grat:         Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Ctr Comissionado
     qtd_livre:                  Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # FC/Grat livre       
 
     # Valores financeiros
-    valor_unitario:             Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor individual FC/GRAT
-    valor_total:                Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Valor Total FC/GRAT
+    valor_unitario:             Mapped[Optional[float]] = mapped_column(nullable=True) # Valor individual FC/GRAT
+    valor_total:                Mapped[Optional[float]] = mapped_column(nullable=True) # Valor Total FC/GRAT
 
     # Controle de mudanças
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
     data_movimentacao:          Mapped[Optional[date]] = mapped_column() # Data da movimentação
-    data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC 
+    data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
+    fixa:                       Mapped[Optional[bool]] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
 
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
     
     fc_geral:                   Mapped[List["FCsGeral"]] = db.relationship("FCsGeral", back_populates='fcs_ramificadas')
-    rubrica_vinculo:            Mapped["RubricaVinculo"] = db.relationship("RubricaVinculo", back_populates='fcs_ramificadas')
+    rubrica_fc:            Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='fcs_ramificadas')
     fcs_servidores:             Mapped["FCsServidor"] = db.relationship("FCsServidor", back_populates='fc_ramificada')

@@ -36,8 +36,8 @@ class Agendamento(db.Model):
     data_agendamento:           Mapped[datetime] = mapped_column() # Data e hora agendada para o agendamento.
     descricao:                  Mapped[str] = mapped_column(String(255)) # Descrição do motivo do agendamento.
     status:                     Mapped[str] = mapped_column(String(255)) # Flag para indicar se o agendamento foi realizado.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

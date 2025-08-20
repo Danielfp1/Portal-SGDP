@@ -42,8 +42,8 @@ class Estabelecimento(db.Model):
     municipio:                  Mapped[Optional[str]] = mapped_column(String(100)) # Cidade do estabelecimento, ex.: "Goiânia".
     codigo_sgg:                 Mapped[Optional[str]] = mapped_column(String(100)) # Código do estabelecimento no sistema SGG.
     codigo_rh:                  Mapped[Optional[str]] = mapped_column(String(100)) # Outro código (Não é o código do SEI).
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

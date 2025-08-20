@@ -33,8 +33,8 @@ class ProcessoSeletivo(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     descricao:                      Mapped[str] = mapped_column(String(255)) # Descrição do processo seletivo.
     status:                         Mapped[str] = mapped_column(String(50)) # Status do processo seletivo.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

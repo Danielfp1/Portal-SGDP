@@ -20,6 +20,8 @@ from app.config.db import db
 if TYPE_CHECKING:
     from app.models.base.RubricaGrupo import RubricaGrupo
     from app.models.base.RubricaVinculo import RubricaVinculo
+    from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+
 
 # =================================================================================================================================================================
 # Model de Rubrica
@@ -37,8 +39,8 @@ class Rubrica(db.Model):
     tipo:               Mapped[str] = mapped_column(String(50)) # Tipo da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
     data_inclusao:      Mapped[date] = mapped_column() # Data de início da vigência da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
     status:             Mapped[str] = mapped_column(String(50)) # Status da rubrica. Consultar no RHNET > Cadastro > Rubrica > Rubrica.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -46,3 +48,4 @@ class Rubrica(db.Model):
 
     grupo_rubrica:     Mapped["RubricaGrupo"] = db.relationship("RubricaGrupo", back_populates='rubricas')
     rubricas_vinculos: Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='rubrica')
+    fcs_ramificadas:      Mapped["FCsRamificadas"] = db.relationship("FCsRamificadas", back_populates='rubrica_fc')

@@ -20,7 +20,7 @@ from app.config.requests import requests_session
 
 def requisicao_login(usuario, senha):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/login_api/autenticacao',
+        f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
         json={
             "username": usuario,
             "password": senha
@@ -95,7 +95,7 @@ def requisicao_gerar_processo(
 
 def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarAssuntos="N", SinRetornarInteressados="N", SinRetornarObservacoes="N", SinRetornarAndamentoGeracao="N", SinRetornarAndamentoConclusao="N", SinRetornarUltimoAndamento="N", SinRetornarUnidadesProcedimentoAberto="N", SinRetornarProcedimentosRelacionados="N", SinRetornarProcedimentosAnexados="N"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_procedimento',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/consultar_procedimento',
         json={
             "IdUnidade": idUnidade,
             "ProtocoloProcedimento": protocoloProcedimento,
@@ -116,7 +116,7 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
 
 def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/enviar_processo',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/enviar_processo',
         json={
             "IdUnidade": idUnidade,
             "ProtocoloProcedimento": protocoloProcedimento,
@@ -136,7 +136,7 @@ def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino
 
 def requisicao_reabrir_processo(idUnidade, processo):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/reabrir_processo',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/reabrir_processo',
         json={
             "IdUnidade": idUnidade,
             "ProtocoloProcedimento": processo
@@ -147,7 +147,7 @@ def requisicao_reabrir_processo(idUnidade, processo):
 
 def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape, descricao, nome):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {
@@ -171,7 +171,7 @@ def requisicao_incluir_declaracao(idUnidade, processo, corpoTexto, data, rodape,
 
 def requisicao_incluir_infromacao(idUnidade, processo, corpoTexto, data, rodape, descricao, nome):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {
@@ -205,7 +205,7 @@ def buscar_token():
 
 def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, anotacao ="Documento inserido no bloco via API"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento_bloco',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento_bloco',
         json={
             "IdUnidade": idUnidade,
             "IdBloco": idBloco,
@@ -219,7 +219,7 @@ def requisicao_incluir_documento_bloco(idUnidade, idBloco, protocoloDocumento, a
 
 def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAndamentoGeracao="N", sinRetornarAssinaturas="N", sinRetornarPublicacao="N", sinRetornarCampos="N", sinRetornarBlocos="N"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_documento',
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/consultar_documento',
         json={
             "IdUnidade": idUnidade,
             "ProtocoloDocumento": protocoloDocumento,
@@ -236,7 +236,7 @@ def requisicao_consultar_documento(idUnidade, protocoloDocumento, sinRetornarAnd
 
 def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, descricao="Parecer inserido via API"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {
@@ -262,7 +262,7 @@ def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, d
 
 def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, assinatura, descricao="Despacho inserido via API"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {
@@ -289,7 +289,7 @@ def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, 
 
 def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo, nome, corpoTexto, descricao="Termo inserido via API"):
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {
@@ -322,7 +322,7 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
     base64_string = base64.b64encode(file_content).decode("utf-8")
 
     response = requests.post(
-        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
             "Documento": {

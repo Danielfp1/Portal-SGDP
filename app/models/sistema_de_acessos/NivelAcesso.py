@@ -32,8 +32,8 @@ class NivelAcesso(db.Model):
     id:                 Mapped[int] = mapped_column(primary_key=True)
     nivel:              Mapped[int] = mapped_column() # Nível de acesso do usuário.
     descricao:          Mapped[str] = mapped_column(String(255)) # Descrição do nível de acesso.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

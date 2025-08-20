@@ -3,7 +3,7 @@
 {% block content %}
 
     {# Especificamente para essa página, o container deve possuir largura máxima #}
-    <style>.container {max-width: 90%;}</style>
+    <style>.container {max-width: 95%;}</style>
 
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">ENTREVISTAR CONVOCADOS</h1>
@@ -29,6 +29,7 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Inscrição</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CRE</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Entrevistador</th>
@@ -49,6 +50,7 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.ultima_convocacao.inscricao.inscricao }}</td>
                                 <td class="align-middle text-nowrap py-0">{{ solicitacao.ultima_convocacao.inscricao.nome }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.coordenacao_regional.nome }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{% if solicitacao.ultima_convocacao.entrevistador %}{{ solicitacao.ultima_convocacao.entrevistador }}{% endif %}</td>

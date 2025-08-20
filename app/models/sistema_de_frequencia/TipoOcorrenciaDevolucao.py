@@ -38,8 +38,8 @@ class TipoOcorrenciaDevolucao(db.Model):
     devolucao_geerc:                Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a devolução é referente ao GEERC.
     devolucao_gratcp:               Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a devolução é referente ao GRATCP.
     devolucao_locomocao_gestor:     Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a devolução é referente ao auxílio de locomoção do gestor.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
