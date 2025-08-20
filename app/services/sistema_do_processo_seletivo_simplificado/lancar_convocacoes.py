@@ -40,7 +40,7 @@ def faz_login_wp() -> webdriver.Chrome:
         send_keys(browser, (By.ID, "user_login"), os.getenv('ACESSO_WORDPRESS_EDUCACAO'))
         send_keys(browser, (By.ID, "user_pass"), os.getenv('SENHA_WORDPRESS_EDUCACAO'))
         click(browser, (By.ID, "wp-submit"))
-        time.sleep(1)
+        time.sleep(3)
         return browser
     
     except:
