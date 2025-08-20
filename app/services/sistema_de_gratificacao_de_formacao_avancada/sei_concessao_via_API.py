@@ -273,7 +273,7 @@ def get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento = N
         assuntoProcessado = assuntoProcessado.replace('<p class="Texto_Justificado_Esp15">CARGO SECUNDÁRIO: <b>@cargo_secundario@ - @vinculo_secundario@</b></p>', "")
         assuntoProcessado = assuntoProcessado.replace('<p class="Texto_Justificado_Esp15">LOTAÇÃO SECUNDÁRIA: <b>@lotacao_secundaria@ - SEI: @mdl_secundario@</b></p>', "")
     
-    
+    assuntoProcessado = assuntoProcessado.replace("@instituicao@", str(processo['instituicao'].upper()))
     assuntoProcessado = assuntoProcessado.replace("@titulo2@", titulo2)
     assuntoProcessado = assuntoProcessado.replace("@curso@", str(processo['curso'].upper()))
     assuntoProcessado = assuntoProcessado.replace("@data_conclusao@", dateObjConclusao.strftime('%d/%m/%Y'))

@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
@@ -11,21 +11,22 @@ from datetime import datetime, date
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
+    from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
     from app.models.base.Vinculo import Vinculo
 
 # =================================================================================================================================================================
 # Model de FCs Servidores
 # =================================================================================================================================================================
 
-class FCs_servidor(db.Model):
+class FCsServidor(db.Model):
     # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_SISTEMA_DE_FCS_SERVIDORES'
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
-    fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_GERAL.id")) # Id referente a FC do vínculo relacionado.
+    fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_RAMIFICADO.id")) # Id referente a FC do vínculo relacionado.
+    data_fim_fc:                Mapped[Optional[date]] = mapped_column() # Data de término da FC no vínculo      
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
@@ -35,5 +36,5 @@ class FCs_servidor(db.Model):
 
 # # Goiastec não fica Gratificação
 
-    id_fc:              Mapped["FCsGeral"] = db.relationship("FCsGeral", back_populates='fcs_servidores')
-    vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='fcs_servidores')
+    fc_ramificada:              Mapped["FCsRamificadas"] = db.relationship("FCsRamificadas", back_populates='fcs_servidores')
+    vinculo:                    Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='fcs_servidores')
