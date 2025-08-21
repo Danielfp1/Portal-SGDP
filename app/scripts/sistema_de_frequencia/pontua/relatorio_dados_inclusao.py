@@ -64,7 +64,7 @@ if __name__ == "__main__":
                             AND
                                 (vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()))
                             AND
-                                unidade.mdl IN (7985, 18289)
+                                unidade.mdl IN (8166, 20770)
                         """, db.engine, dtype="str")
 
         df.to_excel("relatorio.xlsx", index=False)
