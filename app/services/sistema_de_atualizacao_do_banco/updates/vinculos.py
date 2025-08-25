@@ -153,16 +153,9 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     # Verifica se o vínculo já existe no banco de dados
     if vinculo:
 
-        # Verifica se já possui data de exclusão
-        if vinculo.data_fim:
-                
-            # Remove o registro do DataFrame para não aparecer na tabela de diferenças
-            df.drop(row.Index, inplace=True)
-
-        else:
-
-            # Adiciona um log para verificar o registro
-            _verificar_registro(row, df, "Verificar por data de exclusão.")
+        # Adiciona um log para verificar o registro
+        logging.info(row)
+        _atualizar_registro(row)
 
         # Retorna None
         return None
