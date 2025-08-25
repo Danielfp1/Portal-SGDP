@@ -48,10 +48,10 @@
         */
         document.getElementById("cpf_nova_declaracao").addEventListener("input", async function() {
             // Pega o valor do campo CPF
-            var cpf = document.getElementById("cpf_nova_declaracao").value;
+            var cpfOriginal = document.getElementById("cpf_nova_declaracao").value;
         
             // Remove todos os caracteres não numéricos
-            cpf = cpf.replace(/\D/g, '');
+            cpf = cpfOriginal.replace(/\D/g, '');
         
             // Limita o tamanho do CPF
             if (cpf.length > 11) 
@@ -76,9 +76,45 @@
             // Atualiza o campo CPF
             document.getElementById("cpf_nova_declaracao").value = cpf;
 
+            // Quando o CPF estiver completo, faz a verificação
+            if (cpf.replace(/\D/g, '').length === 11) {
+                await verificarDeclaracao(cpfOriginal);
+            }
+
             // Valida o formulário
             validarFormulario();
         });
+
+        /**
+        * Consulta a API para verificar se já existe declaração registrada.
+        * @param {string} cpf - CPF sem formatação
+        */
+        async function verificarDeclaracao(cpf) {
+            try {
+                const response = await fetch(`/sistema_de_declaracoes_da_suponto/verificar_declaracao/${cpf}`, {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.status === "success" && data.exists) {
+                    abrirModalConfirmacao();
+                }
+            } catch (error) {
+                console.error("Erro ao verificar declaração:", error);
+            }
+        }
+
+        /**
+        * Exibe um modal de confirmação caso já exista uma declaração.
+        */
+        function abrirModalConfirmacao() { 
+            const modal = new bootstrap.Modal(document.getElementById('modalConfirmacaoDeclaracao'));
+            modal.show();
+        }
 
         /**
         * Valida as entradas do campo número do processo.
