@@ -33,8 +33,8 @@ class Contato(db.Model):
     servidor_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Chave estrangeira para a tabela de servidores
     tipo_contato:               Mapped[str] = mapped_column(String(50)) # Tipo de contato. Telefone, e-mail, celular.
     contato:                    Mapped[str] = mapped_column(String(100)) # Contato do servidor.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

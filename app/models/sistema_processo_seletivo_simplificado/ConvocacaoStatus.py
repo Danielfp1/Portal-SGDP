@@ -31,8 +31,8 @@ class ConvocacaoStatus(db.Model):
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
     status:                         Mapped[str] = mapped_column(String(50)) # Status da convocação. Exemplo: Candidato convocado, Desistencia formal, Desistencia informal, Aprovado na entrevista, Reprovado na entrevista, Liberado para nova convocação, Finalizado sem possibilidade de retorno, Prazo contratual finalizado.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

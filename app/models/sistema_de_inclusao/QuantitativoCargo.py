@@ -37,8 +37,8 @@ class QuantitativoCargo(db.Model):
     qtd:                        Mapped[int] = mapped_column()
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
     extinto:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o cargo já foi extinto
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

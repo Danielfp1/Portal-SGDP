@@ -38,8 +38,8 @@ class Usuario(db.Model, UserMixin):
     id:                 Mapped[int] = mapped_column(primary_key=True)
     servidor_id:        Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao servidor provido da tabela SGDP_SERVIDORES.
     hash_senha:         Mapped[str] = mapped_column(String(255)) # Hash da senha.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

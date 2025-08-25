@@ -6,8 +6,11 @@
 import logging
 import time
 import os
-from datetime import datetime
+import unicodedata
+from datetime import datetime, timedelta
 import locale
+from holidays import Brazil
+import holidays.countries
 
 # Imports de terceiros
 from selenium import webdriver
@@ -15,7 +18,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find, remove_implicit_wait_for
+from app.utils.selenium_utils import iniciar_chrome, send_keys, click, find, remove_implicit_wait_for, click_on_invisible_element
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Funções
@@ -36,7 +40,7 @@ def faz_login_wp() -> webdriver.Chrome:
         send_keys(browser, (By.ID, "user_login"), os.getenv('ACESSO_WORDPRESS_EDUCACAO'))
         send_keys(browser, (By.ID, "user_pass"), os.getenv('SENHA_WORDPRESS_EDUCACAO'))
         click(browser, (By.ID, "wp-submit"))
-        time.sleep(1)
+        time.sleep(3)
         return browser
     
     except:
@@ -192,6 +196,33 @@ def cria_html_convocacao_interprete(nome_convocado: str, nro_inscricao: str, pos
 
     return html
 
+def adiciona_dias_uteis(dataInicial: datetime, dias_uteis: int) -> datetime:
+    """
+    Adiciona o número de dias úteis a partir da data inicial.
+    Args:
+        dataInicial (datetime): Data inicial.
+        dias_uteis (int): Número de dias úteis a serem adicionados.
+
+    Returns:
+        datetime: Nova data com os dias úteis adicionados.
+    """
+    # Define as varáveis iniciais
+    data_atual = dataInicial 
+    feriados = holidays.Brazil(years=data_atual.year, subdiv="GO")  # Feriados de Goiás
+    dias_adicionados = 0
+
+    # Loop para adicionar os dias úteis
+    while dias_adicionados < dias_uteis:
+        # Acrescenta um dia
+        data_atual += timedelta(days=1)
+
+        # Verifica se o dia é util
+        if data_atual.weekday() < 5 and data_atual not in feriados:
+            dias_adicionados += 1
+
+    return data_atual
+
+
 
 def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, modalidade: str, data: str, hora: str, materia: str, url: str) -> str:
     """
@@ -293,3 +324,145 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
     time.sleep(2)
     browser.quit()
     return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
+
+def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str):
+    """
+    Publica um convocação emergencial no WordPress.
+    """
+    try:
+        # Busca as datas que vão compor o corpo do texto
+        publicacao = datetime.now().date().strftime("%d/%m/%Y")
+        encerramento = adiciona_dias_uteis(datetime.now(), 2)
+        encerramento = encerramento.strftime('%d/%m/%Y')
+
+        # Faz login no site
+        driver = faz_login_wp()
+
+        # Busca a regional no banco
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_regional_convocacao", json={"municipio": municipio})
+        data = response.json()
+
+        if data["status"] == "error":
+            raise Exception("Não foi possivel buscar a regional.")
+
+        regional = unicodedata.normalize('NFD', data['regional']).encode('ascii', 'ignore').decode('utf-8')
+        email = data['email_afim']
+        municipioo = data['municipio']
+        regional_link = regional.replace(" ", "-")
+        link = f"https://goias.gov.br/educacao/{regional_link}"
+        time.sleep(1)
+        
+        # Trata a regional para o caso de ser a CRE-GOIAS
+        if link == f"https://goias.gov.br/educacao/CRE-GOIAS":
+            link = f"https://goias.gov.br/educacao/cre-cidade-de-goias"
+            
+        # Trata a regional para o caso de ser a CRE-SAO-L-M-BELOS
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-L.-M.-BELOS":
+            link = f"https://goias.gov.br/educacao/cre-sao-luis-de-montes-belos"
+        
+        # Trata a regional para o caso de ser a CRE-SAO-M-ARAGUAIA
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-M.-ARAGUAIA":
+            link = f"https://goias.gov.br/educacao/cre-sao-miguel-do-araguaia"
+
+        # Trata a regional para o caso de ser a CRE-AGUAS-LINDAS
+        if link == f"https://goias.gov.br/educacao/CRE-AGUAS-LINDAS":
+            link = f"https://goias.gov.br/educacao/cre-aguas-lindas-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-APARECIDA
+        if link == f"https://goias.gov.br/educacao/CRE-APARECIDA":
+            link = f"https://goias.gov.br/educacao/cre-aparecida-de-goiania"
+
+        # Trata a regional para o caso de ser a CRE-PLANALTINA
+        if link == f"https://goias.gov.br/educacao/CRE-PLANALTINA":
+            link = f"https://goias.gov.br/educacao/cre-planaltina-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-SANTA-HELENA
+        if link == f"https://goias.gov.br/educacao/CRE-SANTA-HELENA":
+            link = f"https://goias.gov.br/educacao/cre-santa-helena-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-PALMEIRAS
+        if link == f"https://goias.gov.br/educacao/CRE-PALMEIRAS":
+            link = f"https://goias.gov.br/educacao/cre-palmeiras-de-goias"
+
+        # Acessa a página de convocação da regional
+        driver.get(link)
+
+        regional = regional.replace("CRE-", "")
+        
+        # Fecha o aviso de cookies
+        botao_cookies = find(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
+        if botao_cookies:
+            click(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
+
+        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
+        driver.implicitly_wait(0.5)
+        tentativas = 0
+        for i in range(4):
+        
+            # Tenta clicar no botão de editar post
+            resultado = remove_implicit_wait_for(driver, click, driver, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+            if resultado:
+                break
+
+            # Se não conseguiu clicar no botão de editar post, tenta novamente
+            else:
+
+                # Incrementa o contador
+                tentativas += 1
+
+                # Recarrega a página
+                driver.refresh()
+
+        # Se não conseguiu clicar no botão de editar post após 3 tentativas, encerra o navegador
+        if tentativas == 4:
+            try:
+                driver.quit()
+            except:
+                pass
+        
+        # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
+        with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
+            # Define e lê o corpo do texto
+            html_content = f.read()
+
+        html_content = html_content.replace("@regional@", regional)
+        html_content = html_content.replace("@disciplina@", disciplina)
+        html_content = html_content.replace("@municipio@", municipioo)
+        html_content = html_content.replace("@email_afim@", email)
+        html_content = html_content.replace("@lotacao@", lotacao)
+        html_content = html_content.replace("@dia_publicacao@", publicacao)
+        html_content = html_content.replace("@dia_encerramento@", encerramento)
+
+        titulos = driver.find_elements(By.TAG_NAME, "h2")
+        titulos[0].click()
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Ver']"))
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Código-fonte']"))
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto[-1].click()
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(Keys.ENTER)
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(html_content)
+        click(driver, (By.XPATH, "//*[text()='OK']"))
+
+        # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
+        while len(driver.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
+
+            try:
+                # Clica no botão de publicar
+                click(driver, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
+
+            except:
+                # Tenta fechar a popup de autenticação
+                if len(driver.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+                    click(driver, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+
+        # Aguarda 2 segundos para possibilitar verificação manual do sucesso da publicação
+        time.sleep(2)
+        driver.quit()
+        return {"status": "success", "message": "Convocação emergencial publicada com sucesso.", "link": link}
+    
+    except Exception as e:
+        
+        return {"status": "error", "message": f"Erro ao gerar a convocação: {str(e)}"}

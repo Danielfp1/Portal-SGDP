@@ -13,7 +13,7 @@
         document.getElementById('posicao-rf').innerHTML = '<strong>Posição RF:</strong>';
         document.getElementById('disciplina').innerHTML = '<strong>Disciplina:</strong>';
         document.getElementById('regiao').innerHTML = '<strong>Região:</strong>';
-        document.getElementById('ranking').innerHTML = '';
+        document.getElementById('ranking').innerHTML = '<span class="spinner-border spinner-border m-3 mb-0" aria-hidden="true"></span>';
 
         // Busca a inscrição
         const response = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.buscar_detalhes_inscricao', **request.args) }}",
@@ -86,6 +86,9 @@
                     break;
                 case "Licença médica":
                     status = "table-secondary";
+                    break;
+                case "Candidato já em folha (fora do PSS)":
+                    status = "table-warning";
                     break;
             }
 

@@ -34,8 +34,8 @@ class Acesso(db.Model):
     usuario_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id')) # Id referente ao usuário provido da tabela de usuários.
     sistema_id:         Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_SISTEMAS.id')) # Id referente ao sistema provido da tabela de sistemas.
     nivel_acesso_id:    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_NIVEIS_ACESSOS.id')) # Id referente ao nível de acesso provido de níveis de acesso.
-    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

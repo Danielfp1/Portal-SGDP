@@ -46,8 +46,8 @@ class Convocacao(db.Model):
     link_entrevistador:             Mapped[Optional[str]] = mapped_column() # Link para a sala de reunião do entrevistador.
     entrevistador:                  Mapped[Optional[str]] = mapped_column(String(100)) # Nome do entrevistador.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # Referência do pagamento provida da tabela SGDP_REFERENCIAS.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

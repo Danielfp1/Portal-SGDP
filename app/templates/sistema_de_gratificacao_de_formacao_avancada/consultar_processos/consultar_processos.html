@@ -90,7 +90,7 @@
                                         
                                         <!-- Botão INICIAR -->
                                         {% if processo.status == "Em conferência inicial" %}
-                                        <button href="#" id="iniciarProcesso" class="text-decoration-none btn btn-warning px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIniciarProcessoFormacaoAvancada" onclick="abrirModalIniciarProcesso('{{ processo.id }}', '{{ processo.processo }}')">
+                                        <button href="#" id="iniciarProcesso" class="text-decoration-none btn btn-info px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalIniciarProcessoFormacaoAvancada" onclick="abrirModalIniciarProcesso('{{ processo.id }}', '{{ processo.processo }}')">
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/send.svg') }}" alt="Iniciar" style="width: 16px; height: 16px;">
                                         </button>
                                         {% endif %}

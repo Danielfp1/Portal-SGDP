@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.base.Unidade import Unidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -52,8 +53,8 @@ class Vinculo(db.Model):
     situacao_vinculo:             Mapped[Optional[str]] = mapped_column(String(50)) # Descrição da situação do vínculo.
     data_inicio:                  Mapped[Optional[date]] = mapped_column() # Data de inclusão do vínculo.
     data_fim:                     Mapped[Optional[date]] = mapped_column() # Data de exclusão do vínculo.
-    atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -70,11 +71,12 @@ class Vinculo(db.Model):
     processo_formacao_avancada_vinculo: Mapped["ProcessoVinculo"] = db.relationship("ProcessoVinculo", back_populates='vinculo')
     processos:                    Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
     dados_cessao_vinculo:         Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
-    registro_diario_oficiais:    Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
+    registro_diario_oficiais:     Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
     ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
     inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
     inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
+    fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
@@ -108,4 +110,4 @@ class Vinculo(db.Model):
     
     @staticmethod
     def vinculos_ativos():
-        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
+        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now.date()))

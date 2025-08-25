@@ -36,4 +36,4 @@ class AutoLog(db.Model):
     request:                    Mapped[Optional[str]] = mapped_column(Text)
     request_params:             Mapped[Optional[str]] = mapped_column(Text)
     response:                   Mapped[Optional[str]] = mapped_column(Text)
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.

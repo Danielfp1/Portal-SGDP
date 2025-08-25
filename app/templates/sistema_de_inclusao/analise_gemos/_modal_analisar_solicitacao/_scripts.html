@@ -4,7 +4,7 @@
     * Mostra os campos de observação e contador de caracteres quando o status da solicitação é indeferido e faz com que eles sejam requeridos.
     */
     document.getElementById('status-solicitacao').addEventListener('change', function() {
-        if (this.value === 'Indeferido') {
+        if (this.value === 'Indeferido pela GEMOS') {
             document.getElementById('observacao-analista').classList.remove('d-none');
             document.querySelector('label[for="observacao-analista"]').classList.remove('d-none');
             document.getElementById('observacao-analista').required = true;
@@ -18,12 +18,13 @@
     /*
     * Função para abrir o modal para concluir uma solicitação
     */
-    function setUpdateItem(id, cre, municipio, funcao, processo, observacao) {
+    function setUpdateItem(id, cre, municipio, cargo, funcao, processo, observacao) {
 
         // Limpa os campos do modal
         document.querySelector('input[name="id"]').value = '';
         document.querySelector('input[name="cre"]').value = '';
         document.querySelector('input[name="municipio"]').value = '';
+        document.querySelector('input[name="cargo"]').value = '';
         document.querySelector('input[name="funcao"]').value = '';
         document.querySelector('input[name="processo"]').value = '';
         document.querySelector('textarea[name="observacao-cre"]').value = '';
@@ -35,6 +36,7 @@
         document.querySelector('input[name="cre"]').value = cre;
         document.querySelector('input[name="municipio"]').value = municipio;
         document.querySelector('input[name="funcao"]').value = funcao;
+        document.querySelector('input[name="cargo"]').value = cargo;
         document.querySelector('input[name="processo"]').value = processo;
         document.querySelector('textarea[name="observacao-cre"]').value = observacao;
         document.querySelector('textarea[name="observacao-analista"]').value = '';

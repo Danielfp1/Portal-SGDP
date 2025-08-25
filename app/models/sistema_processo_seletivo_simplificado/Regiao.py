@@ -34,8 +34,8 @@ class Regiao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     municipio_id:                   Mapped[int] = mapped_column(db.ForeignKey('SGDP_MUNICIPIOS.id')) # Id referente ao município provido da tabela SGDP_MUNICIPIOS.
     regiao:                         Mapped[str] = mapped_column(String(100)) # Região a que se refere o candidato.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     link_wordpress:                 Mapped[Optional[str]] = mapped_column(String(100)) #Link da região no wordpress
 
 # =================================================================================================================================================================

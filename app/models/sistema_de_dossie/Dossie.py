@@ -37,8 +37,8 @@ class Dossie(db.Model):
     pesq_cpf:          Mapped[str] = mapped_column(String(15))                                              # Número do CPF para consulta 11 caract, e zeros a esquerda.
     excluir:           Mapped[bool] = mapped_column()                                                       # Flag, para marcar solicitação de exclusão, não são excluidos de fato.
     mae:               Mapped[str] = mapped_column(String(255))                                             # Campo reservado para o nome da mãe, inicialmente veio em branco.
-    ataulizado_em:     Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now())    # Data e hora da última atualização do registro.
-    criado_em:         Mapped[datetime] = mapped_column(default=datetime.now())                             # Data e hora da criação do registro.
+    ataulizado_em:     Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)    # Data e hora da última atualização do registro.
+    criado_em:         Mapped[datetime] = mapped_column(default=datetime.now)                             # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

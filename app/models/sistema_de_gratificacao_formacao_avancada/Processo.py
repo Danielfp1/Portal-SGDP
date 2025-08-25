@@ -50,8 +50,8 @@ class Processo(db.Model):
     status:                         Mapped[str] = mapped_column(String(255)) # Status do processo.
     ref_pagamento:                  Mapped[str] = mapped_column(String(6), nullable=True) # Referência de pagamento do processo.
     anotacoes:                      Mapped[Optional[str]] = mapped_column(String(255)) # Anotações sobre o status do processo adicionados manualmente.
-    ataulizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    ataulizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

@@ -2,11 +2,14 @@
 
 {% block content %}
 
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 90%;}</style>
+
     {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">INCLUSÃO (SUCOT)</h1>
+    <h1 class="text-center fw-bold my-3">INCLUSÃO (CRE)</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page', **request.args) }}" method="GET">
         <select class="btn border p-2 text-start ps-3" name="status">
             <option>Pendentes</option>
             <option>Concluídas</option>
@@ -21,9 +24,10 @@
             <thead class="container">
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CRE</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Município</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Disciplina</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Função</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
@@ -31,23 +35,30 @@
             </thead>
 
             <tbody>
-                {% if solicitacoes|length == 0 %}
+                {% if data.inclusoes|length == 0 %}
                     <tr>
                         <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
                     </tr>
                 {% else %}
-                    {% for solicitacao in solicitacoes %}
+                    {% for inclusao in data.inclusoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.data_solicitacao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.regiao.regiao }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.disciplina }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.processo_sei }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">{{ inclusao.id }}</td>
+                                <td class="text-nowrap py-0">{{ inclusao.unidade.coordenacao_regional.nome }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.unidade.municipio.nome }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.cargo.id }} - {{ inclusao.cargo.descricao }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.funcao.id }} - {{ inclusao.funcao.descricao }}{% if inclusao.funcao.id == 36 %} ({{ inclusao.disciplina }}){% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ inclusao.numero_processo }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ inclusao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
+                                    {% if inclusao.status == "Análise pendente" %}
+                                        <button href="#" class="text-decoration-none btn px-3 py-0 bg-danger">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;" onclick="excluirInclusao('{{ inclusao.id }}')" title="Excluir solicitação">
+                                        </button>
+                                    {% else %}
+                                        <button href="#" class="text-decoration-none btn px-3 py-0 bg-primary" data-bs-toggle="modal" data-bs-target="#modalDocumentacao">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Incluir documentos" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
                                 </td>
                             </tr>
                     {% endfor %}
@@ -63,10 +74,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_sucot_page') }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_inclusao.criar_inclusao_cre_page') }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

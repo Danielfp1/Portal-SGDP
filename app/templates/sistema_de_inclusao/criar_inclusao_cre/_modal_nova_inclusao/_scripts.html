@@ -1,12 +1,34 @@
 <script>
     /*
+    * Variaveis pros campos do form
+    */
+    const metodo = document.getElementById('nova-inclusao-tipo');
+    const municipio = document.getElementById('nova-inclusao-municipio');
+    const unidade = document.getElementById('nova-inclusao-unidade');
+    const funcao = document.getElementById('nova-inclusao-funcao');
+    const disciplinaDiv = document.getElementById('disciplina-div');
+    const disciplina = document.getElementById('nova-inclusao-disciplina');
+    const observacao = document.getElementById('nova-inclusao-observacoes');
+    const botaoSubmit = document.getElementById('botao_submit');
+    const optionEmergencial = metodo.querySelector('option[value="contrato_emergencial"]');
+    const cargo = document.getElementById('nova-inclusao-cargo');
+
+    // vê se exibe disciplina ou não
+    funcao.addEventListener('change', toggleDisciplina);
+
+    // chama a validação de inscrição se mudar os campos que importam
+    metodo.addEventListener('change', validaInscricao);
+    disciplina.addEventListener('change', validaInscricao);
+
+    // valida o preenchimento do resto
+    document.getElementById('modalNovaInclusaoForm').addEventListener('input', validaCamposObrigatorios);
+
+    
+    /*
     * Mostra a disciplina ao selecionar as funções 36
     */
     function toggleDisciplina() {
-        const disciplinaDiv = document.getElementById('disciplina-div');
-        const funcaoSelect = document.getElementById('nova-inclusao-funcao');
-        
-        if (funcaoSelect.value === '36') {
+        if (funcao.value === '36') {
             disciplinaDiv.classList.remove('d-none');
         } else {
             disciplinaDiv.classList.add('d-none');
@@ -14,29 +36,81 @@
     }
 
     /*
-    * Verifica se todos os campos foram preenchidos antes de habilitar o botão de submit
-    */ 
-    document.getElementById('modalNovaInclusaoForm').addEventListener('input', function() {
-        const metodo = document.getElementById('nova-inclusao-tipo');
-        const municipio = document.getElementById('nova-inclusao-municipio');
-        const unidade = document.getElementById('nova-inclusao-unidade');
-        const funcao = document.getElementById('nova-inclusao-funcao');
-        const disciplina = document.getElementById('nova-inclusao-disciplina');
-        const observacao = document.getElementById('nova-inclusao-observacoes');
-        const botaoSubmit = document.getElementById('botao_submit');
+    * faz uma requisição pra verificar se tem inscrição no processo seletivo pra essa discplina nessa região e permite/bloqueia contrato emergencial
+    */
+    async function validaInscricao() {
+        const valorMetodoInclusao = metodo.value;
+        const valorDisciplina = disciplina.value;
+        const optionMunicipio = municipio.options[municipio.selectedIndex];
+        
+        // faz a requisição pra pegar o id do processo seletivo ativo no momento
+        const processoIdResp = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_processo_ativo', **request.args) }}");
+        const processoId = await processoIdResp.text();
 
-        // Verifica a função
-        if (disciplina.value == 36) {
-            toggleDisciplina();
-        } else {
-            toggleDisciplina();
+        console.log(processoId)
+        
+        let regioes = [];
+        try {
+            regioes = JSON.parse(optionMunicipio.dataset.regioes || "[]");
+        } catch (err) {
+            console.error("Erro ao ler regiões:", err);
+            return false;
         }
 
-        // Verifica os campos obrigatórios
-        if (metodo.value && municipio.value && unidade.value && funcao.value && (funcao.value !== '36' || disciplina.value)) {
+        // verifica se preencheu o necessário pra validar (se tem disciplina então é 36)
+        if (!valorMetodoInclusao || !valorDisciplina) return false;
+
+        // itera sobre as regioes do municipio pra ver se uma tem inscriçao no processo seletivo
+        for (const regiao of regioes){
+            nomeRegiao = regiao.regiao
+            try {
+                const resp = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page_selecionar_proxima_inscricao', **request.args) }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        processo_seletivo_id: processoId,
+                        municipio: nomeRegiao,
+                        disciplina: valorDisciplina
+                    })
+                });
+                
+                const data = await resp.json();
+    
+                if (data.status === "success" && data.message !== "Não há inscrições que atendam aos critérios de seleção.") {
+                    if (valorMetodoInclusao === "contrato_emergencial") {
+                        alert("Já existe inscrição para essa disciplina e município. Contrato Emergencial não permitido.");
+                        metodo.value = "";
+                        validaCamposObrigatorios();
+                        break;
+                    }
+                }
+    
+            } catch (err) {
+                console.error("Erro ao consultar inscrições:", err);
+                return false;
+            }
+        }
+    }
+
+    /*
+    * valida o preenchimento de todos os campos pra submit do form
+    */
+    function validaCamposObrigatorios() {
+        const todosPreenchidos =
+            metodo.value &&
+            municipio.value &&
+            unidade.value &&
+            funcao.value &&
+            cargo.value &&
+            (funcao.value !== '36' || disciplina.value);
+
+        if (todosPreenchidos) {
             botaoSubmit.classList.remove('disabled');
         } else {
             botaoSubmit.classList.add('disabled');
         }
-    });
+    }
+
 </script>

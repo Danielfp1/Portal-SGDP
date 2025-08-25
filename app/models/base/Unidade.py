@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo    
     from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
 
 # =================================================================================================================================================================
 # Model de Unidade
@@ -48,8 +49,8 @@ class Unidade(db.Model):
     caracteristica:             Mapped[Optional[str]] = mapped_column(String(100)) # Característica da unidade. Exemplo: CEPI 9h, CEPI 7h, etc.
     tipo:                       Mapped[Optional[str]] = mapped_column(String(100)) # Tipo da escola no Escola Estrutura.xlsx do Goiás 360.
     unidade_superior:           Mapped[Optional[int]] = mapped_column() # MDL da unidade superior.
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -62,3 +63,4 @@ class Unidade(db.Model):
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='unidade')
     assuntos:                   Mapped[List["AssuntoUnidade"]] = db.relationship("AssuntoUnidade", back_populates='unidade')
     vinculos:                   Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='unidade')
+    estabelecimentos:           Mapped[List["Estabelecimento"]] = db.relationship("Estabelecimento", back_populates='unidade')

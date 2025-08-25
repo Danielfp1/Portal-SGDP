@@ -43,7 +43,7 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Abre a planilha do Excel
-        wb = openpyxl.load_workbook(r"C:\Users\02379883130\Downloads\modelo_importacao_colaboradores preenchido.xlsx", data_only=True)
+        wb = openpyxl.load_workbook(r"C:\Users\02379883130\Downloads\modelo_importacao_colaboradores.xlsx", data_only=True)
         ws = wb["Planilha1"]
 
         # Preenche a coluna de estado civil

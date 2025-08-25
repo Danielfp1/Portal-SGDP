@@ -16,7 +16,7 @@ import urllib
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.services.sistema_de_progressao_horizontal.criar_planilha_inicial import criar_planilha_inicial
 from app.services.sistema_de_progressao_horizontal.criar_portaria import criar_portaria
-from app.services.sistema_de_progressao_horizontal.criacao_portaria_sei import enviar_portaria
+from app.services.sistema_de_progressao_horizontal.teste.criacao_portaria_sei import enviar_portaria
 from app.services.sistema_de_progressao_horizontal.criar_planilha_sead import criar_planilha_sead
 from app.services.sistema_de_progressao_horizontal.criar_previsao_progressao import criar_previsao_progressao
 from app.services.sistema_de_progressao_horizontal.bots.busca_manual import buscar_rh_multiprocessamento
@@ -147,11 +147,14 @@ def menu_envio_portaria():
 def enviar_portaria_sei():
     sei = request.form.get("num_sei")
     portaria = request.form.get("num_port")
+    corpoTexto = request.form.get("Corpo do Texto", "")
+    descricao = request.form.get("Descricao", "")
+
     html_path = os.path.expanduser(r'~/Desktop/PortariaProgressaoHorizontal.html')
     if not sei or not portaria:
         flash("É preciso inserir o processo do SEI e o número da portaria.", "error")
     try:
-        enviar_portaria(sei, portaria, html_path)
+        enviar_portaria(sei, portaria, corpoTexto, descricao)
         flash("Portaria enviada com sucesso!", "success")
     except Exception as e:
         flash("Erro ao enviar portaria.", "error")

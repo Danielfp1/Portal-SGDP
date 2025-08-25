@@ -61,8 +61,8 @@ class Inscricao(db.Model):
     flag_apto:                      Mapped[Optional[bool]] = mapped_column() # Flag que marca que a ação foi removida do sub judice.
     flag_inapto:                    Mapped[Optional[bool]] = mapped_column() # Flag que marca que a ação foi removida
     observacao:                     Mapped[Optional[str]] = mapped_column(String(100)) # Observação sobre a marcação das flags.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

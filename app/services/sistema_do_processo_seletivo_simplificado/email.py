@@ -182,7 +182,7 @@ def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato
         
         <p>Você também pode visualizar sua <a href="{link_pagina_convocacao}" target="_blank">convocação</a> no site oficial.</p>
 
-        <p>Apesar da convocação mencionar a entrevista on-line, essa etapa final acontecerá <b>presencialmente</b>.</p>
+        <p>Apesar da convocação mencionar a entrevista on-line, essa etapa final acontecerá <b>presencialmente</b>. Os candidatos que não puderem comparecer na CRE deverão <b>imediatamente</b> entrar em contato por meio dos contatos disponíveis no <a href="https://goias.gov.br/educacao/coordenacoes-regionais/">site da SEDUC</a>.</p>
 
         <p>Ressaltamos que esta medida é excepcional, adotada para garantir a finalização do processo seletivo em tempo hábil para a inclusão dos aprovados na folha de pagamento de junho/2025.</p>
 
@@ -251,7 +251,7 @@ def encaminhar_email_afin_alterado(destinatario, processo, dia, inicio, link, no
 
         <p><b>Data:</b> {dataInicio}<br>
         <b>Horário de Início:</b> {inicio}<br>
-        <b>Acesso à Reunião:</b>A entrevista ocorrerá, excepcionalmente, de forma presencial na CRE.</p>
+        <b>Acesso à Reunião:</b>A entrevista ocorrerá, excepcionalmente, de forma presencial na CRE. Os candidatos que não puderem comparecer na CRE deverão <b>imediatamente</b> entrar em contato por meio dos contatos disponíveis no <a href="https://goias.gov.br/educacao/coordenacoes-regionais/">site da SEDUC</a>.</p>
 
         <p>Não havendo nada mais a informar, encerro o expediente.</p>
 
