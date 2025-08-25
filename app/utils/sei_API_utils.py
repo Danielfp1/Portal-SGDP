@@ -267,3 +267,44 @@ def enviar_processo_analise(id, processo):
     
     except Exception as e:
         return False
+
+
+def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpoTexto, descricao, numero_portaria):
+    
+    response = requests.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": idUnidade,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 3,
+                "Numero":  f'{numero_portaria}',
+                "NomeArvore": " - SEDUC",
+                "Descricao": descricao,
+                "ConteudoSecoes": [
+                    {
+                        "Nome": "Preâmbulo",
+                        "Conteudo": ""
+                    },
+                    {
+                        "Nome": "ementa",
+                        "Conteudo": ""
+                    },
+                    {
+                        "Nome": "Nome do titular",
+                        "Conteudo": ""
+                    },
+                    {
+                        "Nome": "Corpo do Texto",
+                        "Conteudo": corpoTexto
+                    }
+                ]
+            }
+        }, 
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+
+    return response
+
+
