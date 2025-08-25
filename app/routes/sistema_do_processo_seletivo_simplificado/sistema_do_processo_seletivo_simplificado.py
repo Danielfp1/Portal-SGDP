@@ -831,25 +831,7 @@ def lancar_convocacoes_page():
                                       request.form.get('processo_sei'), 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
             else:
-                # encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
-                #                             request.form.get('inscricao'), 
-                #                             dados_inscricao["data"]["inscricoes"][0]['nome'], 
-                #                             dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
-                #                             dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
-                #                             dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-                #                             request.form.get('posicao'),
-                #                             request.form.get('modalidade'),
-                #                             request.form.get('diaReuniao'),
-                #                             request.form.get('horaInicio'),
-                #                             linksReuniao['linkCandidato'],
-                #                             url_page_convocacao)
-                # encaminhar_email_afin(email_afin, 
-                #                       request.form.get('processo_sei'), 
-                #                       request.form.get('diaReuniao'), 
-                #                       request.form.get('horaInicio'), 
-                #                       linksReuniao['linkCandidato'], 
-                #                       dados_inscricao["data"]["inscricoes"][0]['nome'])
-                encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
                                             request.form.get('inscricao'), 
                                             dados_inscricao["data"]["inscricoes"][0]['nome'], 
                                             dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
@@ -861,12 +843,30 @@ def lancar_convocacoes_page():
                                             request.form.get('horaInicio'),
                                             linksReuniao['linkCandidato'],
                                             url_page_convocacao)
-                encaminhar_email_afin_alterado(email_afin, 
+                encaminhar_email_afin(email_afin, 
                                       request.form.get('processo_sei'), 
                                       request.form.get('diaReuniao'), 
                                       request.form.get('horaInicio'), 
                                       linksReuniao['linkCandidato'], 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
+                # encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                #                             request.form.get('inscricao'), 
+                #                             dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                #                             dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                #                             dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                #                             dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                #                             request.form.get('posicao'),
+                #                             request.form.get('modalidade'),
+                #                             request.form.get('diaReuniao'),
+                #                             request.form.get('horaInicio'),
+                #                             linksReuniao['linkCandidato'],
+                #                             url_page_convocacao)
+                # encaminhar_email_afin_alterado(email_afin, 
+                #                       request.form.get('processo_sei'), 
+                #                       request.form.get('diaReuniao'), 
+                #                       request.form.get('horaInicio'), 
+                #                       linksReuniao['linkCandidato'], 
+                #                       dados_inscricao["data"]["inscricoes"][0]['nome'])
                 
             # # Inseri o despacho de convocação no SEI
             # response = inserir_despacho_convocacao(dados_inscricao["data"]["inscricoes"][0]['nome'], 
