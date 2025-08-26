@@ -273,3 +273,25 @@ def home_page_buscar_periodos():
 
     # Chama o serviço para buscar os períodos
     return buscar_periodos_service(cpf_servidor)
+
+
+@sistema_de_declaracoes_da_suponto_blueprint.route("/verificar_declaracao/<cpf>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Declarações da SUPONTO", descricao_nivel_minimo="Usuário")
+def home_page_verificar_declaracao(cpf):
+    """
+    Rota para verificar se já existe alguma declaração registrada para o CPF informado.
+
+    - /verificar_declaracao/<cpf> (GET)
+    """
+    try:
+        # Faz a requisição pra API interna
+        response = requests_session.get(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_declaracoes_da_suponto/verificar_declaracao/{cpf}"
+        )
+        json = response.json()
+
+        return jsonify(json)
+    except Exception as e:
+        logging.error(f"Erro ao verificar declaração: {e}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": "Erro ao verificar declaração."}), 500

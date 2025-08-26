@@ -26,7 +26,7 @@ class FCsServidor(db.Model):
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
     vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
-    fc_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_RAMIFICADO.id")) # Id referente a FC do vínculo relacionado.
+    fc_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_RAMIFICADO.id")) # Id referente a FC do vínculo relacionado.
     rubrica_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # Rubrica do vinculo
     data_fim_fc:                Mapped[Optional[date]] = mapped_column() # Data de término da FC no vínculo      
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.

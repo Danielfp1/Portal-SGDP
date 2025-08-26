@@ -1,0 +1,25 @@
+<script>
+    function fecharTodosModais() {
+        // seleciona todos os elementos com a classe 'modal' que estejam visíveis
+        const modais = document.querySelectorAll('.modal.show');
+        modais.forEach(modalEl => {
+            const modalInstance = bootstrap.Modal.getInstance(modalEl);
+            if(modalInstance) {
+                modalInstance.hide();
+            }
+        });
+    }
+
+    document.getElementById('botao-nao-modal-confirmacao').addEventListener('click', function() {
+        fecharTodosModais();
+    });
+    
+    document.getElementById('btnConfirmarContinuar').addEventListener('click', function() {
+        const modalEl = document.getElementById('modalConfirmacaoDeclaracao');
+        const modalInstance = bootstrap.Modal.getInstance(modalEl); // pega a instância que já está aberta
+        if (modalInstance) {
+            modalInstance.hide();
+        }
+    });
+    
+</script>
