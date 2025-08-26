@@ -24,7 +24,6 @@
             document.getElementById('posicao_pcd').value = '';
             document.getElementById('posicao_rf').value = '';
             document.getElementById('situacao').value = '';
-            document.getElementById('observacao').value = '';
             document.getElementById('incluir').classList.add('disabled');
             document.getElementById('incluir').classList.add('bg-secondary');
             document.getElementById('inapto').classList.add('disabled');
@@ -73,7 +72,7 @@
             document.getElementById('posicao_pcd').value = data.data.posicao_cota_pcds || '';
             document.getElementById('posicao_rf').value = data.data.posicao_cota_rf || '';
             document.getElementById('situacao').value = data.data.situacao || '';
-            document.getElementById('observacao').value = data.data.observacao || '';
+            // document.getElementById('observacao').value = data.data.observacao || '';
 
             if (!data.data.flag_sub_judice) {
 
