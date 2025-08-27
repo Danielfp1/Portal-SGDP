@@ -34,8 +34,8 @@ from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratific
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
 from app.routes.sistema_de_buscar_modulacoes_2.sistema_de_buscar_modulacoes_2 import sistema_de_buscar_modulacoes_2_blueprint
 from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
-from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio import sistema_de_estagio_probatorio_blueprint
 from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
+from app.routes.sistema_de_empenhos.sistema_de_empenhos import sistema_de_empenhos_blueprint
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -111,7 +111,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_de_aposentadoria')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
     app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
-
+    app.register_blueprint(sistema_de_empenhos_blueprint, url_prefix='/sistema_de_empenhos')
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
 
