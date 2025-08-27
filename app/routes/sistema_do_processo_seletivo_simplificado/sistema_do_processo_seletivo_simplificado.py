@@ -658,7 +658,8 @@ def lancar_convocacoes_page():
 
             # Faz a publicação de uma convocação emergencial
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
-                # Faz a publicação da convocação emergencial
+
+                # Faz a publicação da convocação emergencial no site da SEDUC
                 resposta = publica_convocacao_emergencial(request.form.get('disciplina'),
                                                request.form.get("municipio"),
                                                request.form.get("inputLotacao"))
@@ -667,6 +668,7 @@ def lancar_convocacoes_page():
                 if resposta['status'] == "error":
                     raise Exception(resposta['message'])
 
+                # Insere um documento no SEI
                 resposta_ = gerar_informativo_convocacao_emergencial(request.form.get('disciplina'),
                                                                     request.form.get("municipio"),
                                                                     request.form.get('processo_sei'))
@@ -694,7 +696,7 @@ def lancar_convocacoes_page():
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
             # Verifica o entrevistador
-            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer", "Celia", "Julliane", "Eliane"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
+            if request.form.get("entrevistador") not in ["SEDUC", "Stefania", "Suzete", "Florescer", "Celia", "Julliane", "Eliane", "CRE"] and request.form.get('inscricao') != "Não há inscrições que atendam aos critérios de seleção.":
                 flash("Entrevistador inválido.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
@@ -707,10 +709,10 @@ def lancar_convocacoes_page():
                 flash("Preencha a data da entrevista.", "error")
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
             
-            # # Testa a conexão para ver se o usuário está apto a encminhar o email
+            # Testa a conexão para ver se o usuário está apto a encaminhar o email (Solicitar desbloqueio para a TI ou atualizar para enviar pelo server)
             testar_conexao_smtp(os.getenv('EMAIL_PSS'), os.getenv('EMAIL_PSS_KEY'))
 
-            # Busca os dados do candidato
+            # Busca os dados do candidato para publicar a convocação no site da SEDUC no WordPress
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/inscricoes_by_processo_id_and_query", json={"processo_id": request.args.get('processo_id'), "query": request.form.get('inscricao'), "page": 1, "page_size": 15, "servidor_id": session["servidor"]["id"]})
             dados_inscricao = response.json()
             
@@ -718,7 +720,6 @@ def lancar_convocacoes_page():
                 flash(data["message"], data["status"])
                 return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
 
-            # Publica a convocação no site da SEDUC no WordPress
             url_page_convocacao = publica_convocacao(nome_convocado = dados_inscricao["data"]["inscricoes"][0]['nome'],
                                                      nro_inscricao = dados_inscricao["data"]["inscricoes"][0]['inscricao'],
                                                      posicao = str(request.form.get("posicao")),
@@ -728,7 +729,7 @@ def lancar_convocacoes_page():
                                                      materia = dados_inscricao["data"]["inscricoes"][0]['disciplina'],
                                                      url = dados_inscricao["data"]["inscricoes"][0]['regiao']['link_wordpress'])
             
-            # Gera a sala de reunião no Zoom
+            # Gera uma sala de reunião no Zoom
             entrevistador = request.form.get('entrevistador')
             if entrevistador == 'SEDUC':
                 client_id = os.getenv('ZOOM_PSS_SEDUC_CLIENT_ID')
@@ -796,12 +797,12 @@ def lancar_convocacoes_page():
                     client_id,
                     client_secret,
                     account_id)
-            elif entrevistador == 'Florescer':
+            elif entrevistador in ['Florescer', 'CRE']:
                 pass
             else:
                 raise ErroCriarReuniao('Entrevistador inválido.')
 
-            # Busca os contatos da coordenação regional
+            # Busca os contatos e envia os avisos da convocação por email
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_contato_coordenacao_regional", json={"coordenacao_regional_id": dados_inscricao['data']['inscricoes'][0]['cre']['id'], "nome_coordenacao_regional": "CENTRO DE ATEND. ED. FLORESCER"})
             contato = response.json()
             if contato["status"] == "error":
@@ -813,7 +814,6 @@ def lancar_convocacoes_page():
             else:
                 email_afin = contato['afin']['contato']
 
-            # Encaminha os emails de convocação e aviso
             if('Libras' in request.form.get('disciplina')):
                 encaminhar_email_convocacao_interprete(dados_inscricao["data"]["inscricoes"][0]['email'], 
                                             request.form.get('inscricao'), 
@@ -829,6 +829,25 @@ def lancar_convocacoes_page():
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
                 encaminhar_email_afin_interprete("casgoiania@seduc.go.gov.br", 
                                       request.form.get('processo_sei'), 
+                                      dados_inscricao["data"]["inscricoes"][0]['nome'])
+            elif entrevistador == 'CRE':
+                encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
+                                            request.form.get('inscricao'), 
+                                            dados_inscricao["data"]["inscricoes"][0]['nome'], 
+                                            dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
+                                            dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
+                                            request.form.get('posicao'),
+                                            request.form.get('modalidade'),
+                                            request.form.get('diaReuniao'),
+                                            request.form.get('horaInicio'),
+                                            linksReuniao['linkCandidato'],
+                                            url_page_convocacao)
+                encaminhar_email_afin_alterado(email_afin, 
+                                      request.form.get('processo_sei'), 
+                                      request.form.get('diaReuniao'), 
+                                      request.form.get('horaInicio'), 
+                                      linksReuniao['linkCandidato'], 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
             else:
                 encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
@@ -849,26 +868,8 @@ def lancar_convocacoes_page():
                                       request.form.get('horaInicio'), 
                                       linksReuniao['linkCandidato'], 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
-                # encaminhar_email_convocacao_alterado(dados_inscricao["data"]["inscricoes"][0]['email'], 
-                #                             request.form.get('inscricao'), 
-                #                             dados_inscricao["data"]["inscricoes"][0]['nome'], 
-                #                             dados_inscricao['data']['inscricoes'][0]['cre']['nome'], 
-                #                             dados_inscricao["data"]["inscricoes"][0]['regiao']['regiao'], 
-                #                             dados_inscricao["data"]["inscricoes"][0]['disciplina'], 
-                #                             request.form.get('posicao'),
-                #                             request.form.get('modalidade'),
-                #                             request.form.get('diaReuniao'),
-                #                             request.form.get('horaInicio'),
-                #                             linksReuniao['linkCandidato'],
-                #                             url_page_convocacao)
-                # encaminhar_email_afin_alterado(email_afin, 
-                #                       request.form.get('processo_sei'), 
-                #                       request.form.get('diaReuniao'), 
-                #                       request.form.get('horaInicio'), 
-                #                       linksReuniao['linkCandidato'], 
-                #                       dados_inscricao["data"]["inscricoes"][0]['nome'])
-                
-            # # Inseri o despacho de convocação no SEI
+
+            # # Insere o despacho de convocação no SEI
             # response = inserir_despacho_convocacao(dados_inscricao["data"]["inscricoes"][0]['nome'], 
             #                                        request.form.get('inscricao'), 
             #                                        request.form.get('posicao'),
@@ -882,7 +883,7 @@ def lancar_convocacoes_page():
             # if data["status"] == "error":
             #     raise Exception("não foi posivel gerar despacho")
             
-            # Registra as alterações no banco de dados
+            # Altera o registro no banco de dados
             if request.form.get("action") == "lancar_convocacao":
                 response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/lancar_convocacao", 
                                                  json={
@@ -897,7 +898,7 @@ def lancar_convocacoes_page():
                                                        })
                 data = response.json()
             
-            # Exibe modal com resultado e prossegue para a página de solicitações
+            # Retorna para a página de solicitações e exibe o status
             registrar_log("info", f"Usuário {session['servidor']['nome']} convocou o candidato {request.form.get('inscricao')} para o(a) {entrevistador} no dia {request.form.get('diaReuniao')} às {request.form.get('horaInicio')}.")
             flash(data["message"], data["status"])
             return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
@@ -916,7 +917,7 @@ def lancar_convocacoes_page():
         
         except Exception as e:
 
-            # # Deleta a sala de reunião caso ocorra algum erro
+            # Deleta a sala de reunião caso ocorra algum erro
             if(linksReuniao and linksReuniao.get("idReuniao")):
                 excluir_reuniao_zoom(linksReuniao["idReuniao"])
 
