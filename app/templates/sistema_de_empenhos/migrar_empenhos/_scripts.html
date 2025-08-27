@@ -1,0 +1,50 @@
+<script>
+document.getElementById("calcular").addEventListener("click", () => {
+
+    
+
+    // // Busca os valores da tabela
+    // const table = document.getElementById('data');
+    // const headers = [];
+    // const dataTypes = [];
+    // const data = [];
+    
+    // const headerCells = table.rows[0].cells;
+    // for (let i = 0; i < headerCells.length; i++) {
+    //     headers[i] = headerCells[i].innerText.trim();
+    //     dataTypes[i] = headerCells[i].getAttribute('data-type') || 'string';
+    // }
+
+    // for (let i = 1; i < table.rows.length; i++) {
+    //     const tableRow = table.rows[i];
+    //     const rowData = {};
+
+    //     for (let j = 0; j < tableRow.cells.length; j++) {
+    //         const cellValue = tableRow.cells[j].innerText.trim();
+    //         const header = headers[j];
+    //         const type = dataTypes[j];
+
+    //         if (type === 'number') {
+    //             rowData[header] = parseFloat(cellValue);
+    //         } else {
+    //             rowData[header] = cellValue;
+    //         }
+    //     }
+    //     data.push(rowData);
+    // }
+    
+    // // Começa a calcular as alterações necessárias
+    // for (let i = 0; i < data.length; i++) {
+    //     if (data[i]["Valor Necessário"] < data[i]["Valor"]) {
+    //         for (let j = i + 1; j < data.length; j++) {
+    //             if (data[j]["Valor"] > data[j]["Valor Necessário"]) {
+    //                 let necessario = data[i]["Valor Necessário"] - data[i]["Valor"];
+    //                 let folga = data[j]["Valor"] - data[j]["Valor Necessário"];
+    //                 console.log(`A natureza ${data[j]["Natureza"]} possui folga de R$${folga} para transferir para ${data[i]["Natureza"]}`);
+    //             }
+    //         }
+    //     }
+    // }
+
+});
+</script>
