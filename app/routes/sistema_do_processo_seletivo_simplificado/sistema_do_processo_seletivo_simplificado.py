@@ -841,13 +841,11 @@ def lancar_convocacoes_page():
                                             request.form.get('modalidade'),
                                             request.form.get('diaReuniao'),
                                             request.form.get('horaInicio'),
-                                            linksReuniao['linkCandidato'],
                                             url_page_convocacao)
                 encaminhar_email_afin_alterado(email_afin, 
                                       request.form.get('processo_sei'), 
                                       request.form.get('diaReuniao'), 
                                       request.form.get('horaInicio'), 
-                                      linksReuniao['linkCandidato'], 
                                       dados_inscricao["data"]["inscricoes"][0]['nome'])
             else:
                 encaminhar_email_convocacao(dados_inscricao["data"]["inscricoes"][0]['email'], 
