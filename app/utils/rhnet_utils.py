@@ -400,7 +400,8 @@ def consulta_servidor_pensionista_previdenciario(
     # Busca o CPF
     send_keys(driver, (By.NAME, "CPF"), cpf)
     click(driver, (By.NAME, 'pesquisar'))
-    
+
+    # Verifica por erro na consulta
     if alert_is_present(driver):
         alert = driver.switch_to.alert.text
         driver.switch_to.alert.accept()
@@ -421,6 +422,63 @@ def consulta_servidor_pensionista_previdenciario(
     return {
         "estado_civil": estado_civil,
     }
+
+
+def consulta_curso_servidor_pensionista_previdenciario(
+    driver: webdriver,
+    cpf: str
+) -> dict:
+    """
+    Retorna os cursos da consulta de servidores / pensionistas do RHNet.
+    
+    Args:
+        driver: Instância do Selenium WebDriver.
+        cpf: CPF a ser consultado.
+    
+    Returns:
+        dict: dicionário com os dados encontrados no RHNet.
+    """
+
+    # Muda para o frame principal e depois para o frame 'principal'
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Acessa a tela de consulta de ocorrências
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Servidor / Pensionista Previdenciário"]'))
+    
+    # Busca o CPF
+    send_keys(driver, (By.NAME, "CPF"), cpf)
+    click(driver, (By.NAME, 'pesquisar'))
+    
+    # Verifica por erro na consulta
+    if alert_is_present(driver):
+        alert = driver.switch_to.alert.text
+        driver.switch_to.alert.accept()
+        raise Exception(alert)
+
+    # Seleciona o registro na tabela
+    table = WebDriverWait(driver, 2).until(EC.presence_of_element_located((By.CLASS_NAME, "gridRh")))
+    driver.find_element(By.NAME, "selRegistro").click()
+    click(driver, (By.NAME, 'Consultar'))
+
+    # Abre a janela de formação escolar
+    click(driver, (By.XPATH, '//*[text()="Manter Formação Escolar"]'))
+    switch_to_window(driver, -1)
+    data = get_table_data(driver, (By.XPATH, '/html/body/form/center/div/div[2]/div/div[2]/table/tbody'))
+    if data[0][0] == 'Nenhum registro disponível.':
+        formatted_data = [{'CURSO': 'Nenhum registro disponível.', 'INSTITUIÇÃO': '', 'INÍCIO': '', 'DATA CONCLUSÃO': ''}]
+    else:
+        formatted_data = [{'CURSO': d[1], 'INSTITUIÇÃO': d[2], 'INÍCIO': d[3], 'DATA CONCLUSÃO': d[4]} for d in data]
+
+    # Retorna à pagina inicial
+    driver.close()
+    switch_to_window(driver, 0)
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+    click(driver, (By.NAME, 'OK'))
+
+    # Retorna os dados
+    return formatted_data
 
 
 def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
