@@ -155,7 +155,7 @@ def encaminhar_email_afin(destinatario, processo, dia, inicio, link, nome_candid
 
 
 
-def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link, link_pagina_convocacao):
+def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato, cre, municipio, disciplina, classificacao, modalidade, dia, inicio, link_pagina_convocacao):
     
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'
@@ -228,7 +228,7 @@ def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato
         raise ErroEncaminharEmail(f"Erro ao enviar email: {e}")
     
 
-def encaminhar_email_afin_alterado(destinatario, processo, dia, inicio, link, nome_candidato):
+def encaminhar_email_afin_alterado(destinatario, processo, dia, inicio, nome_candidato):
 
     # Configurações do servidor SMTP
     SMTP_SERVER = 'smtp.gmail.com'
