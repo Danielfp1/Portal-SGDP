@@ -78,6 +78,9 @@ def buscar_empenhos(sequencial: str):
 
 
 def calcular_migracoes():
+    """
+    Calcula as transferências necessárias.
+    """
 
     # Configuração do pandas
     pd.set_option('display.float_format', '{:.2f}'.format)
@@ -128,3 +131,16 @@ def calcular_migracoes():
     df_transferencias.to_excel(os.path.join(download_dir, "transferencias.xlsx"), index=False)
 
     return df, transferencias
+
+
+def migrar_empenhos():
+    """
+    Migra as transferências calculadas.
+    """
+
+    # Configuração do pandas
+    pd.set_option('display.float_format', '{:.2f}'.format)
+
+    # Carrega os dados buscados no SIOFI
+    dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
+    df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1")
