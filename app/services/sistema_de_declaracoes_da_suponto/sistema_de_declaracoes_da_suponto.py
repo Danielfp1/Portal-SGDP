@@ -223,11 +223,11 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
             nonlocal pending_request
             if pending_request:
                 pending_request = False
+
         page.on("request", on_request)
         page.on("response", on_response)
         page.on("requestfinished", on_request_finished)
         page.on("requestfailed", on_request_finished)
-
         # Faz login no portal
         page.goto("https://portal.go.gov.br/cas/login?TARGET=https%3A%2F%2Fportal.go.gov.br%2Fpas-acesso-app%2Fapp%2F#/apps")
         page.get_by_role("textbox", name="Usuário ou CPF").fill(os.getenv("usuario_Expresso"))
@@ -242,84 +242,95 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox").fill(formatar_cpf(cpf))
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar CPF").click()
         page.wait_for_load_state("networkidle")
-
-        # Verifica se houve um alerta
-        if dialog_listener:
-            message = dialog_listener.message
-            dialog_listener.dismiss()
-            return {"status": "success", "message": message, "periodos": []}
-        
-        # Pega o nome do servidor
-        nome_servidor = page.locator("frame[name=\"principal\"]").content_frame.locator("input[name=\"nome\"]").input_value()
-
-        # Busca as opções de vínculo
-        options = page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"] option")
-        count = options.count()
         vinculos = []
-        for i in range(1, count):
-
-            # Seleciona a opção de vínculo
-            option = options.nth(i)
-            text = option.inner_text()
-
-            # Verifica se o cargo é de acerto
-            if "ACERTO" in text or " 84 " in text:
-                continue
-
-            # Verifica se o cargo é temporário
-            if not "Temp" in text and not "C.T." in text:
-                continue
-
-            # Pega os dados da opção de vínculo
-            vinculo = option.get_attribute("value")
-            if any(v['vinculo'] == vinculo for v in vinculos):
-                continue # Pula se esse vínculo já estiver na lista
-            
-            data_inicio = text.split(" - ", 1)[0]
-            cargo = text.split(" - ", 1)[1]
-            cargo = re.sub(r'\s*\[\d+\]\s*$', '', cargo).strip()  # regex pra remover qualquer [vínculo] que tem no final do nome
-
-            # Seleciona a opção de vínculo
-            try:
-                page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"]").select_option(vinculo, timeout=5000)
-                page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
-            except:
-                pass
-            page.wait_for_load_state("networkidle")
-            if pending_request is None or pending_request:
-                time.sleep(1)
+        nome_servidor = ""
         
-            # Busca a data de término do vínculo na tabela de ocorrências. Não é preciso se preocupar com ocorrências de exclusão de funções comissionadas, pois se trata de contratos temporários.
-            tabelaOcorrencias = page.locator("frame[name=\"principal\"]").content_frame.locator("[class=\"gridRh\"] tbody")\
-                .evaluate('table => Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.innerText))')
-            exclusoes = [data for data in tabelaOcorrencias if "Exclusao" in data[4]]
-            data_fim = exclusoes[-1][6] if exclusoes else None
+        if not dialog_listener or dialog_listener.message != "CPF inexistente ou Usuário não pode acessar dados desse CPF":
+             
+            # Pega o nome do servidor
+            nome_servidor = page.locator("frame[name=\"principal\"]").content_frame.locator("input[name=\"nome\"]").input_value()
 
-            # Adiciona os dados do vínculo à lista
-            data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").strftime("%Y-%m-%d")
-            data_fim = datetime.strptime(data_fim, "%d/%m/%Y").strftime("%Y-%m-%d") if data_fim else None
-            vinculos.append({"vinculo": vinculo, "cargo": cargo, "data_inicio": data_inicio, "data_fim": data_fim})
+            # Busca as opções de vínculo
+            options = page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"] option")
+            count = options.count()
+            vinculos = []
+            for i in range(1, count):
 
-        # Busca a ficha financeira
+                # Seleciona a opção de vínculo
+                option = options.nth(i)
+                text = option.inner_text()
+
+                # Verifica se o cargo é de acerto
+                if "ACERTO" in text or " 84 " in text:
+                    continue
+
+                # Verifica se o cargo é temporário
+                if not "Temp" in text and not "C.T." in text:
+                    continue
+
+                # Pega os dados da opção de vínculo
+                vinculo = option.get_attribute("value")
+                if any(v['vinculo'] == vinculo for v in vinculos):
+                    continue # Pula se esse vínculo já estiver na lista
+                
+                data_inicio = text.split(" - ", 1)[0]
+                cargo = text.split(" - ", 1)[1]
+                cargo = re.sub(r'\s*\[\d+\]\s*$', '', cargo).strip()  # regex pra remover qualquer [vínculo] que tem no final do nome
+
+                # Seleciona a opção de vínculo
+                try:
+                    page.locator("frame[name=\"principal\"]").content_frame.locator("select[name=\"codVinculo\"]").select_option(vinculo, timeout=5000)
+                    page.locator("frame[name=\"principal\"]").content_frame.get_by_role("cell", name="Todas Consultar").get_by_role("button").click()
+                except:
+                    pass
+                page.wait_for_load_state("networkidle")
+                if pending_request is None or pending_request:
+                    time.sleep(1)
+            
+                # Busca a data de término do vínculo na tabela de ocorrências. Não é preciso se preocupar com ocorrências de exclusão de funções comissionadas, pois se trata de contratos temporários.
+                tabelaOcorrencias = page.locator("frame[name=\"principal\"]").content_frame.locator("[class=\"gridRh\"] tbody")\
+                    .evaluate('table => Array.from(table.rows).map(row => Array.from(row.cells).map(cell => cell.innerText))')
+                exclusoes = [data for data in tabelaOcorrencias if "Exclusao" in data[4]]
+                data_fim = exclusoes[-1][6] if exclusoes else None
+
+                # Adiciona os dados do vínculo à lista
+                data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").strftime("%Y-%m-%d")
+                data_fim = datetime.strptime(data_fim, "%d/%m/%Y").strftime("%Y-%m-%d") if data_fim else None
+                vinculos.append({"vinculo": vinculo, "cargo": cargo, "data_inicio": data_inicio, "data_fim": data_fim})
+        
+        else:
+            dialog_listener.dismiss()
+
         page.locator("frame[name=\"menu\"]").content_frame.get_by_text("Processamento").click()
         page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Consultar Ficha Financeira").click()
         page.locator("frame[name=\"principal\"]").content_frame.get_by_text("Ficha Financeira Anual Completa").click()
-        page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").click()
-        while page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").input_value() != "1900":
-            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").clear()
-            page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:").fill("1900")
+
+        # Garante que o ano início seja 1900
+        ano_inicio_box = page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="Ano Início:")
+        ano_inicio_box.click()
+        while ano_inicio_box.input_value() != "1900":
+            ano_inicio_box.clear()
+            ano_inicio_box.fill("1900")
+
+        # Preenche o CPF
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("textbox", name="CPF:").fill(formatar_cpf(cpf))
         page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Consultar CPF").click()
+
+        # Seleciona o resultado
         page.locator("frame[name=\"principal\"]").content_frame.locator("tbody[id=\"frCadastro:tbpessoasFisicas_data\"] tr").click()
+
+        # Espera o download do PDF
         with page.expect_download() as download_info:
             page.locator("frame[name=\"principal\"]").content_frame.get_by_role("button", name="Gerar Relatório").click()
         page.wait_for_load_state("networkidle")
-        
+
         # Limpa o diretório e escreve o novo arquivo no diretório especificado
         save_dir = os.path.join("tmp", session["sistema_atual"]["nome"])
         if os.path.exists(save_dir):
-            shutil.rmtree(save_dir)  # Remove todos os arquivos e subpastas
-        os.makedirs(save_dir, exist_ok=True)  # Recria o diretório limpo
+            shutil.rmtree(save_dir)
+        os.makedirs(save_dir, exist_ok=True)
+
+        # Salva o PDF baixado
         with open(download_info.value.path(), 'rb') as source_file:
             file_content = source_file.read()
         save_path = os.path.join(save_dir, f"ficha_financeira_{cpf}.pdf")
@@ -328,6 +339,6 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
 
         # Abre o PDF
         webbrowser.open(save_path)
-
+        
         # Retorna a lista de vinculos
         return {"status": "success", "message": "Períodos encontrados com sucesso.", "periodos": vinculos, "nome": nome_servidor}
