@@ -12,11 +12,13 @@ import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 from werkzeug.exceptions import NotFound
 from sqlalchemy.orm import selectinload
+from sqlalchemy import and_
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
+from app.config.db import db
 from app.services.sistema_de_inclusao.sistema_de_inclusao import buscar_dados_pessoais
 
 ################################################################################################################################################################################################
@@ -127,35 +129,86 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     # Dados de desenvolvimento
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
-    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
     from app.models.base.Cargo import Cargo
-    from app.models.sistema_de_inclusao.Vaga import Vaga
-    from sqlalchemy import or_
-    from datetime import date
-
+    from app.models.base.Funcao import Funcao
+    from app.models.base.Unidade import Unidade
+    from app.models.base.Servidor import Servidor
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Modulacao import Modulacao
+    from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+        
     try:
         # cria o processo no SEI
-        resp = criar_processo_com_oficio(15916, 588, 0)
+        try:
+            nome_usuario = session['servidor']['nome']
+            funcao_usuario_id = session['modulacao']['funcao_id']
 
-        numero_processo = resp["data"]["ProcedimentoFormatado"]
+            unidade_obj = Unidade.query.get(unidade)
+            funcao_obj = Funcao.query.get(funcao_id)
+            cargo_obj = Cargo.query.get(cargo_id)
+            funcao_usuario_obj = Funcao.query.get(funcao_usuario_id)
+            
+            # busca o nome e o coordenador da CRE
+            coordenador_nome = ""
+            cre_nome = ""
+            cre_info = (
+                db.session.query(CoordenacaoRegional.nome, Servidor.nome)
+                .join(Unidade, Unidade.coordenacao_regional_id == CoordenacaoRegional.id)
+                .join(Modulacao, Modulacao.unidade_id == Unidade.id)
+                .join(Vinculo, Vinculo.id == Modulacao.vinculo_id)
+                .join(Servidor, Servidor.id == Vinculo.servidor_id)
+                .filter(
+                    Unidade.mdl == unidade_obj.unidade_superior,  # acha a CRE pelo mdl
+                    Modulacao.funcao_id == 581
+                )
+                .first()
+            )
+            cre_nome = cre_info[0] if cre_info else ""
+            coordenador_nome = cre_info[1] if cre_info else ""
 
-        inclusao = Inclusao(
-            unidade_id=unidade,
-            funcao_id=funcao_id,
-            cargo_id=cargo_id,
-            disciplina=disciplina,
-            observacao_cre=observacoes,
-            tipo_inclusao=tipo_inclusao,
-            status="Análise pendente",
-            numero_processo=numero_processo
-        )
-        inclusao.save()
+            # monta o dicionário com os dados para substituir os placeholders no ofício
+            inclusao_data = {
+                "unidade": unidade_obj.nome_folha if unidade_obj else "",
+                "funcao": funcao_obj.descricao if funcao_obj else "",
+                "cargo": cargo_obj.descricao if cargo_obj else "",
+                "disciplina": disciplina or "",
+                "obs": observacoes or "",
+                "nome_usuario": nome_usuario,
+                "funcao_usuario": funcao_usuario_obj.descricao if funcao_usuario_obj else "",
+                "nome_CRE": cre_nome,
+                "coordenador_CRE": coordenador_nome
+            }
+            resp = criar_processo_com_oficio(15916, 588, 0, inclusao_data)
+            numero_processo = resp["data"]["ProcedimentoFormatado"]
 
-        flash(f"Inclusão criada com sucesso! Processo: {numero_processo}", "success")
+        except Exception as e:
+            logging.error(f"Erro ao criar processo no SEI: {e}")
+            flash("Erro ao criar processo no SEI! Inclusão não realizada.", "error")
+            # sai da função para não tentar salvar a inclusão se der pobrema
+            return  redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
+
+        # salva a inclusão no banco
+        try:
+            inclusao = Inclusao(
+                unidade_id=unidade,
+                funcao_id=funcao_id,
+                cargo_id=cargo_id,
+                disciplina=disciplina,
+                observacao_cre=observacoes,
+                tipo_inclusao=tipo_inclusao,
+                status="Análise pendente",
+                numero_processo=numero_processo
+            )
+            inclusao.save()
+            flash(f"Inclusão criada com sucesso! Processo: {numero_processo}", "success")
+
+        except Exception as e:
+            logging.error(f"Erro ao salvar inclusão no banco: {e}")
+            flash("Processo criado no SEI, mas ocorreu erro ao salvar a inclusão no sistema!", "warning")
 
     except Exception as e:
-        logging.error(f"Erro ao criar inclusão ou processo: {e}")
-        flash("Erro ao criar inclusão!", "error")
+        logging.critical(f"Erro inesperado: {e}")
+        flash("Erro inesperado ao processar a solicitação.", "error")
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 

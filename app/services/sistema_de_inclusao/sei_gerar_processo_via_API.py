@@ -11,7 +11,7 @@ from app.utils.sei_API_utils import requisicao_gerar_processo
 # Imports de terceiro
 
 
-def criar_processo_com_oficio(id_unidade, id_tipo_procedimento, nivel_acesso, id_hipotese_legal=None):
+def criar_processo_com_oficio(id_unidade, id_tipo_procedimento, nivel_acesso, inclusao_data, id_hipotese_legal=None):
     """
     Cria um processo no SEI com um documento inicial.
     
@@ -23,29 +23,46 @@ def criar_processo_com_oficio(id_unidade, id_tipo_procedimento, nivel_acesso, id
         id_serie_documento (int): ID da série que define o tipo de documento no SEI.
     """
 
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\Endereçamento-assunto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
+        assunto = f.read()
+    assunto = assunto.replace("\n", "")
+    while "  " in assunto:
+        assunto = assunto.replace("  ", " ")
+
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
+        corpo_texto = f.read()
+    corpo_texto = corpo_texto.replace("\n", "")
+    while "  " in corpo_texto:
+        corpo_texto = corpo_texto.replace("  ", " ")
+        
+    corpo_texto = corpo_texto.replace("@funcao@", inclusao_data["funcao"])
+    corpo_texto = corpo_texto.replace("@unidade@", inclusao_data["unidade"])
+    corpo_texto = corpo_texto.replace("@cargo@", inclusao_data["cargo"])
+    corpo_texto = corpo_texto.replace("@obs@", inclusao_data["obs"])
+    corpo_texto = corpo_texto.replace("@usuario@", inclusao_data["nome_usuario"])
+    corpo_texto = corpo_texto.replace("@funcao_usuario@", inclusao_data["funcao_usuario"])
+    corpo_texto = corpo_texto.replace("@nome_CRE@", inclusao_data["nome_CRE"])
+    corpo_texto = corpo_texto.replace("@coordenador_CRE@", inclusao_data["coordenador_CRE"])
+    
     dados = [
         {
-            "Nome": "Data do Documento",
-            "Conteudo": "<h1>Teste</h1><br>"
-        },
-        {
             "Nome": "Endereçamento-Vocativo-Destinatario",
-            "Conteudo": "<h1>Teste</h1><br>"
+            "Conteudo": ""
         },
         {
             "Nome": "Endereçamento-assunto",
-            "Conteudo": "<h1>Teste</h1><br>"
+            "Conteudo": assunto
         },
         {
             "Nome": "Vocativo",
-            "Conteudo": "<h1>Teste</h1><br>"
+            "Conteudo": ""
         },
         {
             "Nome": "Corpo do Texto",
-            "Conteudo": "<h1>Teste</h1><br>"
+            "Conteudo": corpo_texto
         }
     ]
-    
+
     try:
         # Monta o documento
         documentos = [{
