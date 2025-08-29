@@ -212,7 +212,18 @@ def criar_inclusao_cre_page_nova_inclusao():
 
     return redirect(url_for("sistema_de_inclusao.criar_inclusao_cre_page", **request.args))
 
+@sistema_de_inclusao_blueprint.route("/criar_inclusao_dados_cadastrais_page", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Inclusão", descricao_nivel_minimo="Usuário")
+def criar_inclusao_dados_cadastrais_page():
+    """
+    Rota para a página de dados cadastrais de uma inclusão.
+    """
+    
+    # Renderiza a página
+    return render_template("sistema_de_inclusao/criar_inclusao_cre/dados_cadastrais/dados_cadastrais.html", base_url=os.getenv("BASE_URL"))
 
+    
 
 @sistema_de_inclusao_blueprint.route("/criar_inclusao_buscar_dados_pessoais", methods=["POST"])
 @login_requerido()
