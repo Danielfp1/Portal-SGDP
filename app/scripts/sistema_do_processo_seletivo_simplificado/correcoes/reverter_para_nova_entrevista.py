@@ -43,13 +43,13 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Procura a inscrição
-        inscricao = Inscricao.query.filter(Inscricao.inscricao == 94297).first()
+        inscricao = Inscricao.query.filter(Inscricao.inscricao == 131604).first()
 
         # Verifica se já foi feita uma nova convocação na mesma convocação
         convocacao = inscricao.convocacoes[-1]
         convocacoes = convocacao.solicitacao.convocacoes
         if convocacoes[-1].inscricao.inscricao != inscricao.inscricao:
-            logging.info(f"Já foi feita uma nova convocação na mesma solicitação: Solicitação de id nº {convocacoes[-1].solicitacao.id} - Inscrição nº {convocacoes[-1].inscricao.inscricao} - Convocação de id nº {convocacoes[-1].id}.")
+            logging.info(f"Já foi feita uma nova convocação na mesma solicitação do candidato {inscricao.inscricao} - {inscricao.nome}: Solicitação de id nº {convocacoes[-1].solicitacao.id} - Inscrição nº {convocacoes[-1].inscricao.inscricao} - {convocacoes[-1].inscricao.nome} - Convocação de id nº {convocacoes[-1].id}. Será necessário contatar o candidato de inscrição nº {convocacoes[-1].inscricao.inscricao} - {convocacoes[-1].inscricao.nome} por {convocacoes[-1].inscricao.email}/{convocacoes[-1].inscricao.telefone_celular}/{convocacoes[-1].inscricao.telefone_residencial} e remover sua convocação do site em: {convocacoes[-1].inscricao.regiao.link_wordpress} -  {convocacoes[-1].inscricao.disciplina}.")
             sys.exit(0)
         
         # Reverte a convocação
