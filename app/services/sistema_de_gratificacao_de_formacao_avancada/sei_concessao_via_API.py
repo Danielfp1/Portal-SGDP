@@ -133,10 +133,18 @@ def gerar_concessao(data):
             corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
             corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
             corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
-            corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes.encode('latin1').decode('utf-8'))
-            corpoTextoProcessado = corpoTextoProcessado.replace("@ano_ref@", str(ano))
             corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
-                            
+
+            if processo['resposta_comissao'] == "contraria":
+                corpoTextoProcessado = corpoTextoProcessado.replace(", a partir de <b>01 de @mes_ref@ de @ano_ref@</b>", "")
+                corpoTextoProcessado = corpoTextoProcessado.replace("deferimento", "indeferimento")
+                corpoTextoProcessado = corpoTextoProcessado.replace("@resposta_comissao@", " não ")
+                
+            else:
+                corpoTextoProcessado = corpoTextoProcessado.replace("@resposta_comissao@", " ")
+                corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes.encode('latin1').decode('utf-8'))
+                corpoTextoProcessado = corpoTextoProcessado.replace("@ano_ref@", str(ano))
+
             # Troca a frase contida no documento
             if processo['porcentagem'] == "10%":
                 corpoTextoProcessado = corpoTextoProcessado.replace("@", "uma vez que já possui implementado aos proventos atuais, 40% (quarenta por cento), totalizando assim, 50% (cinquenta por cento),")

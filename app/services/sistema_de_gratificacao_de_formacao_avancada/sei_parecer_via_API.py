@@ -177,12 +177,13 @@ def gerar_parecer(data):
                 status_incluir = response_incluir_data.get("status", "").lower()
 
                 if status_incluir in ["success", "sucesso"]:
+                    idDocumento = response_incluir_data['data']['DocumentoFormatado']
                     continuar = atualizar_registro(
                         processo['id'],
                         processo['processo'],
-                        "Documento gerado com sucesso"
+                        "Documento gerado com sucesso",
+                        idDocumento
                     )
-                    idDocumento = response_incluir_data['data']['DocumentoFormatado']
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 else:
@@ -240,13 +241,14 @@ def gerar_parecer(data):
 
     
 
-def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
+def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str, idDocumento: str = None):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "resposta_sei": resposta_sei_parecer,
-            "automacao": "parecer"
+            "automacao": "parecer",
+            "idDocumento": idDocumento
         })
 
         # Pega a resposta da requisição
