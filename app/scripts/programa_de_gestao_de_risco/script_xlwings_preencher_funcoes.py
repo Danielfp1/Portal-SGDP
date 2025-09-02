@@ -12,7 +12,7 @@
 import os
 import sys
 from datetime import datetime
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
 import openpyxl
@@ -44,8 +44,8 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Abre a planilha
-        wb = xw.Book(r"C:\Users\02379883130\Downloads\SGG.xlsx")
-        sheet = wb.sheets['Dados'] 
+        wb = xw.Book(r"C:\Users\02379883130\Downloads\todos.xlsx")
+        sheet = wb.sheets['Planilha1'] 
 
         # Itera sobre as linhas
         i = 1
@@ -57,7 +57,7 @@ if __name__ == "__main__":
                 break
 
             # Ignora linhas já preenchidas
-            if sheet.range(f'M{i}').value:
+            if sheet.range(f'O{i}').value:
                 continue
 
             funcoes = db.session.execute(text(f"""
@@ -67,9 +67,9 @@ if __name__ == "__main__":
                 JOIN SGDP_VINCULOS v ON v.id = m.vinculo_id
                 JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
                 WHERE 
-                    v.vinculo = {sheet.range(f'B{i}').value}
+                    v.vinculo = {sheet.range(f'C{i}').value}
                     AND m.data_retirada IS NULL
                 GROUP BY m.vinculo_id
             """)).fetchone()
 
-            sheet.range(f'M{i}').value = funcoes
+            sheet.range(f'O{i}').value = funcoes
