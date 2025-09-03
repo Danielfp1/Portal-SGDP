@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.base.Contato import Contato
     from app.models.sistema_de_agendamentos.Agendamento import Agendamento
     from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
+    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -56,6 +57,7 @@ class Servidor(db.Model, UserMixin):
     vinculos:          Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='servidor')
     agendamentos:      Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='servidor')
     processos:         Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='servidor')
+    dados_servidor:    Mapped["DadosServidor"] = db.relationship("DadosServidor", back_populates='servidor')
 
 # =================================================================================================================================================================
 # Métodos da classe
