@@ -44,7 +44,7 @@ except ImportError:
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 5
+num_processos = 10
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -175,7 +175,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
 
                 # Reinicia o driver para uma nova tentativa
                 try:
-                    acessar_rhnet(driver)
+                    acessar_rhnet(driver, portal="Portal Goiás")
                 except:
                     driver = finalizar_driver()
 

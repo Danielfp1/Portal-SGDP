@@ -54,7 +54,7 @@ from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_sem_vinculos 
 from app.services.sistema_de_atualizacao_do_banco.updates.modulacoes_sem_vinculo import atualizar_modulacoes_sem_vinculo # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo import verificar_processo_seletivo      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.verificacoes.ocorrencias import verificar_ocorrencias                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.ocorrencias import verificar_ocorrencias                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 
 ################################################################################################################################################################################################
