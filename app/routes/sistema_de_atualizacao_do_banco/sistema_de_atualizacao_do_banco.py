@@ -23,6 +23,7 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PREPROCESSING_INFO,
     ATUALIZACOES_DIARIAS,
     ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS,
+    WEBSCRAPING_DEMORADO,
 )
 
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -54,7 +55,9 @@ from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_sem_vinculos 
 from app.services.sistema_de_atualizacao_do_banco.updates.modulacoes_sem_vinculo import atualizar_modulacoes_sem_vinculo # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo import verificar_processo_seletivo      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.webscraping.ocorrencias import verificar_ocorrencias                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_ocorrencias import buscar_ocorrencias                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_dados_servidor_sfr import buscar_dados_sfr         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+# from app.services.sistema_de_atualizacao_do_banco.verificacoes.verificar_diferencas_modulacao import verificar_dados_sfr # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 
 ################################################################################################################################################################################################
@@ -88,7 +91,7 @@ def home():
             info["ultima_atualizacao"] = "Não encontrado."
 
     # Procura a data da última atualização de cada tabela
-    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS:
+    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + WEBSCRAPING_DEMORADO:
         atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
         if atualizacao:
             info["ultima_atualizacao"] = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
@@ -100,7 +103,8 @@ def home():
                            webscraping=WEBSCRAPING_INFO, 
                            preprocessing=PREPROCESSING_INFO, 
                            atualizacoes_diarias=ATUALIZACOES_DIARIAS, 
-                           atualizacoes_diarias_outros_sistemas=ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS)
+                           atualizacoes_diarias_outros_sistemas=ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS,
+                           webscraping_demorado=WEBSCRAPING_DEMORADO)
 
 
 @sistema_de_atualizacao_do_banco_blueprint.route("/service", methods=["POST"])

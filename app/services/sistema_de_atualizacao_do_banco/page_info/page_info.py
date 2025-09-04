@@ -84,5 +84,9 @@ ATUALIZACOES_DIARIAS = [
 ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
     {"nome": "Processo Seletivo", "descricao": "Verifica pela inclusão de um vínculo relacionado a uma convocação do processo seletivo.", "id": "verificar_processo_seletivo", "action": "verificar_processo_seletivo()", "tabela": "SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES", "sistema": "Expresso"},
     {"nome": "Declarações", "descricao": "Verifica se as declarações de tempo de serviço foram assinadas pela Tânia.", "id": "verificar_declaracoes", "action": "verificar_declaracoes()", "tabela": "SGDP_SISTEMA_DECLARACOES_SUPONTO_DECLARACOES", "sistema": "Expresso"},
-    {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "verificar_ocorrencias", "action": "verificar_ocorrencias()", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso"},
+]
+
+WEBSCRAPING_DEMORADO = [
+    {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "buscar_ocorrencias", "action": "buscar_ocorrencias()", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso"},
+    {"nome": "Dados SFR", "descricao": "Busca os dados dos servidores ativos no SFR.", "id": "buscar_dados_sfr", "action": "buscar_dados_sfr()", "tabela": "SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR", "sistema": "Expresso"},
 ]

@@ -16,6 +16,7 @@ from datetime import datetime
 from sqlalchemy import text
 from flask import has_app_context
 
+
 # Imports locais
 try:
     from app.config.db import db
@@ -23,8 +24,9 @@ try:
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
-    from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr
+    from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.db_utils import set_ultima_atualizacao
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
     from app.config.config import create_context
@@ -33,8 +35,9 @@ except ImportError:
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
-    from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr
+    from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.db_utils import set_ultima_atualizacao
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -152,7 +155,7 @@ def buscar_dados_servidor(rows: list, result_queue) -> None:
                     driver = iniciar_driver()
 
                 # Busca os afastamentos do servidor e envia para o banco de dados
-                dados_servidor = buscar_dados_sfr(driver, row.get("cpf"))
+                dados_servidor = buscar_dados(driver, row.get("cpf"))
                 result_queue.put({"servidor_id": row.get("servidor_id"), "dados_servidor": dados_servidor})
                 break
 
@@ -246,23 +249,16 @@ def result_writer(result_queue):
             try:
 
                 # Pega o último resultado da fila
-                result = result_queue.get()
-                
-                # Finaliza a função após sinal de finalização
-                if result == "DONE":
-                    return
+                result = result_queue.get(timeout=60)
 
                 # Atualiza os dados do banco
                 atualizar_db(result)
                 
             except Empty:
-
-                # Continua tentando buscar resultados após exceção quando a aplicação busca uma lista vazia
-                time.sleep(1)
-                continue
+                return
 
 
-def verificar_ocorrencias():
+def buscar_dados_sfr():
 
     # Traz os registros do banco
     logging.info("Carregando dados de vínculos ativos.")
@@ -283,13 +279,12 @@ def verificar_ocorrencias():
     for p in processes:
         p.join()
         
-    # Envia sinal de finalização
     logging.info("Extração de dados dos servidores finalizada.")
-    result_queue.put("DONE")
     writer_process.join()
-
+    set_ultima_atualizacao("SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR")
+    return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
 
 if __name__ == "__main__":
-    verificar_ocorrencias()
+    buscar_dados_sfr()
 
 

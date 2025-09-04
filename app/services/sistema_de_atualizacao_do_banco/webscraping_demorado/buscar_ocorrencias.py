@@ -27,6 +27,7 @@ try:
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.db_utils import set_ultima_atualizacao
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
     from app.config.config import create_context
@@ -39,6 +40,7 @@ except ImportError:
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
     from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.db_utils import set_ultima_atualizacao
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -74,7 +76,7 @@ def buscar_registros_db():
                 LEFT JOIN 
                     SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
                 WHERE
-                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) and servidor.cpf = '023.798.831-30'
                 GROUP BY 
                     vinculo.id, 
                     vinculo.vinculo, 
@@ -251,23 +253,16 @@ def result_writer(result_queue):
             try:
 
                 # Pega o último resultado da fila
-                result = result_queue.get()
-                
-                # Finaliza a função após sinal de finalização
-                if result == "DONE":
-                    return
+                result = result_queue.get(timeout=60)
 
                 # Atualiza os dados do banco
                 atualizar_db(result)
                 
             except Empty:
-
-                # Continua tentando buscar resultados após exceção quando a aplicação busca uma lista vazia
-                time.sleep(1)
-                continue
+                return
 
 
-def verificar_ocorrencias():
+def buscar_ocorrencias():
 
     # Traz os registros do banco
     logging.info("Carregando dados de vínculos ativos.")
@@ -288,13 +283,13 @@ def verificar_ocorrencias():
     for p in processes:
         p.join()
         
-    # Envia sinal de finalização
     logging.info("Atualização de vínculos finalizada.")
-    result_queue.put("DONE")
     writer_process.join()
+    set_ultima_atualizacao("SGDP_OCORRENCIAS")
+    return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
 
 
 if __name__ == "__main__":
-    verificar_ocorrencias()
+    buscar_ocorrencias()
 
 
