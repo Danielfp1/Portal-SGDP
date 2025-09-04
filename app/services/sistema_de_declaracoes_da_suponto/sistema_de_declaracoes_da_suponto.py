@@ -58,6 +58,9 @@ def inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos):
     with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\declaracao-de-tempo-de-servico.html", 'r', encoding="utf-8") as file:
         corpo_texto =  file.read()
 
+    # Inverte a ordem dos períodos para que o mais antigo fique em cima
+    periodos.reverse()
+    
     # Substitui os dados pessoais da pessoa em questão
     lista_vinculos = ""
     for periodo in periodos:
