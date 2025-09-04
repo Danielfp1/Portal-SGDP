@@ -31,7 +31,7 @@ class FCsServidor(db.Model):
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
     cpf:                        Mapped[Optional[str]] = mapped_column(String(15))
-    nome:                       Mapped[Optional[str]] = mapped_column(String(14))
+    nome:              Mapped[Optional[str]] = mapped_column(String(100))
     vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     fc_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_RAMIFICADO.id")) # Id referente a FC do vínculo relacionado.
     rubrica_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id")) # Rubrica do vinculo
