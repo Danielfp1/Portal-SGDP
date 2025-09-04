@@ -132,73 +132,116 @@ def gerar_despacho_sei(data):
                 except Exception as e:
                     atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo o SEI: {e}")
                     continue
+                
+                # Busca o link do documento de requerimento via API:            
+                response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
+                response_requerimento_data = response_requerimento.json()
+                if not response_requerimento_data['data']:
+                    raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
+                link_requerimento = response_requerimento_data['data']['LinkAcesso']
+                tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
+                
+                
+                #=======================================================================================================
+                # 
+                if processo['decisao'] == "favoravel":
+                    
+                    # Percorre os vinculos
+                    for vinculo in processo['vinculos']:
+                        # Verifica se já possui o print para fazer a inclusão na arvore
+                        if not os.path.exists(Path(rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg")):
+                            # Adiciona o vinculo na lista
+                            vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento'], 'porcentagem': processo['porcentagem']})
+                            tirarPrint = True
 
-                # Percorre os vinculos
-                for vinculo in processo['vinculos']:
-                    # Verifica se já possui o print para fazer a inclusão na arvore
-                    if not os.path.exists(Path(rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg")):
-                        # Adiciona o vinculo na lista
-                        vinculosPrint.append({'nome': processo['nome'], 'cpf': processo['cpf'], 'vinculo': vinculo['vinculo'], 'ref_pagamento': processo['referenciaPagamento'], 'porcentagem': processo['porcentagem']})
-                        tirarPrint = True
+                    # Verifica se tem necessidade de tirar o print
+                    if(tirarPrint): 
+                        tirar_print(vinculosPrint)
 
-                # Verifica se tem necessidade de tirar o print
-                if(tirarPrint): 
-                    tirar_print(vinculosPrint)
-
-                for vinculo in processo['vinculos']:
-                    # Recebe o mês de referência formatado
-                    mes_ref = formatar_data_referencia(processo['referenciaPagamento'])
-                    
-                    # Insere o print do contracheque no processo
-                    nomeArvore = f"Ocorrência Gratificação - {vinculo['vinculo']} - {mes_ref}"
-                    caminhoArquivo = rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg"
-                    
-                    # Acessa o processo 
-                    driver.get(link_processo)
-                    
-                    # Vai para o conteúdo padrão do navegador
-                    driver.switch_to.default_content()
-                    link_print = link_documento(driver, nome_documento=nomeArvore, exception=False)
-                    
-                    if not link_print:                    
-                        resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", processo['processo'], '14184', 'print_contracheque.jpg', nomeArvore,caminhoArquivo)
+                    for vinculo in processo['vinculos']:
+                        # Recebe o mês de referência formatado
+                        mes_ref = formatar_data_referencia(processo['referenciaPagamento'])
                         
-                        resposta_anexo_data = resposta_anexo.json()
-                        status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                        # Insere o print do contracheque no processo
+                        nomeArvore = f"Ocorrência Gratificação - {vinculo['vinculo']} - {mes_ref}"
+                        caminhoArquivo = rf"{caminho}\CONTRACHEQUES\{processo['referenciaPagamento']}\{processo['nome']}_{vinculo['vinculo']}.jpeg"
                         
-                        # Se não der certo
-                        if status_incluir_anexo not in ["success", "sucesso"]:
-                            mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
-                            atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
-                            raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
-
-                # Busca o link do documento de concessorio via API:            
-                response_concessorio = requisicao_consultar_documento(idUnidade, processo['documentoConcessao'])
-                response_concessorio_data = response_concessorio.json()
-                link_concessorio = response_concessorio_data['data']['LinkAcesso']
-                if not link_concessorio:
-                    raise Exception("Erro: Não foi possível obter o link do documento de concessorio no SEI.")
-                tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['documentoConcessao']}</a>'
-
+                        # Acessa o processo 
+                        driver.get(link_processo)
+                        
+                        # Vai para o conteúdo padrão do navegador
+                        driver.switch_to.default_content()
+                        link_print = link_documento(driver, nome_documento=nomeArvore, exception=False)
+                        
+                        if not link_print:                    
+                            resposta_anexo = requisicao_incluir_anexo(idUnidade, "R", processo['processo'], '14184', 'print_contracheque.jpg', nomeArvore,caminhoArquivo)
+                            
+                            resposta_anexo_data = resposta_anexo.json()
+                            status_incluir_anexo = resposta_anexo_data.get("status", "").lower()
+                            
+                            # Se não der certo
+                            if status_incluir_anexo not in ["success", "sucesso"]:
+                                mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
+                                atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
+                                raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
+                            
+                     # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
+                    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
+                        corpoTexto = f.read()
+                        
+                    # Tira as quebras de linha (\n) da string
+                    corpoTextoProcessado = corpoTexto.replace("\n", "")
+                    
+                    # Substitui os placeholders
+                    corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
+                
+                
+                #===========================================================================================================
+                # Se o processo for contrario,busca os documentos de concessao e parecer, e monta o despacho final contrario     
+                else:            
+                
+                    # Busca os dados do documento de concessao via API:            
+                    response_concessao = requisicao_consultar_documento(12482, processo['documentoConcessao'])
+                    response_concessao_data = response_concessao.json()
+                    if not response_concessao_data['data']:
+                        raise Exception("Erro: Não foi possível obter os dados do documento de concessao no SEI.")
+                    numero_concessao = response_concessao_data['data']['Numero']
+                    link_concessao = response_concessao_data['data']['LinkAcesso']
+                    tag_concessao = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessao}">{processo['documentoConcessao']}</a>'
+                    
+                    # Busca os dados do documento de parecer via API:            
+                    response_parecer = requisicao_consultar_documento(23073, processo['documentoParecer'])
+                    response_parecer_data = response_parecer.json()
+                    if not response_parecer_data['data']:
+                        raise Exception("Erro: Não foi possível obter os dados do documento de parecer no SEI.")
+                    numero_parecer = response_parecer_data['data']['Numero']
+                    link_parecer = response_parecer_data['data']['LinkAcesso']
+                    tag_parecer = f'<a target="_blank" rel="noopener noreferrer" href="{link_parecer}">{processo['documentoParecer']}</a>'
+                    
+                    # Lê o conteúdo do arquivo HTML para caso CONTRARIO e armazena em 'corpoTexto'
+                    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao_Contrario.html", "r", encoding="utf-8") as f:
+                        corpoTexto = f.read()
+                        
+                    # Tira as quebras de linha (\n) da string
+                    corpoTextoProcessado = corpoTexto.replace("\n", "")
+                    
+                    # Substitui os placeholders
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@num_parecer@", numero_parecer)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@link_parecer@", tag_parecer)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@num_concessao@", numero_concessao)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@link_concessao@", tag_concessao)
+                    corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
+                
+                #=====================================================================================
+                # Seta o campo de assunto e chama a API do SEI para incluir o despacho correspondente
                 assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
-                # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-                with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
-                    corpoTexto = f.read()
-                    
-                # Tira as quebras de linha (\n) da string
-                corpoTexto = corpoTexto.replace("\n", "")
-                
-                # Substitui os placeholders
-                corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
-                corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
-                corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_concessorio)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
-                
-                # Chama a API do SEI e inclui o despacho final
                 response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], assunto, corpoTextoProcessado, "")
                 try:
                     response_incluir_data = response_incluir.json()
@@ -228,12 +271,16 @@ def gerar_despacho_sei(data):
                 driver.switch_to.default_content()
                 
                 # Assina o documento
-                assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+                if processo['decisao'] == "favoravel":
+                    assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+                else:
+                    #botar a assinatura da Isaura e da Jaqueline aqui
+                    pass
 
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
                 
-                driver.get(link_concessorio)
+                driver.get(link_despacho)
                 driver.switch_to.default_content()
 
                 # Verifica e cria o diretório se não existir
