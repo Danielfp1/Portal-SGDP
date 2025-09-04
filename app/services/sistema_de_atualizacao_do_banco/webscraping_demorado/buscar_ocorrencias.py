@@ -76,7 +76,7 @@ def buscar_registros_db():
                 LEFT JOIN 
                     SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
                 WHERE
-                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) and servidor.cpf = '023.798.831-30'
+                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
                 GROUP BY 
                     vinculo.id, 
                     vinculo.vinculo, 
