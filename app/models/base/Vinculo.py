@@ -76,7 +76,8 @@ class Vinculo(db.Model):
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
     inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
     inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
-    fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo')
+    fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo', foreign_keys="FCsServidor.vinculo_id")
+    fcs_substituicao:             Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
 
 # =================================================================================================================================================================
 # Métodos da classe

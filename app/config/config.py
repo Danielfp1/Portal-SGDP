@@ -336,6 +336,7 @@ def initialize_models():
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+    from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
 
 def configure_db(app) -> None:
