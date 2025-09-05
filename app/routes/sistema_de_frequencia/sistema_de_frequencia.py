@@ -32,13 +32,34 @@ def home_page():
     return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True)
 
 
-@sistema_de_frequencia_blueprint.route("/lancar_devolucoes")
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def lancar_devolucoes_page():
+def ajustes_sfr_page():
     """
     Rota para a página de devoluções.
     """
 
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+
+    # Busca os dados
+    solicitacoes = PendenciaSFR.query.filter(PendenciaSFR.status == "Pendente").order_by(PendenciaSFR.id)
+    solicitacoes = solicitacoes.paginate(page=page, per_page=15)
+
+    # Serializa para enviar pela rede
+    solicitacoes_serialized = [{
+        **solicitacao.to_dict(),
+        "servidor": solicitacao.servidor,
+        "usuario": {
+            **solicitacao.usuario.to_dict(),
+            **solicitacao.usuario.servidor.to_dict()
+        } if solicitacao.usuario else None,
+    } for solicitacao in solicitacoes]
+
     # Renderiza a página
-    return render_template("sistema_de_frequencia/lancar_devolucoes/lancar_devolucoes.html")
+    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes_serialized)

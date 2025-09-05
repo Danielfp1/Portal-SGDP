@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.base.Log import Log
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
+    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -51,7 +52,8 @@ class Usuario(db.Model, UserMixin):
     solicitacoes:       Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')
     logs:               Mapped[List["Log"]] = db.relationship('Log', back_populates='usuario')
     acesso_dashboard:   Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='usuario')
-    
+    pendencias_sfr:     Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
+
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
