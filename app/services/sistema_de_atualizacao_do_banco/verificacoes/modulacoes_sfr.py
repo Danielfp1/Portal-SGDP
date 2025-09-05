@@ -35,7 +35,7 @@ def _obter_dados():
     atual = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\analitico_atual.xlsx"
 
     # Substitui os arquivos
-    os.remove(atual)
+    os.remove(antigo)
     os.rename(atual, antigo)
     shutil.copy(PATH_MODULACOES_ANALITICO, atual)
 
@@ -77,7 +77,7 @@ def _verificar_dados(df: pd.DataFrame):
 # =================================================================================================================================================================
 
 
-def verificar_processo_seletivo():
+def verificar_modulacoes():
     """
     Função para verificar as alterações na modulação que devem ser verificadas no ponto eletrônico.
 

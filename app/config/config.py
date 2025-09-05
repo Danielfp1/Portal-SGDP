@@ -263,7 +263,6 @@ def start_app(app):
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 
-
 def initialize_models():
     """
     Função para inicializar os modelos do banco de dados.
@@ -338,6 +337,8 @@ def initialize_models():
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
     from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
+    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+
 
 def configure_db(app) -> None:
     """
