@@ -71,7 +71,7 @@ def buscar_registros_db():
                 LEFT JOIN
                     SGDP_VINCULOS vinculo ON vinculo.servidor_id = servidor.id
                 WHERE
-                    (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+                    ((vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) OR dados_servidor.situacao_funcional = 'Ativo')
                     AND vinculo.situacao_vinculo <> 'SEM VÍNCULO SEGPLAN'
                 ORDER BY 
                     dados_servidor.atualizado_em ASC
