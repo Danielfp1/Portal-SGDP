@@ -63,3 +63,28 @@ def ajustes_sfr_page():
 
     # Renderiza a página
     return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes_serialized)
+
+
+@sistema_de_frequencia_blueprint.route("/get_dados_servidor", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_get_dados_servidor():
+    """
+    Rota para consultar os dados do servidor de modo unificado entre SFR, MDL e RHNet.
+    """
+
+    # Busca os dados da requisição
+    servidor_id = request.json.get("servidor_id")
+
+    # Dados de desenvolvimento
+    from app.models.base.Servidor import Servidor
+    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
+
+    # Busca os dados
+    dados_servidor = DadosServidor.query.filter(DadosServidor.servidor_id == servidor_id).first()
+
+    # Serializa para enviar pela rede
+    dados_servidor_serialized = {**dados_servidor.to_dict(), "servidor": dados_servidor.servidor.to_dict()} if dados_servidor else {}
+
+    # Renderiza a página
+    return dados_servidor_serialized, 200

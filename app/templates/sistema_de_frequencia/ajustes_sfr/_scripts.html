@@ -1,0 +1,123 @@
+<script>
+    /*
+    * Busca as informações do cargo no banco de dados para carregar no front.
+    */
+    async function consultarServidor(servidor_id) {
+
+        // Spinner enquanto os dados carregam
+        document.getElementById("vagas_tbody").innerHTML = `
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        `;
+
+        // Requisição para buscar os dados
+        const response = await fetch('/sistema_de_frequencia/get_dados_servidor', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json',},body: JSON.stringify({"servidor_id": servidor_id,})});
+        const data = await response.json();
+
+        // // Atualiza os dados do modal
+        document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.cpf;
+        document.getElementById('nome_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.nome;
+        document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> " + data.situacao_funcional;
+        document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> " + data.regime;
+        document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> " + data.tipo;
+        if (data.cargos && data.cargos.length > 0) {
+            const cargo = data.cargos[0].cargo;
+            const inicio = data.cargos[0].inicio;
+            const fim = data.cargos[0].fim ? data.cargos[0].fim : "atualmente";
+            document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
+        } else {
+            document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+        }
+        if (data.lotacoes && data.lotacoes.length > 0) {
+            const lotacao = data.lotacoes[0].unidade;
+            const inicio = data.lotacoes[0].inicio;
+            const fim = data.lotacoes[0].fim ? data.lotacoes[0].fim : "atualmente";
+            document.getElementById('lotacao_modal').innerHTML = `<strong>Lotação: </strong> ${lotacao} de ${inicio} até ${fim}`;
+        } else {
+            document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+        }
+        document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> " + data.ch_diaria;
+        document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> " + data.ch_semanal;
+        document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> " + data.nivel_de_acesso;
+        document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> " + data.perfil_para_ocorrencia;
+        if (data.tabelas && data.tabelas.length > 0) {
+            const tabela = `${data.tabelas[0].codigo} - ${data.tabelas[0].tabela}`;
+            const inicio = data.tabelas[0].valida_a_partir_de;
+            const fim = data.tabelas[0].fim ? data.tabelas[0].fim : "atualmente";
+            document.getElementById('tabela_de_horarios_modal').innerHTML = `<strong>Tabela de horários: </strong> ${tabela} de ${inicio} até ${fim}`;
+        } else {
+            document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+        }
+        document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> " + data.maquinas_de_ponto;
+
+        // // Atualiza as vagas na tabela
+        // let tbody_html = '';
+        // if (!data.vagas || data.vagas.length === 0) {
+        //     tbody_html = `<tr>
+        //                     <td colspan="3" class="text-center text-muted py-4">
+        //                         <i class="fas fa-info-circle me-2"></i>
+        //                         Nenhuma vaga encontrada.
+        //                     </td>
+        //                 </tr>`;
+        //     ultima_pagina = true;
+        // } else {
+        //     for (vaga of data.vagas) {
+
+        //         // Inclusões de cada vaga
+        //         inclusoes_html = '';
+        //         for (inclusao of vaga.inclusoes) {
+        //             inclusoes_html += `                                                
+        //             <tr>
+        //                 <td>${inclusao.cpf}</th>
+        //                 <td>${inclusao.nome}</td>
+        //                 <td>${inclusao.vinculo}</td>
+        //                 <td>${inclusao.data_inicio}</td>
+        //                 <td>${inclusao.data_fim}</td>
+        //             </tr>`
+        //         }
+
+        //         // Tabela
+        //         tbody_html += `<tr class="accordion-toggle tr-vagas" id="tr-vaga-${vaga.id}">
+        //                                 <td>${vaga.unidade ? vaga.unidade.nome_analitico : ""}</td>
+        //                                 <td>${vaga.coordenacao_regional? vaga.coordenacao_regional.nome : ""}</td>
+        //                                 <td class="text-center align-middle">
+        //                                     <button class="text-decoration-none btn px-2 py-0 pb-1 btn-primary" data-bs-toggle="collapse" data-bs-target="#collapse-${vaga.id}">
+        //                                         <img src="{{ url_for('static', filename='sistema_de_inclusao/alterar_vagas/arrow_down.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+        //                                     </button>
+        //                                     <button class="text-decoration-none btn px-2 py-0 pb-1 btn-danger" value="${vaga.id}" onclick="marcarVaga(this)">
+        //                                         <img src="{{ url_for('static', filename='sistema_de_inclusao/alterar_vagas/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+        //                                     </button>
+        //                                 </td>
+        //                         </tr>
+        //                         <tr class="accordion-content">
+        //                             <td colspan="3" class="p-0 border-0">
+        //                                 <div id="collapse-${vaga.id}" class="accordion-collapse collapse" data-bs-parent="#accordionVagas">
+        //                                     <div class="accordion-body bg-light p-3">
+        //                                         <table class="table">
+        //                                         <thead>
+        //                                             <tr>
+        //                                             <th scope="col">CPF</th>
+        //                                             <th scope="col">Nome</th>
+        //                                             <th scope="col">Vínculo</th>
+        //                                             <th scope="col">D. Início</th>
+        //                                             <th scope="col">D. Término</th>
+        //                                             </tr>
+        //                                         </thead>
+        //                                         <tbody>
+        //                                             ${inclusoes_html}
+        //                                         </tbody>
+        //                                         </table>                                        
+        //                                     </div>
+        //                                 </div>
+        //                             </td>
+        //                         </tr>
+        //                         `        
+        //     }
+        // }
+        // document.getElementById("vagas_tbody").innerHTML = tbody_html;
+        // document.getElementById("total_paginas").innerHTML = data.pagination.pages;
+    }
+</script>
