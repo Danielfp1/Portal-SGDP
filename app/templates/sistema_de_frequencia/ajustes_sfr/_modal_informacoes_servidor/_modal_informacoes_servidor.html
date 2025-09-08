@@ -34,43 +34,55 @@
                         </div>
                     </div>
 
-                    <h1 class="fs-5 mb-3">Modulação</h1>
-                    <div class="card mb-4">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p id="codigo_cargo"><strong>Função:</strong></p>
-                                    <p id="nome_cargo"><strong>Carga horária:</strong></p>
-                                    <p id="grupo_cargo"><strong>Unidade:</strong></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <h1 class="fs-5 mb-3">RHNet</h1>
+                    <h1 class="fs-5 mb-3">Modulações</h1>
                     <div class="table-responsive" style="max-height: 600px; overflow-y: auto; border: 1px solid #ccc;">
                         <table class="table table-hover">
                             <thead style="position: sticky; top: 0;">
                                 <tr>
                                     <th scope="col">Unidade</th>
-                                    <th scope="col">Local</th>
-                                    <th scope="col" class="text-center align-middle">Ações</th>
+                                    <th scope="col">Função</th>
+                                    <th scope="col">Carga horária</th>
+                                    <th scope="col">Data de Início</th>
                                 </tr>
                             </thead>
-                            <tbody id="vagas_tbody" id="accordionVagas">
+                            <tbody id="modulacoes_tbody" id="accordionVagas">
                                  <tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
-                                    <td>Sup...............</td>
-                                    <td>Centr............</td>
-                                    <td>Marcar..........</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
                                 </tr>
-                                <tr class="accordion-content">
-                                    <td colspan="3" class="p-0 border-0">
-                                        <div id="collapseOne" class="accordion-collapse collapse" data-bs-parent="#accordionVagas">
-                                            <div class="accordion-body bg-light p-3">
-                                                <strong>This is the first item's accordion body.</strong> It is shown by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions. You can modify any of this with custom CSS or overriding our default variables. It's also worth noting that just about any HTML can go within the <code>.accordion-body</code>, though the transition does limit overflow.
-                                            </div>
-                                        </div>
-                                    </td>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h1 class="fs-5 my-3">Ocorrências RHNet</h1>
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto; border: 1px solid #ccc;">
+                        <table class="table table-hover">
+                            <thead style="position: sticky; top: 0;">
+                                <tr>
+                                    <th scope="col">Identificador</th>
+                                    <th scope="col">Rubrica</th>
+                                    <th scope="col">Tipo de Ocorrência</th>
+                                    <th scope="col">Grupo de Ocorrência</th>
+                                    <th scope="col">Data da Transação</th>
+                                    <th scope="col">Data de Início</th>
+                                    <th scope="col">Data de Término</th>
+                                    <th scope="col">Data de Invalidação</th>
+                                    <th scope="col">Dados da Invalidação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ocorrencias_tbody">
+                                 <tr class="accordion-toggle" role="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
+                                    <td>...............</td>
                                 </tr>
                             </tbody>
                         </table>

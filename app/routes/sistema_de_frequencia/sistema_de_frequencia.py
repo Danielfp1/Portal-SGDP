@@ -54,6 +54,7 @@ def ajustes_sfr_page():
     # Serializa para enviar pela rede
     solicitacoes_serialized = [{
         **solicitacao.to_dict(),
+        "criado_em": solicitacao.criado_em.strftime("%d/%m/%Y"),
         "servidor": solicitacao.servidor,
         "usuario": {
             **solicitacao.usuario.to_dict(),
@@ -79,12 +80,23 @@ def ajustes_sfr_page_get_dados_servidor():
     # Dados de desenvolvimento
     from app.models.base.Servidor import Servidor
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
+    from datetime import datetime
 
     # Busca os dados
-    dados_servidor = DadosServidor.query.filter(DadosServidor.servidor_id == servidor_id).first()
+    servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
+    dados_servidor = servidor.dados_servidor
+    vinculo = servidor.vinculos_ativos[0]
+    modulacoes = vinculo.modulacoes_ativas
+    ocorrencias = vinculo.ocorrencias
 
     # Serializa para enviar pela rede
-    dados_servidor_serialized = {**dados_servidor.to_dict(), "servidor": dados_servidor.servidor.to_dict()} if dados_servidor else {}
+    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict()} for modulacao in modulacoes]
+    ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
+    data = {"sfr": dados_servidor.to_dict(), 
+            "vinculos": vinculo.to_dict(), 
+            "modulacoes": modulacoes_serializable, 
+            "ocorrencias": ocorrencias_serializable,
+            "servidor": dados_servidor.servidor.to_dict()} if dados_servidor else {}
 
     # Renderiza a página
-    return dados_servidor_serialized, 200
+    return data, 200
