@@ -154,7 +154,6 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
     if vinculo:
 
         # Adiciona um log para verificar o registro
-        logging.info(row)
         _atualizar_registro(row)
 
         # Retorna None
