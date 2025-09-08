@@ -6,6 +6,7 @@
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
+from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -87,16 +88,24 @@ def ajustes_sfr_page_get_dados_servidor():
     dados_servidor = servidor.dados_servidor
     vinculo = servidor.vinculos_ativos[0]
     modulacoes = vinculo.modulacoes_ativas
-    ocorrencias = vinculo.ocorrencias
+
+    # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
+    while True:
+        try:
+            ocorrencias = vinculo.ocorrencias
+            break
+        except DBAPIError:
+            pass
 
     # Serializa para enviar pela rede
+    dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
     modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict()} for modulacao in modulacoes]
     ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
-    data = {"sfr": dados_servidor.to_dict(), 
+    data = {"sfr": dados_servidor_serializable, 
             "vinculos": vinculo.to_dict(), 
             "modulacoes": modulacoes_serializable, 
             "ocorrencias": ocorrencias_serializable,
-            "servidor": dados_servidor.servidor.to_dict()} if dados_servidor else {}
+            "servidor": servidor.to_dict()}
 
     # Renderiza a página
     return data, 200

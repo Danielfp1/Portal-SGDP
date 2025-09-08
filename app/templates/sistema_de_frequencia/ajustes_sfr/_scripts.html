@@ -25,38 +25,54 @@
         // Atualiza os dados do modal
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.cpf;
         document.getElementById('nome_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.nome;
-        document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> " + data.sfr.situacao_funcional;
-        document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> " + data.sfr.regime;
-        document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> " + data.sfr.tipo;
-        if (data.sfr.cargos && data.sfr.cargos.length > 0) {
-            const cargo = data.sfr.cargos[0][0].cargo;
-            const inicio = data.sfr.cargos[0][0].inicio;
-            const fim = data.sfr.cargos[0][0].fim ? data.sfr.cargos[0].fim : "atualmente";
-            document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
+
+        // Dados do SFR
+        if (data.sfr) {
+            document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> " + data.sfr.situacao_funcional;
+            document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> " + data.sfr.regime;
+            document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> " + data.sfr.tipo;
+            if (data.sfr.cargos && data.sfr.cargos.length > 0) {
+                const cargo = data.sfr.cargos[0].cargo;
+                const inicio = data.sfr.cargos[0].inicio;
+                const fim = data.sfr.cargos[0].fim ? data.sfr.cargos[0].fim : "atualmente";
+                document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+            }
+            if (data.sfr.lotacoes && data.sfr.lotacoes.length > 0) {
+                const lotacao = data.sfr.lotacoes[0].unidade;
+                const inicio = data.sfr.lotacoes[0].inicio;
+                const fim = data.sfr.lotacoes[0].fim ? data.sfr.lotacoes[0].fim : "atualmente";
+                document.getElementById('lotacao_modal').innerHTML = `<strong>Lotação: </strong> ${lotacao} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+            }
+            document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> " + data.sfr.ch_diaria;
+            document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> " + data.sfr.ch_semanal;
+            document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> " + data.sfr.nivel_de_acesso;
+            document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> " + data.sfr.perfil_para_ocorrencia;
+            if (data.sfr.tabelas && data.sfr.tabelas.length > 0) {
+                const tabela = `${data.sfr.tabelas[0].codigo} - ${data.sfr.tabelas[0].tabela}`;
+                const inicio = data.sfr.tabelas[0].valida_a_partir_de;
+                const fim = data.sfr.tabelas[0].fim ? data.sfr.tabelas[0].fim : "atualmente";
+                document.getElementById('tabela_de_horarios_modal').innerHTML = `<strong>Tabela de horários: </strong> ${tabela} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+            }
+            document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> " + data.sfr.maquinas_de_ponto;
         } else {
+            document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> ";
+            document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> ";
+            document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> ";
             document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
-        }
-        if (data.sfr.lotacoes && data.sfr.lotacoes.length > 0) {
-            const lotacao = data.sfr.lotacoes[0].unidade;
-            const inicio = data.sfr.lotacoes[0].inicio;
-            const fim = data.sfr.lotacoes[0].fim ? data.sfr.lotacoes[0].fim : "atualmente";
-            document.getElementById('lotacao_modal').innerHTML = `<strong>Lotação: </strong> ${lotacao} de ${inicio} até ${fim}`;
-        } else {
             document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
-        }
-        document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> " + data.sfr.ch_diaria;
-        document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> " + data.sfr.ch_semanal;
-        document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> " + data.sfr.nivel_de_acesso;
-        document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> " + data.sfr.perfil_para_ocorrencia;
-        if (data.sfr.tabelas && data.sfr.tabelas.length > 0) {
-            const tabela = `${data.sfr.tabelas[0].codigo} - ${data.sfr.tabelas[0].tabela}`;
-            const inicio = data.sfr.tabelas[0].valida_a_partir_de;
-            const fim = data.sfr.tabelas[0].fim ? data.sfr.tabelas[0].fim : "atualmente";
-            document.getElementById('tabela_de_horarios_modal').innerHTML = `<strong>Tabela de horários: </strong> ${tabela} de ${inicio} até ${fim}`;
-        } else {
+            document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> ";
+            document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> ";
+            document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> ";
+            document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> ";
             document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+            document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> ";
         }
-        document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> " + data.sfr.maquinas_de_ponto;
 
         // Atualiza as modulações na tabela
         let tbody_html = '';
