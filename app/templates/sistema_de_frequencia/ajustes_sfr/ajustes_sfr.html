@@ -21,11 +21,11 @@
         <table class="table table-striped table-bordered table-hover">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Usuário</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF Servidor</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome Servidor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de alteração</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
@@ -39,12 +39,12 @@
                 {% else %}
                     {% for solicitacao in solicitacoes %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.id }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}{% endif %}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.nome }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.servidor.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/ok.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
