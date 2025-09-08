@@ -110,6 +110,18 @@ def _enviar_email(declaracao):
     })
     json = response.json()
 
+    while json["status"] == "error" and "Falha na autenticação com o servidor de e-mails." in json["traceback"]:
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sei_api/enviar_email", json={
+            "IdUnidade": "22416",
+            "ProtocoloProcedimento": declaracao.processo.numero_processo,
+            "Para": declaracao.email,
+            "Assunto": "Declaração",
+            "Mensagem": "Segue os documentos.",
+            "IdDocumentos": [str(declaracao.declaracao_id)],
+            "NivelAcesso": 0,
+        })
+        json = response.json()
+
     if json["status"] == "error" and "não está aberto na unidade" in json["traceback"]:
         return
 
