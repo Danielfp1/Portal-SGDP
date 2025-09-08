@@ -299,7 +299,7 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
                 # Adiciona os dados do vínculo à lista
                 data_inicio = datetime.strptime(data_inicio, "%d/%m/%Y").strftime("%Y-%m-%d")
                 data_fim = datetime.strptime(data_fim, "%d/%m/%Y").strftime("%Y-%m-%d") if data_fim else None
-                vinculos.append({"vinculo": vinculo, "cargo": cargo, "data_inicio": data_inicio, "data_fim": data_fim})
+                vinculos.insert(0, {"vinculo": vinculo, "cargo": cargo, "data_inicio": data_inicio, "data_fim": data_fim})
         
         else:
             dialog_listener.dismiss()
