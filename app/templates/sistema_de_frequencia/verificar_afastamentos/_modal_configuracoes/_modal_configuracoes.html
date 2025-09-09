@@ -9,7 +9,7 @@
           <div class="row g-3 mt-2">
 
             <label for="referencia" class="form-label fw-bold">Referência</label>
-            <select class="form-select" id="referencia" name="referencia" required>
+            <select class="form-select" id="referencia" name="referencia">
                 <option value="">Selecione uma referência</option>
                 {% for referencia in referencias %}
                     <option value="{{ referencia.id }}">{{ referencia.mes }}/{{ referencia.ano }}</option>
@@ -17,10 +17,10 @@
             </select>
 
             <label for="fechamento_folha" class="form-label fw-bold">Data de fechamento da folha de pagamento</label>
-            <input type="date" class="form-control" id="fechamento_folha" name="fechamento_folha" required>
+            <input type="date" class="form-control" id="fechamento_folha" name="fechamento_folha">
 
             <label for="fechamento_frequencia" class="form-label fw-bold">Data de fechamento da frequência</label>
-            <input type="date" class="form-control" id="fechamento_frequencia" name="fechamento_frequencia" required>
+            <input type="date" class="form-control" id="fechamento_frequencia" name="fechamento_frequencia">
 
             <label for="expressao_ali" class="form-label fw-bold">Expressão devolução auxílio alimentação</label>
             <textarea class="form-control" id="expressao_ali" name="expressao_ali" rows="2" required>{{ expressoes["Alimentação"] }}</textarea>
@@ -64,7 +64,7 @@
                                 {% for x in ['Alim', 'GDPI', 'GEERC', 'GRATCP', 'Gestor'] %}
                                     <td class="text-center">
                                         <div class="form-check d-flex justify-content-center">
-                                            <input class="form-check-input" type="checkbox" id="checkbox-{{ tipo.id }}-{{ x }}" name="checkbox-{{ tipo.id }}-{{ x }}" value="1" {% if tipo[checkbox_mapping[x]] %}checked{% endif %}>
+                                            <input class="form-check-input" type="checkbox" id="checkbox-{{ tipo.id }}-{{ checkbox_mapping[x] }}" name="checkbox-{{ tipo.id }}-{{ checkbox_mapping[x] }}" value="1" {% if tipo[checkbox_mapping[x]] %}checked{% endif %}>
                                         </div>
                                     </td>
                                 {% endfor %}

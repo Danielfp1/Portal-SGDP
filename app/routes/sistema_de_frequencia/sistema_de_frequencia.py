@@ -165,36 +165,71 @@ def verificar_afastamentos_page_alterar_configuracoes():
     """
 
     # Busca os dados da página
-    page = request.args.get("page", 1, int)
-    query = request.args.get("query")
+    referencia_id = request.form.get("referencia")
+    fechamento_folha = request.form.get("fechamento_folha")
+    fechamento_frequencia = request.form.get("fechamento_frequencia")
+    expressao_ali = request.form.get("expressao_ali")
+    expressao_gdpi = request.form.get("expressao_gdpi")
+    expressao_geerc = request.form.get("expressao_geerc")
+    expressao_gratcp = request.form.get("expressao_gratcp")
+    expressao_loc_gestor = request.form.get("expressao_loc_gestor")
+
+    # Organiza os dados da tabela
+    checkbox = {}
+    for key, value in request.form.items():
+        if key.startswith('checkbox-'):
+            parts = key.split('-', 2)
+            if len(parts) == 3:
+                checkbox_id = parts[1]
+                checkbox_type = parts[2].replace('devolucao_', '')
+                
+                # Inicializa a chave
+                if checkbox_id not in checkbox:
+                    checkbox[checkbox_id] = {}
+                
+                # Armazena o valor
+                checkbox[checkbox_id][checkbox_type] = value
+
 
     # Dados de desenvolvimento
-    from app.models.base.Vinculo import Vinculo
-    from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
     from app.models.base.Referencia import Referencia
+    from app.config.db import db
 
-    # Busca os dados
-    referencias = Referencia.query.all()
-    ocorrencias = Ocorrencia.query\
-        .filter(Ocorrencia.grupo_de_ocorrencia == "Afastamento", Ocorrencia.data_de_invalidacao.is_not(None))\
-        .order_by(Ocorrencia.data_da_transacao)\
-        .paginate(page=page, per_page=15)
+    # Atualiza o fechamento
+    if referencia_id:
+        referencia = Referencia.query.filter(Referencia.id == referencia_id).first()
+        referencia.fechamento_real = fechamento_folha
+        referencia.fechamento_frequencia = fechamento_frequencia
+
+    # Atualiza as expressões
+    expressoes = ExpressaoCalculoDevolucao.query.all()
+    expressoes_serializable = {expressao.devolucao: expressao for expressao in expressoes}
+    for devolucao, expressao in [("Alimentação", expressao_ali), ("GDPI", expressao_gdpi), ("GEERC", expressao_geerc), ("GRATCP", expressao_gratcp), ("Locomoção Gestor", expressao_loc_gestor)]:
+        expressoes_serializable[devolucao].expressao = expressao
+
+    # Atualiza as devoluções para cada tipo de ocorrência
     tipos_de_ocorrencias = TipoOcorrenciaDevolucao.query.all()
-    
-    # Serializa para enviar pela rede
-    ocorrencias_serializable = [{**ocorrencia.to_dict(),
-                                 "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"),
-                                 "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"),
-                                 "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-",                                 
-                                 "vinculo": ocorrencia.vinculo.to_dict(),
-                                 "servidor": ocorrencia.vinculo.servidor.to_dict()} for ocorrencia in ocorrencias]
-    tipos_de_ocorrencias_serializable = [tipo.to_dict() for tipo in tipos_de_ocorrencias]
-    referencias_serializable = [referencia.to_dict() for referencia in referencias]
+    for tipo in tipos_de_ocorrencias:
+        tipo.devolucao_alimentacao = False
+        tipo.devolucao_gdpi = False
+        tipo.devolucao_geerc = False
+        tipo.devolucao_gratcp = False
+        tipo.devolucao_locomocao_gestor = False
+        if str(tipo.id) in checkbox:
+            tipo.devolucao_alimentacao = True if checkbox[str(tipo.id)].get("alimentacao") == "1" else False
+            tipo.devolucao_gdpi = True if checkbox[str(tipo.id)].get("gdpi") == "1" else False
+            tipo.devolucao_geerc = True if checkbox[str(tipo.id)].get("geerc") == "1" else False
+            tipo.devolucao_gratcp = True if checkbox[str(tipo.id)].get("gratcp") == "1" else False
+            tipo.devolucao_locomocao_gestor = True if checkbox[str(tipo.id)].get("locomocao_gestor") == "1" else False
+
+    # Salva as alterações
+    db.session.commit()
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable)
-
+    flash("Configurações atualizadas com sucesso!", "success")
+    return redirect(url_for("sistema_de_frequencia.verificar_afastamentos_page"))
 
 
 @sistema_de_frequencia_blueprint.route("/get_fechamentos/<int:referencia_id>", methods=["GET"])
