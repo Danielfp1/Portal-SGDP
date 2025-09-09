@@ -137,7 +137,7 @@
         let vinculos_html = '<option>Selecione o vínculo.</option>';
         if (data.vinculos && data.vinculos.length > 0) {
             for (v of data.vinculos) {
-                vinculos_html += `<option value="${v.id}" ${data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
+                vinculos_html += `<option value="${v.id}" ${data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
             }
         }
         document.getElementById("select_vinculos").innerHTML = vinculos_html;
