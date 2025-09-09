@@ -122,10 +122,13 @@ def verificar_afastamentos_page():
 
     # Busca os dados da página
     page = request.args.get("page", 1, int)
-    query = request.args.get("query")
+    referencia_selecionada_id = int(request.args.get("filtro_referencia")) if request.args.get("filtro_referencia") else None
 
     # Dados de desenvolvimento
+    import calendar
+    from datetime import date
     from app.models.base.Vinculo import Vinculo
+    from sqlalchemy import func
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.base.Referencia import Referencia
@@ -133,12 +136,43 @@ def verificar_afastamentos_page():
 
     # Busca os dados
     referencias = Referencia.query.all()
-    ocorrencias = Ocorrencia.query\
-        .filter(Ocorrencia.grupo_de_ocorrencia == "Afastamento", Ocorrencia.data_de_invalidacao.is_not(None))\
-        .order_by(Ocorrencia.data_da_transacao)\
-        .paginate(page=page, per_page=15)
     tipos_de_ocorrencias = TipoOcorrenciaDevolucao.query.all()
     expressoes = ExpressaoCalculoDevolucao.query.all()
+    if referencia_selecionada_id:
+
+        # Busca a referencia atual
+        referencia_atual = Referencia.query.filter(Referencia.id == referencia_selecionada_id).first()
+        mes = referencia_atual.mes
+        ano = referencia_atual.ano
+        num_days = calendar.monthrange(ano, mes)[1]
+        primeiro_dia = date(ano, mes, 1)
+        ultimo_dia = date(ano, mes, num_days)
+
+        # Filtra ocorrências de afastamento
+        ocorrencias = Ocorrencia.query\
+            .filter(Ocorrencia.grupo_de_ocorrencia == "Afastamento", Ocorrencia.data_de_invalidacao.is_not(None))\
+        
+        # Filtra as ocorrências
+        ocorrencias_dentro_do_mes_apos_fechamento_da_folha = ocorrencias\
+            .filter(Ocorrencia.data_da_transacao > referencia_atual.fechamento_real,
+                    Ocorrencia.data_de_inicio <= ultimo_dia, Ocorrencia.data_de_termino >= primeiro_dia)
+
+        ocorrencias_lancadas_em_referencias_passadas = ocorrencias\
+            .filter(func.format(Ocorrencia.data_da_transacao, 'yyyy-MM') == func.format(referencia_atual.fechamento_real, 'yyyy-MM'),
+                    Ocorrencia.data_de_inicio < primeiro_dia)
+        
+        # Junta os filtros
+        ocorrencias = ocorrencias_dentro_do_mes_apos_fechamento_da_folha.union(ocorrencias_lancadas_em_referencias_passadas)
+        
+        # Paginação do resultado
+        while True:
+            try:
+                ocorrencias = ocorrencias.order_by(Ocorrencia.data_da_transacao).paginate(page=page, per_page=15)
+                break
+            except DBAPIError:
+                pass
+    else:
+        ocorrencias = []
     
     # Serializa para enviar pela rede
     ocorrencias_serializable = [{**ocorrencia.to_dict(),
@@ -152,8 +186,14 @@ def verificar_afastamentos_page():
     expressoes_serializable = {expressao.devolucao: expressao.expressao for expressao in expressoes}
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable, expressoes=expressoes_serializable)
-
+    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html",
+                            page=page,
+                            pages=ocorrencias.pages if referencia_selecionada_id else 1,
+                           ocorrencias=ocorrencias_serializable, 
+                           tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, 
+                           referencia_selecionada_id=referencia_selecionada_id, 
+                           referencias=referencias_serializable, 
+                           expressoes=expressoes_serializable)
 
 
 @sistema_de_frequencia_blueprint.route("/alterar_configuracoes", methods=["POST"])

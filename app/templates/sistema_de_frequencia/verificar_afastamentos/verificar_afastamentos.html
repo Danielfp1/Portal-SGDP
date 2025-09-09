@@ -15,12 +15,12 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start ps-3" name="status">
-            <option value="Pendentes">Pendentes</option>
-            <option value="Concluídas">Concluídas</option>
-            <option value="Todas">Todas</option>
+        <select class="btn border p-2 text-start ps-3 form-control" id="filtro_referencia" name="filtro_referencia">
+            <option value="">Selecione a referência.</option>
+            {% for referencia in referencias %}
+                <option value="{{ referencia.id }}" {% if referencia.id == referencia_selecionada_id %}selected{% endif %}>{{ referencia.mes }}/{{ referencia.ano }}</option>
+            {% endfor %}
         </select>
-        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -36,7 +36,6 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da Transação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Início</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Término</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
                 </tr>
             </thead>
 
@@ -55,7 +54,6 @@
                                 <td class="text-center text-nowrap py-0">{{ ocorrencia.data_da_transacao }}</td>
                                 <td class="text-center text-nowrap py-0">{{ ocorrencia.data_de_inicio }}</td>
                                 <td class="text-center text-nowrap py-0">{{ ocorrencia.data_de_termino }}</td>
-                                <td class="text-nowrap py-0"></td>
                             </tr>
                     {% endfor %}
                 {% endif %}
@@ -70,10 +68,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page', filtro_referencia=referencia_selecionada_id, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page') }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page', filtro_referencia=referencia_selecionada_id, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -91,11 +89,6 @@
             <img src="{{ url_for('static', filename='sistema_de_frequencia/verificar_afastamentos/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
             <span>Voltar</span>
         </a>
-
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovaInclusao">
-            <span>Nova solicitação</span>
-            <img src="{{ url_for('static', filename='sistema_de_frequencia/verificar_afastamentos/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
-        </button>
     </div>
     
     {# Modais #}
