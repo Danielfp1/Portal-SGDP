@@ -59,7 +59,7 @@ class Servidor(db.Model, UserMixin):
     agendamentos:      Mapped[List["Agendamento"]] = db.relationship("Agendamento", back_populates='servidor')
     processos:         Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='servidor')
     dados_servidor:    Mapped["DadosServidor"] = db.relationship("DadosServidor", back_populates='servidor')
-    pendencia_sfr:     Mapped["PendenciaSFR"] = db.relationship("PendenciaSFR", back_populates='servidor')
+    pendencias_sfr:    Mapped[List["PendenciaSFR"]] = db.relationship("PendenciaSFR", back_populates='servidor')
 
 # =================================================================================================================================================================
 # Métodos da classe
