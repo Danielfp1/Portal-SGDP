@@ -109,3 +109,85 @@ def ajustes_sfr_page_get_dados_servidor():
 
     # Renderiza a página
     return data, 200
+
+
+
+@sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def verificar_afastamentos_page():
+    """
+    Rota para a página de afastamentos.
+    """
+
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Ocorrencia import Ocorrencia
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.base.Referencia import Referencia
+
+    # Busca os dados
+    referencias = Referencia.query.all()
+    ocorrencias = Ocorrencia.query\
+        .filter(Ocorrencia.grupo_de_ocorrencia == "Afastamento", Ocorrencia.data_de_invalidacao.is_not(None))\
+        .order_by(Ocorrencia.data_da_transacao)\
+        .paginate(page=page, per_page=15)
+    tipos_de_ocorrencias = TipoOcorrenciaDevolucao.query.all()
+    
+    # Serializa para enviar pela rede
+    ocorrencias_serializable = [{**ocorrencia.to_dict(),
+                                 "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"),
+                                 "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"),
+                                 "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-",                                 
+                                 "vinculo": ocorrencia.vinculo.to_dict(),
+                                 "servidor": ocorrencia.vinculo.servidor.to_dict()} for ocorrencia in ocorrencias]
+    tipos_de_ocorrencias_serializable = [tipo.to_dict() for tipo in tipos_de_ocorrencias]
+    referencias_serializable = [referencia.to_dict() for referencia in referencias]
+
+    # Renderiza a página
+    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable)
+
+
+
+@sistema_de_frequencia_blueprint.route("/alterar_configuracoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def verificar_afastamentos_page_alterar_configuracoes():
+    """
+    Rota para a página de configurações.
+    """
+
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Ocorrencia import Ocorrencia
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.base.Referencia import Referencia
+
+    # Busca os dados
+    referencias = Referencia.query.all()
+    ocorrencias = Ocorrencia.query\
+        .filter(Ocorrencia.grupo_de_ocorrencia == "Afastamento", Ocorrencia.data_de_invalidacao.is_not(None))\
+        .order_by(Ocorrencia.data_da_transacao)\
+        .paginate(page=page, per_page=15)
+    tipos_de_ocorrencias = TipoOcorrenciaDevolucao.query.all()
+    
+    # Serializa para enviar pela rede
+    ocorrencias_serializable = [{**ocorrencia.to_dict(),
+                                 "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"),
+                                 "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"),
+                                 "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-",                                 
+                                 "vinculo": ocorrencia.vinculo.to_dict(),
+                                 "servidor": ocorrencia.vinculo.servidor.to_dict()} for ocorrencia in ocorrencias]
+    tipos_de_ocorrencias_serializable = [tipo.to_dict() for tipo in tipos_de_ocorrencias]
+    referencias_serializable = [referencia.to_dict() for referencia in referencias]
+
+    # Renderiza a página
+    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable)

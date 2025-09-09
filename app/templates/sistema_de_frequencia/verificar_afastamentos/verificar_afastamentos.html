@@ -1,0 +1,107 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 90%;}</style>
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">AFASTAMENTOS</h1>
+
+    {# Configurações #}
+    <button class="btn btn-secondary d-flex align-middle justify-content-center" style="max-width: 50px;" data-bs-toggle="modal" data-bs-target="#modalConfiguracoes">
+        <img src="{{ url_for('static', filename='sistema_de_frequencia/verificar_afastamentos/gear.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
+    </button>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page', **request.args) }}" method="GET">
+        <select class="btn border p-2 text-start ps-3" name="status">
+            <option value="Pendentes">Pendentes</option>
+            <option value="Concluídas">Concluídas</option>
+            <option value="Todas">Todas</option>
+        </select>
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inclusões #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered table-hover">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vínculo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de Ocorrência</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da Transação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Início</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data de Término</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% if ocorrencias|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhum afastamento encontrado.</td>
+                    </tr>
+                {% else %}
+                    {% for ocorrencia in ocorrencias %}
+                            <tr>
+                                <td class="text-center text-nowrap py-0">{{ ocorrencia.vinculo.vinculo }}</td>
+                                <td class="text-center text-nowrap py-0">{{ ocorrencia.servidor.cpf }}</td>
+                                <td class="text-nowrap py-0">{{ ocorrencia.servidor.nome }}</td>
+                                <td class="text-nowrap py-0">{{ ocorrencia.tipo_de_ocorrencia }}</td>
+                                <td class="text-center text-nowrap py-0">{{ ocorrencia.data_da_transacao }}</td>
+                                <td class="text-center text-nowrap py-0">{{ ocorrencia.data_de_inicio }}</td>
+                                <td class="text-center text-nowrap py-0">{{ ocorrencia.data_de_termino }}</td>
+                                <td class="text-nowrap py-0"></td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page') }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page') }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_frequencia.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/verificar_afastamentos/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovaInclusao">
+            <span>Nova solicitação</span>
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/verificar_afastamentos/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
+        </button>
+    </div>
+    
+    {# Modais #}
+    {% include 'sistema_de_frequencia/verificar_afastamentos/_modal_configuracoes/_modal_configuracoes.html' %}
+
+    {# Scripts #}
+    {% include 'sistema_de_frequencia/verificar_afastamentos/_scripts.html' %}
+
+{% endblock %}
