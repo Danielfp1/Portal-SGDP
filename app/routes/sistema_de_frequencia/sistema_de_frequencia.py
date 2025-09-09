@@ -77,17 +77,24 @@ def ajustes_sfr_page_get_dados_servidor():
 
     # Busca os dados da requisição
     servidor_id = request.json.get("servidor_id")
+    vinculo_id = request.json.get("vinculo_id")
 
     # Dados de desenvolvimento
     from app.models.base.Servidor import Servidor
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from datetime import datetime
+    from app.models.base.Vinculo import Vinculo
 
     # Busca os dados
-    servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
+    if servidor_id:
+        servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
+        vinculo = servidor.vinculos_ativos[0]
+    else:
+        vinculo = Vinculo.query.filter(Vinculo.id == vinculo_id).first()
+        servidor = vinculo.servidor
     dados_servidor = servidor.dados_servidor
-    vinculo = servidor.vinculos_ativos[0]
     modulacoes = vinculo.modulacoes_ativas
+    vinculos_servidor = servidor.vinculos
 
     # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
     while True:
@@ -101,8 +108,10 @@ def ajustes_sfr_page_get_dados_servidor():
     dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
     modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict()} for modulacao in modulacoes]
     ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
+    vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
     data = {"sfr": dados_servidor_serializable, 
-            "vinculos": vinculo.to_dict(), 
+            "vinculo": vinculo.to_dict(),
+            "vinculos": vinculos_servidor_serializable,
             "modulacoes": modulacoes_serializable, 
             "ocorrencias": ocorrencias_serializable,
             "servidor": servidor.to_dict()}
