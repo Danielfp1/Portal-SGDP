@@ -23,19 +23,19 @@
             <input type="date" class="form-control" id="fechamento_frequencia" name="fechamento_frequencia" required>
 
             <label for="expressao_ali" class="form-label fw-bold">Expressão devolução auxílio alimentação</label>
-            <textarea class="form-control" id="expressao_ali" name="expressao_ali" rows="2" required></textarea>
+            <textarea class="form-control" id="expressao_ali" name="expressao_ali" rows="2" required>{{ expressoes["Alimentação"] }}</textarea>
 
             <label for="expressao_gdpi" class="form-label fw-bold">Expressão devolução GDPI</label>
-            <textarea class="form-control" id="expressao_gdpi" name="expressao_gdpi" rows="2" required></textarea>
+            <textarea class="form-control" id="expressao_gdpi" name="expressao_gdpi" rows="2" required>{{ expressoes["GDPI"] }}</textarea>
 
             <label for="expressao_geerc" class="form-label fw-bold">Expressão devolução GEERC</label>
-            <textarea class="form-control" id="expressao_geerc" name="expressao_geerc" rows="2" required></textarea>
+            <textarea class="form-control" id="expressao_geerc" name="expressao_geerc" rows="2" required>{{ expressoes["GEERC"] }}</textarea>
 
             <label for="expressao_gratcp" class="form-label fw-bold">Expressão devolução GRATCP</label>
-            <textarea class="form-control" id="expressao_gratcp" name="expressao_gratcp" rows="2" required></textarea>
+            <textarea class="form-control" id="expressao_gratcp" name="expressao_gratcp" rows="2" required>{{ expressoes["GRATCP"] }}</textarea>
 
             <label for="expressao_loc_gestor" class="form-label fw-bold">Expressão devolução locomoção gestor</label>
-            <textarea class="form-control" id="expressao_loc_gestor" name="expressao_loc_gestor" rows="2" required></textarea>
+            <textarea class="form-control" id="expressao_loc_gestor" name="expressao_loc_gestor" rows="2" required>{{ expressoes["Locomoção Gestor"] }}</textarea>
 
             <p class="fw-bold">Devoluções</p>
             <div class="mt-4 table-responsive" style="max-height: 500px;">
@@ -49,13 +49,22 @@
                         </tr>
                     </thead>
                     <tbody>
+
+                        {% set checkbox_mapping = {
+                            'Alim': 'devolucao_alimentacao',
+                            'GDPI': 'devolucao_gdpi',
+                            'GEERC': 'devolucao_geerc',
+                            'GRATCP': 'devolucao_gratcp',
+                            'Gestor': 'devolucao_locomocao_gestor'
+                        } %}
+
                         {% for tipo in tipos_de_ocorrencias %}
                             <tr>
                                 <td>{{ tipo.tipo_de_ocorrencia }}</td>
                                 {% for x in ['Alim', 'GDPI', 'GEERC', 'GRATCP', 'Gestor'] %}
                                     <td class="text-center">
                                         <div class="form-check d-flex justify-content-center">
-                                            <input class="form-check-input" type="checkbox" id="checkbox-{{ tipo.id }}-{{ x }}" name="checkbox-{{ tipo.id }}-{{ x }}" value="1">
+                                            <input class="form-check-input" type="checkbox" id="checkbox-{{ tipo.id }}-{{ x }}" name="checkbox-{{ tipo.id }}-{{ x }}" value="1" {% if tipo[checkbox_mapping[x]] %}checked{% endif %}>
                                         </div>
                                     </td>
                                 {% endfor %}
@@ -75,3 +84,6 @@
     </div>
   </div>
 </div>
+
+{# Scripts #}
+{% include 'sistema_de_frequencia/verificar_afastamentos/_modal_configuracoes/_scripts.html' %}

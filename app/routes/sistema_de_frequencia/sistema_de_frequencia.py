@@ -129,6 +129,7 @@ def verificar_afastamentos_page():
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.base.Referencia import Referencia
+    from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
 
     # Busca os dados
     referencias = Referencia.query.all()
@@ -137,6 +138,7 @@ def verificar_afastamentos_page():
         .order_by(Ocorrencia.data_da_transacao)\
         .paginate(page=page, per_page=15)
     tipos_de_ocorrencias = TipoOcorrenciaDevolucao.query.all()
+    expressoes = ExpressaoCalculoDevolucao.query.all()
     
     # Serializa para enviar pela rede
     ocorrencias_serializable = [{**ocorrencia.to_dict(),
@@ -147,9 +149,10 @@ def verificar_afastamentos_page():
                                  "servidor": ocorrencia.vinculo.servidor.to_dict()} for ocorrencia in ocorrencias]
     tipos_de_ocorrencias_serializable = [tipo.to_dict() for tipo in tipos_de_ocorrencias]
     referencias_serializable = [referencia.to_dict() for referencia in referencias]
+    expressoes_serializable = {expressao.devolucao: expressao.expressao for expressao in expressoes}
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable)
+    return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable, expressoes=expressoes_serializable)
 
 
 
@@ -191,3 +194,28 @@ def verificar_afastamentos_page_alterar_configuracoes():
 
     # Renderiza a página
     return render_template("sistema_de_frequencia/verificar_afastamentos/verificar_afastamentos.html", solicitacoes=[], ocorrencias=ocorrencias_serializable, tipos_de_ocorrencias=tipos_de_ocorrencias_serializable, referencias=referencias_serializable)
+
+
+
+@sistema_de_frequencia_blueprint.route("/get_fechamentos/<int:referencia_id>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def verificar_afastamentos_page_get_fechamentos(referencia_id):
+    """
+    Rota para obter as datas de fechamento de uma referência.
+    """
+
+    # Dados de desenvolvimento
+    from app.models.base.Vinculo import Vinculo
+    from app.models.base.Ocorrencia import Ocorrencia
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.base.Referencia import Referencia
+
+    # Busca os dados
+    referencia = Referencia.query.filter(Referencia.id == referencia_id).first()
+    
+    # Serializa para enviar pela rede
+    referencias_serializable = {"fechamento_folha": referencia.fechamento_real.strftime("%Y-%m-%d") if referencia.fechamento_real else None, "fechamento_frequencia": referencia.fechamento_frequencia.strftime("%Y-%m-%d") if referencia.fechamento_frequencia else None} if referencia else None
+
+    # Retorna os dados
+    return referencias_serializable, 200
