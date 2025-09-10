@@ -2,7 +2,13 @@
     /*
     * Busca as informações do cargo no banco de dados para carregar no front.
     */
-    async function consultarServidor(servidor_id) {
+    async function consultarServidor(servidor_id=null, vinculo_id=null) {
+
+        // Valida se ao menos um dos parâmetros foi passado
+        if (!servidor_id && !vinculo_id) {
+            alert("Erro: Nenhum servidor ou vínculo selecionado.");
+            return;
+        }
 
         // Spinner enquanto os dados carregam
         document.getElementById("modulacoes_tbody").innerHTML = `
@@ -19,7 +25,9 @@
         // Requisição para buscar os dados
         const response = await fetch('/sistema_de_frequencia/get_dados_servidor', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json',},body: JSON.stringify({"servidor_id": servidor_id,})});
+            headers: {'Content-Type': 'application/json',},
+            body: JSON.stringify({"servidor_id": servidor_id, "vinculo_id": vinculo_id})
+        });
         const data = await response.json();
 
         // Atualiza os dados do modal
@@ -124,5 +132,22 @@
             }     
         }
         document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
+
+        // Atualiza o select de vínculos
+        let vinculos_html = '<option>Selecione o vínculo.</option>';
+        if (data.vinculos && data.vinculos.length > 0) {
+            for (v of data.vinculos) {
+                vinculos_html += `<option value="${v.id}" ${data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
+            }
+        }
+        document.getElementById("select_vinculos").innerHTML = vinculos_html;
     }
+
+    // Evento para quando o select de vínculos mudar
+    document.getElementById("select_vinculos").addEventListener("change", function() {
+        const vinculo_id = this.value;
+        if (vinculo_id) {
+            consultarServidor(null, vinculo_id);
+        }
+    });
 </script>

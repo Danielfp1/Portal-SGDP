@@ -1,0 +1,20 @@
+<script>
+    // Adiciona event listener para carregar datas de fechamento ao selecionar uma referência
+    document.querySelector('#referencia').addEventListener('change', async function() {
+        const selectedOption = this.options[this.selectedIndex];
+        console.log('Referência selecionada:', selectedOption.value, selectedOption.text);
+
+        // Faz uma requisição para obter as datas de fechamento
+        const response = await fetch(`/sistema_de_frequencia/get_fechamentos/${selectedOption.value}`);
+        const data = await response.json();
+
+        // Preenche os campos de data com os dados recebidos
+        if (data) {
+            document.querySelector('#fechamento_folha').value = data.fechamento_folha || '';
+            document.querySelector('#fechamento_frequencia').value = data.fechamento_frequencia || '';
+        } else {
+            document.querySelector('#fechamento_folha').value = '';
+            document.querySelector('#fechamento_frequencia').value = '';
+        }
+    });
+</script>
