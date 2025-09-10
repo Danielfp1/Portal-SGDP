@@ -6,6 +6,7 @@
 import os
 import logging
 from datetime import datetime
+import time
 
 # Imports de terceiros
 from flask import session
@@ -163,6 +164,13 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
 
                 # Busca a unidade superior
                 unidade['unidade_superior'] = driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
+
+                # Adiciona verificação para a unidade superior. A única unidade sem unidade superior é o Gabinete do Secretário de MDL 405.
+                if unidade['unidade_superior'] == '' and unidade['mdl'] != '405':
+                    while not unidade['unidade_superior']:
+                        logging.info(f"Unidade superior não encontrada para a unidade {unidade['mdl']}. Tentando novamente.")
+                        time.sleep(1)
+                        unidade['unidade_superior'] = driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
 
                 # Clica em OK
                 sucesso = True
