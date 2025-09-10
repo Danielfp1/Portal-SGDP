@@ -190,6 +190,8 @@ def incluir_rhnet (data):
                         
                         # Preenche o histórico
                         driver.find_element(By.NAME, "historico").clear()
+                        if processo['historico'] is None:
+                            raise Exception("Histórico RHNet vazio")
                         driver.find_element(By.NAME, "historico").send_keys(processo["historico"])
 
                         # Preenche a data (dia, mês e ano)
