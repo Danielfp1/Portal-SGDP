@@ -112,7 +112,7 @@ def gerar_concessao(data):
             assunto = get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
 
             # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Concessao-Gratificacao_Copia.html", "r", encoding="utf-8") as f:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
                 corpoTexto = f.read()
 
             # Tira as quebras de linha (\n) da string
@@ -121,9 +121,9 @@ def gerar_concessao(data):
             # Gera uma tag a para o link do requerimento
             response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
             response_requerimento_data = response_requerimento.json()
-            link_requerimento = response_requerimento_data['data']['LinkAcesso']
-            if not link_requerimento:
+            if response_requerimento_data['status'] == "error":
                 raise Exception("Erro: Não foi possível obter o link do documento de requerimento no SEI.")
+            link_requerimento = response_requerimento_data['data']['LinkAcesso']
             tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
 
             # Substitui os dados pessoais
@@ -136,11 +136,37 @@ def gerar_concessao(data):
             corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
 
             if processo['decisao'] == "contraria":
+                string_paragrafo_final = '<p class="Texto_Justificado_Recuo_Primeira_Linha">Ademais, encaminhem-se os autos à Coordenação Regional de Educação de Goiânia, a fim de cientificar o(a) servidor(a) do teor do Parecer Técnico <b>SEDUC/SUPVF-12482 Nº @num_parecer@/2025</b> (@link_parecer@) e do Despacho atual. E,  à Supervisão de Cadastro Ativo e Inativo - SUCA, para que os eventos: @link_requerimento@, @link_parecer@ e evento atual,  constantes no processo, sejam anexados aos assentamentos funcionais do(a) servidor(a) em epígrafe, via Sistema Gerenciador Eletrônico de Documentos - GED.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Por fim, ressalta-se que a ciência acima mencionada deverá ser materializada por meio da assinatura do(a) interessado(a) ou de seu procurador (a), devidamente datada, na qual fique evidenciada, de forma inequívoca, a sua notificação, conforme orientação da Procuradoria-Geral do Estado.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Após o ciente do(a) servidor(a), favor concluir o processo.</p>'
+                corpoTextoProcessado = corpoTextoProcessado.replace("@paragrafo_final@", string_paragrafo_final)
                 corpoTextoProcessado = corpoTextoProcessado.replace(", a partir de <b>01 de @mes_ref@ de @ano_ref@</b>.", ".")
                 corpoTextoProcessado = corpoTextoProcessado.replace("deferimento", "<b>indeferimento</b>")
                 corpoTextoProcessado = corpoTextoProcessado.replace("@resposta_comissao@", " não ")
                 
+                # Busca o link do documento de requerimento via API:            
+                response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
+                response_requerimento_data = response_requerimento.json()
+                if response_requerimento_data['status'] == "error":
+                    raise Exception("Não foi possível obter o link do requerimento.")
+                link_requerimento = response_requerimento_data['data']['LinkAcesso']
+                tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
+            
+                # Busca os dados do documento de parecer via API:            
+                response_parecer = requisicao_consultar_documento(23073, processo['documentoParecer'])
+                response_parecer_data = response_parecer.json()
+                if response_parecer_data['status'] == "error":
+                    raise Exception("Não foi possível obter os dados do parecer.")
+                numero_parecer = response_parecer_data['data']['Numero']
+                link_parecer = response_parecer_data['data']['LinkAcesso']
+                tag_parecer = f'<a target="_blank" rel="noopener noreferrer" href="{link_parecer}">{processo['documentoParecer']}</a>'
+
+                # Substitui os placeholders de links
+                corpoTextoProcessado = corpoTextoProcessado.replace("@num_parecer@", numero_parecer)
+                corpoTextoProcessado = corpoTextoProcessado.replace("@link_parecer@", tag_parecer)
+                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
+                
             else:
+                string_paragrafo_final = '<p class="Texto_Justificado_Recuo_Primeira_Linha">Ademais, encaminhe-se à Superintendência de Gestão e Desenvolvimento de Pessoas - SGDP, para providências necessárias.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Após atendimento, encaminhem-se os autos à unidade de lotação do (a) servidor (a) para cientificá-lo (a) do deferimento de sua solicitação, bem como à Supervisão de Cadastros Ativos e Inativos - SUCA, para que este documento, seja anexado aos assentamentos funcionais do(a) servidor(a) em epígrafe, via sistema Gerenciador Eletrônico de Documentos - GED.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Posteriormente, concluam-se.</p>'
+                corpoTextoProcessado = corpoTextoProcessado.replace("@paragrafo_final@", string_paragrafo_final)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@resposta_comissao@", " ")
                 corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes.encode('latin1').decode('utf-8'))
                 corpoTextoProcessado = corpoTextoProcessado.replace("@ano_ref@", str(ano))
@@ -196,7 +222,7 @@ def gerar_concessao(data):
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                     
                 else:
-                    mensagem_erro = response_incluir_data.get("message", "Erro ao incluir documento no bloco.")
+                    mensagem_erro = response_incluir_bloco_data.get("message", "Erro ao incluir documento no bloco.")
                     mensagem_erro = "Documento gerado; " + mensagem_erro
                     atualizar_registro(processo['id'], processo['processo'],  mensagem_erro)
                 
@@ -211,7 +237,7 @@ def gerar_concessao(data):
         
         except Exception as e:
             # Atualiza o registro informando o erro ocorrido
-            atualizar_registro(processo['id'], processo['processo'], "Não foi possível gerar documento. Verificar processo e caso necessário gerar novamente.")
+            atualizar_registro(processo['id'], processo['processo'], f"Erro ao gerar documento: {e}")
 
             # Continua para o próximo registro
             continue

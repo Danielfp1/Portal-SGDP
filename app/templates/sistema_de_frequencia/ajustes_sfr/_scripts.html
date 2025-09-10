@@ -1,0 +1,153 @@
+<script>
+    /*
+    * Busca as informações do cargo no banco de dados para carregar no front.
+    */
+    async function consultarServidor(servidor_id=null, vinculo_id=null) {
+
+        // Valida se ao menos um dos parâmetros foi passado
+        if (!servidor_id && !vinculo_id) {
+            alert("Erro: Nenhum servidor ou vínculo selecionado.");
+            return;
+        }
+
+        // Spinner enquanto os dados carregam
+        document.getElementById("modulacoes_tbody").innerHTML = `
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        `;
+        document.getElementById("ocorrencias_tbody").innerHTML = `
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        `;
+
+        // Requisição para buscar os dados
+        const response = await fetch('/sistema_de_frequencia/get_dados_servidor', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json',},
+            body: JSON.stringify({"servidor_id": servidor_id, "vinculo_id": vinculo_id})
+        });
+        const data = await response.json();
+
+        // Atualiza os dados do modal
+        document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.cpf;
+        document.getElementById('nome_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.nome;
+
+        // Dados do SFR
+        if (data.sfr) {
+            document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> " + data.sfr.situacao_funcional;
+            document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> " + data.sfr.regime;
+            document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> " + data.sfr.tipo;
+            if (data.sfr.cargos && data.sfr.cargos.length > 0) {
+                const cargo = data.sfr.cargos[0].cargo;
+                const inicio = data.sfr.cargos[0].inicio;
+                const fim = data.sfr.cargos[0].fim ? data.sfr.cargos[0].fim : "atualmente";
+                document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+            }
+            if (data.sfr.lotacoes && data.sfr.lotacoes.length > 0) {
+                const lotacao = data.sfr.lotacoes[0].unidade;
+                const inicio = data.sfr.lotacoes[0].inicio;
+                const fim = data.sfr.lotacoes[0].fim ? data.sfr.lotacoes[0].fim : "atualmente";
+                document.getElementById('lotacao_modal').innerHTML = `<strong>Lotação: </strong> ${lotacao} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+            }
+            document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> " + data.sfr.ch_diaria;
+            document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> " + data.sfr.ch_semanal;
+            document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> " + data.sfr.nivel_de_acesso;
+            document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> " + data.sfr.perfil_para_ocorrencia;
+            if (data.sfr.tabelas && data.sfr.tabelas.length > 0) {
+                const tabela = `${data.sfr.tabelas[0].codigo} - ${data.sfr.tabelas[0].tabela}`;
+                const inicio = data.sfr.tabelas[0].valida_a_partir_de;
+                const fim = data.sfr.tabelas[0].fim ? data.sfr.tabelas[0].fim : "atualmente";
+                document.getElementById('tabela_de_horarios_modal').innerHTML = `<strong>Tabela de horários: </strong> ${tabela} de ${inicio} até ${fim}`;
+            } else {
+                document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+            }
+            document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> " + data.sfr.maquinas_de_ponto;
+        } else {
+            document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong> ";
+            document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> ";
+            document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> ";
+            document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+            document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+            document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong> ";
+            document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong> ";
+            document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong> ";
+            document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong> ";
+            document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+            document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> ";
+        }
+
+        // Atualiza as modulações na tabela
+        let tbody_html = '';
+        let modulacoes_html = '';
+        if (!data.modulacoes || data.modulacoes.length === 0) {
+            modulacoes_html = `<tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Nenhuma modulação ativa encontrada.
+                            </td>
+                        </tr>`;
+        } else {
+            for (modulacao of data.modulacoes) {
+                modulacoes_html += `                                                
+                <tr>
+                    <td>${modulacao.unidade.mdl} - ${modulacao.unidade.nome_analitico}</td>
+                    <td>${modulacao.funcao.id} - ${modulacao.funcao.descricao}</td>
+                    <td class="text-center">${modulacao.carga_horaria}</td>
+                    <td class="text-center">${modulacao.data_inicio}</td>
+                </tr>`
+            }     
+        }
+        document.getElementById("modulacoes_tbody").innerHTML = modulacoes_html;
+
+        // Atualiza as ocorrências na tabela
+        let ocorrencias_html = '';
+        if (!data.ocorrencias || data.ocorrencias.length === 0) {
+            ocorrencias_html = `<tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Nenhuma ocorrência encontrada.
+                            </td>
+                        </tr>`;
+        } else {
+            ocorrencias_html = '';
+            for (ocorrencia of data.ocorrencias) {
+                ocorrencias_html += `                                                
+                <tr>
+                    <td>${ocorrencia.identificador}</td>
+                    <td>${ocorrencia.rubrica}</td>
+                    <td>${ocorrencia.tipo_de_ocorrencia}</td>
+                    <td>${ocorrencia.grupo_de_ocorrencia}</td>
+                    <td>${ocorrencia.data_da_transacao}</td>
+                    <td>${ocorrencia.data_de_inicio}</td>
+                    <td>${ocorrencia.data_de_termino}</td>
+                    <td>${ocorrencia.data_de_invalidacao}</td>
+                    <td>${ocorrencia.dados_da_invalidacao}</td>
+                </tr>`
+            }     
+        }
+        document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
+
+        // Atualiza o select de vínculos
+        let vinculos_html = '<option>Selecione o vínculo.</option>';
+        if (data.vinculos && data.vinculos.length > 0) {
+            for (v of data.vinculos) {
+                vinculos_html += `<option value="${v.id}" ${data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
+            }
+        }
+        document.getElementById("select_vinculos").innerHTML = vinculos_html;
+    }
+
+    // Evento para quando o select de vínculos mudar
+    document.getElementById("select_vinculos").addEventListener("change", function() {
+        const vinculo_id = this.value;
+        if (vinculo_id) {
+            consultarServidor(null, vinculo_id);
+        }
+    });
+</script>

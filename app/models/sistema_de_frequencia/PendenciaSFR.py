@@ -19,6 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Servidor import Servidor
+    from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -42,5 +43,5 @@ class PendenciaSFR(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:                       Mapped["Servidor"] = db.relationship("Servidor", back_populates='pendencia_sfr')
-
+    servidor:                       Mapped["Servidor"] = db.relationship("Servidor", back_populates='pendencias_sfr')
+    usuario:                        Mapped["Usuario"] = db.relationship("Usuario", back_populates='pendencias_sfr')
