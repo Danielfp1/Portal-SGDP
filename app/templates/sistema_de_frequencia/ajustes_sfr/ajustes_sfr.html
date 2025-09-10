@@ -47,9 +47,9 @@
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.servidor.id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/ok.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
-                                    <button class="btn-primary text-decoration-none btn px-3 py-0">
+                                    <button class="btn-success text-decoration-none btn px-3 py-0" onclick="concluirSolicitacao('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/ok.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>

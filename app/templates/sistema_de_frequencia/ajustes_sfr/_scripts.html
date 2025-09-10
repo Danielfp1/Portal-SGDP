@@ -150,4 +150,29 @@
             consultarServidor(null, vinculo_id);
         }
     });
+
+    // Função para concluir uma solicitação
+    async function concluirSolicitacao(solicitacao_id) {
+
+        // Alerta para confirmar
+        if (!confirm("Tem certeza que deseja concluir esta solicitação? Esta ação não poderá ser desfeita.")) {
+            return;
+        }
+
+        // Requisição para concluir a solicitação
+        const response = await fetch('/sistema_de_frequencia/concluir_solicitacao', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json',},
+            body: JSON.stringify({"solicitacao_id": solicitacao_id})
+        });
+        const data = await response.json();
+
+        // Alerta com o resultado
+        if (data.status === 'success') {
+            alert("Solicitação concluída com sucesso.");
+            location.reload();
+        } else {
+            alert("Erro ao concluir a solicitação.");
+        }
+    }
 </script>

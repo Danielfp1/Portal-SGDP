@@ -121,6 +121,30 @@ def ajustes_sfr_page_get_dados_servidor():
     return data, 200
 
 
+@sistema_de_frequencia_blueprint.route("/concluir_solicitacao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_concluir_solicitacao():
+    """
+    Rota para concluir uma solicitação de ajuste no SFR.
+    """
+
+    # Busca os dados da página
+    solicitacao_id = request.json.get("solicitacao_id")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+
+    # Busca os dados
+    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == solicitacao_id).first()
+
+    # Atualiza a solicitação
+    solicitacao.status = "Concluído"
+    solicitacao.save()
+
+    # Renderiza a página
+    return {"status": "success", "message": "Solicitação concluída com sucesso!"}, 200
+
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
 @login_requerido()
