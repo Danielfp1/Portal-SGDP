@@ -59,6 +59,27 @@ def formatar_cpf(cpf: str) -> str:
     return cpf
 
 
+def formatar_cpf_como_numero(cpf: str) -> int:
+    """
+    Formata o CPF para o padrão numérico 99999999999.
+
+    Args:
+        cpf (str): CPF a ser formatado.
+
+    Returns:
+        int: CPF formatado como número.
+    """
+
+    # Remove todos os caracteres não numéricos do CPF
+    cpf = ''.join(filter(str.isdigit, cpf))
+    
+    # Converte o CPF para inteiro
+    cpf = int(cpf)
+    
+    # Retorna o CPF formatado como número
+    return cpf
+
+
 def formatar_em_timestamp(data: str, hora: str) -> datetime:
     """
     Formata a data e hora em um objeto datetime.
