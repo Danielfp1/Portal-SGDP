@@ -5,9 +5,13 @@
 {# Opções do usuário com base no nível de acesso #}
 {% set options = [
     {
-        "label": "Devoluções",
-        "url": url_for('sistema_de_frequencia.lancar_devolucoes_page', **request.args),
-    }
+        "label": "Verificar afastamentos",
+        "url": url_for('sistema_de_frequencia.verificar_afastamentos_page', **request.args),
+    },
+    {
+        "label": "Verificar solicitações",
+        "url": url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args),
+    },
 ] %}
 
 {# Conteúdo da página #}

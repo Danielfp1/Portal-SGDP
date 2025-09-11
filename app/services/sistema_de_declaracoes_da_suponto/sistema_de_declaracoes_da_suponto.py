@@ -67,7 +67,7 @@ def inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos):
         if periodo["data_fim"]:
             lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']} - De: {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')} a {datetime.strptime(periodo['data_fim'], '%Y-%m-%d').strftime('%d/%m/%Y')}, vínculo [{periodo['vinculo']}].</li>'
         else:
-            lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']} - De: {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')} e está ativo(a) desde então, vínculo [{periodo['vinculo']}].</li>'
+            lista_vinculos += f'<li style="margin-left: 100px;">{periodo['cargo']}, estando na ativa desde {datetime.strptime(periodo['data_inicio'], '%Y-%m-%d').strftime('%d/%m/%Y')}, vínculo [{periodo['vinculo']}].</li>'
     corpo_texto = corpo_texto.replace("%LISTA_VINCULOS%", lista_vinculos)
     corpo_texto = corpo_texto.replace("%NOME%", nome_servidor)
     corpo_texto = corpo_texto.replace("%CPF%", cpf_servidor)

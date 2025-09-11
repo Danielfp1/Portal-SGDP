@@ -69,7 +69,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '2.2.1'
+    app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.3.2'
     app.config['Sistema de Contratos'] = '0.1.0'
@@ -328,7 +328,7 @@ def initialize_models():
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
-    from app.models.sistema_de_frequencia.Devolucao import Devolucao
+    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
     from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
@@ -338,6 +338,7 @@ def initialize_models():
     from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
 
 
 def configure_db(app) -> None:
