@@ -4,6 +4,7 @@
 
 # Imports padrões
 import os
+import time
 
 # Imports de terceiros
 from selenium import webdriver
@@ -83,6 +84,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
     click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+    time.sleep(1)
 
     # Coleta os dados da página
     data = {}
@@ -94,7 +96,8 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
         # Verifica se não há afastamentos
         if row[0] == "Nenhum afastamento encontrado.":
-            pass
+            data["ocorrencias"] = None
+            break
 
         # Adiciona os dados da ocorrência
         data["ocorrencias"].append({
@@ -108,6 +111,13 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     lotacoes = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvLotacao"))
     data["lotacoes"] = []
     for row in lotacoes[1:]:
+        
+        # Verifica se a lotação está vazia
+        if row[0] == "Nenhuma modulação encontrada.":
+            data["lotacoes"] = None
+            break
+
+        # Adiciona os dados da lotação
         lotacao = {
             "unidade": row[1],
             "inep": row[2],
@@ -235,14 +245,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
             continue
 
         if row[0] == 'Nenhum resumo disponível.':
-            data["resumo"].append({
-                "modulacao": None,
-                "tipo": None,
-                "integral": None,
-                "parcial": None,
-                "total": None,
-                "observacao": "Nenhum resumo disponível."
-            })
+            data["resumo"] = None
             continue
 
         # Adiciona os dados do resumo
