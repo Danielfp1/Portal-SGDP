@@ -49,10 +49,9 @@ if __name__ == "__main__":
             AND m.funcao_id = 29
             """, db.engine)
         
-        
         # Busca os afastamentos do mês anterior
         referencia_afastamentos = Referencia.query.filter(Referencia.mes == 8, Referencia.ano == 2025).first()
-        referencia_faltas = '2025-08'
+        referencia_faltas = '2025-09'
         mes = referencia_afastamentos.mes
         ano = referencia_afastamentos.ano
         num_days = calendar.monthrange(ano, mes)[1]
@@ -85,7 +84,7 @@ if __name__ == "__main__":
                 .filter(Ocorrencia.vinculo_id == vinculo_id,
                         Ocorrencia.data_de_invalidacao.is_(None),
                         Ocorrencia.tipo_de_ocorrencia == "Falta",
-                        func.format(Ocorrencia.data_da_transacao, 'yyyy-MM') == '2025-08').count()
+                        func.format(Ocorrencia.data_da_transacao, 'yyyy-MM') == referencia_faltas).count()
             
             logging.info(f"Processando CPF {cpf} - Vínculo ID {vinculo_id} - Faltas: {faltas} - Dias afastado: {dias_afastado}")
             df.at[i, 'faltas'] = faltas
