@@ -39,9 +39,9 @@ class FCsVagas(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True)
     # fc_ramificado_id:           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_DE_FCS_RAMIFICADO.id'))
     fc_unificado_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_DE_FCS_UNIFICADO.id'))
-    coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
-    unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
-    cargo_id:                   Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
+    # coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id'))
+    # unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id'))
+    # cargo_id:                   Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
     natureza:                   Mapped[Optional[str]] = mapped_column(String(50)) # Origem da fc/grat
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
     extinta:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a vaga foi extinta.
@@ -52,11 +52,11 @@ class FCsVagas(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
-    unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
+    # coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
+    # unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
+    # id_cargo:                   Mapped["Cargo"] = db.relationship("Cargo")
     # id_fc_ramificada:           Mapped[List["FCsRamificadas"]] = db.relationship("FCsRamificadas")
     id_fc_unificado:            Mapped["FCsUnificado"] = db.relationship("FCsUnificado")
-    id_cargo:                   Mapped["Cargo"] = db.relationship("Cargo")
     vagas_fcs:                  Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vaga')
 
 # =================================================================================================================================================================
