@@ -339,6 +339,7 @@ def initialize_models():
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
+    from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
 
 
 def configure_db(app) -> None:
