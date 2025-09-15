@@ -46,6 +46,7 @@ from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_
 from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
 from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
+from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -114,6 +115,8 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_empenhos_blueprint, url_prefix='/sistema_de_empenhos')
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
+    app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
+    
 
 def configure_dotenv() -> dict:
     """
