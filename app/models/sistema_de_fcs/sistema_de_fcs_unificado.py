@@ -36,6 +36,7 @@ class FCsUnificado(db.Model):
 
     data_movimentacao:          Mapped[Optional[date]] = mapped_column() # Data da movimentação
     data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
+    caracteristica_geral:       Mapped[Optional[str]] = mapped_column(String(100), nullable=True) # Característica geral da FC
     
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
