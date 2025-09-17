@@ -29,11 +29,11 @@
         // Pega os dados da resposta
         const data = await response.json();
 
-        console.log(data)
-
+        const vinculosUnicos = [...new Set(data['data']['vinculos'].map(v => v.vinculo))]; // tira os vinculos duplicados por terem mais de uma CRE vinculada
+        
         if(data['status'] == "success"){
             document.getElementById("editProcesso").value = data['data']['processo']
-            document.getElementById("editVinculos").value = data['data']['vinculos'].join(" - ");
+            document.getElementById("editVinculos").value = vinculosUnicos.join(" - ");
             document.getElementById("editEventoRequerimento").value = data['data']['eventoRequerimento']
             document.getElementById("editEventoConcessao").value = data['data']['eventoConcessao']
             document.getElementById("editPorcentagem").value = data['data']['porcentagem']

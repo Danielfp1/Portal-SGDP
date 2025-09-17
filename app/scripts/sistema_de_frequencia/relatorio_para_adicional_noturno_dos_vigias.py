@@ -39,14 +39,15 @@ if __name__ == "__main__":
                 s.cpf,
                 s.nome,
                 m.funcao_id AS codigo_funcao,
-                f.descricao AS descricao_funcao
+                f.descricao AS descricao_funcao,
+                v.situacao_vinculo
             FROM SGDP_VINCULOS v
             INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
             INNER JOIN SGDP_MODULACOES m ON m.vinculo_id = v.id
             INNER JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
             WHERE (v.data_fim IS NULL OR v.data_fim > GETDATE())
             AND m.data_retirada IS NULL
-            AND m.funcao_id = 29
+            AND (m.funcao_id = 29 OR m.funcao_id = 735)
             """, db.engine)
         
         # Busca os afastamentos do mês anterior

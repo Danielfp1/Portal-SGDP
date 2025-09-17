@@ -9,7 +9,8 @@ import unicodedata
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, enviar_processo_analise, requisicao_enviar_processo
+from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, requisicao_enviar_processo
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import enviar_processo_analise_service
 
 # Imports de terceiro
 
@@ -221,7 +222,7 @@ def gerar_parecer(data):
                 
                 # Se já tiver a concessão, tenta enviar para análise
                 if processo['respostaConcessao']:
-                    if enviar_processo_analise(processo['id'], processo['processo']):
+                    if enviar_processo_analise_service(processo['id'], processo['processo']):
                         registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
                 
             except Exception as e:

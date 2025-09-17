@@ -14,7 +14,7 @@ import unicodedata
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco, enviar_processo_analise, requisicao_incluir_infromacao
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco, requisicao_incluir_infromacao
 
 def gerar_informativo_convocacao_emergencial(disciplina: str, municipio: str, processo: str) -> dict:
     """

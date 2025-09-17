@@ -1,0 +1,98 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">ALOCAR SETORES</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_gestao_de_riscos.alocar_setores_page', **request.args) }}" method="GET">
+        <select class="btn border p-2 text-start ps-3" name="status">
+            <option value="Pendentes">Pendentes</option>
+            <option value="Concluídas">Concluídas</option>
+            <option value="Todas">Todas</option>
+        </select>
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inclusões #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered table-hover">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Usuário</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF Servidor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome Servidor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de alteração</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% if solicitacoes|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                    </tr>
+                {% else %}
+                    {% for solicitacao in solicitacoes %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.nome }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <button class="btn-primary text-decoration-none btn px-3 py-0">
+                                        <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button class="btn-success text-decoration-none btn px-3 py-0">
+                                        <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/ok.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gestao_de_riscos.alocar_setores_page', query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_gestao_de_riscos.alocar_setores_page', query=query, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gestao_de_riscos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovaInclusao">
+            <span>Nova solicitação</span>
+            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-right.svg') }}" alt="Nova solicitação" height="20" class="mt-1">
+        </button>
+    </div>
+    
+{% endblock %}

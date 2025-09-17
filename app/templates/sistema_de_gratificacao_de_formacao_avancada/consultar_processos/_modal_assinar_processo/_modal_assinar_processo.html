@@ -8,6 +8,7 @@
           <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.assinar_processo') }}" method="POST">
             <input type="text" class="form-control" id="inputProcessoAssinar" name="inputProcessoAssinar" hidden>
             <input type="text" class="form-control" id="inputIdProcessoAssinar" name="inputIdProcessoAssinar" hidden>
+            <input type="hidden" name="inputProcessoDecisao" id="inputProcessoDecisao">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
             <button type="submit" class="btn btn-primary" id="btnAssinarProcessoModal">ASSINAR</button>
           </form>

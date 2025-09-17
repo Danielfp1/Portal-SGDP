@@ -12,8 +12,8 @@ from dateutil import parser
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco, enviar_processo_analise
-
+from app.utils.sei_API_utils import requisicao_consultar_documento, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_despacho, requisicao_incluir_documento_bloco
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import enviar_processo_analise_service, enviar_processo_assinaturas_service
 def gerar_concessao(data):
     """
     Função para gerar pareceres técnicos com base nos dados fornecidos.
@@ -84,9 +84,7 @@ def gerar_concessao(data):
                 vinculo = processo['vinculos'][0]['vinculo']
                 cargo = processo['vinculos'][0]['cargo']
                 
-                
-            # ID da Comissão Especial de Avaliação de Títulos e Requisitos: SEDUC/CEAT-23073 
-            # ID da SUPVF: 12482 !!! DEIXAR SUPVF POR ENQUANTO !!!
+            # Define a unidade que está gerando o documento
             idUnidade = '12482'
             
             # Verifica se o processo está aberto
@@ -136,20 +134,12 @@ def gerar_concessao(data):
             corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
 
             if processo['decisao'] == "contraria":
-                string_paragrafo_final = '<p class="Texto_Justificado_Recuo_Primeira_Linha">Ademais, encaminhem-se os autos à Coordenação Regional de Educação de Goiânia, a fim de cientificar o(a) servidor(a) do teor do Parecer Técnico <b>SEDUC/SUPVF-12482 Nº @num_parecer@/2025</b> (@link_parecer@) e do Despacho atual. E,  à Supervisão de Cadastro Ativo e Inativo - SUCA, para que os eventos: @link_requerimento@, @link_parecer@ e evento atual,  constantes no processo, sejam anexados aos assentamentos funcionais do(a) servidor(a) em epígrafe, via Sistema Gerenciador Eletrônico de Documentos - GED.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Por fim, ressalta-se que a ciência acima mencionada deverá ser materializada por meio da assinatura do(a) interessado(a) ou de seu procurador (a), devidamente datada, na qual fique evidenciada, de forma inequívoca, a sua notificação, conforme orientação da Procuradoria-Geral do Estado.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Após o ciente do(a) servidor(a), favor concluir o processo.</p>'
+                string_paragrafo_final = '<p class="Texto_Justificado_Recuo_Primeira_Linha">Ademais, encaminhem-se os autos à Coordenação Regional de Educação de Goiânia, a fim de cientificar o(a) servidor(a) do teor do Parecer Técnico <b>SEDUC/SUPVF-12482 Nº @num_parecer@/2025</b> (@link_parecer@) e do presente despacho. E,  à Supervisão de Cadastro Ativo e Inativo - SUCA, para que os eventos: @link_requerimento@, @link_parecer@ e evento atual,  constantes no processo, sejam anexados aos assentamentos funcionais do(a) servidor(a) em epígrafe, via Sistema Gerenciador Eletrônico de Documentos - GED.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Por fim, ressalta-se que a ciência acima mencionada deverá ser materializada por meio da assinatura do(a) interessado(a) ou de seu procurador (a), devidamente datada, na qual fique evidenciada, de forma inequívoca, a sua notificação, conforme orientação da Procuradoria-Geral do Estado.</p><p class="Texto_Justificado_Recuo_Primeira_Linha">Após o ciente do(a) servidor(a), favor concluir o processo.</p>'
                 corpoTextoProcessado = corpoTextoProcessado.replace("@paragrafo_final@", string_paragrafo_final)
                 corpoTextoProcessado = corpoTextoProcessado.replace(", a partir de <b>01 de @mes_ref@ de @ano_ref@</b>.", ".")
                 corpoTextoProcessado = corpoTextoProcessado.replace("deferimento", "<b>indeferimento</b>")
                 corpoTextoProcessado = corpoTextoProcessado.replace("@resposta_comissao@", " não ")
-                
-                # Busca o link do documento de requerimento via API:            
-                response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
-                response_requerimento_data = response_requerimento.json()
-                if response_requerimento_data['status'] == "error":
-                    raise Exception("Não foi possível obter o link do requerimento.")
-                link_requerimento = response_requerimento_data['data']['LinkAcesso']
-                tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
-            
+
                 # Busca os dados do documento de parecer via API:            
                 response_parecer = requisicao_consultar_documento(23073, processo['documentoParecer'])
                 response_parecer_data = response_parecer.json()
@@ -226,10 +216,14 @@ def gerar_concessao(data):
                     mensagem_erro = "Documento gerado; " + mensagem_erro
                     atualizar_registro(processo['id'], processo['processo'],  mensagem_erro)
                 
-                # Se já tiver o parecer, tenta enviar para análise
+                # Se já tiver o parecer, tenta enviar para análise caso seja favorável, se não manda para assinatura direto
                 if processo['respostaParecer']:
-                    if enviar_processo_analise(processo['id'], processo['processo']):
-                        registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
+                    if processo['decisao'] == "favoravel":
+                        if enviar_processo_analise_service(processo['id'], processo['processo']):
+                            registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
+                    else:
+                        if enviar_processo_assinaturas_service(processo['id'], processo['processo'], "Processo com decisão contrária.", "indeferir"):
+                            registrar_log("info", f'O processo {processo} de ID {id} é contrário e foi enviado diretamente para assinaturas.')
                 
             except Exception as e:
                 atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao inserir documento no bloco: {e}")
