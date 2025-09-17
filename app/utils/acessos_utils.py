@@ -150,7 +150,7 @@ def save_user_data():
     """
 
     # Chaves específicas a serem salvas
-    keys = ["Expresso", "Goias360", "Modulacao", "SEI"]
+    keys = ["Expresso", "Goias360", "Modulacao", "SEI", "SGG"]
 
     # Filtra as chaves
     encoded_content = ""
