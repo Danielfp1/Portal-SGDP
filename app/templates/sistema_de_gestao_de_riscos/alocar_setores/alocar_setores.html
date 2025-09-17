@@ -23,7 +23,8 @@
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">CBO</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Função</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">Função</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Funções</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
                 </tr>
@@ -41,6 +42,7 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor.CPF }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase d-none">{{ servidor.CBO }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Cargo }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase d-none">{{ servidor["Função"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["Funções"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Setor }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
@@ -70,7 +72,7 @@
             <span>Voltar</span>
         </a>
 
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center">
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" id="btn-alocar-setores">
             <span>Alocar setores</span>
             <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
         </button>

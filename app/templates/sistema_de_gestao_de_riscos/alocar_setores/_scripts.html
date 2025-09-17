@@ -1,24 +1,107 @@
 <script>
+    // Bloqueia a página ao enviar o formulário
     document.querySelector('#search-form').addEventListener('submit', async function(event) {
 
         // Impede o envio do formulário
         event.preventDefault();
 
-        // Verifica pelas credenciais do SGG e do MDL
-        if (!await getCredentials('SGG'))
-        {
-            return;
-        }
+        // // Verifica pelas credenciais do SGG e do MDL
+        // if (!await getCredentials('SGG'))
+        // {
+        //     return;
+        // }
 
-        if (!await getCredentials('Modulacao'))
-        {
-            return;
-        }
+        // if (!await getCredentials('Modulacao'))
+        // {
+        //     return;
+        // }
 
         // Trava a página
         travarPagina();
 
         // Envia o formulário
         this.submit();
+    });
+
+    // Guarda as mudanças de setor em um array
+    const todosOsSelects = document.querySelectorAll('tbody .form-select');
+    const mudancasSetores = [];
+    todosOsSelects.forEach(select => {
+        select.addEventListener('change', (event) => {
+
+            // Pega o elemento <select> que foi alterado.
+            const selectElement = event.target;
+
+            // Encontra a linha (tr) pai do select que foi alterado.
+            const linha = selectElement.closest('tr');
+            const dadosLinha = {};
+            dadosLinha['Setor a ser alocado'] = selectElement.value;
+            dadosLinha['Código RH'] = linha.cells[0].textContent.trim();
+            dadosLinha['CPF'] = linha.cells[1].textContent.trim();
+            dadosLinha['CBO'] = linha.cells[2].textContent.trim();
+            dadosLinha['Cargo'] = linha.cells[3].textContent.trim();
+            dadosLinha['Função'] = linha.cells[4].textContent.trim();
+            dadosLinha['Funções'] = linha.cells[5].textContent.trim();
+            dadosLinha['Setor'] = linha.cells[6].textContent.trim();
+
+            // Verifica se já existe uma mudança para esse vínculo e CPF
+            const indexExistente = mudancasSetores.findIndex(mudanca => mudanca['Código RH'] === dadosLinha['Código RH']);
+            if (indexExistente !== -1) {
+                mudancasSetores[indexExistente] = dadosLinha;
+            } else {
+                mudancasSetores.push(dadosLinha);
+            }
+
+            console.log(mudancasSetores);
+        });
+    });
+
+    // Função para enviar as mudanças para o servidor
+    document.querySelector('#btn-alocar-setores').addEventListener('click', async function() {
+
+        // Se não houver mudanças, avisa o usuário e retorna
+        if (mudancasSetores.length === 0) {
+            alert('Nenhuma mudança de setor foi feita.');
+            return;
+        }
+
+        // Confirma com o usuário
+        if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores?`)) {
+            return;
+        }
+
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Envia as mudanças para o servidor via fetch
+            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ mudancas: mudancasSetores })
+            });
+            const result = await response.json();
+            alert(result.message);
+        } finally {
+            destravarPagina();
+        }
+    });
+
+    // Colore as linhas com mudanças indicando sucesso ou falha
+    socket.on('setor_alocado', (data) => {
+        const linha = Array.from(todosOsSelects).find(select => {
+            const tr = select.closest('tr');
+            return tr.cells[0].textContent.trim() === data['Código RH'];
+        }).closest('tr');
+        if (data.success) {
+            linha.classList.remove('table-danger');
+            linha.classList.add('table-success');
+        } else {
+            linha.classList.remove('table-success');
+            linha.classList.add('table-danger');
+        }
     });
 </script>

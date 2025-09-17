@@ -12,7 +12,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from app.utils.sgg_utils import extrair_dados_tabela_funcionarios_sgg, login_sgg, acessar_primeiro_servidor_e_extrair_setores
+from app.utils.sgg_utils import extrair_dados_tabela_funcionarios_sgg, login_sgg, acessar_primeiro_servidor_e_extrair_setores, alocar_setor, navegar_para_a_lista_de_funcionarios_sgg
 from sqlalchemy import text
 
 # Imports locais
@@ -119,3 +119,31 @@ def importar_funcoes_servidores_service(servidores: list) -> list:
     servidores.sort(key=lambda x: (x["Funções"] is None, x["Funções"]))
 
     return servidores
+
+
+def alocar_setores_service(mudancas: list) -> bool:
+    """Aloca os setores dos servidores no sistema SGG."""
+
+    global driver
+    global sessao_sgg
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_sgg:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+        sessao_sgg = True
+    else:
+        driver.get("https://app.sgg.net.br/index.php")
+
+    # Navega para a página
+    driver.switch_to.default_content()
+    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    switch_to_frame(driver, (By.NAME, "iframemeio"))
+    click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
+    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+
+    # Realiza as mudanças
+    for mudanca in mudancas:
+        alocar_setor(driver, mudanca)
+
+    return mudancas
