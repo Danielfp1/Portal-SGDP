@@ -39,6 +39,7 @@ if __name__ == "__main__":
                         JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
                         WHERE 
                         (v.situacao_vinculo = 'Contratado Temporário' OR v.situacao_vinculo = 'CONTRATO TEMPORÁRIO')
+                        AND (v.data_fim IS NULL OR v.data_fim > GETDATE())
                         AND o.grupo_de_ocorrencia = 'Afastamento' 
                         AND o.data_de_termino > GETDATE() 
                         AND DATEDIFF(day, o.data_de_inicio, o.data_de_termino) >= 30
