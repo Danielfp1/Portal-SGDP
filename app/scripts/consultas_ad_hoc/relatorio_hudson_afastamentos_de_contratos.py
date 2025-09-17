@@ -14,6 +14,8 @@ import pandas as pd
 # Imports locais
 from app.config.config import create_context
 from app.config.db import db
+from app.models.base.Modulacao import Modulacao
+from app.models.base.Vinculo import Vinculo
 
 # =================================================================================================================================================================
 # Script
@@ -32,7 +34,10 @@ if __name__ == "__main__":
                             v.vinculo,
                             s.cpf,
                             s.nome,
-                            o.*,
+                            o.identificador,
+                            o.tipo_de_ocorrencia,
+                            o.data_de_inicio,
+                            o.data_de_termino,
                             DATEDIFF(day, o.data_de_inicio, o.data_de_termino) AS duracao_em_dias
                         FROM SGDP_OCORRENCIAS o
                         JOIN SGDP_VINCULOS v ON v.id = o.vinculo_id
@@ -45,5 +50,20 @@ if __name__ == "__main__":
                         AND DATEDIFF(day, o.data_de_inicio, o.data_de_termino) >= 30
                         AND o.data_de_invalidacao IS NULL
                         """, db.engine)
+        
+        # Adiciona a CRE em que o servidor está modulado
+        for i in df.index:
+            
+            # Busca a modulação do vínculo
+            vinculo = Vinculo.query.filter(Vinculo.vinculo == df.at[i, 'vinculo'].item()).first()
+            modulacao = vinculo.modulacoes_ativas[0] if vinculo and vinculo.modulacoes_ativas else None
+            
+            # Se encontrar a modulação, adiciona a unidade e CRE, senão marca como "NÃO MODULADO"
+            if modulacao:
+                df.at[i, 'Unidade'] = modulacao.unidade.nome_analitico
+                df.at[i, 'CRE'] = modulacao.unidade.coordenacao_regional.nome
+            else:
+                df.at[i, 'Unidade'] = 'NÃO MODULADO'
+                df.at[i, 'CRE'] = 'NÃO MODULADO'
         
         df.to_excel("relatorio.xlsx", index=False)
