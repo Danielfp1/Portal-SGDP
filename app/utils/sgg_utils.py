@@ -43,8 +43,8 @@ def login_sgg(driver: webdriver, exception: bool = True, socket: bool = True) ->
 
     # Faz login e espera resolução do captcha
     send_keys(driver, (By.NAME, "cliente_login"), "goias")
-    send_keys(driver, (By.NAME, "NOME"), os.getenv('SGG_LOGIN', ''))
-    send_keys(driver, (By.NAME, "SENHA"), os.getenv('SGG_PASSWORD', ''))
+    send_keys(driver, (By.NAME, "NOME"), os.getenv('usuario_SGG', ''))
+    send_keys(driver, (By.NAME, "SENHA"), os.getenv('senha_SGG', ''))
     while not driver.find_elements(By.ID, "toolbar"):
         time.sleep(1)
 
@@ -107,28 +107,41 @@ def extrair_dados_tabela_funcionarios_sgg(driver: webdriver, codigo_estabelecime
 
     # Extrai os dados dos servidores vinculados ao estabelecimento
     servidores_estabelecimento = []
-    while not driver.find_elements(By.XPATH, "//*[text()='Nenhum Dado Disponível para Exibição nesta Página!']"):
+    while not remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[text()='Nenhum Dado Disponível para Exibição nesta Página!']"):
 
         # Extrai os dados da tabela
-        trs = driver.find_elements(By.XPATH, "//*[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
-        for tr in trs:
-            tds = tr.find_elements(By.TAG_NAME, "td")
-            row_data = {}
+        script = """
+        let ordem = arguments[0];
+        let rows = document.querySelectorAll('.trTabelaListagemTroca, .trTabelaListagem');
+        let data = [];
 
-            # Extrai os dados da linha
-            for i, td in enumerate(tds):
-                if i < len(ordem):
-                    row_data[ordem[i]] = td.text
+        rows.forEach(tr => {
+            let tds = tr.querySelectorAll('td');
+            let rowData = {};
 
-            # Verifica se está ativo
-            if row_data.get("Situação") != "Ativo":
-                continue
+            tds.forEach((td, i) => {
+                if (i < ordem.length) {
+                    rowData[ordem[i]] = td.innerText.trim();
+                }
+            });
 
-            # Adiciona os dados à tabela
-            servidores_estabelecimento.append(row_data)
+            if (rowData["Situação"] === "Ativo") {
+                data.push(rowData);
+            }
+        });
+
+        return data;
+        """
+        servidores_pagina = driver.execute_script(script, ordem)
+
+        # Adiciona os dados à tabela
+        servidores_estabelecimento.extend(servidores_pagina)
 
         # Muda de página
         click(driver, (By.ID, "botao_prox"))
+
+        # Aguarda carregar a página
+        time.sleep(1)
 
     # Fecha o modal
     click(driver, (By.XPATH, "//*[text()='OK']"))

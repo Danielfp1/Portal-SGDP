@@ -1,0 +1,21 @@
+<script>
+    document.querySelector('#search-form').addEventListener('submit', async function(event) {
+
+        // Impede o envio do formulário
+        event.preventDefault();
+
+        // Verifica pelas credenciais do SGG e do MDL
+        if (!await getCredentials('SGG'))
+        {
+            return;
+        }
+
+        if (!await getCredentials('Modulacao'))
+        {
+            return;
+        }
+
+        // Envia o formulário
+        this.submit();
+    });
+</script>
