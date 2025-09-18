@@ -223,7 +223,7 @@ def incluir_rhnet (data):
                             switch_to_frame(driver, (By.NAME, "principal"))
                             click_on_invisible_element(driver, ((By.XPATH, '//div[text()="Pagamento Especial"]')))
                             
-                        # Atauliza o registro com a resposta do alerta
+                        # Atualiza o registro com a resposta do alerta
                         continuar = atualizar_registro(processo['id'], processo['processo'], resposta, ref_pagamento=ref_pagamento)
                         
                         if not continuar:

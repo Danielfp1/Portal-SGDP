@@ -180,7 +180,7 @@ def gerar_despacho_sei(data):
                             atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
                             raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
                         
-                    # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
+                # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
                 with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
                     corpoTexto = f.read()
                     

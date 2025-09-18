@@ -1,7 +1,8 @@
 <script>
-    function abrirModalAssinarProcesso(id, processo){
+    function abrirModalAssinarProcesso(id, processo, decisao){
         document.getElementById("labelProcessoAssinar").innerText = "Tem certeza que deseja assinar o processo: " + processo + "?";
         document.getElementById("inputProcessoAssinar").value = processo;
         document.getElementById("inputIdProcessoAssinar").value = id;
+        document.getElementById("inputProcessoDecisao").value = decisao;
     }
 </script>
