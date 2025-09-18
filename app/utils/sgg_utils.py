@@ -241,7 +241,8 @@ def alocar_setor(driver: webdriver, servidor: dict):
     # Muda para o frame do modal
     switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
 
-    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0:
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0 \
+    or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Cargo']}']")) == 0:
         
         # Remove o cargo genérico, se existir
         table_data = get_table_data(driver, (By.ID, 'tab_cargo'))
