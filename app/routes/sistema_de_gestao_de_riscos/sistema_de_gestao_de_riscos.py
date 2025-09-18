@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_servidores_service, importar_setores_service, importar_funcoes_servidores_service, alocar_setores_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -42,8 +43,37 @@ def alocar_setores_page():
     """
 
     # Busca os parâmetros da página
-    page = request.args.get('page', 1, type=int)
-    query = request.args.get('query')
+    codigo_estabelecimento = request.args.get('query')
+
+    # Busca os servidores do sistema SGG
+    servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+    setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+
+    # Insere as funções dos servidores
+    if servidores:
+        servidores = importar_funcoes_servidores_service(servidores)
 
     # Renderiza a página
-    return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html", hide_btn_voltar=False, page=page, query=query, pages=1)
+    return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
+                            hide_btn_voltar=False, 
+                            query=codigo_estabelecimento, 
+                            servidores=servidores, 
+                            setores=setores)
+
+
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def alocar_setores_page_alocar_setores():
+    """
+    Rota para a alocação de setores pelo Selenium.
+    """
+
+    # Busca os parâmetros da página
+    mudancas = request.json.get('mudancas', [])
+
+    # Busca os servidores do sistema SGG
+    resultado = alocar_setores_service(mudancas)
+
+    # Retorna o resultado
+    return resultado, 200

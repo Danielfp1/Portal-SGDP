@@ -1,0 +1,149 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import os
+import time
+import logging
+
+# Imports de terceiros
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait, Select
+from selenium.webdriver.support import expected_conditions as EC
+from app.utils.sgg_utils import extrair_dados_tabela_funcionarios_sgg, login_sgg, acessar_primeiro_servidor_e_extrair_setores, alocar_setor, navegar_para_a_lista_de_funcionarios_sgg
+from sqlalchemy import text
+
+# Imports locais
+from app.config.requests import requests_session
+from app.utils.selenium_utils import alert_is_present, click_on_invisible_element, iniciar_chrome, switch_to_frame, click, send_keys, clear
+from app.utils.log_utils import registrar_log
+from app.config.db import db
+from app.utils.mdl_utils import realizar_login, consultar_modulacao_servidor
+
+# =================================================================================================================================================================
+# Funções
+# =================================================================================================================================================================
+
+driver = None
+sessao_sgg = False
+sessao_mdl = False
+
+# =================================================================================================================================================================
+# Funções
+# =================================================================================================================================================================
+
+def importar_servidores_service(codigo_estabelecimento: str) -> list: 
+    """Importa os servidores do sistema SGG."""
+
+    global driver
+    global sessao_sgg
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_sgg:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+        sessao_sgg = True
+    else:
+        driver.get("https://app.sgg.net.br/index.php")
+
+    # Extrai os dados da tabela de funcionários
+    servidores = extrair_dados_tabela_funcionarios_sgg(driver, codigo_estabelecimento)
+
+    return servidores
+
+def importar_setores_service(codigo_estabelecimento: str) -> list:
+    """Importa os setores do sistema SGG."""
+
+    global driver
+
+    # Inicia o driver se ele não estiver iniciado
+    if not driver:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+
+    # Extrai os dados da tabela de funcionários
+    setores = acessar_primeiro_servidor_e_extrair_setores(driver, codigo_estabelecimento)
+
+    return setores
+
+
+def importar_funcoes_servidores_service(servidores: list) -> list:
+    """Importa as funções dos servidores do MDL."""
+
+    global driver
+    global sessao_mdl
+
+    for servidor in servidores:
+
+        # Busca as funções do servidor
+        funcoes = db.session.execute(text(f"""
+            SELECT
+                STRING_AGG(funcoes_distintas.descricao, ', ') WITHIN GROUP (ORDER BY funcoes_distintas.descricao) AS funcoes
+            FROM (
+                SELECT DISTINCT
+                    f.descricao
+                FROM SGDP_MODULACOES m
+                JOIN SGDP_VINCULOS v ON v.id = m.vinculo_id
+                JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
+                WHERE 
+                    v.vinculo = {servidor["Código RH"]}
+                    AND m.data_retirada IS NULL
+                    AND f.descricao <> 'COMPLEMENTO DE REDUÇÃO DE CARGA HORÁRIA AUTORIZADO'
+            ) AS funcoes_distintas
+        """)).fetchone()
+
+        # # Verifica os casos que não possuem funções
+        # if funcoes is None:
+
+        #     # Verifica se o MDL já está aberto
+        #     if not sessao_mdl:
+        #         sessao_mdl = True
+        #         realizar_login(driver)
+        #     else:
+        #         driver.get("https://modulacao.educacao.go.gov.br")
+            
+        #     # Consulta o servidor no MDL
+        #     data = consultar_modulacao_servidor(driver, servidor["CPF"], servidor["Código RH"])
+
+        #     # Verifica por aposentadoria
+        #     if data["ocorrencias"]:
+        #         ocorrencia = next((ocorrencia for ocorrencia in data["ocorrencias"] if "Aposentadoria" in ocorrencia["ocorrencia"]), None)
+        #         servidor["Observação"] = f"{ocorrencia['ocorrencia']} em {ocorrencia['inicio']}" if ocorrencia else "Não modulado."
+
+        # Adiciona a chave "Funções" ao servidor
+        servidor["Funções"] = funcoes[0] if funcoes else "Não modulado"
+
+    # Ordena os servidores pela função
+    servidores.sort(key=lambda x: (x["Funções"] is None, x["Funções"]))
+
+    return servidores
+
+
+def alocar_setores_service(mudancas: list) -> bool:
+    """Aloca os setores dos servidores no sistema SGG."""
+
+    global driver
+    global sessao_sgg
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_sgg:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+        sessao_sgg = True
+    else:
+        driver.get("https://app.sgg.net.br/index.php")
+
+    # Navega para a página
+    driver.switch_to.default_content()
+    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    switch_to_frame(driver, (By.NAME, "iframemeio"))
+    click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
+    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+
+    # Realiza as mudanças
+    for mudanca in mudancas:
+        alocar_setor(driver, mudanca)
+
+    return mudancas

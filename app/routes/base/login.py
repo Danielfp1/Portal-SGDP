@@ -207,7 +207,7 @@ def set_login():
     Rota para salvar o login dos sistemas na sessão do usuário.
 
     Parâmetros esperados:
-    - sistema: str (Expresso, Goias360, Modulacao, SEI)
+    - sistema: str (Expresso, Goias360, Modulacao, SEI, SGG)
     - usuario: str
     - senha: str
     """
@@ -223,7 +223,7 @@ def set_login():
     senha = json["senha"]
 
     # Verifica se o sistema é válido
-    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI", "SGG"]:
         return jsonify({"status": "error", "message": "Sistema inválido."})
     
     # Verifica se o login e a senha são válidos
@@ -255,7 +255,7 @@ def get_login(sistema: str):
         return jsonify({"status": "error", "message": "Usuário não autenticado."})
 
     # Verifica se o sistema é válido
-    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI"]:
+    if sistema not in ["Expresso", "Goias360", "Modulacao", "SEI", "SGG"]:
         return jsonify({"status": "error", "message": "Sistema inválido."})
     
     # Pega o login e a senha da sessão
