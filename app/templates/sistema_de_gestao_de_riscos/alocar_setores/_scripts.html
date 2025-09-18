@@ -84,7 +84,7 @@
                 body: JSON.stringify({ mudancas: mudancasSetores })
             });
             const result = await response.json();
-            alert(result.message);
+            alert("Alocação finalizada!");
         } finally {
             destravarPagina();
         }
@@ -96,7 +96,7 @@
             const tr = select.closest('tr');
             return tr.cells[0].textContent.trim() === data['Código RH'];
         }).closest('tr');
-        if (data.success) {
+        if (data.status === 'success') {
             linha.classList.remove('table-danger');
             linha.classList.add('table-success');
         } else {
