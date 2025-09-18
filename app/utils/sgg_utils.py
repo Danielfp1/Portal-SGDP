@@ -250,7 +250,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
         for row in table_data[1:]:
             if 'ADICIONAR CARGOS/PESSOAS' in row[0]:
                 click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
-            elif servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
+            elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
                 adicionar_cargo = False
                 break
 
@@ -264,8 +264,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
             time.sleep(2)
 
             # Checa se o cargo apareceu na tabela
-            if not cargo_existe_no_setor(servidor):
-                click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
+            click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
 
             # Aguarda carregar corretamente
             time.sleep(2)
