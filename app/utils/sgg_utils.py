@@ -12,6 +12,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.common.exceptions import UnexpectedAlertPresentException
 
 # Imports locais
 from app.config.socketio import socketio
@@ -61,10 +62,17 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
     click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
 
     # Filtra pelo estabelecimento
-    inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
-    if not inputEmpresa.is_selected():
-        inputEmpresa.click()
-    send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+    while True:
+        try:
+            inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
+            if not inputEmpresa.is_selected():
+                inputEmpresa.click()
+            send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+            break
+        except UnexpectedAlertPresentException as e:
+            driver.switch_to.alert.accept()
+            time.sleep(1)
+            continue
 
     # Desmarca o filtro de funcionário, se estiver marcado
     inputNomeFuncionario = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='nome_funcionario']")
