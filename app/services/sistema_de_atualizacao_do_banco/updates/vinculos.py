@@ -231,12 +231,16 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
     # Verifica por exclusão e funções comissionadas
     exclusoes = Ocorrencia.query\
         .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
-        .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Exclusao")\
+        .filter(Vinculo.vinculo == row.vinculo, 
+                Ocorrencia.grupo_de_ocorrencia == "Exclusao",
+                Ocorrencia.data_de_invalidacao.is_(None))\
         .order_by(Ocorrencia.data_de_inicio.asc())\
         .all()
     inclusoes = Ocorrencia.query\
         .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
-        .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Inclusao").all()
+        .filter(Vinculo.vinculo == row.vinculo, 
+                Ocorrencia.grupo_de_ocorrencia == "Inclusao",
+                Ocorrencia.data_de_invalidacao.is_(None)).all()
     if exclusoes and len(inclusoes) == len(exclusoes):
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
         vinculo.data_fim = exclusoes[-1].data_de_inicio
@@ -285,7 +289,7 @@ def atualizar_vinculos():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Carregando dados.")
+    logging.info("Carregando dados de vínculos.")
     df_banco = _obter_dados_banco()
     df_folha = _obter_dados_datasource()
 

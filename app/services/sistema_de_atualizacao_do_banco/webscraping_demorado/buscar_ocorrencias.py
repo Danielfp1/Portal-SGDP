@@ -46,7 +46,7 @@ except ImportError:
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 5
+num_processos = 10
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -265,7 +265,7 @@ def result_writer(result_queue):
 def buscar_ocorrencias():
 
     # Traz os registros do banco
-    logging.info("Carregando dados de vínculos ativos.")
+    logging.info("Carregando dados de vínculos ativos para a busca de ocorrências.")
     chunks = buscar_registros_db()
     
     logging.info("Iniciando processo de atualização.")
@@ -283,7 +283,7 @@ def buscar_ocorrencias():
     for p in processes:
         p.join()
         
-    logging.info("Atualização de vínculos finalizada.")
+    logging.info("Atualização de ocorrências finalizada.")
     writer_process.join()
     set_ultima_atualizacao("SGDP_OCORRENCIAS")
     return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
