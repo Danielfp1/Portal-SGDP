@@ -250,7 +250,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
         for row in table_data[1:]:
             if 'ADICIONAR CARGOS/PESSOAS' in row[0]:
                 click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
-            elif servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
+            elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
                 adicionar_cargo = False
                 break
 
@@ -264,8 +264,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
             time.sleep(2)
 
             # Checa se o cargo apareceu na tabela
-            if not cargo_existe_no_setor(servidor):
-                click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
+            click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
 
             # Aguarda carregar corretamente
             time.sleep(2)
@@ -282,7 +281,13 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Seleciona o cargo
     send_keys(driver, (By.NAME, "cargo"), servidor['Cargo'])
-    time.sleep(2)
+    try:
+        xpath = (f"//tr[td[normalize-space()='{servidor['Cargo']}']]"
+            f"/td[normalize-space()='{servidor['CBO']}']")
+        element = WebDriverWait(driver, 3).until(EC.element_to_be_clickable((By.XPATH, xpath)))
+        element.click()
+    except:
+        pass
 
     # Desmarca a mudança de risco
     click(driver, (By.XPATH, '//*[@id="mudanca_de_risco"]'))
@@ -298,6 +303,6 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Manda a mensagem via socket
     if "sucesso" in servidor["Resultado"].lower():
-        socketio.emit('setor_alocado', {"success": True, "mensagem": servidor["Resultado"]})
+        socketio.emit('setor_alocado', {"status": "success", "mensagem": servidor["Resultado"], "Código RH": servidor["Código RH"]})
     else:
-        socketio.emit('setor_alocado', {"mensagem": servidor["Resultado"]})
+        socketio.emit('setor_alocado', {"status": "error", "mensagem": servidor["Resultado"], "Código RH": servidor["Código RH"]})
