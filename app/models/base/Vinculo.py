@@ -53,6 +53,8 @@ class Vinculo(db.Model):
     situacao_vinculo:             Mapped[Optional[str]] = mapped_column(String(50)) # Descrição da situação do vínculo.
     data_inicio:                  Mapped[Optional[date]] = mapped_column() # Data de inclusão do vínculo.
     data_fim:                     Mapped[Optional[date]] = mapped_column() # Data de exclusão do vínculo.
+    fora_da_folha_pagamento:      Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo apareceu na última folha de pagamento.
+    ch_mensal:                    Mapped[Optional[float]] = mapped_column() # Carga horária mensal do vínculo registrada na folha de pagamento.
     atualizado_em:                Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                    Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
@@ -94,6 +96,8 @@ class Vinculo(db.Model):
             'situacao_vinculo': self.situacao_vinculo,
             'data_inicio': self.data_inicio.strftime('%d/%m/%Y') if self.data_inicio else None,
             'data_fim': self.data_fim.strftime('%d/%m/%Y') if self.data_fim else None,
+            'fora_da_folha_pagamento': self.fora_da_folha_pagamento,
+            'ch_mensal': self.ch_mensal,
             'atualizado_em': self.atualizado_em,
             'criado_em': self.criado_em,
             'modulacoes_ativas': [modulacao.to_dict() for modulacao in self.modulacoes_ativas]
