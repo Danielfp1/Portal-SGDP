@@ -118,7 +118,7 @@ def _atualizar_dados(diff):
 
         # Remove o registro do DataFrame para não aparecer na tabela de diferenças. Os vínculos do analítico são utilizados apenas para inclusão, pois não possuem data fim.
         elif row.merge == "both" and row.source_folha == "analitico":
-            diff.drop(row.Index, inplace=True)
+            pass
 
         # Verifica porque o vínculo está ativo no banco de dados, mas não apareceu na folha
         else:
@@ -165,13 +165,8 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
                       situacao_vinculo=row.situacao_vinculo_folha, 
                       data_inicio=row.data_inicio_folha, 
                       data_fim=row.data_fim_folha, 
-                      unidade_id=unidade.id if unidade else None)
-
-    # Verifica se o registro possui data de início
-    if not row.data_inicio_folha:
-
-        # Salva um log para verificar o registro posteriormente
-        vinculo.logs_vinculo.append(SistemaAtualizacaoBancoLogVinculo(mensagem="Verificar dados do vínculo."))
+                      unidade_id=unidade.id if unidade else None,
+                      fora_da_folha_pagamento=False)
 
     # Adiciona o vínculo ao banco de dados
     db.session.add(vinculo)
@@ -199,6 +194,7 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.situacao_vinculo = row.situacao_vinculo_folha
     vinculo.data_inicio = row.data_inicio_folha
     vinculo.data_fim = row.data_fim_folha
+    vinculo.fora_da_folha_pagamento = False
     if unidade:
         vinculo.unidade_id = unidade.id
 
@@ -220,6 +216,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
     if aposentadoria:
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
         vinculo.data_fim = aposentadoria.data_de_inicio
+        vinculo.fora_da_folha_pagamento = True
         logging.info(f"{row.cpf_banco} - {row.vinculo} se encontra aposentado: {aposentadoria.to_dict()}.")
         return
         
@@ -244,36 +241,41 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
     if exclusoes and len(inclusoes) == len(exclusoes):
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
         vinculo.data_fim = exclusoes[-1].data_de_inicio
+        vinculo.fora_da_folha_pagamento = True
         logging.info(f"{row.cpf_banco} - {row.vinculo} finalizado por exclusão: {exclusoes[-1].to_dict()}.")
         return
     
-    # Busca uma ocorrência de suspende remuneração e remove o registro do DataFrame para não aparecer na tabela de diferenças e retorna
-    suspende = Ocorrencia.query\
-    .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
-    .filter(Vinculo.vinculo == row.vinculo, 
-            Ocorrencia.tipo_de_ocorrencia == "Suspende Remuneração",
-            or_(Ocorrencia.data_de_invalidacao.is_(None), datetime.now().date() > Ocorrencia.data_de_termino)).first()
-    if suspende:
-        logging.info(f"{row.cpf_banco} - {row.vinculo} está com remuneração suspensa: {suspende.to_dict()}.")
-        return
+    # Sinaliza o vínculo como fora da folha de pagamento
+    vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
+    vinculo.fora_da_folha_pagamento = True
 
-    # Ignora vínculos com certos tipos de afastamento
-    afastamento = Ocorrencia.query\
-        .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
-        .filter(Vinculo.vinculo == row.vinculo, 
-                or_(Ocorrencia.tipo_de_ocorrencia == "Licença por Motivo de Afastamento do Cônjuge", 
-                    Ocorrencia.tipo_de_ocorrencia == "Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo", 
-                    Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares", 
-                    Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares - Decisão Judicial"),
-                Ocorrencia.data_de_termino > datetime.now().date(),
-                Ocorrencia.data_de_invalidacao.is_(None))\
-        .first()
-    if afastamento:
-        logging.info(f"{row.cpf_banco} - {row.vinculo} está afastado: {afastamento.to_dict()}.")
-        return
+    # # Busca uma ocorrência de suspende remuneração e remove o registro do DataFrame para não aparecer na tabela de diferenças e retorna
+    # suspende = Ocorrencia.query\
+    # .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+    # .filter(Vinculo.vinculo == row.vinculo, 
+    #         Ocorrencia.tipo_de_ocorrencia == "Suspende Remuneração",
+    #         or_(Ocorrencia.data_de_invalidacao.is_(None), datetime.now().date() > Ocorrencia.data_de_termino)).first()
+    # if suspende:
+    #     logging.info(f"{row.cpf_banco} - {row.vinculo} está com remuneração suspensa: {suspende.to_dict()}.")
+    #     return
 
-    # Loga registro com motivo desconhecido
-    logging.info(f"{row.cpf_banco} - {row.vinculo} não encontrado na folha de pagamento.")
+    # # Ignora vínculos com certos tipos de afastamento
+    # afastamento = Ocorrencia.query\
+    #     .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
+    #     .filter(Vinculo.vinculo == row.vinculo, 
+    #             or_(Ocorrencia.tipo_de_ocorrencia == "Licença por Motivo de Afastamento do Cônjuge", 
+    #                 Ocorrencia.tipo_de_ocorrencia == "Afastamento para Exercício de Mandato Eletivo Sem Opção pela Remuneração do Cargo Efetivo", 
+    #                 Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares", 
+    #                 Ocorrencia.tipo_de_ocorrencia == "Licença para Tratar de Interesses Particulares - Decisão Judicial"),
+    #             Ocorrencia.data_de_termino > datetime.now().date(),
+    #             Ocorrencia.data_de_invalidacao.is_(None))\
+    #     .first()
+    # if afastamento:
+    #     logging.info(f"{row.cpf_banco} - {row.vinculo} está afastado: {afastamento.to_dict()}.")
+    #     return
+
+    # # Loga registro com motivo desconhecido
+    # logging.info(f"{row.cpf_banco} - {row.vinculo} não encontrado na folha de pagamento.")
 
 
 # =================================================================================================================================================================
