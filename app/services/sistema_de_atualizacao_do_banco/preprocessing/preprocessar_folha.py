@@ -40,8 +40,6 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         pd.DataFrame: DataFrame renomeado.
     """
 
-    logging.info("Renomeando colunas.")
-
     df_servidores = df_servidores.rename(columns={
         "REFERENCIA": "referencia",
         "IDEN VÍNCULO": "vinculo",
@@ -78,7 +76,8 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "DATA EXERCÍCIO CARGO CONTRATO TEMPORÁRIO": "data_exercicio_cargo_contrato_temporario",
         "DATA EXCLUSÃO CARGO CONTRATO TEMPORÁRIO": "data_exclusao_cargo_contrato_temporario",
         "UNID ADM DE LOTAÇÃO": "unidade",
-        "MUNICÍPIO LOTAÇÃO": "municipio_unidade"
+        "MUNICÍPIO LOTAÇÃO": "municipio_unidade",
+        "CH CÁLCULO": "ch_mensal",
     })
 
     df_sem_vinculo = df_sem_vinculo.rename(columns={
@@ -165,7 +164,7 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
     pessoas_sem_vinculo['source'] = 'folha'
 
     # Separando dados de servidores com vínculo
-    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade"]].copy()
+    vinculos = df_servidores[["vinculo", "cpf", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade", "ch_mensal"]].copy()
     
     # Trata o nome das unidades
     vinculos["unidade"] = vinculos["unidade"].str.replace(r'\s+', ' ', regex=True)

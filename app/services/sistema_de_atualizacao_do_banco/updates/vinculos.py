@@ -39,6 +39,7 @@ def _obter_dados_banco():
             Vinculo.data_inicio,
             Vinculo.data_fim,
             Vinculo.cargo_id,
+            Vinculo.ch_mensal,
             Unidade.mdl)
         .outerjoin(Servidor, Servidor.id == Vinculo.servidor_id)
         .outerjoin(Unidade, Unidade.id == Vinculo.unidade_id)
@@ -78,6 +79,8 @@ def _formatar_dados(df):
     df["vinculo"] = df["vinculo"].str.split('.').str[0]
     df["cargo_id"] = df["cargo_id"].str.split('.').str[0]
     df["mdl"] = df["mdl"].str.split('.').str[0]
+    df["ch_mensal"] = df["ch_mensal"].replace({None: 0, 'None': 0, pd.NA: 0, '': 0, '-': 0, np.nan: 0, 'nan': 0})
+    df["ch_mensal"] = pd.to_numeric(df["ch_mensal"]).map("{:.2f}".format)
 
     # Retorna o DataFrame
     return df
@@ -87,7 +90,7 @@ def _calcular_diferencas(df_banco, df_folha):
     """Calcula as diferenças entre os DataFrames."""
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl"], ("_banco", "_folha"))
+    diff = return_updates(df_banco, df_folha, "vinculo", ["cpf", "situacao_vinculo", "data_inicio", "data_fim", "cargo_id", "mdl", "ch_mensal"], ("_banco", "_folha"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
@@ -166,6 +169,7 @@ def _adicionar_novo_registro(row: pd.Series, df: pd.DataFrame) -> Vinculo:
                       data_inicio=row.data_inicio_folha, 
                       data_fim=row.data_fim_folha, 
                       unidade_id=unidade.id if unidade else None,
+                      ch_mensal=row.ch_mensal_folha,
                       fora_da_folha_pagamento=False)
 
     # Adiciona o vínculo ao banco de dados
@@ -195,6 +199,7 @@ def _atualizar_registro(row: pd.Series) -> None:
     vinculo.data_inicio = row.data_inicio_folha
     vinculo.data_fim = row.data_fim_folha
     vinculo.fora_da_folha_pagamento = False
+    vinculo.ch_mensal = row.ch_mensal_folha
     if unidade:
         vinculo.unidade_id = unidade.id
 
@@ -217,12 +222,7 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
         vinculo.data_fim = aposentadoria.data_de_inicio
         vinculo.fora_da_folha_pagamento = True
-        logging.info(f"{row.cpf_banco} - {row.vinculo} se encontra aposentado: {aposentadoria.to_dict()}.")
-        return
-        
-    # Ignora servidores cedidos para outro órgão
-    if row.situacao_vinculo_banco == 'Cedido para Órgão do Sistema':
-        logging.info(f"{row.cpf_banco} - {row.vinculo} está cedido para órgão do sistema.")
+        # logging.info(f"{row.cpf_banco} - {row.vinculo} se encontra aposentado: {aposentadoria.to_dict()}.")
         return
     
     # Verifica por exclusão e funções comissionadas
@@ -242,12 +242,17 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
         vinculo.data_fim = exclusoes[-1].data_de_inicio
         vinculo.fora_da_folha_pagamento = True
-        logging.info(f"{row.cpf_banco} - {row.vinculo} finalizado por exclusão: {exclusoes[-1].to_dict()}.")
+        # logging.info(f"{row.cpf_banco} - {row.vinculo} finalizado por exclusão: {exclusoes[-1].to_dict()}.")
         return
     
     # Sinaliza o vínculo como fora da folha de pagamento
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
     vinculo.fora_da_folha_pagamento = True
+
+    # # Ignora servidores cedidos para outro órgão
+    # if row.situacao_vinculo_banco == 'Cedido para Órgão do Sistema':
+    #     logging.info(f"{row.cpf_banco} - {row.vinculo} está cedido para órgão do sistema.")
+    #     return
 
     # # Busca uma ocorrência de suspende remuneração e remove o registro do DataFrame para não aparecer na tabela de diferenças e retorna
     # suspende = Ocorrencia.query\
