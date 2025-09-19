@@ -11,7 +11,7 @@ from selenium.webdriver.common.by import By
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
-from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout
+from app.utils.selenium_utils import iniciar_firefox, click, click_on_invisible_element, switch_to_frame, get_table_data, wait_for_staleness_or_timeout, select_option
 from app.utils.expresso_utils import realizar_login
 
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS, PATH_CARGOS_GRUPOS
@@ -44,6 +44,9 @@ def _extrair_cargos() -> tuple:
 
         # Navega até a página de consulta de cargos
         click_on_invisible_element(driver, (By.XPATH, '(//*[text()="Cargo"])[2]'))
+
+        # Seleciona a situação "Todos"
+        select_option(driver, (By.NAME, 'txtSituacao'), option_text='Todos')
 
         # Abre a janela de grupos de cargos
         click(driver, (By.NAME, 'consultarGC'))
@@ -111,6 +114,9 @@ def _extrair_cargos() -> tuple:
 
             # Retorna para o frame principal
             switch_to_frame(driver, (By.NAME, "principal"))
+
+            # Seleciona a situação "Todos"
+            select_option(driver, (By.NAME, 'txtSituacao'), option_text='Todos')
 
             # Consulta os cargos do grupo
             click(driver, (By.XPATH, '//*[@value="Pesquisar"]'))

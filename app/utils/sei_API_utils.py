@@ -246,29 +246,6 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
     return response
 
 
-def enviar_processo_analise(id, processo):
-
-    try:
-        # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise', headers={"Content-Type": "application/json"}, json={
-            "id": id,
-            "processo": processo
-        })
-
-        # Busca a resposta da API
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            return False
-        else:
-            return True
-            
-    
-    except Exception as e:
-        return False
-
-
 def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpoTexto, descricao, numero_portaria):
     
     response = requests.post(

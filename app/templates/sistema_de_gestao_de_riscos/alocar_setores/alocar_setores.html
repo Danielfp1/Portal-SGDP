@@ -1,0 +1,86 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 95%;}</style>
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">ALOCAR SETORES</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_gestao_de_riscos.alocar_setores_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar (código do estabelecimento)" aria-label="Procurar (código do estabelecimento)" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inclusões #}
+    <div class="table-responsive mt-3 mb-5" style="height: 600px; overflow-y: auto; border: 1px solid #ccc;">
+        <table class="table table-striped table-bordered table-hover">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vínculo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">CBO</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">Função</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Funções</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% if not servidores %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                    </tr>
+                {% else %}
+                    {% for servidor in servidores %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ servidor["Código RH"] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor.CPF }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase d-none">{{ servidor.CBO }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Cargo }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase d-none">{{ servidor["Função"] }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["Funções"] }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Setor }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <select class="form-select form-select-sm mb-1" aria-label="Setor" style="min-width: 200px;">
+                                        {% for setor in setores %}
+                                            <option value="{{ setor.setor }}" {% if setor.setor == servidor.Setor %}selected{% endif %}>{{ setor.setor }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gestao_de_riscos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" id="btn-alocar-setores">
+            <span>Alocar setores</span>
+            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1">
+        </button>
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_gestao_de_riscos/alocar_setores/_scripts.html' %}
+
+    {# Modais #}
+
+{% endblock %}

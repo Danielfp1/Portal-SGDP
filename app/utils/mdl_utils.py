@@ -4,6 +4,7 @@
 
 # Imports padrões
 import os
+import time
 
 # Imports de terceiros
 from selenium import webdriver
@@ -13,7 +14,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import send_keys, click, clear
+from app.utils.selenium_utils import get_table_data, send_keys, click, clear, click_on_invisible_element, select_option, remove_implicit_wait_for
 
 
 # =================================================================================================================================================================
@@ -68,3 +69,194 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         
         # Retorna False se o login falhou
         return False
+    
+
+def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> None:
+    """
+    Consulta a modulação de um servidor no sistema MDL (Modulação) usando o CPF fornecido.
+    """
+
+    # Navega para a página de consulta
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
+
+    # Consulta o vínculo
+    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
+    click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
+    select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
+    click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+    time.sleep(1)
+
+    # Coleta os dados da página
+    data = {}
+
+    # Verifica se há aposentadoria
+    ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
+    data["ocorrencias"] = []
+    for row in ocorrencias[1:]:
+
+        # Verifica se não há afastamentos
+        if row[0] == "Nenhum afastamento encontrado.":
+            data["ocorrencias"] = None
+            break
+
+        # Adiciona os dados da ocorrência
+        data["ocorrencias"].append({
+            "origem": row[0],
+            "ocorrencia": row[2],
+            "inicio": row[3],
+            "fim": row[4],
+        })
+
+    # Busca a lotação
+    lotacoes = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvLotacao"))
+    data["lotacoes"] = []
+    for row in lotacoes[1:]:
+        
+        # Verifica se a lotação está vazia
+        if row[0] == "Nenhuma modulação encontrada.":
+            data["lotacoes"] = None
+            break
+
+        # Adiciona os dados da lotação
+        lotacao = {
+            "unidade": row[1],
+            "inep": row[2],
+            "tipo_unidade": row[3],
+            "tipo_lotacao": row[4],
+            "porte_tipo": row[5],
+            "data_inicial": row[6],
+            "data_final": row[7],
+            "data_modulacao": row[8]
+        }
+        data["lotacoes"].append(lotacao)
+        
+    # Busca as funções administrativas
+    data["funcoes_adm_mag"] = []
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvModAdmEscolaMagisterio")) > 0:
+        funcoes_adm = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvModAdmEscolaMagisterio"))
+        for row in funcoes_adm[1:]:
+
+            # Linha de resumo
+            if row[0] == '\xa0':
+                continue
+
+            # Linha de detalhes
+            funcao = {
+                "funcao": row[1],
+                "unidade": row[2],
+                "ch_semanal": row[3],
+                "turno": row[4],
+                "tipo_ch": row[5],
+                "data_inicial": row[6],
+                "data_final": row[7],
+                "data_modulacao": row[11]
+            }
+            data["funcoes_adm_mag"].append(funcao)
+
+    # Busca as funções de regência
+    data["funcoes_regencia"] = []
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvModRegencia")) > 0:
+        funcoes_regencia = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvModRegencia"))
+        for row in funcoes_regencia[1:]:
+
+            # Linha de resumo
+            if row[0] == '\xa0':
+                continue
+
+            # Linha de detalhes
+            funcao = {
+                "funcao": row[1],
+                "curso": row[2],
+                "serie": row[3],
+                "turma": row[4],
+                "tipo_turma": row[5],
+                "turno": row[6],
+                "unidade": row[7],
+                "disciplina": row[8],
+                "ch": row[9],
+                "tipo_ch": row[10],
+                "substituicao": row[11],
+                "data_inicial": row[12],
+                "data_final": row[13],
+                "data_modulacao": row[14]
+            }
+            data["funcoes_regencia"].append(funcao)
+
+    # Busca os reagrupamentos
+    data["funcoes_reagrupamento"] = []
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvReagrupamento")) > 0:
+        funcoes_reagrupamento = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvReagrupamento"))
+        for row in funcoes_reagrupamento[1:]:
+
+            # Linha de resumo
+            if row[0] == '\xa0':
+                continue
+
+            # Linha de detalhes
+            funcao = {
+                "funcao": row[1],
+                "unidade": row[2],
+                "disciplina": row[3],
+                "curso": row[4],
+                "serie": row[5],
+                "turma": row[6],
+                "turno": row[7],
+                "semestre": row[8],
+                "ch": row[9],
+                "tipo_ch": row[10],
+                "substituicao": row[11],
+                "data_inicial": row[12],
+                "data_final": row[13],
+                "data_modulacao": row[14]
+            }
+            data["funcoes_reagrupamento"].append(funcao)
+
+    # Busca as funções de programas
+    data["funcoes_programas"] = []
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvComplemento")) > 0:
+        funcoes_programas = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComplemento"))
+        for row in funcoes_programas[1:]:
+
+            # Linha de resumo
+            if row[0] == '\xa0':
+                continue
+
+            # Linha de detalhes
+            funcao = {
+                "funcao": row[1],
+                "projeto": row[2],
+                "unidade": row[3],
+                "ch_semanal": row[4],
+                "tipo_ch": row[5],
+                "substituicao": row[6],
+                "data_inicial": row[7],
+                "data_final": row[8],
+                "data_modulacao": row[9]
+            }
+            data["funcoes_programas"].append(funcao)
+
+    # Busca o resumo da modulação
+    resumo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvResumoModulacao"))
+    data["resumo"] = []
+    for row in resumo[1:]:
+        
+        # Linhas de resumo
+        if row[0] == '\xa0':
+            continue
+
+        if row[0] == 'Nenhum resumo disponível.':
+            data["resumo"] = None
+            continue
+
+        # Adiciona os dados do resumo
+        data["resumo"].append({
+            "modulacao": row[0],
+            "tipo": row[1],
+            "integral": row[2],
+            "parcial": row[3],
+            "total": row[4],
+            "observacao": None,
+        })
+
+    # Retorna os dados
+    return data

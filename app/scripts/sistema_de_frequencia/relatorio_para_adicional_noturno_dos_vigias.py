@@ -39,20 +39,20 @@ if __name__ == "__main__":
                 s.cpf,
                 s.nome,
                 m.funcao_id AS codigo_funcao,
-                f.descricao AS descricao_funcao
+                f.descricao AS descricao_funcao,
+                v.situacao_vinculo
             FROM SGDP_VINCULOS v
             INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
             INNER JOIN SGDP_MODULACOES m ON m.vinculo_id = v.id
             INNER JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
             WHERE (v.data_fim IS NULL OR v.data_fim > GETDATE())
             AND m.data_retirada IS NULL
-            AND m.funcao_id = 29
+            AND (m.funcao_id = 29 OR m.funcao_id = 735)
             """, db.engine)
-        
         
         # Busca os afastamentos do mês anterior
         referencia_afastamentos = Referencia.query.filter(Referencia.mes == 8, Referencia.ano == 2025).first()
-        referencia_faltas = '2025-08'
+        referencia_faltas = '2025-09'
         mes = referencia_afastamentos.mes
         ano = referencia_afastamentos.ano
         num_days = calendar.monthrange(ano, mes)[1]
@@ -85,7 +85,7 @@ if __name__ == "__main__":
                 .filter(Ocorrencia.vinculo_id == vinculo_id,
                         Ocorrencia.data_de_invalidacao.is_(None),
                         Ocorrencia.tipo_de_ocorrencia == "Falta",
-                        func.format(Ocorrencia.data_da_transacao, 'yyyy-MM') == '2025-08').count()
+                        func.format(Ocorrencia.data_da_transacao, 'yyyy-MM') == referencia_faltas).count()
             
             logging.info(f"Processando CPF {cpf} - Vínculo ID {vinculo_id} - Faltas: {faltas} - Dias afastado: {dias_afastado}")
             df.at[i, 'faltas'] = faltas
