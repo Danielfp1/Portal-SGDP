@@ -31,7 +31,7 @@ def acessar_rhnet(driver: webdriver.Chrome, portal: str = "Expresso"):
         driver.get("https://aplicacoes.expresso.go.gov.br/") if portal == "Expresso" else driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
 
         # Entra no sistema RHNet
-        click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
     
     except Exception as e:
         raise Exception(f"Erro ao acessar o RHNet: {str(e)}")
