@@ -73,53 +73,64 @@ def importar_setores_service(codigo_estabelecimento: str) -> list:
 def importar_funcoes_servidores_service(servidores: list) -> list:
     """Importa as funções dos servidores do MDL."""
 
-    global driver
-    global sessao_mdl
+    # Chama a API para buscar as funções
+    response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/importar_funcoes_servidores", json={"servidores": servidores}, timeout=300)
+    data = response.json()
 
-    for servidor in servidores:
+    # Verifica se houve erro
+    if data["status"] != "success":
+        raise Exception(data["message"])
+    
+    # Retorna 
+    return data["data"]
 
-        # Busca as funções do servidor
-        funcoes = db.session.execute(text(f"""
-            SELECT
-                STRING_AGG(funcoes_distintas.descricao, ', ') WITHIN GROUP (ORDER BY funcoes_distintas.descricao) AS funcoes
-            FROM (
-                SELECT DISTINCT
-                    f.descricao
-                FROM SGDP_MODULACOES m
-                JOIN SGDP_VINCULOS v ON v.id = m.vinculo_id
-                JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
-                WHERE 
-                    v.vinculo = {servidor["Código RH"]}
-                    AND m.data_retirada IS NULL
-                    AND f.descricao <> 'COMPLEMENTO DE REDUÇÃO DE CARGA HORÁRIA AUTORIZADO'
-            ) AS funcoes_distintas
-        """)).fetchone()
+    # global driver
+    # global sessao_mdl
 
-        # # Verifica os casos que não possuem funções
-        # if funcoes is None:
+    # for servidor in servidores:
 
-        #     # Verifica se o MDL já está aberto
-        #     if not sessao_mdl:
-        #         sessao_mdl = True
-        #         realizar_login(driver)
-        #     else:
-        #         driver.get("https://modulacao.educacao.go.gov.br")
+    #     # Busca as funções do servidor
+    #     funcoes = db.session.execute(text(f"""
+    #         SELECT
+    #             STRING_AGG(funcoes_distintas.descricao, ', ') WITHIN GROUP (ORDER BY funcoes_distintas.descricao) AS funcoes
+    #         FROM (
+    #             SELECT DISTINCT
+    #                 f.descricao
+    #             FROM SGDP_MODULACOES m
+    #             JOIN SGDP_VINCULOS v ON v.id = m.vinculo_id
+    #             JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
+    #             WHERE 
+    #                 v.vinculo = {servidor["Código RH"]}
+    #                 AND m.data_retirada IS NULL
+    #                 AND f.descricao <> 'COMPLEMENTO DE REDUÇÃO DE CARGA HORÁRIA AUTORIZADO'
+    #         ) AS funcoes_distintas
+    #     """)).fetchone()
+
+    #     # # Verifica os casos que não possuem funções
+    #     # if funcoes is None:
+
+    #     #     # Verifica se o MDL já está aberto
+    #     #     if not sessao_mdl:
+    #     #         sessao_mdl = True
+    #     #         realizar_login(driver)
+    #     #     else:
+    #     #         driver.get("https://modulacao.educacao.go.gov.br")
             
-        #     # Consulta o servidor no MDL
-        #     data = consultar_modulacao_servidor(driver, servidor["CPF"], servidor["Código RH"])
+    #     #     # Consulta o servidor no MDL
+    #     #     data = consultar_modulacao_servidor(driver, servidor["CPF"], servidor["Código RH"])
 
-        #     # Verifica por aposentadoria
-        #     if data["ocorrencias"]:
-        #         ocorrencia = next((ocorrencia for ocorrencia in data["ocorrencias"] if "Aposentadoria" in ocorrencia["ocorrencia"]), None)
-        #         servidor["Observação"] = f"{ocorrencia['ocorrencia']} em {ocorrencia['inicio']}" if ocorrencia else "Não modulado."
+    #     #     # Verifica por aposentadoria
+    #     #     if data["ocorrencias"]:
+    #     #         ocorrencia = next((ocorrencia for ocorrencia in data["ocorrencias"] if "Aposentadoria" in ocorrencia["ocorrencia"]), None)
+    #     #         servidor["Observação"] = f"{ocorrencia['ocorrencia']} em {ocorrencia['inicio']}" if ocorrencia else "Não modulado."
 
-        # Adiciona a chave "Funções" ao servidor
-        servidor["Funções"] = funcoes[0] if funcoes else "Não modulado"
+    #     # Adiciona a chave "Funções" ao servidor
+    #     servidor["Funções"] = funcoes[0] if funcoes else "Não modulado"
 
-    # Ordena os servidores pela função
-    servidores.sort(key=lambda x: (x["Funções"] is None, x["Funções"]))
+    # # Ordena os servidores pela função
+    # servidores.sort(key=lambda x: (x["Funções"] is None, x["Funções"]))
 
-    return servidores
+    # return servidores
 
 
 def alocar_setores_service(mudancas: list) -> bool:
