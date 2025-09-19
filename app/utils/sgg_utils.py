@@ -15,7 +15,6 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.common.exceptions import UnexpectedAlertPresentException
 
 # Imports locais
-from app.config.socketio import socketio
 from app.utils.selenium_utils import *
 
 # =================================================================================================================================================================
@@ -70,7 +69,10 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
             send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
             break
         except UnexpectedAlertPresentException as e:
-            driver.switch_to.alert.accept()
+            try:
+                driver.switch_to.alert.accept()
+            except:
+                pass
             time.sleep(1)
             continue
 
@@ -300,9 +302,3 @@ def alocar_setor(driver: webdriver, servidor: dict):
     while driver.find_element(By.ID, "espaco_mensagens").text == "":
         time.sleep(1)
     servidor["Resultado"] = driver.find_element(By.ID, "espaco_mensagens").text
-
-    # Manda a mensagem via socket
-    if "sucesso" in servidor["Resultado"].lower():
-        socketio.emit('setor_alocado', {"status": "success", "mensagem": servidor["Resultado"], "Código RH": servidor["Código RH"]})
-    else:
-        socketio.emit('setor_alocado', {"status": "error", "mensagem": servidor["Resultado"], "Código RH": servidor["Código RH"]})
