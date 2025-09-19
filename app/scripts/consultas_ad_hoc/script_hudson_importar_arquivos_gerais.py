@@ -121,9 +121,17 @@ def formatar_arquivo(filepath):
             df.loc[index, 'cargo'] = row['cargo_contrato_temporario']
 
     # Traduz nome dos cargos alterados
-    df = df.replace({"C.Temporário - Professor Nível Superior - SEDUCE": "C. Temporário - Professor Nível Superior - Dec. 9.853 - SEDUC",
-                     "C.Temporário - Professor Nível Médio - SEDUCE": "C. Temporário - Professor Nível Médio - Dec. 9.853 - SEDUC",
-                     "C.Temporário - Apoio Administrativo - Nível Elementar - SEDUCE": "C.Temporário - Apoio Administrativo - Nível Fundamental - SEDUC"})
+    df = df.replace({"SEDUCE": "SEDUC",
+        "C.Temporário - Apoio Administrativo - Nível Elementar - SEDUCE": "C.Temporário - Apoio Administrativo - Nível Fundamental - SEDUC",
+        "C.Temporário - Advogado - SEDUC": "C.Temporário - Direito - SEDUC",
+        "C.Temporário - Engenheiro de Computação - SEDUC": "C.Temporário - Engenheiro da Computação - SEDUC",
+        "C.Temporário - Músico I/SPALLA - SEDUC": "C.Temporário - Músico I/SPALLA - SECULT",
+        "C.Temporário - Músico II/NAIPE - SEDUC": "C.Temporário - Músico II/NAIPE - SECULT",
+        "C.Temporário - Músico III/SESSÃO - SEDUC": "C.Temporário - Músico III/SESSÃO - SECULT",
+        "Analista de Transportes e Obras-QT-PCR-CLT-RPPS-18.276": "Analista de Transportes e Obras-QT-PCR-CLT-RPPS - 18.276",
+        "Assistente Legislativo - AL": "Assistente Legislativo - ASSEMBLÉIA LEGISLATIVA",
+        "Auditor de Controle Interno - DF": "Auditor de Controle Interno - GDF",
+        })
 
     return df
 
@@ -135,29 +143,29 @@ if __name__ == "__main__":
     with app.app_context():
 
         filepaths = [
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122022.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112022.txt",
@@ -248,6 +256,10 @@ if __name__ == "__main__":
                     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
                     if vinculo:
                         # logging.info(f"{filepath} - Vínculo {row.vinculo} já existe na base de dados.")
+                        continue
+
+                    # Ignora cargos de ACERTO
+                    if "ACERTO" in row.cargo.upper() or "84" in row.cargo:
                         continue
 
                     logging.info(f"{filepath} {row.cpf} - {row.vinculo} - {row.cargo} não encontrado na base de dados. Importando...")
