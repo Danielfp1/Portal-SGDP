@@ -21,6 +21,7 @@ from app.utils.selenium_utils import alert_is_present, click_on_invisible_elemen
 from app.utils.log_utils import registrar_log
 from app.config.db import db
 from app.utils.mdl_utils import realizar_login, consultar_modulacao_servidor
+from app.config.socketio import socketio
 
 # =================================================================================================================================================================
 # Funções
@@ -144,6 +145,22 @@ def alocar_setores_service(mudancas: list) -> bool:
 
     # Realiza as mudanças
     for mudanca in mudancas:
-        alocar_setor(driver, mudanca)
+
+        try:
+
+            # Realiza a alocação
+            alocar_setor(driver, mudanca)
+
+            # Manda a mensagem via socket
+            if "sucesso" in mudanca["Resultado"].lower():
+                socketio.emit('setor_alocado', {"status": "success", "mensagem": mudanca["Resultado"], "Código RH": mudanca["Código RH"]})
+            else:
+                socketio.emit('setor_alocado', {"status": "error", "mensagem": mudanca["Resultado"], "Código RH": mudanca["Código RH"]})
+
+        except Exception as e:
+
+            # Manda a mensagem via socket
+            logging.error(f"Erro ao alocar setor para o servidor {mudanca['Código RH']}: {str(e)}")
+            socketio.emit('setor_alocado', {"status": "error", "mensagem": str(e), "Código RH": mudanca["Código RH"]})
 
     return mudancas
