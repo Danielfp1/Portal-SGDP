@@ -89,6 +89,24 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     # Coleta os dados da página
     data = {}
 
+    # Busca os cargos
+    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
+    for row in cargo[1:]:
+
+        # Verifica se há cargos
+        if row[0] == 'Nenhum cargo encontrado.':
+            data["cargo"] = None
+            continue
+
+        # Adiciona os dados do cargo
+        data["cargo"] = {
+            "vinculo": row[0],
+            "cargo": row[1],
+            "data_inicio": row[2],
+            "data_fim": row[3]
+        }
+        break
+
     # Verifica se há aposentadoria
     ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
     data["ocorrencias"] = []
@@ -246,6 +264,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
         if row[0] == 'Nenhum resumo disponível.':
             data["resumo"] = None
+            data["resumo"] = None
             continue
 
         # Adiciona os dados do resumo
@@ -258,5 +277,147 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
             "observacao": None,
         })
 
+    # Busca o comparativo com o RHNet
+    comparativo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComparativo"))
+    if comparativo[3][0] == 'Nenhum comparativo encontrado.':
+        data["comparativo"] = None
+    else:
+        data["comparativo"] = {
+            "RHNET": {
+                "lotacao": comparativo[3][0],
+                "ch_mensal": comparativo[3][1],
+                "subst": comparativo[3][2],
+                "ad_noturno": comparativo[3][3],
+                "gdpi": comparativo[3][4],
+                "reg": comparativo[3][5],
+                "fcf": comparativo[3][6],
+                "fcv": comparativo[3][7],
+                "fcm": comparativo[3][8],
+            },
+            "MDL": {
+                "lotacao": comparativo[3][0],
+                "ch_mensal": comparativo[3][1],
+                "subst": comparativo[3][2],
+                "ad_noturno": comparativo[3][3],
+                "gdpi": comparativo[3][4],
+                "reg": comparativo[3][5],
+                "fcf": comparativo[3][6],
+                "fcv": comparativo[3][7],
+                "fcm": comparativo[3][8],
+            }
+        }
+
     # Retorna os dados
     return data
+
+
+def sugerir_dados_para_insercao(data: dict) -> dict:
+    """
+    Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
+
+    Argumentos:
+        data (dict): Dicionário com os dados coletados do MDL pela função consultar_modulacao_servidor.
+
+    Retorna:
+        dict: Dicionário com os dados sugeridos para inserção no SFR.
+    """
+
+    # Inicializa a sugestão
+    sugestao = {}
+
+    # Sugestões genéricas
+    sugestao["situacao_funcional"] = "Ativo"
+    sugestao["regime"] = "Estatutário"
+    sugestao["tipo"] = "Civil Efetivo"
+    sugestao["carga_horaria_diaria"] = "08:00"
+    sugestao["carga_horaria_semanal"] = "40"
+    sugestao["tabela_de_horarios"] = "3698"
+    sugestao["nivel_de_acesso"] = "Somente próprios dados"
+    sugestao["perfil_para_ocorrencia"] = "Servidor"
+    sugestao["dispensa_de_ponto"] = False
+    sugestao["buscar_maquinas_especificas"] = False
+
+    # Verifica o cargo
+    sugestao["cargo"] = data["cargo"]["vinculo"]
+
+    # Verifica a lotação principal
+    for lotacao in data["lotacoes"]:
+        if lotacao["tipo_lotacao"] == "Principal":
+            sugestao["lotacao"] = lotacao["unidade"]
+            sugestao["data_de_inicio"] = lotacao["data_inicial"] # começa considerando a data de início da lotação
+            sugestao["maquinas_de_ponto"] = lotacao["inep"] # começa considerando apenas o inep da lotação principal para definir as máquinas de ponto
+            tipo_unidade = lotacao["tipo_unidade"]
+            break
+
+    # Verifica a carga horária
+    for modulacao in data["resumo"]:
+
+        # Verifica a carga horária das funções administrativas e de magistério
+        if modulacao["modulacao"] == "ADM/MAG":
+            sugestao["carga_horaria_semanal"] = modulacao["total"]
+            sugestao["carga_horaria_diaria"] = "08:00" if modulacao["total"] == "40" else "06:00" if modulacao["total"] == "30" else "04:00"
+            sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
+       
+        # Verifica a carga horária do período integral
+        elif modulacao["modulacao"] == "Regência" and modulacao["integral"] != '-':
+            if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
+                sugestao["carga_horaria_semanal"] = "30"
+                sugestao["carga_horaria_diaria"] = "06:00"
+                sugestao["tabela_de_horarios"] = "3863" if any(d.get('turno') == 'MAT.' for d in data["funcoes_regencia"]) else "3864"
+                
+                # Especificidades dessas unidades
+                if sugestao["lotacao"] == "22476 - CENTRO DE ENSINO EM PERÍODO INTEGRAL DO ESPORTE / CRE-GOIÂNIA":
+                    sugestao["tabela_de_horarios"] = "3901"
+                elif sugestao["lotacao"] == "13505 - COL EST VALPARAIZO / CRE-NOVO GAMA":
+                    sugestao["tabela_de_horarios"] = "3902"
+
+            elif tipo_unidade == "Tempo Integral - 9h":
+                sugestao["carga_horaria_semanal"] = "40"
+                sugestao["carga_horaria_diaria"] = "08:00"
+                sugestao["tabela_de_horarios"] = "3744"
+            elif tipo_unidade == "Tempo Integral - duplo 7h":
+                sugestao["carga_horaria_semanal"] = "40"
+                sugestao["carga_horaria_diaria"] = "08:00"
+                sugestao["tabela_de_horarios"] = "3698"
+        
+        elif modulacao["modulacao"] == "Regência":
+            sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' for d in data["funcoes_regencia"]) else True
+
+    # Verifica peculariadades de cada função
+    for funcao in data["funcoes_adm_mag"] + data["funcoes_regencia"] + data["funcoes_reagrupamento"] + data["funcoes_programas"]:
+        
+        # Verifica por funções de vigia
+        if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
+            sugestao["carga_horaria_diaria"] = "12:00"
+            sugestao["carga_horaria_semanal"] = "40"
+            sugestao["tabela_de_horarios"] = "1290"
+            sugestao["data_de_inicio"] = funcao["data_inicial"]
+            return sugestao
+
+        # Motoristas
+        if funcao in ["023", "736"]:
+            sugestao["dispensa_de_ponto"] = True
+            sugestao["data_de_inicio"] = funcao["data_inicial"]
+            return sugestao
+
+        # Projetos arte educa, projeto hoje, professor de atendimento hospitalar, go english
+        if funcao in ["709", "708", "686", "747", "396", "353"]:
+            sugestao["dispensa_de_ponto"] = True
+            sugestao["data_de_inicio"] = funcao["data_inicial"]
+            return sugestao
+
+        # Coordenador regional e tutores
+        if funcao in ["581", "738"]:
+            sugestao["data_de_inicio"] = funcao["data_inicial"]
+            sugestao["buscar_maquinas_especificas"] = True
+
+        # 
+        if funcao.get("ch_semanal"):
+            if funcao.get("tipo_ch") == "Hora":
+                sugestao["carga_horaria_semanal"] = funcao["ch_semanal"]
+                sugestao["carga_horaria_diaria"] = "08:00" if funcao["ch_semanal"] == "40" else "06:00" if funcao["ch_semanal"] == "30" else "04:00"
+
+        # # Professores
+        # if funcao.get("tipo_turma"):
+        #     if funcao["tipo_turma"] == "Integral":
+    return sugestao

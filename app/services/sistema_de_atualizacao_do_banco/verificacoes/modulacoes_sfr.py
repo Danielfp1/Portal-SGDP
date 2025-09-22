@@ -10,6 +10,7 @@ import shutil
 
 # Imports de terceiros
 import pandas as pd
+import numpy as np
 
 # Imports locais
 from app.config.db import db
@@ -17,6 +18,9 @@ from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
 from app.utils.db_utils import set_ultima_atualizacao
+from app.utils.pandas_utils import return_diff, diff_to_return_updates
+from app.utils.selenium_utils import iniciar_chrome
+from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -26,67 +30,52 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
 # =================================================================================================================================================================
 
 
+def _calcular_diferencas(df_atual, df_antigo):
+    """Calcula as diferenças entre os DataFrames."""
+
+    # Remove registros iguais
+    diff = return_diff(df_atual, df_antigo, ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("atual", "antigo"))
+
+    # Retorna as diferenças
+    diff = diff_to_return_updates(diff, ["vinculo", "funcao_id", "mdl"], ("atual", "antigo"), ["_atual", "_antigo"])
+
+    # Substitui os valores nulos por None
+    diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
+
+    # Renomeia a coluna _merge para merge
+    diff = diff.rename(columns={"_merge": "merge"})
+
+    # Retorna as diferenças
+    return diff
+
+
 def _obter_dados():
     """Obtém os registros filtrados pelas convocações aprovadas na entrevista e que não possuem vínculo relacionado ainda."""
 
-    # Caminho absoluto do caminho na rede
-    antigo = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\analitico_antigo.xlsx"
-    atual = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\analitico_atual.xlsx"
+    # Ordena os arquivos da modulação pela data de modificação mais recente
+    directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\Analítico"
+    files = [os.path.join(directory_path, name) for name in os.listdir(directory_path)]
+    files.sort(key=os.path.getctime)
 
-    # # Verifica se já foi feita a atualização diária
-    # modification_timestamp = os.path.getmtime(atual)
-    # if datetime.fromtimestamp(modification_timestamp).date() == datetime.today().date():
-    #     logging.info("A verificação diária já foi realizada.")
-    #     return None
+    # Calcula as diferenças entre o arquivo mais recente e o anterior
+    atual = pd.read_excel(files[-1])
+    antigo = pd.read_excel(files[-2])
+    diff = _calcular_diferencas(atual, antigo)
 
-    # # Substitui os arquivos
-    # os.remove(antigo)
-    # os.rename(atual, antigo)
-    # shutil.copy(PATH_MODULACOES_ANALITICO, atual)
-
-    # # Carrega os dados
-    # df_antigo = pd.read_excel(antigo, dtype="str")
-    # df_atual = pd.read_excel(atual, dtype="str")
-
-    # # Identifica as planilhas antes de concatená-las
-    # df_antigo["qual"] = "antigo"
-    # df_atual["qual"] = "atual"
-
-    # # Concatena os dataframes e remove as duplicatas para verificar as diferenças
-    # df = pd.concat([df_antigo, df_atual], ignore_index=True)
-    # df = df.drop_duplicates(subset=["vinculo", "funcao_id", "mdl", "carga_horaria"],keep=False)
-
-    ###################
-    df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\analitico_concatenado.xlsx", dtype="str")
-
-    return df
+    return diff
 
 
-def _verificar_dados(df: pd.DataFrame):
+def _verificar_dados(diff: pd.DataFrame):
     """Busca o vínculo relacionado à convocação por meio da inscrição e das datas de convocação e início."""
 
-    for i, row in df.iterrows():
+    # Inicia o navegador
+    driver = iniciar_chrome()
+    realizar_login(driver)
 
-        # Busca o id do servidor a ser verificado
-        vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
+    for i in diff.index:
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == diff.at[i, "vinculo"]).first()
         servidor = vinculo.servidor
-        servidor_id = servidor.id
-
-        # Verifica os dados gerais para inserção
-        vinculos_ativos = servidor.vinculos_ativos
-        for vinculo in vinculos_ativos:
-            pass
-
-        # Cria o registro na base de dados
-        pendencia = PendenciaSFR(
-            servidor_id=servidor_id,
-            tipo="Automática",
-            dados_para_insercao={},
-            status="Pendente",
-            usuario_id=None)
-        db.session.add(pendencia)
-    db.session.commit()
-
+        data = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
 
 # =================================================================================================================================================================
 # Função principal
