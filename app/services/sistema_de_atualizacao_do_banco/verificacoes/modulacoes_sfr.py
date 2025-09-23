@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import date, datetime
 import logging
 import os
 import shutil
@@ -18,9 +18,10 @@ from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
 from app.utils.db_utils import set_ultima_atualizacao
-from app.utils.pandas_utils import return_diff, diff_to_return_updates
+from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
+from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login, sugerir_dados_para_insercao_no_sfr
+from app.utils.formatacoes_utils import convert_datetimes
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -72,10 +73,39 @@ def _verificar_dados(diff: pd.DataFrame):
     driver = iniciar_chrome()
     realizar_login(driver)
 
+    # Percorre as diferenças
     for i in diff.index:
-        vinculo = Vinculo.query.filter(Vinculo.vinculo == diff.at[i, "vinculo"]).first()
-        servidor = vinculo.servidor
-        data = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
+
+        # Busca o servidor 
+        servidor = Servidor.query\
+            .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
+            .filter(Vinculo.vinculo == diff.at[i, "vinculo"].item())\
+            .first()
+        
+        # Busca as informações sobre os vínculos ativos do servidor
+        vinculos = {}
+        for vinculo in servidor.vinculos_ativos:
+            modulacao = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
+            sugestao = sugerir_dados_para_insercao_no_sfr(modulacao) if modulacao['resumo'] else {}
+            vinculos[vinculo.vinculo] = {
+                "vinculo": vinculo.to_dict(),
+                "modulacao": modulacao,
+                "sugestao_sfr": sugestao,
+                "html": diff_updates_to_html(diff, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_atual", "_antigo"), "merge"),
+            }
+            
+        # Cria o registro na base de dados
+        pendencia = PendenciaSFR(
+            servidor_id=servidor.id,
+            tipo="Teste",
+            dados_para_insercao=convert_datetimes(vinculos),
+            status="Pendente",
+            usuario_id=None)
+        db.session.add(pendencia)
+        db.session.commit()
+
+    # Encerra o navegador
+    driver.quit()
 
 # =================================================================================================================================================================
 # Função principal

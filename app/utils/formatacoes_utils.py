@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, date
 from unicodedata import normalize
 import re
 
@@ -205,3 +205,19 @@ def formatar_data_referencia(codigo: str):
     formato_extenso = f"{MESES[mes]}-{ano}"  # abril-2025
 
     return formato_extenso
+
+
+def convert_datetimes(obj):
+    """
+    Converte objetos datetime em strings ISO 8601 dentro de estruturas de dados aninhadas.
+    """
+    
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    elif isinstance(obj, date):
+        return obj.isoformat()
+    elif isinstance(obj, dict):
+        return {k: convert_datetimes(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [convert_datetimes(v) for v in obj]
+    return obj

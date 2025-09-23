@@ -311,7 +311,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     return data
 
 
-def sugerir_dados_para_insercao(data: dict) -> dict:
+def sugerir_dados_para_insercao_no_sfr(data: dict) -> dict:
     """
     Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
 
