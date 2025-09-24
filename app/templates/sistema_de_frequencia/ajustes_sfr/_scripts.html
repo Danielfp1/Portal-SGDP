@@ -141,7 +141,7 @@
         document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
 
         // Atualiza o select de vínculos
-        let vinculos_html = '<option>Selecione o vínculo.</option>';
+        let vinculos_html = '<option value="">Selecione o vínculo.</option>';
         if (data.vinculos && data.vinculos.length > 0) {
             for (v of data.vinculos) {
                 vinculos_html += `<option value="${v.id}" ${data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
@@ -153,7 +153,7 @@
     // Evento para quando o select de vínculos mudar
     document.getElementById("select_vinculos").addEventListener("change", function() {
         const vinculo_id = this.value;
-        if (vinculo_id) {
+        if (vinculo_id !== "") {
             consultarServidor(null, null, vinculo_id);
         }
     });
