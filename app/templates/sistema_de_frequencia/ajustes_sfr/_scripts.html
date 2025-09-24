@@ -6,7 +6,7 @@
     async function consultarServidor(pendencia_id=null, servidor_id=null, vinculo_id=null) {
 
         // Valida se ao menos um dos parâmetros foi passado
-        if (!servidor_id && !vinculo_id) {
+        if (!pendencia_id && !servidor_id && !vinculo_id) {
             alert("Erro: Nenhum servidor ou vínculo selecionado.");
             return;
         }
@@ -84,14 +84,16 @@
         }
 
         // Dados das alterações detectadas
-        document.getElementById("alteracoes_tbody").innerHTML = data.solicitacao.dados.diff_html;
+        if (data.solicitacao && data.solicitacao.dados && data.solicitacao.dados.diff_html) {
+            document.getElementById("alteracoes_tbody").innerHTML = data.solicitacao.dados.diff_html;
+        }
 
         // Atualiza as modulações na tabela
         let tbody_html = '';
         let modulacoes_html = '';
         if (!data.modulacoes || data.modulacoes.length === 0) {
             modulacoes_html = `<tr>
-                            <td colspan="4" class="text-center text-muted py-4">
+                            <td colspan="5" class="text-center text-muted py-4">
                                 <i class="fas fa-info-circle me-2"></i>
                                 Nenhuma modulação ativa encontrada.
                             </td>
@@ -100,6 +102,7 @@
             for (modulacao of data.modulacoes) {
                 modulacoes_html += `                                                
                 <tr>
+                    <td>${modulacao.vinculo}</td>
                     <td>${modulacao.unidade.mdl} - ${modulacao.unidade.nome_analitico}</td>
                     <td>${modulacao.funcao.id} - ${modulacao.funcao.descricao}</td>
                     <td class="text-center">${modulacao.carga_horaria}</td>
@@ -151,7 +154,7 @@
     document.getElementById("select_vinculos").addEventListener("change", function() {
         const vinculo_id = this.value;
         if (vinculo_id) {
-            consultarServidor(vinculo_id=vinculo_id);
+            consultarServidor(null, null, vinculo_id);
         }
     });
 

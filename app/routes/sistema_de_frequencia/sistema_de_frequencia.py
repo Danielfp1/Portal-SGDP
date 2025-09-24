@@ -95,9 +95,13 @@ def ajustes_sfr_page_get_dados_servidor():
     else:
         vinculo = Vinculo.query.filter(Vinculo.id == vinculo_id).first()
         servidor = vinculo.servidor
+
     dados_servidor = servidor.dados_servidor
-    modulacoes = vinculo.modulacoes_ativas if vinculo else []
     vinculos_servidor = servidor.vinculos
+
+    modulacoes = []
+    for v in servidor.vinculos_ativos:
+        modulacoes.extend(v.modulacoes_ativas)
 
     # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
     while True:
@@ -110,7 +114,7 @@ def ajustes_sfr_page_get_dados_servidor():
     # Serializa para enviar pela rede
     solicitacao_serialized = {**solicitacao.to_dict()} if solicitacao else None
     dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
-    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict()} for modulacao in modulacoes]
+    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict(), "vinculo": modulacao.vinculo.vinculo} for modulacao in modulacoes]
     ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
     vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
     vinculo_serializable = vinculo.to_dict() if vinculo else None
