@@ -21,7 +21,6 @@ from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login, sugerir_dados_para_insercao_no_sfr
-from app.utils.formatacoes_utils import convert_datetimes
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -35,16 +34,22 @@ def _calcular_diferencas(df_atual, df_antigo):
     """Calcula as diferenças entre os DataFrames."""
 
     # Remove registros iguais
-    diff = return_diff(df_atual, df_antigo, ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("atual", "antigo"))
+    diff = return_diff(df_antigo, df_atual, ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("antigo", "atual"))
 
     # Retorna as diferenças
-    diff = diff_to_return_updates(diff, ["vinculo", "funcao_id", "mdl"], ("atual", "antigo"), ["_atual", "_antigo"])
-
-    # Substitui os valores nulos por None
-    diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
+    diff = diff_to_return_updates(diff, ["vinculo", "funcao_id", "mdl"], ("antigo", "atual"), ["_antigo", "_atual"])
 
     # Renomeia a coluna _merge para merge
     diff = diff.rename(columns={"_merge": "merge"})
+
+    # Formata as datas em %d/%m/%Y
+    diff['data_inicio_antigo'] = pd.to_datetime(diff['data_inicio_antigo'], errors='coerce').dt.strftime('%d/%m/%Y')
+    diff['data_fim_antigo'] = pd.to_datetime(diff['data_fim_antigo'], errors='coerce').dt.strftime('%d/%m/%Y')
+    diff['data_inicio_atual'] = pd.to_datetime(diff['data_inicio_atual'], errors='coerce').dt.strftime('%d/%m/%Y')
+    diff['data_fim_atual'] = pd.to_datetime(diff['data_fim_atual'], errors='coerce').dt.strftime('%d/%m/%Y')
+
+    # Substitui os valores nulos por None
+    diff = diff.replace({pd.NA: None, '': None, '-': None, np.nan: None, 'nan': None})
 
     # Retorna as diferenças
     return diff
@@ -88,7 +93,7 @@ def _verificar_dados(diff: pd.DataFrame):
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
             df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, diff[diff["vinculo"] == vinculo.vinculo]], ignore_index=True)
             modulacao[vinculo.vinculo] = dados_mdl
-        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_atual", "_antigo"), "merge"),
+        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge"),
         dados = {"modulacao": modulacao, "diff_html": diff_html}
 
         # Cria o registro na base de dados
