@@ -87,14 +87,17 @@ def _verificar_dados(diff: pd.DataFrame):
             .first()
         
         # Busca as informações sobre os vínculos ativos do servidor
-        modulacao = {}
+        modulacoes = []
         df_servidor_vinculos_ativos = pd.DataFrame()
         for vinculo in servidor.vinculos_ativos:
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
+            dados_mdl["vinculo"] = vinculo.vinculo
             df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, diff[diff["vinculo"] == vinculo.vinculo]], ignore_index=True)
-            modulacao[vinculo.vinculo] = dados_mdl
+            modulacoes.append(dados_mdl)
+
+        # Prepara os dados para o registro
         diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge"),
-        dados = {"modulacao": modulacao, "diff_html": diff_html}
+        dados = {"modulacoes": modulacoes, "diff_html": diff_html}
 
         # Cria o registro na base de dados
         pendencia = PendenciaSFR(
