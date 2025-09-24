@@ -1,8 +1,9 @@
 <script>
+
     /*
     * Busca as informações do cargo no banco de dados para carregar no front.
     */
-    async function consultarServidor(servidor_id=null, vinculo_id=null) {
+    async function consultarServidor(pendencia_id=null, servidor_id=null, vinculo_id=null) {
 
         // Valida se ao menos um dos parâmetros foi passado
         if (!servidor_id && !vinculo_id) {
@@ -26,7 +27,7 @@
         const response = await fetch('/sistema_de_frequencia/get_dados_servidor', {
             method: 'POST',
             headers: {'Content-Type': 'application/json',},
-            body: JSON.stringify({"servidor_id": servidor_id, "vinculo_id": vinculo_id})
+            body: JSON.stringify({"pendencia_id": pendencia_id, "servidor_id": servidor_id, "vinculo_id": vinculo_id})
         });
         const data = await response.json();
 
@@ -83,7 +84,6 @@
         }
 
         // Dados das alterações detectadas
-        debugger;
         document.getElementById("alteracoes_tbody").innerHTML = data.solicitacao.dados.diff_html;
 
         // Atualiza as modulações na tabela
@@ -151,7 +151,7 @@
     document.getElementById("select_vinculos").addEventListener("change", function() {
         const vinculo_id = this.value;
         if (vinculo_id) {
-            consultarServidor(null, vinculo_id);
+            consultarServidor(vinculo_id=vinculo_id);
         }
     });
 

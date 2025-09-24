@@ -78,7 +78,7 @@ def ajustes_sfr_page_get_dados_servidor():
     # Busca os dados da requisição
     servidor_id = request.json.get("servidor_id")
     vinculo_id = request.json.get("vinculo_id")
-    solicitacao_id = request.json.get("solicitacao_id")
+    pendencia_id = request.json.get("pendencia_id")
 
     # Dados de desenvolvimento
     from app.models.base.Servidor import Servidor
@@ -88,6 +88,7 @@ def ajustes_sfr_page_get_dados_servidor():
     from app.models.base.Vinculo import Vinculo
 
     # Busca os dados
+    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == pendencia_id).first() if pendencia_id else None
     if servidor_id:
         servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
         vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
@@ -107,9 +108,7 @@ def ajustes_sfr_page_get_dados_servidor():
             pass
 
     # Serializa para enviar pela rede
-    solicitacao = PendenciaSFR.query.first()
     solicitacao_serialized = {**solicitacao.to_dict()} if solicitacao else None
-
     dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
     modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict()} for modulacao in modulacoes]
     ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
