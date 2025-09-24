@@ -41,9 +41,10 @@
             document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong> " + data.sfr.regime;
             document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong> " + data.sfr.tipo;
             if (data.sfr.cargos && data.sfr.cargos.length > 0) {
-                const cargo = data.sfr.cargos[0].cargo;
-                const inicio = data.sfr.cargos[0].inicio;
-                const fim = data.sfr.cargos[0].fim ? data.sfr.cargos[0].fim : "atualmente";
+                const cargo = data.sfr.cargos[0][0].cargo;
+                const inicio = data.sfr.cargos[0][0].inicio;
+                const fim = data.sfr.cargos[0][0].fim ? data.sfr.cargos[0].fim : "atualmente";
+                debugger;
                 document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
             } else {
                 document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
