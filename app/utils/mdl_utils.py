@@ -108,6 +108,24 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
         }
         break
 
+    # Busca os cargos
+    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
+    for row in cargo[1:]:
+
+        # Verifica se há cargos
+        if row[0] == 'Nenhum cargo encontrado.':
+            data["cargo"] = None
+            continue
+
+        # Adiciona os dados do cargo
+        data["cargo"] = {
+            "vinculo": row[0],
+            "cargo": row[1],
+            "data_inicio": row[2],
+            "data_fim": row[3]
+        }
+        break
+
     # Verifica se há aposentadoria
     ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
     data["ocorrencias"] = []
@@ -265,7 +283,6 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
         if row[0] == 'Nenhum resumo disponível.':
             data["resumo"] = None
-            data["resumo"] = None
             continue
 
         # Adiciona os dados do resumo
@@ -277,6 +294,36 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
             "total": row[4],
             "observacao": None,
         })
+
+    # Busca o comparativo com o RHNet
+    comparativo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComparativo"))
+    if comparativo[3][0] == 'Nenhum comparativo encontrado.':
+        data["comparativo"] = None
+    else:
+        data["comparativo"] = {
+            "RHNET": {
+                "lotacao": comparativo[3][0],
+                "ch_mensal": comparativo[3][1],
+                "subst": comparativo[3][2],
+                "ad_noturno": comparativo[3][3],
+                "gdpi": comparativo[3][4],
+                "reg": comparativo[3][5],
+                "fcf": comparativo[3][6],
+                "fcv": comparativo[3][7],
+                "fcm": comparativo[3][8],
+            },
+            "MDL": {
+                "lotacao": comparativo[3][0],
+                "ch_mensal": comparativo[3][1],
+                "subst": comparativo[3][2],
+                "ad_noturno": comparativo[3][3],
+                "gdpi": comparativo[3][4],
+                "reg": comparativo[3][5],
+                "fcf": comparativo[3][6],
+                "fcv": comparativo[3][7],
+                "fcm": comparativo[3][8],
+            }
+        }
 
     # Busca o comparativo com o RHNet
     comparativo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComparativo"))

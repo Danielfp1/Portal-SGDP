@@ -51,7 +51,6 @@ def _calcular_diferencas(df_atual, df_antigo):
 
 
 def _obter_dados():
-    """Obtém os registros filtrados pelas convocações aprovadas na entrevista e que não possuem vínculo relacionado ainda."""
 
     # Ordena os arquivos da modulação pela data de modificação mais recente
     directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\Analítico"
@@ -83,22 +82,20 @@ def _verificar_dados(diff: pd.DataFrame):
             .first()
         
         # Busca as informações sobre os vínculos ativos do servidor
-        vinculos = {}
+        modulacao = {}
+        df_servidor_vinculos_ativos = pd.DataFrame()
         for vinculo in servidor.vinculos_ativos:
-            modulacao = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
-            sugestao = sugerir_dados_para_insercao_no_sfr(modulacao) if modulacao['resumo'] else {}
-            vinculos[vinculo.vinculo] = {
-                "vinculo": vinculo.to_dict(),
-                "modulacao": modulacao,
-                "sugestao_sfr": sugestao,
-                "html": diff_updates_to_html(diff, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_atual", "_antigo"), "merge"),
-            }
-            
+            dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
+            df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, diff[diff["vinculo"] == vinculo.vinculo]], ignore_index=True)
+            modulacao[vinculo.vinculo] = dados_mdl
+        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_atual", "_antigo"), "merge"),
+        dados = {"modulacao": modulacao, "diff_html": diff_html}
+
         # Cria o registro na base de dados
         pendencia = PendenciaSFR(
             servidor_id=servidor.id,
             tipo="Teste",
-            dados_para_insercao=convert_datetimes(vinculos),
+            dados=dados,
             status="Pendente",
             usuario_id=None)
         db.session.add(pendencia)
@@ -121,12 +118,11 @@ def verificar_modulacoes():
     """
 
     logging.info("Carregando dados.")
-    dados = _obter_dados()
+    diff = _obter_dados()
 
-    if dados is not None:
-        logging.info("Corrigindo as inconsistências.")
-        _verificar_dados(dados)
-        set_ultima_atualizacao("SGDP_SISTEMA_FREQUENCIA_PENDENCIAS_SFR")
+    logging.info("Corrigindo as inconsistências.")
+    _verificar_dados(diff)
+    set_ultima_atualizacao("SGDP_SISTEMA_FREQUENCIA_PENDENCIAS_SFR")
 
     logging.info("Verificação concluída.")
     return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

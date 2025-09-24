@@ -82,6 +82,10 @@
             document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong> ";
         }
 
+        // Dados das alterações detectadas
+        debugger;
+        document.getElementById("alteracoes_tbody").innerHTML = data.solicitacao.dados.diff_html;
+
         // Atualiza as modulações na tabela
         let tbody_html = '';
         let modulacoes_html = '';

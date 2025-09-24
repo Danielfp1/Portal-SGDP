@@ -33,7 +33,7 @@ class PendenciaSFR(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     servidor_id:                    Mapped[int] = mapped_column(db.ForeignKey("SGDP_SERVIDORES.id"))                          # Id referente ao servidor provido da tabela SGDP_SERVIDORES.
     tipo:                           Mapped[Optional[str]] = mapped_column(String(255))                                        # Tipo de solicitação. Inclusão, exclusão, escala dos vigias, etc.
-    dados_para_insercao:            Mapped[Optional[dict]] = mapped_column(db.JSON)                                           # Dados a serem inseridos no SFR.
+    dados:                          Mapped[Optional[dict]] = mapped_column(db.JSON)                                           # Dados extraídos para análise.
     status:                         Mapped[Optional[str]] = mapped_column(String(255))                                        # Status da solicitação. Pendente, erro, atendida, etc.
     usuario_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id'))  # Usuário que criou a solicitação.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)             # Data e hora da última atualização do registro.
