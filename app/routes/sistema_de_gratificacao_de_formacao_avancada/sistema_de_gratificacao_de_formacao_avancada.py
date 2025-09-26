@@ -481,7 +481,7 @@ def assinar_processo():
                 unidades_destino.append('6627') #  envia pra SUCA também (A REQUISIÇÃO DE ENVIO DE PROCESSO NA API NÃO PODE TER '0' INICIAL)
 
         # Faz a requisição de enviar o processo no SEI
-        response_enviar = requisicao_enviar_processo('12482', processo, unidades_destino)
+        response_enviar = requisicao_enviar_processo('12482', processo, unidades_destino, SinManterAbertoUnidade='N')
         response_enviar_data = response_enviar.json()
         if response_enviar_data['status'] == 'error':
             raise Exception(f"Não foi possível enviar processo para as unidades necessárias.")
