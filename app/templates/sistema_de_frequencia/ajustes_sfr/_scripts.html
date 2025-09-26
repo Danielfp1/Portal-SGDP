@@ -44,7 +44,6 @@
                 const cargo = data.sfr.cargos[0][0].cargo;
                 const inicio = data.sfr.cargos[0][0].inicio;
                 const fim = data.sfr.cargos[0][0].fim ? data.sfr.cargos[0].fim : "atualmente";
-                debugger;
                 document.getElementById('cargo_modal').innerHTML = `<strong>Cargo: </strong> ${cargo} de ${inicio} até ${fim}`;
             } else {
                 document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
@@ -149,6 +148,21 @@
             }
         }
         document.getElementById("select_vinculos").innerHTML = vinculos_html;
+
+        // Atualiza a sugestão de ajuste no SFR
+        document.getElementById('sugestao_cpf_modal').innerHTML = `<strong>CPF: </strong> ${data.servidor.cpf}`;
+        document.getElementById('sugestao_nome_modal').innerHTML = `<strong>Nome: </strong> ${data.servidor.nome}`;
+        document.getElementById('sugestao_situacao_funcional_modal').innerHTML = `<strong>Situação funcional: </strong> ${data.sugestao.situacao_funcional}`;
+        document.getElementById('sugestao_regime_modal').innerHTML = `<strong>Regime: </strong> ${data.sugestao.regime}`;
+        document.getElementById('sugestao_tipo_modal').innerHTML = `<strong>Tipo: </strong> ${data.sugestao.tipo}`;
+        document.getElementById('sugestao_cargo_modal').innerHTML = `<strong>Cargo: </strong> ${data.sugestao.cargo}`;
+        document.getElementById('sugestao_lotacao_modal').innerHTML = `<strong>Lotação: </strong> ${data.sugestao.lotacao}`;
+        document.getElementById('sugestao_ch_diaria_modal').innerHTML = `<strong>CH Diária: </strong> ${data.sugestao.carga_horaria_diaria}`;
+        document.getElementById('sugestao_ch_semanal_modal').innerHTML = `<strong>CH Semanal: </strong> ${data.sugestao.carga_horaria_semanal}`;
+        document.getElementById('sugestao_nivel_de_acesso_modal').innerHTML = `<strong>Nível de acesso: </strong> ${data.sugestao.nivel_de_acesso}`;
+        document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = `<strong>Perfil p/ Ocorrência: </strong> ${data.sugestao.data.sugestao.perfil_para_ocorrencia}`;
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = `<strong>Tabela de horários: </strong> ${data.sugestao.tabela_de_horarios}`;
+        document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = `<strong>Máquinas de ponto: </strong> ${data.sugestao.maquinas_de_ponto}`;
     }
 
     // Evento para quando o select de vínculos mudar

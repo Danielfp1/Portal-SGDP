@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.utils.mdl_utils import sugerir_dados_para_insercao_no_sfr
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -96,6 +97,7 @@ def ajustes_sfr_page_get_dados_servidor():
         vinculo = Vinculo.query.filter(Vinculo.id == vinculo_id).first()
         servidor = vinculo.servidor
 
+    sugestao = sugerir_dados_para_insercao_no_sfr(solicitacao.dados["modulacoes"])
     dados_servidor = servidor.dados_servidor
     vinculos_servidor = servidor.vinculos
 
@@ -103,8 +105,7 @@ def ajustes_sfr_page_get_dados_servidor():
     for v in servidor.vinculos_ativos:
         modulacoes.extend(v.modulacoes_ativas)
 
-    # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
-    while True:
+    while True: # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
         try:
             ocorrencias = vinculo.ocorrencias if vinculo else []
             break
@@ -118,13 +119,16 @@ def ajustes_sfr_page_get_dados_servidor():
     ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
     vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
     vinculo_serializable = vinculo.to_dict() if vinculo else None
-    data = {"sfr": dados_servidor_serializable, 
-            "vinculo": vinculo_serializable,
-            "vinculos": vinculos_servidor_serializable,
-            "modulacoes": modulacoes_serializable, 
-            "ocorrencias": ocorrencias_serializable,
-            "servidor": servidor.to_dict(),
-            "solicitacao": solicitacao_serialized}
+    data = {
+        "sfr": dados_servidor_serializable, 
+        "vinculo": vinculo_serializable,
+        "vinculos": vinculos_servidor_serializable,
+        "modulacoes": modulacoes_serializable, 
+        "ocorrencias": ocorrencias_serializable,
+        "servidor": servidor.to_dict(),
+        "solicitacao": solicitacao_serialized,
+        "sugestao": sugestao
+    }
 
     # Renderiza a página
     return data, 200
