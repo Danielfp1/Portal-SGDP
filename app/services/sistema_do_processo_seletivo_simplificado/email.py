@@ -184,7 +184,7 @@ def encaminhar_email_convocacao_alterado(destinatario, inscricao, nome_candidato
 
         <p>Apesar da convocação mencionar a entrevista on-line, essa etapa final acontecerá <b>presencialmente</b>. Os candidatos que não puderem comparecer na CRE deverão <b>imediatamente</b> entrar em contato por meio dos contatos disponíveis no <a href="https://goias.gov.br/educacao/coordenacoes-regionais/">site da SEDUC</a>.</p>
 
-        <p>Ressaltamos que esta medida é excepcional, adotada para garantir a finalização do processo seletivo em tempo hábil para a inclusão dos aprovados na folha de pagamento de junho/2025.</p>
+        <p>Ressaltamos que esta medida é excepcional, adotada para garantir a finalização do processo seletivo em tempo hábil para a inclusão dos aprovados na folha de pagamento.</p>
 
         <p>Em anexo, seguem dois documentos: um para formalizar a desistência do processo seletivo e outro para informar afastamento por licença médica. Caso opte por preencher um desses documentos, favor responder este email com o documento em anexo.</p>
         
