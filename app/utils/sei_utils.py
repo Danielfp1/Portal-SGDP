@@ -1025,7 +1025,8 @@ def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
     """Busca processos abertos na unidade especificada."""
 
     # Verifica se a unidade atual é a desejada
-    trocar_unidade(driver, unidade)
+    while not trocar_unidade(driver, unidade, exception=False):
+        time.sleep(1)
 
     # # Abre a visualização detalhada e marca todos os detalhes
     if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[text()='Visualização detalhada']"):
@@ -1046,6 +1047,9 @@ def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
     # Busca os processos da página
     processos = []
     while True:
+
+        # Espera a tabela carregar
+        time.sleep(2)
 
         # Extrai os dados da tabela
         while True:
@@ -1086,6 +1090,9 @@ def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
         if not driver.find_elements(By.XPATH, "//*[@title='Próxima Página']"):
             break
         
-        click(driver, (By.XPATH, "//*[@title='Próxima Página']"))
+        try:
+            click(driver, (By.XPATH, "//*[@title='Próxima Página']"))
+        except exceptions.NoSuchElementException:
+            break
 
     return processos
