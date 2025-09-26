@@ -45,6 +45,7 @@ except ImportError:
 # Funções auxiliares
 # ==================================================================================================================================================================
 
+
 def buscar_processos_sei():
 
     # Inicia o SEI
@@ -81,6 +82,8 @@ def buscar_processos_sei():
     # Exporta para Excel
     set_ultima_atualizacao("SGDP_PROCESSOS_SEI")
     df_processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
+    return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+
 
 # =================================================================================================================================================================
 # Script
