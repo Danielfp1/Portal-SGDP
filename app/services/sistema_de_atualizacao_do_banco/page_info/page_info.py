@@ -88,6 +88,7 @@ ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
 ]
 
 WEBSCRAPING_DEMORADO = [
+    {"nome": "Processos SEI", "descricao": "Busca os processos abertos no SEI.", "id": "buscar_processos_sei", "action": "buscar_processos_sei()", "tabela": "SGDP_PROCESSOS_SEI", "sistema": "SEI"},
     {"nome": "Ocorrências", "descricao": "Busca as ocorrências dos servidores ativos no RHNet.", "id": "buscar_ocorrencias", "action": "buscar_ocorrencias()", "tabela": "SGDP_OCORRENCIAS", "sistema": "Expresso"},
     {"nome": "Dados SFR", "descricao": "Busca os dados dos servidores ativos no SFR.", "id": "buscar_dados_sfr", "action": "buscar_dados_sfr()", "tabela": "SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR", "sistema": "Expresso"},
 ]

@@ -58,7 +58,7 @@ from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes impor
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_ocorrencias import buscar_ocorrencias      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_dados_servidor_sfr import buscar_dados_sfr # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr import verificar_modulacoes                # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-
+from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_processos_sei import buscar_processos_sei  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint
