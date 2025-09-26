@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from app.models.base.Unidade import Unidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
+    from app.models.sistema_de_fcs.Vaga import Vagas
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -80,6 +81,7 @@ class Vinculo(db.Model):
     inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
     fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo', foreign_keys="FCsServidor.vinculo_id")
     fcs_substituicao:             Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
+    vaga:                        Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe

@@ -344,6 +344,11 @@ def initialize_models():
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
+    from app.models.sistema_de_fcs.Geral import Geral
+    from app.models.sistema_de_fcs.Especifica import Especifica
+    from app.models.sistema_de_fcs.Ramificada import Ramificada
+    from app.models.sistema_de_fcs.Vaga import Vagas
+    from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
 
 
 def configure_db(app) -> None:
