@@ -432,10 +432,10 @@ def sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
                     sugestao["tabela_de_horarios"] = "3698"
             
             elif modulacao["modulacao"] == "Regência":
-                sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' for d in modulacao["funcoes_regencia"]) else True
+                sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' or d.get('tipo_turma') == 'Não possui aulas cadastradas.' for d in modulacao.get("funcoes_regencia", [{'tipo_turma': 'Não possui aulas cadastradas.'}])) else True
 
         # Verifica peculariadades de cada função
-        for funcao in modulacao["funcoes_adm_mag"] + modulacao["funcoes_regencia"] + modulacao["funcoes_reagrupamento"] + modulacao["funcoes_programas"]:
+        for funcao in modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_regencia", []) + modulacao.get("funcoes_reagrupamento", []) + modulacao.get("funcoes_programas", []):
             
             # Verifica por funções de vigia
             if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
@@ -475,4 +475,7 @@ def sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
         # Adiciona a sugestão na modulação
         modulacao["sugestao"] = sugestao
 
-    return modulacoes
+    # Verifica qual vínculo deve registrar frequência
+    pass
+
+    return sugestao
