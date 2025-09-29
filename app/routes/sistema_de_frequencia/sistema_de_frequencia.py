@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import os
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
@@ -11,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.mdl_utils import sugerir_dados_para_insercao_no_sfr
+from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -49,57 +51,17 @@ def consultar_servidor_page():
     if not query:
         return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html")
 
-    # Dados de desenvolvimento
-    from app.models.base.Servidor import Servidor
-    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
-    from datetime import datetime
-    from app.models.base.Vinculo import Vinculo
-    from sqlalchemy import or_
-
     # Busca os dados
-    servidor = Servidor.query\
-        .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
-        .filter(or_(Servidor.cpf.ilike(f"%{query}%"), 
-                    Servidor.nome.ilike(f"%{query}%"), 
-                    Vinculo.vinculo.ilike(f"%{query}%"))).first()
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidor", json={"query": query})
+    data = response.json()
+
+    # Verifica se houve erro na consulta
+    if data.get("status") == "error":
+        flash(data.get("message"), "danger")
+        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html")
     
-    # Verifica se o servidor foi encontrado
-    if not servidor:
-        flash("Servidor não encontrado.", "warning")
-        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=None)
-
-    # Busca os dados relacionados
-    vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
-    dados_servidor = servidor.dados_servidor if servidor.dados_servidor else None
-    vinculos_servidor = servidor.vinculos
-    modulacoes = []
-    for v in servidor.vinculos_ativos:
-        modulacoes.extend(v.modulacoes_ativas)
-    while True: # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
-        try:
-            ocorrencias = vinculo.ocorrencias if vinculo else []
-            break
-        except DBAPIError:
-            pass
-
-    # Serializa para enviar pela rede
-    dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
-    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict(), "vinculo": modulacao.vinculo.vinculo} for modulacao in modulacoes]
-    ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
-    vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
-    vinculo_serializable = vinculo.to_dict() if vinculo else None
-    data = {
-        "sfr": dados_servidor_serializable, 
-        "vinculo": vinculo_serializable,
-        "vinculos": vinculos_servidor_serializable,
-        "modulacoes": modulacoes_serializable, 
-        "ocorrencias": ocorrencias_serializable,
-        "servidor": servidor.to_dict()
-    } if servidor else None
-
     # Renderiza a página
-    return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=data)
+    return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=data.get("data"))
 
 
 @sistema_de_frequencia_blueprint.route("/ajustes_sfr")

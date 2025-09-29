@@ -331,8 +331,6 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Pais import Pais
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
-    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
-    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
     from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
@@ -343,6 +341,8 @@ def initialize_models():
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
     from app.models.sistema_de_fcs.Geral import Geral
     from app.models.sistema_de_fcs.Especifica import Especifica
