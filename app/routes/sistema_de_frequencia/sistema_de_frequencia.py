@@ -57,8 +57,8 @@ def consultar_servidor_page():
 
     # Verifica se houve erro na consulta
     if data.get("status") == "error":
-        flash(data.get("message"), "danger")
-        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html")
+        flash(data["message"], "error")
+        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query)
     
     # Renderiza a página
     return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=data.get("data"))
