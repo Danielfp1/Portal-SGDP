@@ -81,9 +81,9 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
     # Consulta o vínculo
     send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
+    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
-    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
     click(driver, (By.ID, "cphFuncionalidade_btnListar"))
     WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
 

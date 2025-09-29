@@ -135,7 +135,10 @@
         }
 
         // Alterações na modulação
-        const alteracoes_html = (data.pendencia && data.pendencia.dados && data.pendencia.dados.diff_html) ? data.pendencia.dados.diff_html : "";
+        let alteracoes_html = "";
+        for (const diff_html of (data.pendencia && data.pendencia.dados && data.pendencia.dados.diff_html ? data.pendencia.dados.diff_html : [])) {
+            alteracoes_html += diff_html;
+        }
 
         // Modulações
         let modulacoes_html = "";
