@@ -11,7 +11,6 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.utils.mdl_utils import sugerir_dados_para_insercao_no_sfr
 from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
@@ -104,10 +103,10 @@ def ajustes_sfr_page():
     return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes, page=None, pages=None, query=query)
 
 
-@sistema_de_frequencia_blueprint.route("/get_dados_servidor", methods=["POST"])
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_consultar_servidor_pendencia", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def ajustes_sfr_page_get_dados_servidor():
+def ajustes_sfr_page_consultar_servidor_pendencia():
     """
     Rota para consultar os dados do servidor de modo unificado entre SFR, MDL e RHNet.
     """
@@ -115,77 +114,32 @@ def ajustes_sfr_page_get_dados_servidor():
     # Busca os dados da requisição
     pendencia_id = request.json.get("pendencia_id")
 
-    # Dados de desenvolvimento
-    from app.models.base.Servidor import Servidor
-    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
-    from datetime import datetime
-    from app.models.base.Vinculo import Vinculo
-
     # Busca os dados
-    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == pendencia_id).first()
-    servidor = solicitacao.servidor
-    vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
-    sugestao = sugerir_dados_para_insercao_no_sfr(solicitacao.dados["modulacoes"])
-    dados_servidor = servidor.dados_servidor
-    vinculos_servidor = servidor.vinculos
-
-    modulacoes = []
-    for v in servidor.vinculos_ativos:
-        modulacoes.extend(v.modulacoes_ativas)
-
-    while True: # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
-        try:
-            ocorrencias = vinculo.ocorrencias if vinculo else []
-            break
-        except DBAPIError:
-            pass
-
-    # Serializa para enviar pela rede
-    solicitacao_serialized = {**solicitacao.to_dict()} if solicitacao else None
-    dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
-    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict(), "vinculo": modulacao.vinculo.vinculo} for modulacao in modulacoes]
-    ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
-    vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
-    vinculo_serializable = vinculo.to_dict() if vinculo else None
-    data = {
-        "sfr": dados_servidor_serializable, 
-        "vinculo": vinculo_serializable,
-        "vinculos": vinculos_servidor_serializable,
-        "modulacoes": modulacoes_serializable, 
-        "ocorrencias": ocorrencias_serializable,
-        "servidor": servidor.to_dict(),
-        "solicitacao": solicitacao_serialized,
-        "sugestao": sugestao
-    }
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidor_pendencia", json={"pendencia_id": pendencia_id})
+    data = response.json()
+    data = data.get("data", [])
 
     # Renderiza a página
-    return data, 200
+    return data, response.status_code
 
 
-@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_concluir_solicitacao", methods=["POST"])
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_concluir_pendencia", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def ajustes_sfr_page_concluir_solicitacao():
+def ajustes_sfr_page_concluir_pendencia():
     """
     Rota para concluir uma solicitação de ajuste no SFR.
     """
 
     # Busca os dados da página
-    solicitacao_id = request.json.get("solicitacao_id")
-
-    # Dados de desenvolvimento
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    pendencia_id = request.json.get("pendencia_id")
 
     # Busca os dados
-    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == solicitacao_id).first()
-
-    # Atualiza a solicitação
-    solicitacao.status = "Concluído"
-    solicitacao.save()
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id})
+    data = response.json()
 
     # Renderiza a página
-    return {"status": "success", "message": "Solicitação concluída com sucesso!"}, 200
+    return {"status": data.get("status"), "message": data.get("message")}, response.status_code
 
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")

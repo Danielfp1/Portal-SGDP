@@ -20,7 +20,7 @@ from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
-from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login, sugerir_dados_para_insercao_no_sfr
+from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
