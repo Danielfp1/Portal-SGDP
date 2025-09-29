@@ -176,8 +176,10 @@ def update_all():
         {'btn': 'atualizar-atualizar_rubricas_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_sem_vinculo()'},
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
+        {'btn': 'atualizar-verificar_modulacoes', 'text': 'Atualizar', 'eval': 'verificar_modulacoes()'},
         {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
-        {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()'}
+        {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
+        {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}
     ]
 
     @copy_current_request_context
@@ -202,7 +204,6 @@ def update_all():
             for atualizacao in atualizacoes:
                 eval(atualizacao['eval'])
                 socketio.emit('update', {'btn': atualizacao['btn'], 'text': atualizacao['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
-
 
         except Exception as e:
 
