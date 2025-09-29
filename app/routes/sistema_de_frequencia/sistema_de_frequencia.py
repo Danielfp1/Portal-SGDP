@@ -93,9 +93,10 @@ def ajustes_sfr_page():
 
     # Busca os dados da página
     query = request.args.get("query")
+    status = request.args.get("status", "Pendente")
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": query})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": query, "status": status})
     data = response.json()
     solicitacoes = data.get("data", [])
 

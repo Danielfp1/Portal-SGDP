@@ -8,8 +8,8 @@
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args) }}" method="GET">
         <select class="btn border p-2 text-start ps-3" name="status">
-            <option value="Pendentes">Pendentes</option>
-            <option value="Concluídas">Concluídas</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Concluído">Concluído</option>
             <option value="Todas">Todas</option>
         </select>
         <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
@@ -48,9 +48,6 @@
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
-                                    <button class="btn-success text-decoration-none btn px-3 py-0" onclick="concluirSolicitacao('{{ solicitacao.id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/ok.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
                             </tr>
