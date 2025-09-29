@@ -92,29 +92,15 @@ def ajustes_sfr_page():
     """
 
     # Busca os dados da página
-    page = request.args.get("page", 1, int)
     query = request.args.get("query")
 
-    # Dados de desenvolvimento
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
-
     # Busca os dados
-    solicitacoes = PendenciaSFR.query.filter(PendenciaSFR.status == "Pendente").order_by(PendenciaSFR.id)
-    solicitacoes = solicitacoes.paginate(page=page, per_page=15)
-
-    # Serializa para enviar pela rede
-    solicitacoes_serialized = [{
-        **solicitacao.to_dict(),
-        "criado_em": solicitacao.criado_em.strftime("%d/%m/%Y"),
-        "servidor": solicitacao.servidor,
-        "usuario": {
-            **solicitacao.usuario.to_dict(),
-            **solicitacao.usuario.servidor.to_dict()
-        } if solicitacao.usuario else None,
-    } for solicitacao in solicitacoes]
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": query})
+    data = response.json()
+    solicitacoes = data.get("data", [])
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes_serialized, page=page, pages=solicitacoes.pages, query=query)
+    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes, page=None, pages=None, query=query)
 
 
 @sistema_de_frequencia_blueprint.route("/get_dados_servidor", methods=["POST"])
@@ -126,8 +112,6 @@ def ajustes_sfr_page_get_dados_servidor():
     """
 
     # Busca os dados da requisição
-    servidor_id = request.json.get("servidor_id")
-    vinculo_id = request.json.get("vinculo_id")
     pendencia_id = request.json.get("pendencia_id")
 
     # Dados de desenvolvimento
@@ -138,14 +122,9 @@ def ajustes_sfr_page_get_dados_servidor():
     from app.models.base.Vinculo import Vinculo
 
     # Busca os dados
-    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == pendencia_id).first() if pendencia_id else None
-    if servidor_id:
-        servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
-        vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
-    else:
-        vinculo = Vinculo.query.filter(Vinculo.id == vinculo_id).first()
-        servidor = vinculo.servidor
-
+    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == pendencia_id).first()
+    servidor = solicitacao.servidor
+    vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
     sugestao = sugerir_dados_para_insercao_no_sfr(solicitacao.dados["modulacoes"])
     dados_servidor = servidor.dados_servidor
     vinculos_servidor = servidor.vinculos
@@ -183,7 +162,7 @@ def ajustes_sfr_page_get_dados_servidor():
     return data, 200
 
 
-@sistema_de_frequencia_blueprint.route("/concluir_solicitacao", methods=["POST"])
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_concluir_solicitacao", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
 def ajustes_sfr_page_concluir_solicitacao():

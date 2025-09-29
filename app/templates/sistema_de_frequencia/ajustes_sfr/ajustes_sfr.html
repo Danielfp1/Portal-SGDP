@@ -46,7 +46,7 @@
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.id }}', '{{ solicitacao.servidor.id }}')">
+                                    <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                     <button class="btn-success text-decoration-none btn px-3 py-0" onclick="concluirSolicitacao('{{ solicitacao.id }}')">
@@ -59,22 +59,6 @@
             </tbody>
         </table>
     </div>
-
-    {# Paginação #}
-    {% if pages == 0 %}
-        {% set pages = 1 %}
-    {% endif %}
-    <nav aria-label="Page navigation example">
-        <ul class="pagination justify-content-center m-0">
-            <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
-            </li>
-            <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', query=query, page=page+1) }}">Próxima página &raquo;</a>
-            </li>
-        </ul>
-    </nav>
-    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">

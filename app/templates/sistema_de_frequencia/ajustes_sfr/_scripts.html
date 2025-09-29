@@ -1,35 +1,101 @@
 <script>
+    /*
+    * Variável global para armazenar o ID da solicitação atual
+    */
+    let solicitacao_id = null;
+
+    /*
+    * Limpa os dados do modal
+    */
+    function limparModal() {
+        document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>";
+        document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>";
+        document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>";
+        document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong>";
+        document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong>";
+        document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+        document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+        document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong>";
+        document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong>";
+        document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>";
+        document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>";
+        document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+        document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>";
+        document.getElementById("alteracoes_tbody").innerHTML = '';
+        document.getElementById("modulacoes_tbody").innerHTML = '';
+        document.getElementById("ocorrencias_tbody").innerHTML = '';
+        document.getElementById("select_vinculos").innerHTML = '<option value="">Selecione o vínculo.</option>';
+        document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong>";
+        document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong>";
+        document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>";
+        document.getElementById('sugestao_regime_modal').innerHTML = "<strong>Regime: </strong>";
+        document.getElementById('sugestao_tipo_modal').innerHTML = "<strong>Tipo: </strong>";
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo: </strong>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+        document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong>";
+        document.getElementById('sugestao_ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong>";
+        document.getElementById('sugestao_nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>";
+        document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>";
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
+        document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>";
+    }
+
+    /*
+    * Define os dados do modal.
+    */
+    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_html, vinculos_html, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto) {
+        document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>" + cpf;
+        document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>" + nome;
+        document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>" + situacao_funcional;
+        document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong>" + regime;
+        document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong>" + tipo;
+        document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>" + cargo;
+        document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>" + lotacao;
+        document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong>" + ch_diaria;
+        document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong>" + ch_semanal;
+        document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>" + nivel_de_acesso;
+        document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>" + perfil_ocorrencia;
+        document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>" + tabela_de_horarios;
+        document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>" + maquinas_de_ponto;
+        document.getElementById("alteracoes_tbody").innerHTML = alteracoes_html;
+        document.getElementById("modulacoes_tbody").innerHTML = modulacoes_html;
+        document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
+        document.getElementById("select_vinculos").innerHTML = vinculos_html;
+        document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong>" + sugestao_cpf;
+        document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong>" + sugestao_nome;
+        document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>" + sugestao_situacao_funcional;
+        document.getElementById('sugestao_regime_modal').innerHTML = "<strong>Regime: </strong>" + sugestao_regime;
+        document.getElementById('sugestao_tipo_modal').innerHTML = "<strong>Tipo: </strong>" + sugestao_tipo;
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo: </strong>" + sugestao_cargo;
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong>" + sugestao_lotacao;
+        document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong>" + sugestao_ch_diaria;
+        document.getElementById('sugestao_ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong>" + sugestao_ch_semanal;
+        document.getElementById('sugestao_nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>" + sugestao_nivel_de_acesso;
+        document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>" + sugestao_perfil_ocorrencia;
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>" + sugestao_tabela_de_horarios;
+        document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>" + sugestao_maquinas_de_ponto;
+    }
 
     /*
     * Busca as informações do cargo no banco de dados para carregar no front.
     */
-    async function consultarServidor(pendencia_id=null, servidor_id=null, vinculo_id=null) {
+    async function consultarServidor(pendencia_id) {
 
-        // Valida se ao menos um dos parâmetros foi passado
-        if (!pendencia_id && !servidor_id && !vinculo_id) {
-            alert("Erro: Nenhum servidor ou vínculo selecionado.");
-            return;
-        }
+        // Limpa os dados do modal
+        limparModal();
 
-        // Spinner enquanto os dados carregam
-        document.getElementById("modulacoes_tbody").innerHTML = `
-            <div class="spinner-border" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        `;
-        document.getElementById("ocorrencias_tbody").innerHTML = `
-            <div class="spinner-border" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        `;
+        // Armazena o ID da solicitação globalmente
+        solicitacao_id = pendencia_id;
 
         // Requisição para buscar os dados
         const response = await fetch('/sistema_de_frequencia/get_dados_servidor', {
             method: 'POST',
             headers: {'Content-Type': 'application/json',},
-            body: JSON.stringify({"pendencia_id": pendencia_id, "servidor_id": servidor_id, "vinculo_id": vinculo_id})
+            body: JSON.stringify({"pendencia_id": pendencia_id})
         });
         const data = await response.json();
+
+        // Verifica se houve erro na consulta
 
         // Atualiza os dados do modal
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong> " + data.servidor.cpf;
@@ -166,15 +232,60 @@
     }
 
     // Evento para quando o select de vínculos mudar
-    document.getElementById("select_vinculos").addEventListener("change", function() {
+    document.getElementById("select_vinculos").addEventListener("change", async function() {
+
+        // Obtém o valor selecionado
         const vinculo_id = this.value;
+
+        // Verifica se um vínculo foi selecionado
         if (vinculo_id !== "") {
-            consultarServidor(null, null, vinculo_id);
+
+            // Faz a requisição para obter as ocorrências do vínculo selecionado
+            const response = await fetch('{{ url_for("sistema_de_frequencia.consultar_servidor_page_consultar_ocorrencias") }}', {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ vinculo_id: vinculo_id })
+            });
+            const data = await response.json();
+
+            // Atualiza as ocorrências na tabela
+            let ocorrencias_html = '';
+            if (!data.data || data.data.length === 0) {
+                ocorrencias_html = `<tr>
+                                        <td colspan="9" class="text-center text-muted py-4">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Nenhuma ocorrência encontrada.
+                                        </td>
+                                    </tr>`;
+            } else {
+                ocorrencias_html = '';
+                for (ocorrencia of data.data) {
+                    ocorrencias_html += `                                                
+                    <tr>
+                        <td>${ocorrencia.identificador}</td>
+                        <td>${ocorrencia.rubrica}</td>
+                        <td>${ocorrencia.tipo_de_ocorrencia}</td>
+                        <td>${ocorrencia.grupo_de_ocorrencia}</td>
+                        <td>${ocorrencia.data_da_transacao}</td>
+                        <td>${ocorrencia.data_de_inicio}</td>
+                        <td>${ocorrencia.data_de_termino}</td>
+                        <td>${ocorrencia.data_de_invalidacao}</td>
+                        <td>${ocorrencia.dados_da_invalidacao}</td>
+                    </tr>`
+                }     
+            }
+            document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
         }
     });
 
     // Função para concluir uma solicitação
-    async function concluirSolicitacao(solicitacao_id) {
+    async function concluirSolicitacao() {
+
+        // Verifica se o ID da solicitação está definido
+        if (!solicitacao_id) {
+            alert("Erro: Nenhuma solicitação selecionada.");
+            return;
+        }
 
         // Alerta para confirmar
         if (!confirm("Tem certeza que deseja concluir esta solicitação? Esta ação não poderá ser desfeita.")) {
@@ -182,7 +293,7 @@
         }
 
         // Requisição para concluir a solicitação
-        const response = await fetch('/sistema_de_frequencia/concluir_solicitacao', {
+        const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_concluir_solicitacao") }}', {
             method: 'POST',
             headers: {'Content-Type': 'application/json',},
             body: JSON.stringify({"solicitacao_id": solicitacao_id})
@@ -197,4 +308,5 @@
             alert("Erro ao concluir a solicitação.");
         }
     }
+
 </script>
