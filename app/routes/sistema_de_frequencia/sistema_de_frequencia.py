@@ -64,6 +64,25 @@ def consultar_servidor_page():
     return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=data.get("data"))
 
 
+@sistema_de_frequencia_blueprint.route("/consultar_servidor_page_consultar_ocorrencias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def consultar_servidor_page_consultar_ocorrencias():
+    """
+    Rota para a consulta de ocorrências do servidor.
+    """
+
+    # Busca os dados da página
+    vinculo_id = request.json.get("vinculo_id")
+
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_ocorrencias", json={"vinculo_id": vinculo_id})
+    data = response.json()
+
+    # Verifica se houve erro na consulta
+    return data, response.status_code
+    
+
 @sistema_de_frequencia_blueprint.route("/ajustes_sfr")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
