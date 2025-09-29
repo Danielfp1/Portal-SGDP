@@ -80,6 +80,10 @@ def _verificar_dados(diff: pd.DataFrame):
     # Percorre as diferenças
     for i in diff.index:
 
+        # Ignora os registros em que a única alteração foi a data de início ou fim
+        if diff.at[i, "merge"] == 'both' and diff.at[i, "carga_horaria_antigo"] == diff.at[i, "carga_horaria_atual"]:
+                continue
+
         # Busca o servidor 
         servidor = Servidor.query\
             .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
@@ -95,19 +99,27 @@ def _verificar_dados(diff: pd.DataFrame):
             df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, diff[diff["vinculo"] == vinculo.vinculo]], ignore_index=True)
             modulacoes.append(dados_mdl)
 
-        # Prepara os dados para o registro
-        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge"),
-        dados = {"modulacoes": modulacoes, "diff_html": diff_html}
+        # Prepara o diff em HTML
+        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
+
+        # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
+        pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, PendenciaSFR.status=="Pendente").first()
+        if pendencia_existente:
+            dados = pendencia_existente.dados
+            dados["modulacoes"] = modulacoes
+            dados["diff_html"].append(diff_html)
+            pendencia_existente.dados = dados
+            pendencia_existente.save()
+            continue
 
         # Cria o registro na base de dados
         pendencia = PendenciaSFR(
             servidor_id=servidor.id,
-            tipo="Teste",
-            dados=dados,
+            tipo="Automático",
+            dados={"modulacoes": modulacoes, "diff_html": [diff_html]},
             status="Pendente",
             usuario_id=None)
-        db.session.add(pendencia)
-        db.session.commit()
+        pendencia.save()
 
     # Encerra o navegador
     driver.quit()
