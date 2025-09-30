@@ -9,7 +9,6 @@ import logging
 from datetime import datetime
 import time
 import requests
-from IPython.display import clear_output
 from multiprocessing import Process, Queue
 from queue import Empty
 
