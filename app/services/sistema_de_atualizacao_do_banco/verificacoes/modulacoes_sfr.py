@@ -11,6 +11,7 @@ import shutil
 # Imports de terceiros
 import pandas as pd
 import numpy as np
+from sqlalchemy.orm.attributes import flag_modified
 
 # Imports locais
 from app.config.db import db
@@ -288,9 +289,9 @@ def _verificar_dados(diff: pd.DataFrame):
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
         pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, PendenciaSFR.status=="Pendente").first()
         if pendencia_existente:
-            dados = pendencia_existente.dados
-            dados["modulacoes"] = modulacoes
-            dados["diff_html"].append(diff_html)
+            flag_modified(pendencia_existente, "dados")
+            pendencia_existente.dados["modulacoes"] = modulacoes
+            pendencia_existente.dados["diff_html"].append(diff_html)
             pendencia_existente.save()
             continue
 
