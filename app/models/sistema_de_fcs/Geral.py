@@ -25,7 +25,6 @@ class Geral(db.Model):
     # Dados
     nome: Mapped[str] = mapped_column(String(200), nullable=False)  # Nome geral da FC/Gratificação
     tabela_referente: Mapped[str] = mapped_column(String(50), nullable=False)  # Tabela de origem
-    lotacao: Mapped[str] = mapped_column(String(50), nullable=False)  # Centralizada/CRE/Escola/etc
     qtde_esperada_vagas: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     valor_total_esperado: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
