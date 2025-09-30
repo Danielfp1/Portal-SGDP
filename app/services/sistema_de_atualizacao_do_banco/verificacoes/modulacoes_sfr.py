@@ -80,6 +80,10 @@ def _verificar_dados(diff: pd.DataFrame):
     # Percorre as diferenças
     for i in diff.index:
 
+        # Checa se o index ainda existe (pode ter sido removido)
+        if i not in diff.index:
+            continue
+
         # Ignora os registros em que a única alteração foi a data de início ou fim
         if diff.at[i, "merge"] == 'both' and diff.at[i, "carga_horaria_antigo"] == diff.at[i, "carga_horaria_atual"]:
                 continue
@@ -92,21 +96,38 @@ def _verificar_dados(diff: pd.DataFrame):
         
         # Busca as informações sobre os vínculos ativos do servidor
         modulacoes = []
-        df_servidor_vinculos_ativos = pd.DataFrame()
-        for vinculo in servidor.vinculos_ativos:
+        df_servidor_vinculos = pd.DataFrame()
+        for vinculo in servidor.vinculos:
+
+            # Verifica se o vínculo do DataFrame está ativo
+            rows = diff[diff["vinculo"] == vinculo.vinculo]
+            if rows.empty and not vinculo.esta_ativo:
+                continue
 
             # Consulta a modulação atual do servidor
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
             dados_mdl["vinculo"] = vinculo.vinculo
+            modulacoes.append(dados_mdl)
 
             # Adiciona ao DataFrame os dados do vínculo ativo que estão no diff e remove do diff os registros já processados
-            rows = diff[diff["vinculo"] == vinculo.vinculo]
-            df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, rows], ignore_index=True)
-            modulacoes.append(dados_mdl)
-            diff.drop(rows.index, inplace=True)
+            if not rows.empty:
+                df_servidor_vinculos = pd.concat([df_servidor_vinculos, rows], ignore_index=True) 
+                diff.drop(rows.index, inplace=True)
+
+        # Classifica o tipo de alteração
+        tipo = None
+        for j in df_servidor_vinculos.index:
+            if tipo == "Inclusão" \
+            or df_servidor_vinculos.at[j, "merge"] == 'right_only':
+                tipo = "Inclusão"
+                break
+            if df_servidor_vinculos.at[j, "merge"] == 'both':
+                tipo = "Alteração de carga horária"
+            if df_servidor_vinculos.at[j, "merge"] == 'left_only':
+                tipo = "Exclusão"
 
         # Prepara o diff em HTML
-        diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
+        diff_html = diff_updates_to_html(df_servidor_vinculos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
         diff_html = f'<h1 class="fs-5 text-center">29/09/2025</h1>{diff_html}'
 
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
@@ -121,7 +142,7 @@ def _verificar_dados(diff: pd.DataFrame):
         # Cria o registro na base de dados
         pendencia = PendenciaSFR(
             servidor_id=servidor.id,
-            tipo="Automático",
+            tipo=tipo,
             dados={"modulacoes": modulacoes, "diff_html": [diff_html]},
             status="Pendente",
             usuario_id=None)
