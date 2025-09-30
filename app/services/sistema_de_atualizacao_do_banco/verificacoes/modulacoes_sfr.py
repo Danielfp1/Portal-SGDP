@@ -107,7 +107,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
             sugestao["modulado"] = False
             modulacao["sugestao"] = sugestao
             continue
-        
+
         # Verifica o cargo
         sugestao["cargo"] = modulacao["cargo"]["vinculo"]
 
