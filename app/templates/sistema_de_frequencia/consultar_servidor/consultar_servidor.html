@@ -37,14 +37,12 @@
                                 <p id="cpf_modal"><strong>CPF: </strong>{{ data.servidor.cpf }}</p>
                                 <p id="situacao_funcional_modal"><strong>Situação funcional: </strong>{{ data.sfr.situacao_funcional }}</p>
                                 <p id="regime_modal"><strong>Regime: </strong>{{ data.sfr.regime }}</p>
-                                <p id="ch_diaria_modal"><strong>CH Diária: </strong>{{ data.sfr.ch_diaria }}</p>
                                 <p id="nivel_de_acesso_modal"><strong>Nível de acesso: </strong>{{ data.sfr.nivel_de_acesso }}</p>
                             </div>
                             <div class="col-md-6">
                                 <p id="nome_modal"><strong>Nome: </strong>{{ data.servidor.nome }}</p>
                                 <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
                                 <p id="tipo_modal"><strong>Tipo: </strong>{{ data.sfr.tipo }}</p>
-                                <p id="ch_semanal_modal"><strong>CH Semanal: </strong>{{ data.sfr.ch_semanal }}</p>
                                 <p id="perfil_ocorrencia_modal"><strong>Perfil p/ Ocorrência: </strong>{{ data.sfr.perfil_para_ocorrencia }}</p>
                             </div>
                             <p id="cargo_modal">
@@ -59,6 +57,14 @@
                                     {{ data.sfr.lotacoes[0].unidade }} de {{ data.sfr.lotacoes[0].inicio }} até {% if data.sfr.lotacoes[0].fim %}{{ data.sfr.lotacoes[0].fim }}{% else %}atualmente{% endif %}
                                 {% endif %}
                             </p>
+                            <div class="col-md-6">
+                                <p id="dispensa_de_ponto_modal"><strong>Dispensa de Ponto:</strong> {{ data.sfr.dispensa_de_ponto }}</p>
+                                <p id="ch_diaria_modal"><strong>CH Diária: </strong>{{ data.sfr.ch_diaria }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
+                                <p id="ch_semanal_modal"><strong>CH Semanal: </strong>{{ data.sfr.ch_semanal }}</p>
+                            </div>    
                             <p id="tabela_de_horarios_modal"><strong>Tabela de horários: </strong>{% if data.sfr.tabelas and data.sfr.tabelas|length > 0 %}{{ data.sfr.tabelas[0].codigo ~ " - " ~ data.sfr.tabelas[0].tabela }} de {{ data.sfr.tabelas[0].valida_a_partir_de }} até {{ data.sfr.tabelas[0].fim if data.sfr.tabelas[0].fim else "atualmente" }}{% endif %}</p>
                             <p id="maquinas_de_ponto_modal">
                                 <strong>Máquinas de ponto: </strong>

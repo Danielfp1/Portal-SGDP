@@ -21,6 +21,7 @@
         document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>";
         document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
         document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>";
+        document.getElementById('dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong>";
         document.getElementById("alteracoes_tbody").innerHTML = '';
         document.getElementById("modulacoes_tbody").innerHTML = '';
         document.getElementById("ocorrencias_tbody").innerHTML = '';
@@ -38,12 +39,13 @@
         document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>";
         document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>";
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>";
+        document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong>";
     }
 
     /*
     * Define os dados do modal.
     */
-    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_html, vinculos_html, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto) {
+    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, dispensa_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_html, vinculos_html, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto) {
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>" + cpf;
         document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>" + nome;
         document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>" + situacao_funcional;
@@ -56,6 +58,7 @@
         document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>" + nivel_de_acesso;
         document.getElementById('perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>" + perfil_ocorrencia;
         document.getElementById('tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>" + tabela_de_horarios;
+        document.getElementById('dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong>" + dispensa_de_ponto;
         document.getElementById('maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>" + maquinas_de_ponto;
         document.getElementById("alteracoes_tbody").innerHTML = alteracoes_html;
         document.getElementById("modulacoes_tbody").innerHTML = modulacoes_html;
@@ -73,6 +76,7 @@
         document.getElementById('sugestao_nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>" + sugestao_nivel_de_acesso;
         document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong>" + sugestao_perfil_ocorrencia;
         document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong>" + sugestao_tabela_de_horarios;
+        document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong>" + sugestao_dispensa_de_ponto;
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong>" + sugestao_maquinas_de_ponto;
     }
 
@@ -111,7 +115,9 @@
         let perfil_ocorrencia = "";
         let tabela_de_horarios = "";
         let maquinas_de_ponto = "";
+        let dispensa_de_ponto = "";
         if (data.sfr) {
+            dispensa_de_ponto = data.sfr.dispensa_de_ponto || "";
             situacao_funcional = data.sfr.situacao_funcional || "";
             regime = data.sfr.regime || "";
             tipo = data.sfr.tipo || "";
@@ -208,6 +214,7 @@
         const sugestao_perfil_ocorrencia = data.sugestao ? data.sugestao.perfil_para_ocorrencia : "";
         const sugestao_tabela_de_horarios = data.sugestao ? data.sugestao.tabela_de_horarios : "";
         const sugestao_maquinas_de_ponto = data.sugestao ? data.sugestao.maquinas_de_ponto : "";
+        const sugestao_dispensa_de_ponto = data.sugestao ? data.sugestao.dispensa_de_ponto ? "Indefinido" : "" : "";
 
         // Chama a função que define os dados do modal
         definirModal(
@@ -224,6 +231,7 @@
             perfil_ocorrencia,
             tabela_de_horarios,
             maquinas_de_ponto,
+            dispensa_de_ponto,
             alteracoes_html,
             modulacoes_html,
             ocorrencias_html,
@@ -240,7 +248,8 @@
             sugestao_nivel_de_acesso,
             sugestao_perfil_ocorrencia,
             sugestao_tabela_de_horarios,
-            sugestao_maquinas_de_ponto
+            sugestao_maquinas_de_ponto,
+            sugestao_dispensa_de_ponto
         );
     }
 
