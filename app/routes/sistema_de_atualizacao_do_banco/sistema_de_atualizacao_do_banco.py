@@ -57,7 +57,7 @@ from app.services.sistema_de_atualizacao_do_banco.verificacoes.processo_seletivo
 from app.services.sistema_de_atualizacao_do_banco.verificacoes.declaracoes import verificar_declaracoes                  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_ocorrencias import buscar_ocorrencias      # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_dados_servidor_sfr import buscar_dados_sfr # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr import verificar_modulacoes                # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr import verificar_modulacoes_sfr                # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping_demorado.buscar_processos_sei import buscar_processos_sei  # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
@@ -176,7 +176,7 @@ def update_all():
         {'btn': 'atualizar-atualizar_rubricas_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_sem_vinculo()'},
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
-        {'btn': 'atualizar-verificar_modulacoes', 'text': 'Atualizar', 'eval': 'verificar_modulacoes()'},
+        {'btn': 'atualizar-verificar_modulacoes_sfr', 'text': 'Atualizar', 'eval': 'verificar_modulacoes_sfr()'},
         {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
         {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
         {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}

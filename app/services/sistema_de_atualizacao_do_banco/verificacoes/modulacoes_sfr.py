@@ -129,7 +129,7 @@ def _verificar_dados(diff: pd.DataFrame):
 # =================================================================================================================================================================
 
 
-def verificar_modulacoes():
+def verificar_modulacoes_sfr():
     """
     Função para verificar as alterações na modulação que devem ser verificadas no ponto eletrônico.
 
