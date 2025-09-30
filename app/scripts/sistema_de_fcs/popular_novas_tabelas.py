@@ -1,16 +1,25 @@
-from flask import Flask
+# =================================================================================================================================================================
+# Descrição
+# =================================================================================================================================================================
+
+"""Script para popular as novas tabelas do sistema de FCS."""
+
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import os
+import sys
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+
+# Imports locais
 from app.config.db import db
+from app.config.config import create_context
 from app.models.sistema_de_fcs import Especifica, Geral, Historico_Vaga, Ramificada, Vaga, sistema_de_fcs_geral, sistema_de_fcs_ramificado, sistema_de_fcs_servidores, sistema_de_fcs_unificado, sistema_de_fcs_vagas
 
-def create_app():
-    """Cria uma instância mínima do Flask só pra rodar o db."""
-    app = Flask(__name__)
-    app.config.from_object("app.config.settings")  # aponta pras configs do seu projeto
-    db.init_app(app)
-    return app
-
 def resetar_tabela(nome_tabela):
-    app = create_app()
+    app = create_context()
     with app.app_context():
         tabelas = {
             "Geral": Geral,
@@ -21,7 +30,6 @@ def resetar_tabela(nome_tabela):
         }
 
         if nome_tabela == "todas":
-            # apagar todas na ordem correta
             db.session.query(Historico_Vaga).delete()
             db.session.query(Vaga).delete()
             db.session.query(Ramificada).delete()
@@ -38,20 +46,28 @@ def resetar_tabela(nome_tabela):
 
 
 def importar_tabela(nome_tabela):
-    app = create_app()
+    app = create_context()
     with app.app_context():
-        # Aqui você vai colocar a lógica de importação específica de cada tabela
         if nome_tabela == "Geral":
             registros = [
-                Geral(nome="Centralizada", tabela_referente="TABELA 1", lotacao="Centralizada", qtde_esperada_vagas=203, valor_total_esperado=298444.00, status_ativa=True),
-                Geral(nome="Administrativo Educacional", tabela_referente="TABELA 2", lotacao="Centralizada", qtde_esperada_vagas=50, valor_total_esperado=98000.00, status_ativa=True),
-                Geral(nome="Assessor/Inspetor/Supervisor - CRE", tabela_referente="TABELA 3", lotacao="CRE", qtde_esperada_vagas=212, valor_total_esperado=459884.50, status_ativa=True),
-                Geral(nome="Gestor Escolar", tabela_referente="TABELA 4", lotacao="Escola", qtde_esperada_vagas=728, valor_total_esperado=2370000.00, status_ativa=True),
-                Geral(nome="Secretário e CAF", tabela_referente="TABELA 5", lotacao="Escola", qtde_esperada_vagas=858, valor_total_esperado=1585540.00, status_ativa=True),
-                Geral(nome="Gestor Escolar CEPI", tabela_referente="TABELA 6", lotacao="Escola", qtde_esperada_vagas=271, valor_total_esperado=927500.00, status_ativa=True),
-                Geral(nome="Secretário e CAF CEPI", tabela_referente="TABELA 7", lotacao="Escola", qtde_esperada_vagas=440, valor_total_esperado=903000.00, status_ativa=True),
-                Geral(nome="Mediação Tecnológica", tabela_referente="TABELA 8", lotacao="Centralizada", qtde_esperada_vagas=5, valor_total_esperado=12000.00, status_ativa=True),
-                Geral(nome="Mediação Tecnológica", tabela_referente="TABELA 9", lotacao="Centralizada", qtde_esperada_vagas=5, valor_total_esperado=12000.00, status_ativa=True),
+                Geral(nome="Centralizada", tabela_referente="TABELA 1", qtde_esperada_vagas=203, valor_total_esperado=298444.00, status_ativa=True),
+                Geral(nome="Administrativo Educacional", tabela_referente="TABELA 2", qtde_esperada_vagas=50, valor_total_esperado=98000.00, status_ativa=True),
+                Geral(nome="Assessor/Inspetor/Supervisor", tabela_referente="TABELA 3", qtde_esperada_vagas=212, valor_total_esperado=459884.50, status_ativa=True),
+                Geral(nome="Gestor Escolar", tabela_referente="TABELA 4", qtde_esperada_vagas=728, valor_total_esperado=2370000.00, status_ativa=True),
+                Geral(nome="Secretário e CAF", tabela_referente="TABELA 5 + 14", qtde_esperada_vagas=1345, valor_total_esperado=2479675.00, status_ativa=True),
+                Geral(nome="Gestor Escolar CEPI", tabela_referente="TABELA 6", qtde_esperada_vagas=271, valor_total_esperado=927500.00, status_ativa=True),
+                Geral(nome="Secretário e CAF CEPI", tabela_referente="TABELA 7 + 13", qtde_esperada_vagas=563, valor_total_esperado=1164900.00, status_ativa=True),
+                Geral(nome="Mediação Tecnológica", tabela_referente="TABELA 8", qtde_esperada_vagas=5, valor_total_esperado=12000.00, status_ativa=True),
+                Geral(nome="Gestor/Assessor/Tutor", tabela_referente="TABELA 9", qtde_esperada_vagas=522, valor_total_esperado=1058000.00, status_ativa=True),
+                Geral(nome="Agrocolégio Estadual Maguito Vilela", tabela_referente="TABELA 10", qtde_esperada_vagas=9, valor_total_esperado=11500.00, status_ativa=True),
+                Geral(nome="Centro de Atendimento Educacional Florescer", tabela_referente="TABELA 11", qtde_esperada_vagas=7, valor_total_esperado=12500.00, status_ativa=True),
+                Geral(nome="Centro de Estudo e Pesquisa Ciranda de Arte", tabela_referente="TABELA 12", qtde_esperada_vagas=2, valor_total_esperado=4500.00, status_ativa=True),
+                Geral(nome="Complemento de Vencimento", tabela_referente="", qtde_esperada_vagas=0, valor_total_esperado=0.00, status_ativa=True),
+                Geral(nome="Dedicação Plena e Integral", tabela_referente="DECRETO 10784", qtde_esperada_vagas=13891, valor_total_esperado=20136925.00, status_ativa=True),
+                Geral(nome="Sistema Estruturador das Redes de Gestão", tabela_referente="", qtde_esperada_vagas=52, valor_total_esperado=79500.00, status_ativa=True),
+                Geral(nome="Assessor Contábil", tabela_referente="", qtde_esperada_vagas=2, valor_total_esperado=2000.00, status_ativa=True),
+                Geral(nome="Redes de Gestão", tabela_referente="", qtde_esperada_vagas=14, valor_total_esperado=33500.00, status_ativa=True),
+                Geral(nome="Poder Executivo", tabela_referente="", qtde_esperada_vagas=33, valor_total_esperado=50930.00, status_ativa=True)
             ]
             db.session.add_all(registros)
             db.session.commit()
