@@ -100,7 +100,14 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
         sugestao["perfil_para_ocorrencia"] = "Servidor"
         sugestao["dispensa_de_ponto"] = False
         sugestao["buscar_maquinas_especificas"] = False
+        sugestao["modulado"] = True
 
+        # Verifica se o servidor está modulado
+        if not modulacao.get("resumo"):
+            sugestao["modulado"] = False
+            modulacao["sugestao"] = sugestao
+            continue
+        
         # Verifica o cargo
         sugestao["cargo"] = modulacao["cargo"]["vinculo"]
 
