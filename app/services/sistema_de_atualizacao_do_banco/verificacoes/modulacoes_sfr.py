@@ -94,10 +94,16 @@ def _verificar_dados(diff: pd.DataFrame):
         modulacoes = []
         df_servidor_vinculos_ativos = pd.DataFrame()
         for vinculo in servidor.vinculos_ativos:
+
+            # Consulta a modulação atual do servidor
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
             dados_mdl["vinculo"] = vinculo.vinculo
-            df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, diff[diff["vinculo"] == vinculo.vinculo]], ignore_index=True)
+
+            # Adiciona ao DataFrame os dados do vínculo ativo que estão no diff e remove do diff os registros já processados
+            rows = diff[diff["vinculo"] == vinculo.vinculo]
+            df_servidor_vinculos_ativos = pd.concat([df_servidor_vinculos_ativos, rows], ignore_index=True)
             modulacoes.append(dados_mdl)
+            diff.drop(rows.index, inplace=True)
 
         # Prepara o diff em HTML
         diff_html = diff_updates_to_html(df_servidor_vinculos_ativos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
