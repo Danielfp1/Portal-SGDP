@@ -8,17 +8,8 @@ import sys
 import logging
 from datetime import datetime
 import time
-import requests
-from multiprocessing import Process, Queue
-from queue import Empty
 
 # Imports de terceiros
-from dotenv import load_dotenv
-from flask import session, has_app_context
-from selenium.webdriver.common.by import By
-from selenium.common import exceptions
-from sqlalchemy import func, text
-import xlwings as xw
 import pandas as pd
 
 # Imports locais
@@ -27,13 +18,17 @@ try:
     from app.utils.selenium_utils import *
     from app.utils.sei_utils import realizar_login_with_credentials, get_unidades_usuario, trocar_unidade, buscar_processos_abertos_unidade
     from app.utils.db_utils import set_ultima_atualizacao
+    from app.models.base.ProcessosSEI import ProcessosSEI
+    from app.config.db import db
 except ImportError:
-    sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
-    from app.config.config import create_context, configure_dotenv
+    sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
+    from app.config.config import create_context
     from app.config.requests import requests_session
     from app.utils.selenium_utils import *
     from app.utils.sei_utils import realizar_login_with_credentials, get_unidades_usuario, trocar_unidade, buscar_processos_abertos_unidade
     from app.utils.db_utils import set_ultima_atualizacao
+    from app.models.base.ProcessosSEI import ProcessosSEI
+    from app.config.db import db
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -78,9 +73,27 @@ def buscar_processos_sei():
         df_temp['unidade'] = unidade
         df_processos = pd.concat([df_processos, df_temp], ignore_index=True)
 
-    # Exporta para Excel
-    set_ultima_atualizacao("SGDP_PROCESSOS_SEI")
+    # Envia para a base de dados
+    for i in df_processos.index:
+        processo = ProcessosSEI(data=datetime.now().date(),
+                                unidade=df_processos.at[i, 'unidade'],
+                                processo=df_processos.at[i, 'processo'],
+                                atribuicao=df_processos.at[i, 'atribuicao'],
+                                anotacao=df_processos.at[i, 'anotacao'],
+                                tipo=df_processos.at[i, 'tipo'],
+                                especificacao=df_processos.at[i, 'especificacao'],
+                                prioridade=df_processos.at[i, 'prioridade'],
+                                interessados=df_processos.at[i, 'interessados'],
+                                observacao=df_processos.at[i, 'observacao'],
+                                controle_de_prazo=df_processos.at[i, 'controle_de_prazo'],
+                                para_devolver=df_processos.at[i, 'para_devolver'],
+                                aguardando_retorno=df_processos.at[i, 'aguardando_retorno'],
+                                ultima_movimentacao=df_processos.at[i, 'ultima_movimentacao'],
+                                marcadores=int(df_processos.at[i, 'marcadores']))
+        db.session.add(processo)
+    db.session.commit()
     df_processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
+    set_ultima_atualizacao("SGDP_PROCESSOS_SEI")
     return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
 
 
@@ -93,9 +106,11 @@ if __name__ == "__main__":
 
     # Configura o ambiente
     app = create_context()
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}, headers={"Content-Type": "application/json"})
-    data = response.json()
-    requests_session.headers.update({"Authorization": f'Bearer {data["jwt"]}'})
+    with app.app_context():
 
-    # Executa a função
-    buscar_processos_sei()
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}, headers={"Content-Type": "application/json"})
+        data = response.json()
+        requests_session.headers.update({"Authorization": f'Bearer {data["jwt"]}'})
+
+        # Executa a função
+        buscar_processos_sei()
