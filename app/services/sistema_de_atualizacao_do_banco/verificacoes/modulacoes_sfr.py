@@ -23,6 +23,7 @@ from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
+from sqlalchemy import cast, Date
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -306,6 +307,12 @@ def _verificar_dados(diff: pd.DataFrame):
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
         pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, or_(PendenciaSFR.status=="Pendente", PendenciaSFR.status=="Ocultado")).first()
         if pendencia_existente:
+
+            # Ignora se a pendência já foi atualizada hoje
+            if pendencia_existente.atualizado_em.date() == datetime.now().date():
+                continue
+
+            # Atualiza o registro na base de dados
             flag_modified(pendencia_existente, "dados")
             pendencia_existente.dados["modulacoes"] = modulacoes
             pendencia_existente.dados["diff_html"].append(diff_html)
@@ -318,10 +325,18 @@ def _verificar_dados(diff: pd.DataFrame):
         pendencia = PendenciaSFR(
             servidor_id=servidor.id,
             tipo=tipo,
-            dados={"modulacoes": modulacoes, "diff_html": [diff_html]},
+            dados={"modulacoes": modulacoes, "diff_html": [diff_html], "vinculo": numero_vinculo},
             status=status,
             usuario_id=None)
         pendencia.save()
+
+    # Checa se algum registro ocultado foi inativado desde a última verificação
+    pendencias_ocultadas = PendenciaSFR.query.filter(PendenciaSFR.status=="Ocultado", cast(PendenciaSFR.atualizado_em, Date) != datetime.now().date()).all()
+    for pendencia in pendencias_ocultadas:
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+        if not vinculo.esta_ativo:
+            pendencia.status = "Pendente"
+            pendencia.save()
 
     # Encerra o navegador
     driver.quit()
