@@ -80,11 +80,12 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
 
     # Consulta o vínculo
-    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
     click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+    time.sleep(2)
     WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
 
     # Coleta os dados da página
@@ -108,25 +109,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
         }
         break
 
-    # Busca os cargos
-    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
-    for row in cargo[1:]:
-
-        # Verifica se há cargos
-        if row[0] == 'Nenhum cargo encontrado.':
-            data["cargo"] = None
-            continue
-
-        # Adiciona os dados do cargo
-        data["cargo"] = {
-            "vinculo": row[0],
-            "cargo": row[1],
-            "data_inicio": row[2],
-            "data_fim": row[3]
-        }
-        break
-
-    # Verifica se há aposentadoria
+    # Verifica as ocorrências
     ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
     data["ocorrencias"] = []
     for row in ocorrencias[1:]:
@@ -139,6 +122,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
         # Adiciona os dados da ocorrência
         data["ocorrencias"].append({
             "origem": row[0],
+            "vinculo": row[1],
             "ocorrencia": row[2],
             "inicio": row[3],
             "fim": row[4],

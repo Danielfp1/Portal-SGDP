@@ -71,8 +71,7 @@ def _obter_dados():
     return diff
 
 
-
-def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
+def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
     """
     Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
 
@@ -84,7 +83,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
     """
 
     # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
-    for modulacao in modulacoes:
+    for vinculo, modulacao in modulacoes.items():
 
         # Inicializa a sugestão
         sugestao = {}
@@ -204,7 +203,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
 
     # Verifica qual vínculo deve registrar frequência
     if len(modulacoes) > 1:
-        for modulacao in modulacoes:
+        for vinculo, modulacao in modulacoes.items():
 
             # Busca a sugestão atual
             sugestao_atual = modulacao.get("sugestao", {})
@@ -245,7 +244,7 @@ def _verificar_dados(diff: pd.DataFrame):
             .first()
         
         # Busca as informações sobre os vínculos ativos do servidor
-        modulacoes = []
+        modulacoes = {}
         df_servidor_vinculos = pd.DataFrame()
         for vinculo in servidor.vinculos:
 
@@ -257,7 +256,7 @@ def _verificar_dados(diff: pd.DataFrame):
             # Consulta a modulação atual do servidor
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
             dados_mdl["vinculo"] = vinculo.vinculo
-            modulacoes.append(dados_mdl)
+            modulacoes[vinculo.vinculo] = dados_mdl
 
             # Adiciona ao DataFrame os dados do vínculo ativo que estão no diff e remove do diff os registros já processados
             if not rows.empty:
