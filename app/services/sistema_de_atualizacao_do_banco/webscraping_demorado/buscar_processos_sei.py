@@ -88,8 +88,8 @@ def buscar_processos_sei():
                                 controle_de_prazo=df_processos.at[i, 'controle_de_prazo'],
                                 para_devolver=df_processos.at[i, 'para_devolver'],
                                 aguardando_retorno=df_processos.at[i, 'aguardando_retorno'],
-                                ultima_movimentacao=df_processos.at[i, 'ultima_movimentacao'],
-                                marcadores=int(df_processos.at[i, 'marcadores']))
+                                ultima_movimentacao=int(df_processos.at[i, 'ultima_movimentacao']),
+                                marcadores=df_processos.at[i, 'marcadores'])
         db.session.add(processo)
     db.session.commit()
     df_processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
