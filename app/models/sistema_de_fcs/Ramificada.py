@@ -29,15 +29,15 @@ class Ramificada(db.Model):
     cod_ocorrencia: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Código da ocorrência no RHNet
     
     # Dados
-    fixo: Mapped[bool] = mapped_column(Boolean, default=False) # Indica se a ocorrência é fixa (sempre presente) ou variável
+    fixo: Mapped[bool] = mapped_column(Boolean, default=True) # Indica se a ocorrência é fixa (sempre presente) ou variável
     variavel: Mapped[str] = mapped_column(String(100), nullable=True) # Se não é fixa, guarda a variável referente (VAR 1, VAR 2, etc)
     descricao: Mapped[str] = mapped_column(String(200), nullable=False) # Descrição completa da ocorrência
     valor_unitario: Mapped[Optional[float]] = mapped_column(Float, nullable=True) # Valor específico da ocorrência
     
     # Controle
+    status_inativa: Mapped[bool] = mapped_column(Boolean, default=False)
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em: Mapped[datetime] = mapped_column(default=datetime.now)
-    status_inativa: Mapped[bool] = mapped_column(Boolean, default=False)
 
 # =================================================================================================================================================================
 # Relacionamentos
