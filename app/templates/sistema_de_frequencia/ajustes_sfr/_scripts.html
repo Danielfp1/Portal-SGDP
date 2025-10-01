@@ -126,7 +126,8 @@
             situacao_funcional = data.sfr.situacao_funcional || "";
             regime = data.sfr.regime || "";
             tipo = data.sfr.tipo || "";
-            if (data.sfr.cargos && data.sfr.cargos.length > 0) {
+            if (data.sfr.cargos[0] && data.sfr.cargos[0].length > 0) {
+                debugger;
                 const cargoData = data.sfr.cargos[0][0];
                 cargo = `${cargoData.cargo} de ${cargoData.inicio} até ${cargoData.fim ? cargoData.fim : "atualmente"}`;
             }
