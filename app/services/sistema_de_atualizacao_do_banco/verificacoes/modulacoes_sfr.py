@@ -302,7 +302,7 @@ def _verificar_dados(diff: pd.DataFrame):
 
         # Prepara o diff em HTML
         diff_html = diff_updates_to_html(df_servidor_vinculos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
-        diff_html = f'<h1 class="fs-5 text-center">29/09/2025</h1>{diff_html}'
+        diff_html = f'<h1 class="fs-5 text-center">{datetime.now().strftime("%d/%m/%Y")}</h1>{diff_html}'
 
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
         pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, or_(PendenciaSFR.status=="Pendente", PendenciaSFR.status=="Ocultado")).first()
