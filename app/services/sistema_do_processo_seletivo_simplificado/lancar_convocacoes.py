@@ -325,7 +325,8 @@ def publica_convocacao(nome_convocado: str, nro_inscricao: str, posicao: str, mo
     browser.quit()
     return get_link_page_convocacao(url, materia) + "#" + str(nro_inscricao)
 
-def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str):
+
+def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str, carga_horaria: int, turno: str) -> dict:
     """
     Publica um convocação emergencial no WordPress.
     """
@@ -421,9 +422,15 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
                 pass
         
         # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
-        with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
-            # Define e lê o corpo do texto
-            html_content = f.read()
+        if carga_horaria:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL_COM_CARGA_HORARIA.html", "r", encoding="utf-8") as f:
+                html_content = f.read()
+            html_content = html_content.replace("@carga_horaria_aulas@", str(carga_horaria))
+            html_content = html_content.replace("@carga_horaria@", str(int(carga_horaria / 0.8)))
+            html_content = html_content.replace("@turno@", turno)
+        else:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
+                html_content = f.read()
 
         html_content = html_content.replace("@regional@", regional)
         html_content = html_content.replace("@disciplina@", disciplina)

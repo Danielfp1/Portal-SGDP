@@ -659,11 +659,21 @@ def lancar_convocacoes_page():
             # Faz a publicação de uma convocação emergencial
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
 
+                # Busca os dados da solicitação
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("solicitacao_id")})
+                json = response.json()
+
+                if json["status"] == "error":
+                    flash(json["message"], json["status"])
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
                 # Faz a publicação da convocação emergencial no site da SEDUC
                 resposta = publica_convocacao_emergencial(request.form.get('disciplina'),
                                                request.form.get("municipio"),
-                                               request.form.get("inputLotacao"))
-                
+                                               request.form.get("inputLotacao"),
+                                               json["data"]["carga_horaria"],
+                                               json["data"]["turno"])
+
                 # Verifica se a convocação foi bem sucedida
                 if resposta['status'] == "error":
                     raise Exception(resposta['message'])
