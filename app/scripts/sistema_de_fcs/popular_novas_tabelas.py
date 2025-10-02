@@ -124,7 +124,7 @@ def importar_tabela(nome_tabela):
                     lotacao=fc.lotacao,
                     qtde_vagas=fc.qtd_total,
                     valor_total=fc.valor_unitario,
-                    qtd_alunos=fc.qtd_alunos
+                    qtde_alunos=fc.qtd_alunos
                 )
 
                 db.session.add(nova_especifica)
