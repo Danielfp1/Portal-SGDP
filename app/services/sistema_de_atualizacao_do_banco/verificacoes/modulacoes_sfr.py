@@ -110,7 +110,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
             continue
 
         # Verifica o cargo
-        sugestao["cargo"] = modulacao["cargo"]["vinculo"]
+        sugestao["cargo"] = modulacao["cargo"]["vinculo"] if modulacao.get("cargo") else ""
 
         # Verifica a lotação principal
         if modulacao.get("lotacoes"):
