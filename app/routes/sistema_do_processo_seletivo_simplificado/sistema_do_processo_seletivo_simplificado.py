@@ -270,8 +270,8 @@ def criar_solicitacoes_page_crud_solicitacoes():
         return redirect(url_for("sistema_do_processo_seletivo_simplificado.criar_solicitacoes_page", **request.args))
     
     # Valida os parâmetros de acordo com a ação
-    if (request.form.get("action") == "criar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo")))\
-    or (request.form.get("action") == "editar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo") or not request.form.get("solicitacao_id")))\
+    if (request.form.get("action") == "criar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo") or not request.form.get("carga_horaria") or not request.form.get("turno")))\
+    or (request.form.get("action") == "editar_solicitacao" and (not request.form.get("municipio") or not request.form.get("disciplina") or not request.form.get("processo") or not request.form.get("solicitacao_id") or not request.form.get("carga_horaria") or not request.form.get("turno")))\
     or (request.form.get("action") == "cancelar_solicitacao" and not request.form.get("solicitacao_id"))\
     or (request.form.get("action") == "concluir_solicitacao" and not request.form.get("solicitacao_id-concluir-solicitacao")):
         flash("Preencha todos os campos.", "error")
@@ -282,10 +282,10 @@ def criar_solicitacoes_page_crud_solicitacoes():
 
         # Cria a solicitação de acordo com a ação passada no formulário da requisição
         if request.form.get("action") == "criar_solicitacao":
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/criar_solicitacao", json={"processo_id": request.args.get('processo_id'), "municipio_id": request.form.get("municipio"), "disciplina": request.form.get("disciplina"), "processo_sei": request.form.get("processo"), "usuario_id": session["usuario"]["id"]})
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/criar_solicitacao", json={"processo_id": request.args.get('processo_id'), "municipio_id": request.form.get("municipio"), "disciplina": request.form.get("disciplina"), "processo_sei": request.form.get("processo"), "usuario_id": session["usuario"]["id"], "carga_horaria": request.form.get("carga_horaria"), "turno": request.form.get("turno")})
             data = response.json()
         elif request.form.get("action") == "editar_solicitacao":
-            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "municipio_id": request.form.get("municipio"), "disciplina": request.form.get("disciplina"), "processo_sei": request.form.get("processo"), "usuario_id": session["usuario"]["id"]})
+            response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/atualizar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id"), "municipio_id": request.form.get("municipio"), "disciplina": request.form.get("disciplina"), "processo_sei": request.form.get("processo"), "usuario_id": session["usuario"]["id"], "carga_horaria": request.form.get("carga_horaria"), "turno": request.form.get("turno")})
             data = response.json()
         elif request.form.get("action") == "cancelar_solicitacao":
             response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/cancelar_solicitacao", json={"solicitacao_id": request.form.get("solicitacao_id")})
@@ -659,11 +659,21 @@ def lancar_convocacoes_page():
             # Faz a publicação de uma convocação emergencial
             if request.form.get("inscricao") == "Não há inscrições que atendam aos critérios de seleção.":
 
+                # Busca os dados da solicitação
+                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/get_solicitacao_by_id", json={"solicitacao_id": request.form.get("solicitacao_id")})
+                json = response.json()
+
+                if json["status"] == "error":
+                    flash(json["message"], json["status"])
+                    return redirect(url_for("sistema_do_processo_seletivo_simplificado.lancar_convocacoes_page", **request.args))
+
                 # Faz a publicação da convocação emergencial no site da SEDUC
                 resposta = publica_convocacao_emergencial(request.form.get('disciplina'),
                                                request.form.get("municipio"),
-                                               request.form.get("inputLotacao"))
-                
+                                               request.form.get("inputLotacao"),
+                                               json["data"]["carga_horaria"],
+                                               json["data"]["turno"])
+
                 # Verifica se a convocação foi bem sucedida
                 if resposta['status'] == "error":
                     raise Exception(resposta['message'])
