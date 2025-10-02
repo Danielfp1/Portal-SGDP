@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import os
 
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
@@ -10,6 +11,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.config.requests import requests_session
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -33,6 +35,53 @@ def home_page():
     return render_template("sistema_de_frequencia/home/home.html", hide_btn_voltar=True)
 
 
+@sistema_de_frequencia_blueprint.route("/consultar_servidor")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def consultar_servidor_page():
+    """
+    Rota para a página de devoluções.
+    """
+
+    # Busca os dados da página
+    query = request.args.get("query")
+
+    # Renderiza a página inicialmente
+    if not query:
+        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html")
+
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidor", json={"query": query})
+    data = response.json()
+
+    # Verifica se houve erro na consulta
+    if data.get("status") == "error":
+        flash(data["message"], "error")
+        return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query)
+    
+    # Renderiza a página
+    return render_template("sistema_de_frequencia/consultar_servidor/consultar_servidor.html", query=query, data=data.get("data"))
+
+
+@sistema_de_frequencia_blueprint.route("/consultar_servidor_page_consultar_ocorrencias", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def consultar_servidor_page_consultar_ocorrencias():
+    """
+    Rota para a consulta de ocorrências do servidor.
+    """
+
+    # Busca os dados da página
+    vinculo_id = request.json.get("vinculo_id")
+
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_ocorrencias", json={"vinculo_id": vinculo_id})
+    data = response.json()
+
+    # Verifica se houve erro na consulta
+    return data, response.status_code
+    
+
 @sistema_de_frequencia_blueprint.route("/ajustes_sfr")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
@@ -42,117 +91,55 @@ def ajustes_sfr_page():
     """
 
     # Busca os dados da página
-    page = request.args.get("page", 1, int)
     query = request.args.get("query")
-
-    # Dados de desenvolvimento
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    status = request.args.get("status", "Pendente")
 
     # Busca os dados
-    solicitacoes = PendenciaSFR.query.filter(PendenciaSFR.status == "Pendente").order_by(PendenciaSFR.id)
-    solicitacoes = solicitacoes.paginate(page=page, per_page=15)
-
-    # Serializa para enviar pela rede
-    solicitacoes_serialized = [{
-        **solicitacao.to_dict(),
-        "criado_em": solicitacao.criado_em.strftime("%d/%m/%Y"),
-        "servidor": solicitacao.servidor,
-        "usuario": {
-            **solicitacao.usuario.to_dict(),
-            **solicitacao.usuario.servidor.to_dict()
-        } if solicitacao.usuario else None,
-    } for solicitacao in solicitacoes]
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": query, "status": status})
+    data = response.json()
+    solicitacoes = data.get("data", [])
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes_serialized, page=page, pages=solicitacoes.pages, query=query)
+    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes, page=None, pages=None, query=query)
 
 
-@sistema_de_frequencia_blueprint.route("/get_dados_servidor", methods=["POST"])
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_consultar_servidor_pendencia", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def ajustes_sfr_page_get_dados_servidor():
+def ajustes_sfr_page_consultar_servidor_pendencia():
     """
     Rota para consultar os dados do servidor de modo unificado entre SFR, MDL e RHNet.
     """
 
     # Busca os dados da requisição
-    servidor_id = request.json.get("servidor_id")
-    vinculo_id = request.json.get("vinculo_id")
     pendencia_id = request.json.get("pendencia_id")
 
-    # Dados de desenvolvimento
-    from app.models.base.Servidor import Servidor
-    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
-    from datetime import datetime
-    from app.models.base.Vinculo import Vinculo
-
     # Busca os dados
-    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == pendencia_id).first() if pendencia_id else None
-    if servidor_id:
-        servidor = Servidor.query.filter(Servidor.id == servidor_id).first()
-        vinculo = servidor.vinculos_ativos[0] if servidor.vinculos_ativos else servidor.vinculos[-1]
-    else:
-        vinculo = Vinculo.query.filter(Vinculo.id == vinculo_id).first()
-        servidor = vinculo.servidor
-
-    dados_servidor = servidor.dados_servidor
-    vinculos_servidor = servidor.vinculos
-
-    modulacoes = []
-    for v in servidor.vinculos_ativos:
-        modulacoes.extend(v.modulacoes_ativas)
-
-    # Insiste na consulta quando o sqlalchemy sacrificar essa transação durante a atualização do banco
-    while True:
-        try:
-            ocorrencias = vinculo.ocorrencias if vinculo else []
-            break
-        except DBAPIError:
-            pass
-
-    # Serializa para enviar pela rede
-    solicitacao_serialized = {**solicitacao.to_dict()} if solicitacao else None
-    dados_servidor_serializable = dados_servidor.to_dict() if dados_servidor else None
-    modulacoes_serializable = [{**modulacao.to_dict(), "data_inicio": modulacao.data_inicio.strftime("%d/%m/%Y"), "unidade": modulacao.unidade.to_dict(), "funcao": modulacao.funcao.to_dict(), "vinculo": modulacao.vinculo.vinculo} for modulacao in modulacoes]
-    ocorrencias_serializable = [{**ocorrencia.to_dict(), "data_da_transacao": ocorrencia.data_da_transacao.strftime("%d/%m/%Y"), "data_de_inicio": ocorrencia.data_de_inicio.strftime("%d/%m/%Y"), "data_de_termino": ocorrencia.data_de_termino.strftime("%d/%m/%Y") if ocorrencia.data_de_termino else "-", "data_de_invalidacao": ocorrencia.data_de_invalidacao.strftime("%d/%m/%Y") if ocorrencia.data_de_invalidacao else "-"} for ocorrencia in ocorrencias]
-    vinculos_servidor_serializable = [{**vinculo.to_dict(), "cargo": vinculo.cargo.to_dict()} for vinculo in vinculos_servidor]
-    vinculo_serializable = vinculo.to_dict() if vinculo else None
-    data = {"sfr": dados_servidor_serializable, 
-            "vinculo": vinculo_serializable,
-            "vinculos": vinculos_servidor_serializable,
-            "modulacoes": modulacoes_serializable, 
-            "ocorrencias": ocorrencias_serializable,
-            "servidor": servidor.to_dict(),
-            "solicitacao": solicitacao_serialized}
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidor_pendencia", json={"pendencia_id": pendencia_id})
+    data = response.json()
+    data = data.get("data", [])
 
     # Renderiza a página
-    return data, 200
+    return data, response.status_code
 
 
-@sistema_de_frequencia_blueprint.route("/concluir_solicitacao", methods=["POST"])
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_concluir_pendencia", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
-def ajustes_sfr_page_concluir_solicitacao():
+def ajustes_sfr_page_concluir_pendencia():
     """
     Rota para concluir uma solicitação de ajuste no SFR.
     """
 
     # Busca os dados da página
-    solicitacao_id = request.json.get("solicitacao_id")
-
-    # Dados de desenvolvimento
-    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    pendencia_id = request.json.get("pendencia_id")
 
     # Busca os dados
-    solicitacao = PendenciaSFR.query.filter(PendenciaSFR.id == solicitacao_id).first()
-
-    # Atualiza a solicitação
-    solicitacao.status = "Concluído"
-    solicitacao.save()
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id})
+    data = response.json()
 
     # Renderiza a página
-    return {"status": "success", "message": "Solicitação concluída com sucesso!"}, 200
+    return {"status": data.get("status"), "message": data.get("message")}, response.status_code
 
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")

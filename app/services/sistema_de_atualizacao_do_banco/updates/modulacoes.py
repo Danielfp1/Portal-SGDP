@@ -114,8 +114,8 @@ def _atualizar_dados(diff):
             # Salva um log para verificar o registro posteriormente
             _finalizar_registro(row)  
 
-    # Envia as alterações para o banco de dados
-    db.session.commit()
+        # Envia as alterações para o banco de dados
+        db.session.commit()
 
 
 def _adicionar_novo_registro(row: pd.Series) -> Modulacao:
@@ -223,7 +223,7 @@ def atualizar_modulacoes():
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
 
-    logging.info("Carregando dados.")
+    logging.info("Carregando dados das modulações.")
     df_banco = _obter_dados_banco()
     df_analitico = _obter_dados_datasource()
 
@@ -236,7 +236,7 @@ def atualizar_modulacoes():
     _atualizar_dados(diff)
     set_ultima_atualizacao("SGDP_MODULACOES")
     
-    logging.info("Atualização de vínculos finalizada.")
+    logging.info("Atualização das modulações finalizada.")
     return {
         "html": diff_updates_to_html(diff, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_banco", "_analitico"), "merge"),
         "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')

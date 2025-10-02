@@ -84,7 +84,7 @@ ATUALIZACOES_DIARIAS = [
 ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
     {"nome": "Processo Seletivo", "descricao": "Verifica pela inclusão de um vínculo relacionado a uma convocação do processo seletivo.", "id": "verificar_processo_seletivo", "action": "verificar_processo_seletivo()", "tabela": "SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES", "sistema": "Expresso"},
     {"nome": "Declarações", "descricao": "Verifica se as declarações de tempo de serviço foram assinadas pela Tânia.", "id": "verificar_declaracoes", "action": "verificar_declaracoes()", "tabela": "SGDP_SISTEMA_DECLARACOES_SUPONTO_DECLARACOES", "sistema": "Expresso"},
-    {"nome": "Sistema de Frequência", "descricao": "Verifica as alterações diárias na modulação para refletir no ponto eletrônico.", "id": "verificar_modulacoes", "action": "verificar_modulacoes()", "tabela": "", "sistema": "Expresso"},
+    {"nome": "Sistema de Frequência", "descricao": "Verifica as alterações diárias na modulação para refletir no ponto eletrônico.", "id": "verificar_modulacoes_sfr", "action": "verificar_modulacoes_sfr()", "tabela": "SGDP_SISTEMA_FREQUENCIA_PENDENCIAS_SFR", "sistema": "Expresso"},
 ]
 
 WEBSCRAPING_DEMORADO = [

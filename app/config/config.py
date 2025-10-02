@@ -75,7 +75,7 @@ def configure_flask(app) -> None:
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.4.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
-    app.config['Sistema de Frequência'] = '0.1.0'
+    app.config['Sistema de Frequência'] = '1.0.0'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.4'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
@@ -331,8 +331,6 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Pais import Pais
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
-    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
-    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
     from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
@@ -343,12 +341,15 @@ def initialize_models():
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
     from app.models.sistema_de_fcs.Geral import Geral
     from app.models.sistema_de_fcs.Especifica import Especifica
     from app.models.sistema_de_fcs.Ramificada import Ramificada
     from app.models.sistema_de_fcs.Vaga import Vagas
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+    from app.models.base.ProcessosSEI import ProcessosSEI
 
 
 def configure_db(app) -> None:

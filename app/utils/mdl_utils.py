@@ -11,6 +11,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import NoSuchElementException
 
 # Imports locais
 from app.config.socketio import socketio
@@ -80,53 +81,67 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
 
     # Consulta o vínculo
+    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
     send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
-    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
     click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+    time.sleep(2)
     WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
 
     # Coleta os dados da página
     data = {}
 
-    # Busca os cargos
-    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
-    for row in cargo[1:]:
+    while True:
+        try:
 
-        # Verifica se há cargos
-        if row[0] == 'Nenhum cargo encontrado.':
-            data["cargo"] = None
-            continue
+            # Busca os cargos
+            cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
+            for row in cargo[1:]:
 
-        # Adiciona os dados do cargo
-        data["cargo"] = {
-            "vinculo": row[0],
-            "cargo": row[1],
-            "data_inicio": row[2],
-            "data_fim": row[3]
-        }
-        break
+                # Verifica se há cargos
+                if row[0] == 'Nenhum cargo encontrado.':
+                    data["cargo"] = None
+                    continue
 
-    # Busca os cargos
-    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
-    for row in cargo[1:]:
+                # Adiciona os dados do cargo
+                data["cargo"] = {
+                    "vinculo": row[0],
+                    "cargo": row[1],
+                    "data_inicio": row[2],
+                    "data_fim": row[3]
+                }
+                break
+            break
 
-        # Verifica se há cargos
-        if row[0] == 'Nenhum cargo encontrado.':
-            data["cargo"] = None
-            continue
+        except NoSuchElementException:
 
-        # Adiciona os dados do cargo
-        data["cargo"] = {
-            "vinculo": row[0],
-            "cargo": row[1],
-            "data_inicio": row[2],
-            "data_fim": row[3]
-        }
-        break
+            try:
 
-    # Verifica se há aposentadoria
+                # Verifica se houve erro de servidor
+                if driver.find_elements(By.XPATH, r"//*[contains(text(),'Server Error')]"):
+
+                    # Navega para a página de consulta
+                    driver.get("https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx")
+                    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
+
+                    # Consulta o vínculo
+                    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+                    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
+                    click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
+                    select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
+                    click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+                    time.sleep(2)
+                    WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
+                    continue
+
+            except:
+                pass
+
+            # Se não foi erro de servidor, lança a exceção
+            raise
+
+    # Verifica as ocorrências
     ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
     data["ocorrencias"] = []
     for row in ocorrencias[1:]:
@@ -139,6 +154,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
         # Adiciona os dados da ocorrência
         data["ocorrencias"].append({
             "origem": row[0],
+            "vinculo": row[1],
             "ocorrencia": row[2],
             "inicio": row[3],
             "fim": row[4],
@@ -357,122 +373,3 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
     # Retorna os dados
     return data
-
-
-def sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
-    """
-    Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
-
-    Argumentos:
-        modulacoes (list): Lista de dicionários com os dados coletados do MDL pela função consultar_modulacao_servidor.
-
-    Retorna:
-        dict: Dicionário com os dados sugeridos para inserção no SFR.
-    """
-
-    # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
-    for modulacao in modulacoes:
-
-        # Inicializa a sugestão
-        sugestao = {}
-
-        # Sugestões genéricas
-        sugestao["situacao_funcional"] = "Ativo"
-        sugestao["regime"] = "Estatutário"
-        sugestao["tipo"] = "Civil Efetivo"
-        sugestao["carga_horaria_diaria"] = "08:00"
-        sugestao["carga_horaria_semanal"] = "40"
-        sugestao["tabela_de_horarios"] = "3698"
-        sugestao["nivel_de_acesso"] = "Somente próprios dados"
-        sugestao["perfil_para_ocorrencia"] = "Servidor"
-        sugestao["dispensa_de_ponto"] = False
-        sugestao["buscar_maquinas_especificas"] = False
-
-        # Verifica o cargo
-        sugestao["cargo"] = modulacao["cargo"]["vinculo"]
-
-        # Verifica a lotação principal
-        for lotacao in modulacao["lotacoes"]:
-            if lotacao["tipo_lotacao"] == "Principal":
-                sugestao["lotacao"] = lotacao["unidade"]
-                sugestao["data_de_inicio"] = lotacao["data_inicial"] # começa considerando a data de início da lotação
-                sugestao["maquinas_de_ponto"] = lotacao["inep"] # começa considerando apenas o inep da lotação principal para definir as máquinas de ponto
-                tipo_unidade = lotacao["tipo_unidade"]
-                break
-
-        # Verifica a carga horária
-        for modulacao in modulacao["resumo"]:
-
-            # Verifica a carga horária das funções administrativas e de magistério
-            if modulacao["modulacao"] == "ADM/MAG":
-                sugestao["carga_horaria_semanal"] = modulacao["total"]
-                sugestao["carga_horaria_diaria"] = "08:00" if modulacao["total"] == "40" else "06:00" if modulacao["total"] == "30" else "04:00"
-                sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
-        
-            # Verifica a carga horária do período integral
-            elif modulacao["modulacao"] == "Regência" and modulacao["integral"] != '-':
-                if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
-                    sugestao["carga_horaria_semanal"] = "30"
-                    sugestao["carga_horaria_diaria"] = "06:00"
-                    sugestao["tabela_de_horarios"] = "3863" if any(d.get('turno') == 'MAT.' for d in modulacao["funcoes_regencia"]) else "3864"
-                    
-                    # Especificidades dessas unidades
-                    if sugestao["lotacao"] == "22476 - CENTRO DE ENSINO EM PERÍODO INTEGRAL DO ESPORTE / CRE-GOIÂNIA":
-                        sugestao["tabela_de_horarios"] = "3901"
-                    elif sugestao["lotacao"] == "13505 - COL EST VALPARAIZO / CRE-NOVO GAMA":
-                        sugestao["tabela_de_horarios"] = "3902"
-
-                elif tipo_unidade == "Tempo Integral - 9h":
-                    sugestao["carga_horaria_semanal"] = "40"
-                    sugestao["carga_horaria_diaria"] = "08:00"
-                    sugestao["tabela_de_horarios"] = "3744"
-                elif tipo_unidade == "Tempo Integral - duplo 7h":
-                    sugestao["carga_horaria_semanal"] = "40"
-                    sugestao["carga_horaria_diaria"] = "08:00"
-                    sugestao["tabela_de_horarios"] = "3698"
-            
-            elif modulacao["modulacao"] == "Regência":
-                sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' for d in modulacao["funcoes_regencia"]) else True
-
-        # Verifica peculariadades de cada função
-        for funcao in modulacao["funcoes_adm_mag"] + modulacao["funcoes_regencia"] + modulacao["funcoes_reagrupamento"] + modulacao["funcoes_programas"]:
-            
-            # Verifica por funções de vigia
-            if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
-                sugestao["carga_horaria_diaria"] = "12:00"
-                sugestao["carga_horaria_semanal"] = "40"
-                sugestao["tabela_de_horarios"] = "1290"
-                sugestao["data_de_inicio"] = funcao["data_inicial"]
-                return sugestao
-
-            # Motoristas
-            if funcao in ["023", "736"]:
-                sugestao["dispensa_de_ponto"] = True
-                sugestao["data_de_inicio"] = funcao["data_inicial"]
-                return sugestao
-
-            # Projetos arte educa, projeto hoje, professor de atendimento hospitalar, go english
-            if funcao in ["709", "708", "686", "747", "396", "353"]:
-                sugestao["dispensa_de_ponto"] = True
-                sugestao["data_de_inicio"] = funcao["data_inicial"]
-                return sugestao
-
-            # Coordenador regional e tutores
-            if funcao in ["581", "738"]:
-                sugestao["data_de_inicio"] = funcao["data_inicial"]
-                sugestao["buscar_maquinas_especificas"] = True
-
-            # 
-            if funcao.get("ch_semanal"):
-                if funcao.get("tipo_ch") == "Hora":
-                    sugestao["carga_horaria_semanal"] = funcao["ch_semanal"]
-                    sugestao["carga_horaria_diaria"] = "08:00" if funcao["ch_semanal"] == "40" else "06:00" if funcao["ch_semanal"] == "30" else "04:00"
-
-        # # Professores
-        # if funcao.get("tipo_turma"):
-        #     if funcao["tipo_turma"] == "Integral":
-
-        # Adiciona a sugestão na modulação
-        modulacao["sugestao"] = sugestao
-
-    return modulacoes
