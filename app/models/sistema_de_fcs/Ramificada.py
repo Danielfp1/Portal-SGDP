@@ -27,6 +27,7 @@ class Ramificada(db.Model):
     
     # Identificadores
     cod_ocorrencia: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Código da ocorrência no RHNet
+    cod_fc: Mapped[Optional[str]] = mapped_column(String(10), nullable=True) # Código da FC/Grat importado do RHNet
     
     # Dados
     fixo: Mapped[bool] = mapped_column(Boolean, default=True) # Indica se a ocorrência é fixa (sempre presente) ou variável

@@ -26,7 +26,6 @@ class Especifica(db.Model):
     id_geral: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_GERAIS.id"))
     
     # Identificadores
-    cod_fc: Mapped[Optional[str]] = mapped_column(String(10), nullable=True) # Código da FC/Grat importado do RHNet
     simbolo: Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # Símbolo importado do RHNet (ex: FC-APED1, FCESECAF - 13, etc)
     tipo: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Função Comissionada ou Gratificação
     

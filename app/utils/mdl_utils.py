@@ -313,7 +313,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
     # Busca o comparativo com o RHNet
     comparativo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComparativo"))
-    if comparativo[3][0] == 'Nenhum comparativo encontrado.':
+    if comparativo[2][0] == 'Nenhum comparativo encontrado.':
         data["comparativo"] = None
     else:
         data["comparativo"] = {
@@ -343,7 +343,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
 
     # Busca o comparativo com o RHNet
     comparativo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvComparativo"))
-    if comparativo[3][0] == 'Nenhum comparativo encontrado.':
+    if comparativo[2][0] == 'Nenhum comparativo encontrado.':
         data["comparativo"] = None
     else:
         data["comparativo"] = {
