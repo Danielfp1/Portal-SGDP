@@ -37,7 +37,22 @@
 
                     {# Processo da solicitação #}
                     <label for="processo" class="form-label">Informe o processo da solicitação.</label>
-                    <input type="text" class="form-control" id="processo" name="processo" required>
+                    <input type="text" class="form-control mb-4" id="processo" name="processo" required>
+
+                    {# Carga horária da solicitação #}
+                    <label for="carga_horaria" class="form-label">Informe a quantidade de aulas.</label>
+                    <input type="number" class="form-control mb-4" id="carga_horaria" name="carga_horaria" required>
+
+                    {# Turno da solicitação #}
+                    <label for="turno" class="form-label">Informe o turno.</label>
+                    <select name="turno" id="turno" class="form-select mb-4" required>
+                        <option value="" selected>Selecione o turno.</option>
+                        <option value="Matutino">Matutino</option>
+                        <option value="Vespertino">Vespertino</option>
+                        <option value="Noturno">Noturno</option>
+                        <option value="Matutino/Vespertino">Matutino/Vespertino</option>
+                        <option value="Vespertino/Noturno">Vespertino/Noturno</option>
+                    </select>
                 </div>
 
                 <div class="modal-footer">

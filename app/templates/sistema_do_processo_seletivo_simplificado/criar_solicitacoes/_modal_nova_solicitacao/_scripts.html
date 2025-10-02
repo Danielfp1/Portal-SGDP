@@ -10,6 +10,13 @@
             return;
         }
 
+        // Verifica se a quantidade de aulas está entre 16 e 32
+        const carga_horaria = document.getElementById('carga_horaria').value;
+        if (carga_horaria < 16 || carga_horaria > 32) {
+            btn.classList.add('disabled');
+            return;
+        }
+
         // Habilita o botão de adicionar
         btn.classList.remove('disabled');
     }
@@ -30,18 +37,37 @@
         validarFormulario();
     });
 
+    /**
+    * Valida as entradas do campo carga horária.
+    *
+    * @returns {void}
+    */
+    document.getElementById("carga_horaria").addEventListener("input", function() {
+        // Valida o formulário sempre que o valor mudar
+        validarFormulario();
+    });
+
 
     /*
     * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.
     */
-    function setUpdateItem(solicitacao_id, municipio, disciplina, processo) {
+    function setUpdateItem(solicitacao_id, municipio, disciplina, processo, carga_horaria, turno) {
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="action"]').value = 'editar_solicitacao';
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
         document.querySelector('select[name="disciplina"]').value = disciplina;
         document.querySelector('select[name="municipio"]').value = municipio;
         document.querySelector('input[name="processo"]').value = processo;
-        document.getElementById('processoLength').innerText = processo.length;
+        if (carga_horaria) {
+            document.querySelector('input[name="carga_horaria"]').value = carga_horaria;
+        } else {
+            document.querySelector('input[name="carga_horaria"]').value = '';
+        }
+        if (turno) {
+            document.querySelector('select[name="turno"]').value = turno;
+        } else {
+            document.querySelector('select[name="turno"]').value = '';
+        }
     }
 
     
@@ -55,6 +81,7 @@
         document.querySelector('select[name="disciplina"]').value = '';
         document.querySelector('select[name="municipio"]').value = '';
         document.querySelector('input[name="processo"]').value = '';
-        document.getElementById('processoLength').innerText = 0;
+        document.querySelector('input[name="carga_horaria"]').value = '';
+        document.querySelector('select[name="turno"]').value = '';
     }
 </script>
