@@ -11,12 +11,22 @@
 # Imports padrões
 import os
 import sys
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
 
 # Imports locais
 from app.config.db import db
 from app.config.config import create_context
-from app.models.sistema_de_fcs import Especifica, Geral, Historico_Vaga, Ramificada, Vaga, sistema_de_fcs_geral, sistema_de_fcs_ramificado, sistema_de_fcs_servidores, sistema_de_fcs_unificado, sistema_de_fcs_vagas
+from app.models.sistema_de_fcs.Geral import Geral
+from app.models.sistema_de_fcs.Especifica import Especifica
+from app.models.sistema_de_fcs.Vaga import Vagas
+from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+from app.models.sistema_de_fcs.Ramificada import Ramificada
+from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
+from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
+from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
+from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
+
 
 def resetar_tabela(nome_tabela):
     app = create_context()
@@ -24,14 +34,14 @@ def resetar_tabela(nome_tabela):
         tabelas = {
             "Geral": Geral,
             "Especifica": Especifica,
-            "Vaga": Vaga,
-            "Historico_Vaga": Historico_Vaga,
+            "Vaga": Vagas,
+            "Historico_Vaga": Historico_Vagas,
             "Ramificada": Ramificada
         }
 
         if nome_tabela == "todas":
-            db.session.query(Historico_Vaga).delete()
-            db.session.query(Vaga).delete()
+            db.session.query(Historico_Vagas).delete()
+            db.session.query(Vagas).delete()
             db.session.query(Ramificada).delete()
             db.session.query(Especifica).delete()
             db.session.query(Geral).delete()
@@ -72,6 +82,55 @@ def importar_tabela(nome_tabela):
             db.session.add_all(registros)
             db.session.commit()
             print("Tabela Geral populada com sucesso!")
+            
+        elif nome_tabela == "Especifica":
+            # Monta lookup {tabela_referente -> id}
+            geral_lookup = {
+                g.tabela_referente: g.id
+                for g in db.session.query(Geral).all()
+            }
+            
+            # Percorre todos os registros da FCsGeral
+            for fc in db.session.query(FCsGeral).all():
+                
+                # pro caso de "tabela - porte"
+                tabela_valor = fc.tabela_origem
+                if " - " in tabela_valor:
+                    partes = tabela_valor.split(" - ")
+                    # separa tabela e porte
+                    tabela = partes[0].strip()
+                    porte = partes[1].strip()
+                    # seta especificação com porte
+                    especificacao = fc.descricao
+                    especificacao += f" - {porte}"
+                else:
+                    # só usa a tabela mesmo
+                    tabela = fc.tabela_origem
+                    porte = None
+                    especificacao = fc.descricao
+                
+                # busca a correspondência pelo campo de tabela
+                id_geral = geral_lookup.get(tabela)
+                
+                if id_geral is None:
+                    print(f"{fc.tabela_origem} sem correspondência")
+                    continue
+                
+                # monta o objeto
+                nova_especifica = Especifica(
+                    id_geral=id_geral,
+                    simbolo=fc.simbolo,
+                    especificacao=especificacao,
+                    lotacao=fc.lotacao,
+                    qtde_vagas=fc.qtd_total,
+                    valor_total=fc.valor_unitario,
+                    qtd_alunos=fc.qtd_alunos
+                )
+
+                db.session.add(nova_especifica)
+
+            db.session.commit()
+            
         else:
             print(f"Importação da tabela {nome_tabela} ainda não implementada.")
 

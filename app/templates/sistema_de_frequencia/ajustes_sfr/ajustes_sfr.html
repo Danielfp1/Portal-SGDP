@@ -9,6 +9,7 @@
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args) }}" method="GET">
         <select class="btn border p-2 text-start ps-3" name="status">
             <option value="Pendente" {% if request.args.get('status') == "Pendente" %}selected{% endif %}>Pendente</option>
+            <option value="Ocultado" {% if request.args.get('status') == "Ocultado" %}selected{% endif %}>Ocultado</option>
             <option value="Concluído" {% if request.args.get('status') == "Concluído" %}selected{% endif %}>Concluído</option>
             <option value="Todas" {% if request.args.get('status') == "Todas" %}selected{% endif %}>Todas</option>
         </select>

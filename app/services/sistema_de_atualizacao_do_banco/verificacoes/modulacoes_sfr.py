@@ -11,6 +11,7 @@ import shutil
 # Imports de terceiros
 import pandas as pd
 import numpy as np
+from sqlalchemy import or_
 from sqlalchemy.orm.attributes import flag_modified
 
 # Imports locais
@@ -22,6 +23,7 @@ from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
+from sqlalchemy import cast, Date
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -71,8 +73,7 @@ def _obter_dados():
     return diff
 
 
-
-def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
+def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
     """
     Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
 
@@ -84,7 +85,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
     """
 
     # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
-    for modulacao in modulacoes:
+    for vinculo, modulacao in modulacoes.items():
 
         # Inicializa a sugestão
         sugestao = {}
@@ -204,7 +205,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: list) -> dict:
 
     # Verifica qual vínculo deve registrar frequência
     if len(modulacoes) > 1:
-        for modulacao in modulacoes:
+        for vinculo, modulacao in modulacoes.items():
 
             # Busca a sugestão atual
             sugestao_atual = modulacao.get("sugestao", {})
@@ -239,13 +240,14 @@ def _verificar_dados(diff: pd.DataFrame):
                 continue
 
         # Busca o servidor 
+        numero_vinculo = diff.at[i, "vinculo"].item()
         servidor = Servidor.query\
             .join(Vinculo, Vinculo.servidor_id == Servidor.id)\
-            .filter(Vinculo.vinculo == diff.at[i, "vinculo"].item())\
+            .filter(Vinculo.vinculo == numero_vinculo)\
             .first()
         
         # Busca as informações sobre os vínculos ativos do servidor
-        modulacoes = []
+        modulacoes = {}
         df_servidor_vinculos = pd.DataFrame()
         for vinculo in servidor.vinculos:
 
@@ -257,7 +259,7 @@ def _verificar_dados(diff: pd.DataFrame):
             # Consulta a modulação atual do servidor
             dados_mdl = consultar_modulacao_servidor(driver, servidor.cpf, vinculo.vinculo)
             dados_mdl["vinculo"] = vinculo.vinculo
-            modulacoes.append(dados_mdl)
+            modulacoes[vinculo.vinculo] = dados_mdl
 
             # Adiciona ao DataFrame os dados do vínculo ativo que estão no diff e remove do diff os registros já processados
             if not rows.empty:
@@ -289,16 +291,33 @@ def _verificar_dados(diff: pd.DataFrame):
         if tipo == "Alteração de carga horária" and sugestao["dispensa_de_ponto"]:
             continue
 
+        # Verifica se o servidor só foi desmodulado ou teve exclusão de vínculo
+        aposentadoria = False
+        if modulacoes[numero_vinculo].get("ocorrencias"):
+            aposentadoria = True if any("Aposent" in ocorrencia["ocorrencia"] for ocorrencia in modulacoes[numero_vinculo]["ocorrencias"]) else False
+        
+        status = "Pendente"
+        if tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria:
+            status = "Ocultado"
+
         # Prepara o diff em HTML
         diff_html = diff_updates_to_html(df_servidor_vinculos, ["vinculo", "funcao_id", "mdl"], ["vinculo", "funcao_id", "mdl", "carga_horaria", "data_inicio", "data_fim"], ("_antigo", "_atual"), "merge")
-        diff_html = f'<h1 class="fs-5 text-center">29/09/2025</h1>{diff_html}'
+        diff_html = f'<h1 class="fs-5 text-center">{datetime.now().strftime("%d/%m/%Y")}</h1>{diff_html}'
 
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
-        pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, PendenciaSFR.status=="Pendente").first()
+        pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, or_(PendenciaSFR.status=="Pendente", PendenciaSFR.status=="Ocultado")).first()
         if pendencia_existente:
+
+            # Ignora se a pendência já foi atualizada hoje
+            if pendencia_existente.atualizado_em.date() == datetime.now().date():
+                continue
+
+            # Atualiza o registro na base de dados
             flag_modified(pendencia_existente, "dados")
             pendencia_existente.dados["modulacoes"] = modulacoes
             pendencia_existente.dados["diff_html"].append(diff_html)
+            pendencia_existente.tipo = tipo
+            pendencia_existente.status = status
             pendencia_existente.save()
             continue
 
@@ -306,10 +325,18 @@ def _verificar_dados(diff: pd.DataFrame):
         pendencia = PendenciaSFR(
             servidor_id=servidor.id,
             tipo=tipo,
-            dados={"modulacoes": modulacoes, "diff_html": [diff_html]},
-            status="Pendente",
+            dados={"modulacoes": modulacoes, "diff_html": [diff_html], "vinculo": numero_vinculo},
+            status=status,
             usuario_id=None)
         pendencia.save()
+
+    # Checa se algum registro ocultado foi inativado desde a última verificação
+    pendencias_ocultadas = PendenciaSFR.query.filter(PendenciaSFR.status=="Ocultado", cast(PendenciaSFR.atualizado_em, Date) != datetime.now().date()).all()
+    for pendencia in pendencias_ocultadas:
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+        if not vinculo.esta_ativo:
+            pendencia.status = "Pendente"
+            pendencia.save()
 
     # Encerra o navegador
     driver.quit()

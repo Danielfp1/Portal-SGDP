@@ -11,6 +11,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import NoSuchElementException
 
 # Imports locais
 from app.config.socketio import socketio
@@ -80,53 +81,67 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
 
     # Consulta o vínculo
-    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
     click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+    time.sleep(2)
     WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
 
     # Coleta os dados da página
     data = {}
 
-    # Busca os cargos
-    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
-    for row in cargo[1:]:
+    while True:
+        try:
 
-        # Verifica se há cargos
-        if row[0] == 'Nenhum cargo encontrado.':
-            data["cargo"] = None
-            continue
+            # Busca os cargos
+            cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
+            for row in cargo[1:]:
 
-        # Adiciona os dados do cargo
-        data["cargo"] = {
-            "vinculo": row[0],
-            "cargo": row[1],
-            "data_inicio": row[2],
-            "data_fim": row[3]
-        }
-        break
+                # Verifica se há cargos
+                if row[0] == 'Nenhum cargo encontrado.':
+                    data["cargo"] = None
+                    continue
 
-    # Busca os cargos
-    cargo = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvCargo"))
-    for row in cargo[1:]:
+                # Adiciona os dados do cargo
+                data["cargo"] = {
+                    "vinculo": row[0],
+                    "cargo": row[1],
+                    "data_inicio": row[2],
+                    "data_fim": row[3]
+                }
+                break
+            break
 
-        # Verifica se há cargos
-        if row[0] == 'Nenhum cargo encontrado.':
-            data["cargo"] = None
-            continue
+        except NoSuchElementException:
 
-        # Adiciona os dados do cargo
-        data["cargo"] = {
-            "vinculo": row[0],
-            "cargo": row[1],
-            "data_inicio": row[2],
-            "data_fim": row[3]
-        }
-        break
+            try:
 
-    # Verifica se há aposentadoria
+                # Verifica se houve erro de servidor
+                if driver.find_elements(By.XPATH, r"//*[contains(text(),'Server Error')]"):
+
+                    # Navega para a página de consulta
+                    driver.get("https://modulacao.educacao.go.gov.br/ConsultarModulacaoServidor.aspx")
+                    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
+
+                    # Consulta o vínculo
+                    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+                    send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
+                    click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
+                    select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
+                    click(driver, (By.ID, "cphFuncionalidade_btnListar"))
+                    time.sleep(2)
+                    WebDriverWait(driver, 10).until(EC.staleness_of(reload_checker))
+                    continue
+
+            except:
+                pass
+
+            # Se não foi erro de servidor, lança a exceção
+            raise
+
+    # Verifica as ocorrências
     ocorrencias = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvAfastamentos"))
     data["ocorrencias"] = []
     for row in ocorrencias[1:]:
@@ -139,6 +154,7 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
         # Adiciona os dados da ocorrência
         data["ocorrencias"].append({
             "origem": row[0],
+            "vinculo": row[1],
             "ocorrencia": row[2],
             "inicio": row[3],
             "fim": row[4],
