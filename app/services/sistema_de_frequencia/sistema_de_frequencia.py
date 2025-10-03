@@ -37,23 +37,23 @@ def executar_alteracoes_sfr() -> None:
     # Executa as alterações
     for pendencia in pendencias:
 
-        try:
-            match pendencia["tipo"]:            
-                    case "Inclusão":
-                        resposta_do_sistema = incluir_service(driver, pendencia)
-                    case "Exclusão":
-                        resposta_do_sistema = excluir(driver, pendencia)
-                    case "Alteração de carga horária":
-                        resposta_do_sistema = alterar_carga_horaria(driver, pendencia)
-                    case _:
-                        raise ValueError("Tipo de ajuste desconhecido.")
+        # try:
+        match pendencia["tipo"]:            
+                case "Inclusão":
+                    resposta_do_sistema = incluir_service(driver, pendencia)
+                case "Exclusão":
+                    resposta_do_sistema = excluir(driver, pendencia)
+                case "Alteração de carga horária":
+                    resposta_do_sistema = alterar_carga_horaria(driver, pendencia)
+                case _:
+                    raise ValueError("Tipo de ajuste desconhecido.")
             
-        except Exception as e:
-            resposta_do_sistema = "Erro"
+        # except Exception as e:
+        #     resposta_do_sistema = "Erro"
             
-        # Atualiza a pendência na API
-        response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
-        response.raise_for_status()
+        # # Atualiza a pendência na API
+        # response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
+        # response.raise_for_status()
 
 
 def incluir_service(driver: webdriver, pendencia: dict) -> None:
@@ -89,6 +89,7 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
         #     remover_dispensa(driver, cpf, data_de_inicio)
 
     return "Concluído"
+
 
 def excluir(driver: webdriver, pendencia: dict) -> None:
     """

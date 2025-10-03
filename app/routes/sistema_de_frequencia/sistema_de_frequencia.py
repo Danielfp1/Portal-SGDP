@@ -171,16 +171,16 @@ def ajustes_sfr_page_executar_alteracoes():
     Rota para executar as alterações sugeridas no SFR.
     """
 
-    try:
+    # try:
 
-        # Executa as alterações
-        executar_alteracoes_sfr()
+    # Executa as alterações
+    executar_alteracoes_sfr()
 
-        # Renderiza a página
-        return {"status": "success", "message": "Alterações finalizadas."}, 200
+    # Renderiza a página
+    return {"status": "success", "message": "Alterações finalizadas."}, 200
     
-    except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
+    # except Exception as e:
+    #     return {"status": "error", "message": str(e)}, 500
 
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
