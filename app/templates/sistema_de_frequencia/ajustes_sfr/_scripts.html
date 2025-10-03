@@ -548,4 +548,42 @@
             destravarPagina();
         }
     }
+
+
+    /*
+    * Função para executar as alterações sugeridas no SFR
+    */
+    async function executarAlteracoes() {
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Requisição para salvar a sugestão
+            const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_executar_alteracoes") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',},
+            });
+            const data = await response.json();
+
+            // Alerta com o resultado
+            if (data.status === 'success') {
+                modalAviso('success', 'Sucesso', 'Sugestão salva com sucesso.');
+            } else {
+                modalAviso('danger', 'Erro', 'Erro ao salvar a sugestão.');
+            }
+
+            // Evento para quando o modal de aviso for fechado
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload() // Recarrega a página assim que o modal fecha
+            });
+        }
+        catch (error) {
+            console.error('Erro ao salvar a sugestão:', error);
+            alert("Erro ao salvar a sugestão.");
+        }
+        finally {
+            destravarPagina();
+        }
+    }
 </script>

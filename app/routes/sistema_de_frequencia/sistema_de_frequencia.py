@@ -162,6 +162,24 @@ def ajustes_sfr_page_salvar_sugestao_ajuste():
     return {"status": data.get("status"), "message": data.get("message")}, response.status_code
 
 
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_executar_alteracoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_executar_alteracoes():
+    """
+    Rota para executar as alterações sugeridas no SFR.
+    """
+
+    # Busca os dados da página
+
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": None, "status": "Pendente de execução"})
+    data = response.json()
+
+    # Renderiza a página
+    return {"status": data.get("status"), "message": data.get("message")}, response.status_code
+
+
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
