@@ -4,8 +4,7 @@
 
 # Imports padrões
 import os
-import logging
-import traceback
+from datetime import datetime
 
 # Imports de terceiros
 
@@ -37,51 +36,52 @@ def executar_alteracoes_sfr() -> None:
 
     # Executa as alterações
     for pendencia in pendencias:
-        match pendencia["tipo"]:
-            case "Inclusão":
-                resposta_do_sistema = incluir(pendencia)
-            case "Exclusão":
-                resposta_do_sistema = excluir(pendencia) 
-            case "Alteração de carga horária":
-                resposta_do_sistema = alterar_carga_horaria(pendencia)
-            case _:
-                raise ValueError("Tipo de ajuste desconhecido.")
+
+        try:
+            match pendencia["tipo"]:            
+                    case "Inclusão":
+                        resposta_do_sistema = incluir_service(driver, pendencia)
+                    case "Exclusão":
+                        resposta_do_sistema = excluir(driver, pendencia)
+                    case "Alteração de carga horária":
+                        resposta_do_sistema = alterar_carga_horaria(driver, pendencia)
+                    case _:
+                        raise ValueError("Tipo de ajuste desconhecido.")
+            
+        except Exception as e:
+            resposta_do_sistema = "Erro"
             
         # Atualiza a pendência na API
-        try:
-            response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
-            response.raise_for_status()
+        response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
+        response.raise_for_status()
 
-        except Exception as e:
-            logging.error(f"Erro ao atualizar a pendência {pendencia['id']}: {str(e)}")
-            logging.error(traceback.format_exc())
 
-def incluir(driver: webdriver, pendencia: dict) -> None:
+def incluir_service(driver: webdriver, pendencia: dict) -> None:
     """
     Inclui um servidor no SFR.
     """
 
-    # 
+    # Extrai os dados
     cpf = pendencia["servidor"]["cpf"]
+    regime = pendencia["dados"]["sugestao"]["regime"]
+    tipo = pendencia["dados"]["sugestao"]["tipo"]
+    situacao_funcional = pendencia["dados"]["sugestao"]["situacao_funcional"]
+    data_de_inicio = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+    cargo = pendencia["dados"]["sugestao"]["cargo"]
+    carga_horaria_diaria = pendencia["dados"]["sugestao"]["carga_horaria_diaria"]
+    carga_horaria_semanal = pendencia["dados"]["sugestao"]["carga_horaria_semanal"]
+    nivel_de_acesso = pendencia["dados"]["sugestao"]["nivel_de_acesso"]
+    perfil_para_ocorrencia = pendencia["dados"]["sugestao"]["perfil_para_ocorrencia"]
+    lotacao = pendencia["dados"]["sugestao"]["lotacao"].split(' - ')[0]
+    maquinas_de_ponto = pendencia["dados"]["sugestao"]["maquinas_de_ponto"].split(", ")
+    tabela_de_horarios = pendencia["dados"]["sugestao"]["tabela_de_horarios"]
+    dispensa_de_ponto = pendencia["dados"]["sugestao"]["dispensa_de_ponto"]
 
-    # Acessa a página
-    driver.switch_to.default_content()
-    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dados do Servidor"]'))
-    switch_to_frame(driver, (By.NAME, "principal"))
+    incluir_service(driver, cpf, regime, tipo, situacao_funcional, data_de_inicio, cargo, carga_horaria_diaria, carga_horaria_semanal, nivel_de_acesso, perfil_para_ocorrencia, lotacao, maquinas_de_ponto, tabela_de_horarios, dispensa_de_ponto)
 
-    # Busca os dados
-    send_keys(driver, (By.ID, "formulario:campoCpfServidor"), cpf)
-    click(driver, (By.ID, "formulario:botaoPesquisarServidor"))
+    return "Concluído"
 
-    # Verifica por alerta
-    if alert_is_present(driver):
-        alerta = driver.switch_to.alert
-        text = alerta.text
-        alerta.accept()
-        return {"observacao": text}
-    
-
-def excluir(pendencia: dict) -> None:
+def excluir(driver: webdriver, pendencia: dict) -> None:
     """
     Exclui um servidor do SFR.
     """
@@ -89,7 +89,7 @@ def excluir(pendencia: dict) -> None:
     pass
 
 
-def alterar_carga_horaria(pendencia: dict) -> None:
+def alterar_carga_horaria(driver: webdriver, pendencia: dict) -> None:
     """
     Altera a carga horária de um servidor no SFR.
     """
