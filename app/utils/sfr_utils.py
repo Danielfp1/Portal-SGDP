@@ -135,6 +135,7 @@ def consultar_cpf_no_sfr(driver: webdriver, cpf: str):
     """
 
     # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
     driver.switch_to.default_content()
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dados do Servidor"]'))
     switch_to_frame(driver, (By.NAME, "principal"))
@@ -281,3 +282,92 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
     WebDriverWait(driver, 30).until(EC.staleness_of(reload_checker))
 
     return "Concluído"
+
+
+def dispensar(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
+    """
+    Dispensa o servidor de bater ponto.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dispensa do Ponto"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    reload_checker = driver.find_element(By.ID, "descricao")
+    send_keys(driver, (By.ID, "formulario:cpf"), cpf)
+    send_keys(driver, (By.ID, "formulario:dataInicio"), data_de_inicio)
+    click(driver, (By.XPATH, "//input[@value='Consultar']"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+
+    # Aguarda a consulta do servidor
+    WebDriverWait(driver, 30).until(EC.staleness_of(reload_checker))
+
+    # Clica em Incluir
+    click_on_invisible_element(driver, (By.XPATH, "//input[@value='Incluir']"))
+    
+    # Opções da inclusão
+    send_keys(driver, (By.NAME, "formulario:dataInicio"), data_de_inicio)
+    click(driver, (By.NAME, "formulario:j_id19"))
+    send_keys(driver, (By.NAME, "formulario:j_id21"), "UNIDADE SEM PONTO ELETRÔNICO IMPLANTADO")
+    select_option(driver, (By.NAME, "formulario:comboMotivos"), "1")
+    click(driver, (By.NAME, "formulario:j_id25"))
+
+    # Verifica se registrou corretamente
+    if driver.switch_to.alert.text == "Registrado alterado com sucesso!":
+        driver.switch_to.alert.accept()
+    elif driver.switch_to.alert.text == "Servidor já possui uma dispensa aberta (sem data de termino).":
+        driver.switch_to.alert.accept()
+    else:
+        raise Exception(driver.switch_to.alert.text)
+
+def remover_dispensa(driver: webdriver, cpf: str, data_de_termino: str) -> None:
+    """
+    Remove a dispensa de ponto do servidor.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dispensa do Ponto"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    reload_checker = driver.find_element(By.ID, "descricao")
+    send_keys(driver, (By.ID, "formulario:cpf"), cpf)
+    send_keys(driver, (By.ID, "formulario:dataInicio"), data_de_termino)
+    click(driver, (By.XPATH, "//input[@value='Consultar']"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+
+    # Aguarda a consulta do servidor
+    WebDriverWait(driver, 30).until(EC.staleness_of(reload_checker))
+
+    # Verifica se o servidor possui dispensa
+    if driver.find_elements(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr[1]/td[3]") == []:
+        raise Exception("Servidor não possui dispensa de ponto.")
+
+    # Adiciona a data de término, se não tiver
+    elif driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[3]").text == "":
+        driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[5]/a/img").click()
+        driver.find_element(By.NAME, "formulario:dataTermino").send_keys(data_de_termino)
+        driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+        driver.find_element(By.NAME, "formulario:j_id25").click()
+        driver.switch_to.alert.accept()
+
+    # Verifica se já possui data de término
+    else:
+        raise Exception("Já possui dispensa de " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[2]").text + " até " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[3]").text)

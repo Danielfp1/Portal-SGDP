@@ -76,8 +76,17 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
     maquinas_de_ponto = pendencia["dados"]["sugestao"]["maquinas_de_ponto"].split(", ")
     tabela_de_horarios = pendencia["dados"]["sugestao"]["tabela_de_horarios"]
     dispensa_de_ponto = pendencia["dados"]["sugestao"]["dispensa_de_ponto"]
+    dispensa_de_ponto_atual = True if pendencia["dados_sfr_atual"]["dispensa_de_ponto"] else False
 
-    incluir_service(driver, cpf, regime, tipo, situacao_funcional, data_de_inicio, cargo, carga_horaria_diaria, carga_horaria_semanal, nivel_de_acesso, perfil_para_ocorrencia, lotacao, maquinas_de_ponto, tabela_de_horarios, dispensa_de_ponto)
+    # Inclui o servidor no SFR
+    incluir(driver, cpf, regime, tipo, situacao_funcional, data_de_inicio, cargo, carga_horaria_diaria, carga_horaria_semanal, nivel_de_acesso, perfil_para_ocorrencia, lotacao, maquinas_de_ponto, tabela_de_horarios, dispensa_de_ponto)
+
+    # Verifica se a dispensa de ponto foi alterada
+    if dispensa_de_ponto != dispensa_de_ponto_atual:
+        if dispensa_de_ponto:
+            dispensar(driver, cpf, data_de_inicio)
+        # else:
+        #     remover_dispensa(driver, cpf, data_de_inicio)
 
     return "Concluído"
 
