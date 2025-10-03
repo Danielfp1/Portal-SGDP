@@ -35,7 +35,6 @@ class Especifica(db.Model):
     qtde_vagas: Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Quantidade de vagas para essa FC/Grat específica
     valor_total: Mapped[Optional[float]] = mapped_column(Float, nullable=True) # Valor somado de todos os tipos de ocorrências que compõem essa FC/Grat
     qtde_alunos: Mapped[Optional[String]] = mapped_column(String(100), nullable=True) # Quantidade de alunos (se aplicável)
-    frequencia_alunos: Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Frequência de alunos para calcular valor da FC/Grat de escola (se aplicável)
     inclusao_calculo: Mapped[Optional[String]] = mapped_column(String(100), nullable=True) # Informação sobre inclusão no cálculo (se aplicável)
     obs: Mapped[Optional[str]] = mapped_column(String(200), nullable=True) # Observações gerais sobre a FC/Grat específica
     

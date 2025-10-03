@@ -11,6 +11,7 @@
 # Imports padrões
 import os
 import sys
+import datetime
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
 
 # Imports locais
@@ -109,13 +110,59 @@ def importar_tabela(nome_tabela):
                     porte = None
                     especificacao = fc.descricao
                 
+                # pros casos especiais
+                simbolo_parts = fc.simbolo.split(" - ")
+                numero = simbolo_parts[1].strip() if len(simbolo_parts) > 1 else None
+
+                if fc.descricao == "Função Comissionada de Gestor Escolar":
+                    if numero:
+                        especificacao = f"{especificacao} {numero}"
+                        
+                elif fc.descricao == "Função Comissionada Administrativa Educacional":
+                    simbolo_parts = fc.simbolo.split("-")
+                    numero = simbolo_parts[1].strip() if len(simbolo_parts) > 1 else None
+                    if numero:
+                        especificacao = f"{especificacao} - {numero}"
+                                
+                elif fc.descricao == "Função Comissionada Educacional de Gestor Escolar dos Centros de Ensino em Período Integral":
+                    if numero:
+                        especificacao = f"{especificacao} - {numero}"
+
+                elif fc.descricao in ["Função Comissionada Educacional Secretário Escolar e Coordenador Administrativo Financeiro",
+                                      "Função Comissionada Secretário Escolar e Coordenador Administrativo Financeiro dos dos Centros de Ensino em Período Integral",
+                                      "Função Comissionada Educacional Secretário Escolar e Coordenador Administrativo Financeiro dos dos Centros de Ensino em Período Integral"]:
+                    base = "Função Comissionada Educacional Secretário Escolar e Coordenador Administrativo Financeiro"
+                    if "CEPI" in fc.simbolo:
+                        base += " - CEPI"
+                    if numero:
+                        especificacao = f"{base} - {numero}"
+                    else:
+                        especificacao = base
+
+                elif fc.descricao in ["GRATSECAF", "GRATSECAF-CEPI"]:
+                    base = "Gratificação Secretário Escolar e Coordenador Administrativo Financeiro"
+                    if "CEPI" in fc.descricao:
+                        base += " - CEPI"
+                    if numero:
+                        especificacao = f"{base} - {numero}"
+                    else:
+                        especificacao = base
+
+                
                 # busca a correspondência pelo campo de tabela
                 id_geral = geral_lookup.get(tabela)
                 
                 if id_geral is None:
                     print(f"{fc.tabela_origem} sem correspondência")
                     continue
-                
+                # determina o valor de inclusao_calculo
+                if fc.data_movimentacao == datetime.date(2025, 8, 14):
+                    inclusao_calculo = "esquerda"
+                elif fc.data_movimentacao is None:
+                    inclusao_calculo = "direita"
+                else:
+                    inclusao_calculo = "geral"
+
                 # monta o objeto
                 nova_especifica = Especifica(
                     id_geral=id_geral,
@@ -124,7 +171,8 @@ def importar_tabela(nome_tabela):
                     lotacao=fc.lotacao,
                     qtde_vagas=fc.qtd_total,
                     valor_total=fc.valor_unitario,
-                    qtde_alunos=fc.qtd_alunos
+                    qtde_alunos=fc.qtd_alunos,
+                    inclusao_calculo=inclusao_calculo
                 )
 
                 db.session.add(nova_especifica)
