@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.services.sistema_de_frequencia.sistema_de_frequencia import executar_alteracoes_sfr
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -170,14 +171,16 @@ def ajustes_sfr_page_executar_alteracoes():
     Rota para executar as alterações sugeridas no SFR.
     """
 
-    # Busca os dados da página
+    try:
 
-    # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": None, "status": "Pendente de execução"})
-    data = response.json()
+        # Executa as alterações
+        executar_alteracoes_sfr()
 
-    # Renderiza a página
-    return {"status": data.get("status"), "message": data.get("message")}, response.status_code
+        # Renderiza a página
+        return {"status": "success", "message": "Alterações finalizadas."}, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
 
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")

@@ -559,6 +559,12 @@
             // Trava a página
             travarPagina();
 
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('Expresso'))
+            {
+                return;
+            }
+
             // Requisição para salvar a sugestão
             const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_executar_alteracoes") }}', {
                 method: 'POST',
@@ -568,9 +574,9 @@
 
             // Alerta com o resultado
             if (data.status === 'success') {
-                modalAviso('success', 'Sucesso', 'Sugestão salva com sucesso.');
+                modalAviso('success', 'Sucesso', 'Execução finalizada.');
             } else {
-                modalAviso('danger', 'Erro', 'Erro ao salvar a sugestão.');
+                modalAviso('danger', 'Erro', 'Erro durante a execução.');
             }
 
             // Evento para quando o modal de aviso for fechado
@@ -579,8 +585,8 @@
             });
         }
         catch (error) {
-            console.error('Erro ao salvar a sugestão:', error);
-            alert("Erro ao salvar a sugestão.");
+            console.error('Erro durante a execução:', error);
+            alert("Erro durante a execução.");
         }
         finally {
             destravarPagina();
