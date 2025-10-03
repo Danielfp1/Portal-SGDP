@@ -192,17 +192,24 @@ def importar_tabela(nome_tabela):
 
             # Percorre todos os registros da FCsRamificadas
             for fr in db.session.query(FCsRamificadas).all():
-                lookup = especifica_lookup.get(fr.simbolo)
+                # pega o simbolo da primeira FCsGeral associada
+                simbolo = fr.fc_geral.simbolo if fr.fc_geral else None
+
+                if not simbolo:
+                    print(f"Ramificada antiga {fr.id} sem FCsGeral associada")
+                    continue
+
+                lookup = especifica_lookup.get(simbolo)
                 if not lookup:
-                    print(f"Ramificada antiga {fr.id} sem Especifica correspondente (simbolo={fr.simbolo})")
+                    print(f"Ramificada antiga {fr.id} sem Especifica correspondente (simbolo={simbolo})")
                     continue
 
                 id_especifica, especificacao = lookup
 
                 # --- lógica do campo variavel ---
                 variavel = "VALOR CHEIO"
-                if fr.descricao:
-                    desc_upper = fr.descricao.upper()
+                if fr.caracteristica:
+                    desc_upper = fr.caracteristica.upper()
                     if "FIXO" in desc_upper:
                         variavel = "FIXO"
                     elif "VAR1" in desc_upper:

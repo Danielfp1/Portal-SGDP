@@ -66,5 +66,5 @@ class Unidade(db.Model):
     assuntos:                   Mapped[List["AssuntoUnidade"]] = db.relationship("AssuntoUnidade", back_populates='unidade')
     vinculos:                   Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='unidade')
     estabelecimentos:           Mapped[List["Estabelecimento"]] = db.relationship("Estabelecimento", back_populates='unidade')
-    historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("sistema_de_fcs.Historico_Vagas", back_populates='unidade')
-    vagas:                      Mapped[List["Vagas"]] = db.relationship("sistema_de_fcs.Vagas", back_populates='unidade')
+    historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='unidade')
+    vagas:                      Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='unidade')
