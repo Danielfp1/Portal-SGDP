@@ -39,13 +39,13 @@
                     </tr>
                 {% else %}
                     {% for solicitacao in solicitacoes %}
-                            <tr>
+                            <tr id="solicitacao-{{ solicitacao.id }}">
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.nome }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
