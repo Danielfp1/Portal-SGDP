@@ -5,6 +5,17 @@
     let global_pendencia_id = null;
 
     /*
+    * Converte uma string no formato DD/MM/AAAA para YYYY-MM-DD (formato aceito pelo input date)
+    */
+    function formatString(dateStr) {
+        let parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
+        }
+        return null;
+    }
+
+    /*
     * Limpa os dados do modal
     */
     function limparModal() {
@@ -91,7 +102,7 @@
             "<option value='Temporário'" + (sugestao_tipo === 'Temporário' ? " selected" : "") + ">Temporário</option>" +
             "</select>";
         document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo: </strong><input type='text' class='border' id='sugestao_cargo' value='" + sugestao_cargo + "'>";
-        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong><input type='text' class='border' id='sugestao_lotacao' value='" + sugestao_lotacao + "'>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' value='" + sugestao_lotacao + "'>";
         document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border'>" +
             "<option value='04:00'" + (sugestao_ch_diaria === '04:00' ? " selected" : "") + ">04:00</option>" +
             "<option value='06:00'" + (sugestao_ch_diaria === '06:00' ? " selected" : "") + ">06:00</option>" +
@@ -120,7 +131,7 @@
             "<option value='Não'" + (sugestao_dispensa_de_ponto === 'Não' ? " selected" : "") + ">Não</option>" +
             "</select>";
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
-        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + sugestao_data_de_inicio + "'>";
+        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
     }
 
     /*
