@@ -42,6 +42,6 @@ class Vagas(db.Model):
 # =================================================================================================================================================================
 
     especifica: Mapped["Especifica"] = relationship("Especifica", back_populates="vagas")
-    unidade: Mapped[Optional["Unidade"]] = relationship("Unidade", back_populates="vagas")
+    unidade: Mapped[Optional["Unidade"]] = relationship("Unidade")
     vinculo: Mapped["Vinculo"] = relationship("Vinculo", back_populates="vaga")
     historico_vagas: Mapped[List["Historico_Vagas"]] = relationship("Historico_Vagas", back_populates="vaga")

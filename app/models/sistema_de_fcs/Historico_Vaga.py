@@ -48,4 +48,4 @@ class Historico_Vagas(db.Model):
     cargo: Mapped[Optional["Cargo"]] = db.relationship("Cargo", back_populates="historico_vagas")
     vaga: Mapped["Vagas"] = db.relationship("Vagas", back_populates="historico_vagas")
     ramificada: Mapped[Optional["Ramificada"]] = db.relationship("Ramificada", back_populates="historico_vagas")
-    unidade: Mapped[Optional["Unidade"]] = db.relationship("Unidade", back_populates="historico_vagas")
+    unidade: Mapped[Optional["Unidade"]] = db.relationship("Unidade")

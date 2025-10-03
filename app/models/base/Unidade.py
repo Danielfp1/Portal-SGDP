@@ -29,8 +29,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
-    from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
-    from app.models.sistema_de_fcs.Vaga import Vagas
 
 # =================================================================================================================================================================
 # Model de Unidade
@@ -66,5 +64,3 @@ class Unidade(db.Model):
     assuntos:                   Mapped[List["AssuntoUnidade"]] = db.relationship("AssuntoUnidade", back_populates='unidade')
     vinculos:                   Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='unidade')
     estabelecimentos:           Mapped[List["Estabelecimento"]] = db.relationship("Estabelecimento", back_populates='unidade')
-    historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='unidade')
-    vagas:                      Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='unidade')
