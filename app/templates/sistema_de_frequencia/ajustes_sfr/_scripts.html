@@ -5,6 +5,17 @@
     let global_pendencia_id = null;
 
     /*
+    * Converte uma string no formato DD/MM/AAAA para YYYY-MM-DD (formato aceito pelo input date)
+    */
+    function formatString(dateStr) {
+        let parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
+        }
+        return null;
+    }
+
+    /*
     * Limpa os dados do modal
     */
     function limparModal() {
@@ -91,7 +102,7 @@
             "<option value='Temporário'" + (sugestao_tipo === 'Temporário' ? " selected" : "") + ">Temporário</option>" +
             "</select>";
         document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo: </strong><input type='text' class='border' id='sugestao_cargo' value='" + sugestao_cargo + "'>";
-        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong><input type='text' class='border' id='sugestao_lotacao' value='" + sugestao_lotacao + "'>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' value='" + sugestao_lotacao + "'>";
         document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border'>" +
             "<option value='04:00'" + (sugestao_ch_diaria === '04:00' ? " selected" : "") + ">04:00</option>" +
             "<option value='06:00'" + (sugestao_ch_diaria === '06:00' ? " selected" : "") + ">06:00</option>" +
@@ -120,7 +131,7 @@
             "<option value='Não'" + (sugestao_dispensa_de_ponto === 'Não' ? " selected" : "") + ">Não</option>" +
             "</select>";
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
-        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + sugestao_data_de_inicio + "'>";
+        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
     }
 
     /*
@@ -277,7 +288,7 @@
         const sugestao_perfil_ocorrencia = data.sugestao ? data.sugestao.perfil_para_ocorrencia : "";
         const sugestao_tabela_de_horarios = data.sugestao ? data.sugestao.tabela_de_horarios : "";
         const sugestao_maquinas_de_ponto = data.sugestao ? data.sugestao.maquinas_de_ponto : "";
-        const sugestao_dispensa_de_ponto = data.sugestao ? data.sugestao.dispensa_de_ponto ? "Indefinido" : "" : "";
+        const sugestao_dispensa_de_ponto = data.sugestao ? data.sugestao.dispensa_de_ponto ? "Sim" : "Não" : "Não";
         const sugestao_data_de_inicio = data.sugestao ? data.sugestao.data_de_inicio : "";
 
         // Chama a função que define os dados do modal
@@ -442,4 +453,143 @@
         }
     }
 
+    /*
+    * Função para salvar a sugestão de ajuste no SFR
+    */
+    async function salvarSugestaoAjuste() {
+
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Verifica se o ID da pendência está definido
+            if (!global_pendencia_id) {
+                alert("Nenhuma pendência selecionada.");
+                return;
+            }
+
+            // Obtém os valores dos campos de sugestão
+            const sugestao_situacao_funcional = document.getElementById('sugestao_situacao_funcional').value;
+            const sugestao_regime = document.getElementById('sugestao_regime').value;
+            const sugestao_tipo = document.getElementById('sugestao_tipo').value;
+            const sugestao_cargo = document.getElementById('sugestao_cargo').value;
+            const sugestao_lotacao = document.getElementById('sugestao_lotacao').value;
+            const sugestao_ch_diaria = document.getElementById('sugestao_ch_diaria').value;
+            const sugestao_ch_semanal = document.getElementById('sugestao_ch_semanal').value;
+            const sugestao_nivel_de_acesso = document.getElementById('sugestao_nivel_de_acesso').value;
+            const sugestao_perfil_ocorrencia = document.getElementById('sugestao_perfil_ocorrencia').value;
+            const sugestao_tabela_de_horarios = document.getElementById('sugestao_tabela_de_horarios').value;
+            const sugestao_maquinas_de_ponto = document.getElementById('sugestao_maquinas_de_ponto').value;
+            const sugestao_dispensa_de_ponto = document.getElementById('sugestao_dispensa_de_ponto').value;
+            const sugestao_data_de_inicio = document.getElementById('sugestao_data_de_inicio').value;
+
+            // Validações básicas
+            if (!sugestao_situacao_funcional || !sugestao_regime || !sugestao_tipo || !sugestao_cargo || !sugestao_lotacao || !sugestao_ch_diaria || !sugestao_ch_semanal || !sugestao_nivel_de_acesso || !sugestao_perfil_ocorrencia || !sugestao_tabela_de_horarios || !sugestao_maquinas_de_ponto || !sugestao_dispensa_de_ponto || !sugestao_data_de_inicio) {
+                alert("Preencha os campos da sugestão.");
+                return;
+            }
+
+            // Requisição para salvar a sugestão
+            const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_salvar_sugestao_ajuste") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',},
+                body: JSON.stringify({
+                    "pendencia_id": global_pendencia_id,
+                    "sugestao": {
+                        "situacao_funcional": sugestao_situacao_funcional,
+                        "regime": sugestao_regime,
+                        "tipo": sugestao_tipo,
+                        "cargo": sugestao_cargo,
+                        "lotacao": sugestao_lotacao,
+                        "carga_horaria_diaria": sugestao_ch_diaria,
+                        "carga_horaria_semanal": sugestao_ch_semanal,
+                        "nivel_de_acesso": sugestao_nivel_de_acesso,
+                        "perfil_para_ocorrencia": sugestao_perfil_ocorrencia,
+                        "tabela_de_horarios": sugestao_tabela_de_horarios,
+                        "maquinas_de_ponto": sugestao_maquinas_de_ponto,
+                        "dispensa_de_ponto": sugestao_dispensa_de_ponto === 'Sim' ? true : false,
+                        "data_de_inicio": sugestao_data_de_inicio
+                    }
+                })
+            });
+            const data = await response.json();
+
+            // Alerta com o resultado
+            if (data.status === 'success') {
+
+                // Fecha o modal
+                const modalElement = document.getElementById('modalInformacoesServidor');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                modal.hide();
+
+                // Alerta de sucesso
+                modalAviso('success', 'Sucesso', 'Sugestão salva com sucesso.');
+
+                // Atualiza o status da pendência na tabela
+                document.getElementById(`status-solicitacao-${global_pendencia_id}`).innerHTML = 'Pendente de execução';
+
+            } else {
+
+                // Fecha o modal
+                const modalElement = document.getElementById('modalInformacoesServidor');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                modal.hide();
+
+                // Alerta de erro
+                modalAviso('danger', 'Erro', 'Erro ao salvar a sugestão.');
+            }
+        }
+        catch (error) {
+            console.error('Erro ao salvar a sugestão:', error);
+            alert("Erro ao salvar a sugestão.");
+        }
+        finally {
+            destravarPagina();
+        }
+    }
+
+
+    /*
+    * Função para executar as alterações sugeridas no SFR
+    */
+    async function executarAlteracoes() {
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('Expresso'))
+            {
+                return;
+            }
+
+            // Requisição para salvar a sugestão
+            const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_executar_alteracoes") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json',},
+            });
+            const data = await response.json();
+
+            // Alerta com o resultado
+            if (data.status === 'success') {
+                modalAviso('success', 'Sucesso', 'Execução finalizada.');
+            } else {
+                modalAviso('danger', 'Erro', 'Erro durante a execução.');
+            }
+
+            // Evento para quando o modal de aviso for fechado
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload() // Recarrega a página assim que o modal fecha
+            });
+        }
+        catch (error) {
+            console.error('Erro durante a execução:', error);
+            alert("Erro durante a execução.");
+        }
+        finally {
+            destravarPagina();
+        }
+    }
 </script>

@@ -128,3 +128,244 @@ def buscar_dados_sfr(driver: webdriver, cpf: str, exception: bool = True):
         
         return []
 
+
+def consultar_cpf_no_sfr(driver: webdriver, cpf: str):
+    """
+    Consulta um CPF no SFR e retorna a observação caso haja algum problema.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dados do Servidor"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    send_keys(driver, (By.ID, "formulario:campoCpfServidor"), cpf)
+    click(driver, (By.ID, "formulario:botaoPesquisarServidor"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+    
+
+def salvar_e_reconsultar_cpf_no_sfr(driver: webdriver, cpf: str):
+    """
+    Reconsulta um CPF no SFR e retorna a observação caso haja algum problema.
+    """
+
+    # Clica em salvar
+    click_on_invisible_element(driver, (By.ID, "formulario:botaoIncluir"))
+
+    # Verifica o alerta
+    alerta = driver.switch_to.alert
+    text = alerta.text
+    alerta.accept()
+    if text != "Servidor salvo com sucesso!":
+        raise Exception(f"Erro ao salvar dados do servidor: {text}")
+    
+    # Reconsulta o servidor
+    consultar_cpf_no_sfr(driver, cpf)
+
+
+def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcional: str, data_de_inicio: str, cargo: str, carga_horaria_diaria: str, carga_horaria_semanal: str, nivel_de_acesso: str, perfil_para_ocorrencia: str, lotacao: str, maquinas_de_ponto: list, tabela_de_horarios: str, dispensa_de_ponto: str) -> None:
+    """
+    Inclui um servidor no SFR.
+    """
+
+    # Consulta o CPF no SFR
+    consultar_cpf_no_sfr(driver, cpf)
+    
+    # Altera o regime, tipo, situação funcional e nível de acesso
+    select_option(driver, (By.ID, "formulario:regime"), regime)
+    select_option(driver, (By.NAME, "formulario:tipo"), tipo)
+    select_option(driver, (By.NAME, "formulario:j_id20"), situacao_funcional)
+    select_option(driver, (By.NAME, "formulario:j_id87"), nivel_de_acesso)
+    select_option(driver, (By.NAME, "formulario:j_id91"), perfil_para_ocorrencia)
+
+    # Adiciona o cargo na data de início
+    reload_checker = driver.find_element(By.ID, "formulario:tabelaServidorPessoa:tbody_element")
+    select_option(driver, (By.ID, "formulario:comboCargos"), cargo)
+    send_keys(driver, (By.ID, "formulario:dataInicioCargo"), data_de_inicio)
+    click(driver, (By.ID, "formulario:btnAdicionarCargo"))
+    
+    # Espera a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text != "Cargo já adicionado na data de início informada." and\
+        text != "O cargo atual é o mesmo.":
+            raise Exception(f"Erro ao adicionar o cargo: {text}")
+
+    # Insere a carga horária diária e semanal
+    send_keys(driver, (By.ID, "formulario:cargaHorariaDiaria"), carga_horaria_diaria)
+    send_keys(driver, (By.ID, "formulario:cargaHorariaSemanal"), carga_horaria_semanal)
+
+    # Salva e busca novamente os dados para confirmar
+    salvar_e_reconsultar_cpf_no_sfr(driver, cpf)
+
+    # Adiciona a lotação na data de início
+    reload_checker = driver.find_element(By.ID, "formulario:tabelaServidorUnidade:tbody_element")
+    send_keys(driver, (By.ID, "formulario:campoCodigoUnidade"), lotacao)
+    send_keys(driver, (By.ID, "formulario:dataInicioUnidade"), data_de_inicio)
+    proximaLotacao = Select(driver.find_element(By.ID, "formulario:unidadeAdministrativa")).first_selected_option.text # Pega o nome da lotação para verificação posterior
+    click(driver, (By.ID, "formulario:btnAdicionar"))
+
+    # Espera a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text == "Servidor já alocado na unidade informada.":
+            pass
+        elif text != "Servidor já alocado em uma unidade na data de início informada.": # Verifica se é a mesma unidade
+            lotacaoAtual = driver.find_element(By.XPATH, "//*[@id='formulario:tabelaServidorUnidade:tbody_element']/tr[1]/td[2]").text
+            if proximaLotacao not in lotacaoAtual:
+                raise Exception(f"Erro ao adicionar a lotação: {text}")
+        else:
+            raise Exception(f"Erro ao adicionar a lotação: {text}")
+
+    # Seleciona as máquinas de ponto
+    qtd_maquinas = 0
+    driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+
+    tabela_maquinas = driver.find_element(By.ID, "formulario:tabelaLocaisRegistro:tbody_element")
+    inputs = tabela_maquinas.find_elements(By.TAG_NAME, "input")
+    for input_element in inputs:
+        if input_element.is_selected():
+            driver.execute_script("arguments[0].click();", input_element) # Desmarca todas as máquinas
+
+    for maquina in maquinas_de_ponto:
+        maquina_elements = driver.find_elements(By.XPATH, f"//span[contains(text(), '{maquina}')]")
+        for maquina_element in maquina_elements:
+            parent_element = maquina_element.find_element(By.XPATH, "..")
+            input_child = parent_element.find_element(By.TAG_NAME, "input")
+            driver.execute_script("arguments[0].click();", input_child)
+            qtd_maquinas += 1
+        time.sleep(0.1)
+
+    if qtd_maquinas == 0:
+        raise Exception("Máquinas de ponto não encontradas.")
+    
+    # Salva e busca novamente os dados para confirmar
+    salvar_e_reconsultar_cpf_no_sfr(driver, cpf)
+    
+    # Insere a tabela de horários
+    reload_checker = driver.find_element(By.ID, "formulario:gridTabela:tbody_element")
+    send_keys(driver, (By.ID, "formulario:numeroHorario"), tabela_de_horarios)
+    send_keys(driver, (By.ID, "formulario:campoDataInicio"), data_de_inicio)
+    click(driver, (By.ID, "formulario:j_id114"))
+
+    # Confirma 
+    if driver.switch_to.alert.text == "Não será possível desfazer essa operação. Deseja prosseguir com a atribuição da tabela?":
+        driver.switch_to.alert.accept()
+
+    # Espera a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
+            raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+
+    return "Concluído"
+
+
+def dispensar(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
+    """
+    Dispensa o servidor de bater ponto.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dispensa de Ponto"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    reload_checker = driver.find_element(By.ID, "descricao")
+    send_keys(driver, (By.ID, "formulario:cpf"), cpf)
+    click(driver, (By.XPATH, "//input[@value='Consultar']"))
+
+    # Aguarda a consulta do servidor
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+
+    # Clica em Incluir
+    click_on_invisible_element(driver, (By.XPATH, "//input[@value='Incluir']"))
+
+    # Opções da inclusão
+    send_keys(driver, (By.NAME, "formulario:dataInicio"), data_de_inicio)
+    click(driver, (By.NAME, "formulario:j_id19"))
+    send_keys(driver, (By.NAME, "formulario:j_id21"), "UNIDADE SEM PONTO ELETRÔNICO IMPLANTADO")
+    select_option(driver, (By.NAME, "formulario:comboMotivos"), "IBERAÇÃO DO PONTO ELETRÔNICO AO SERVIDOR LOTADO EM UNIDADE ADMINISTRATIVA ONDE NÃO EXISTA PONTO ELETRÔNICO IMPLANTADO")
+    click(driver, (By.NAME, "formulario:j_id25"))
+
+    # Verifica se registrou corretamente
+    if driver.switch_to.alert.text == "Registro incluido com sucesso!":
+        driver.switch_to.alert.accept()
+    elif driver.switch_to.alert.text == "Servidor já possui uma dispensa aberta (sem data de termino).":
+        driver.switch_to.alert.accept()
+    else:
+        raise Exception(driver.switch_to.alert.text)
+
+def remover_dispensa(driver: webdriver, cpf: str, data_de_termino: str) -> None:
+    """
+    Remove a dispensa de ponto do servidor.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Dispensa de Ponto"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    reload_checker = driver.find_element(By.ID, "descricao")
+    send_keys(driver, (By.ID, "formulario:cpf"), cpf)
+    click(driver, (By.XPATH, "//input[@value='Consultar']"))
+
+    # Aguarda a consulta do servidor
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+
+    # Verifica se o servidor possui dispensa
+    if driver.find_elements(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr[1]/td[3]") == []:
+        raise Exception("Servidor não possui dispensa de ponto.")
+
+    # Adiciona a data de término, se não tiver
+    elif driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[3]").text == "":
+        driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[5]/a/img").click()
+        driver.find_element(By.NAME, "formulario:dataTermino").send_keys(data_de_termino)
+        driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+        driver.find_element(By.NAME, "formulario:j_id25").click()
+        driver.switch_to.alert.accept()
+
+    # Verifica se já possui data de término
+    else:
+        raise Exception("Já possui dispensa de " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[2]").text + " até " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[3]").text)

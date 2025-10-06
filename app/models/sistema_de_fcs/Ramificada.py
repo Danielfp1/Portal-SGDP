@@ -34,6 +34,7 @@ class Ramificada(db.Model):
     variavel: Mapped[str] = mapped_column(String(100), nullable=True) # Se não é fixa, guarda a variável referente (VAR 1, VAR 2, etc)
     descricao: Mapped[str] = mapped_column(String(200), nullable=False) # Descrição completa da ocorrência
     valor_unitario: Mapped[Optional[float]] = mapped_column(Float, nullable=True) # Valor específico da ocorrência
+    frequencia_alunos: Mapped[Optional[str]] = mapped_column(String(200), nullable=True) # Frequência de alunos para calcular valor da FC/Grat de escola (se aplicável)
     
     # Controle
     status_inativa: Mapped[bool] = mapped_column(Boolean, default=False)

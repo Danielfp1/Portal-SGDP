@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.services.sistema_de_frequencia.sistema_de_frequencia import executar_alteracoes_sfr
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -140,6 +141,46 @@ def ajustes_sfr_page_concluir_pendencia():
 
     # Renderiza a página
     return {"status": data.get("status"), "message": data.get("message")}, response.status_code
+
+
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_salvar_sugestao_ajuste", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_salvar_sugestao_ajuste():
+    """
+    Rota para salvar a sugestão de ajuste.
+    """
+
+    # Busca os dados da página
+    pendencia_id = request.json.get("pendencia_id")
+    sugestao = request.json.get("sugestao")
+
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/salvar_sugestao_ajuste", json={"pendencia_id": pendencia_id, "sugestao": sugestao})
+    data = response.json()
+
+    # Renderiza a página
+    return {"status": data.get("status"), "message": data.get("message")}, response.status_code
+
+
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_executar_alteracoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_executar_alteracoes():
+    """
+    Rota para executar as alterações sugeridas no SFR.
+    """
+
+    # try:
+
+    # Executa as alterações
+    executar_alteracoes_sfr()
+
+    # Renderiza a página
+    return {"status": "success", "message": "Alterações finalizadas."}, 200
+    
+    # except Exception as e:
+    #     return {"status": "error", "message": str(e)}, 500
 
 
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
