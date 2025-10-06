@@ -136,6 +136,7 @@
         try {
             document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
         } catch {
+            document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value=''>";
             document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
         }
     }
@@ -499,12 +500,7 @@
             const sugestao_maquinas_de_ponto = document.getElementById('sugestao_maquinas_de_ponto').value;
             const sugestao_dispensa_de_ponto = document.getElementById('sugestao_dispensa_de_ponto').value;
             const sugestao_data_de_inicio = document.getElementById('sugestao_data_de_inicio').value;
-
-            // Validações básicas
-            if (!sugestao_situacao_funcional || !sugestao_regime || !sugestao_tipo || !sugestao_cargo || !sugestao_lotacao || !sugestao_ch_diaria || !sugestao_ch_semanal || !sugestao_nivel_de_acesso || !sugestao_perfil_ocorrencia || !sugestao_tabela_de_horarios || !sugestao_maquinas_de_ponto || !sugestao_dispensa_de_ponto || !sugestao_data_de_inicio) {
-                modalAviso('error', 'Erro', "Preencha os campos da sugestão.");
-                return;
-            }
+            const sugestao_data_de_termino = document.getElementById('sugestao_data_de_termino').value;
 
             // Requisição para salvar a sugestão
             const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_salvar_sugestao_ajuste") }}', {
@@ -525,7 +521,8 @@
                         "tabela_de_horarios": sugestao_tabela_de_horarios,
                         "maquinas_de_ponto": sugestao_maquinas_de_ponto,
                         "dispensa_de_ponto": sugestao_dispensa_de_ponto === 'Sim' ? true : false,
-                        "data_de_inicio": sugestao_data_de_inicio
+                        "data_de_inicio": sugestao_data_de_inicio,
+                        "data_de_termino": sugestao_data_de_termino
                     }
                 })
             });
@@ -553,7 +550,7 @@
                 modal.hide();
 
                 // Alerta de erro
-                modalAviso('danger', 'Erro', 'Erro ao salvar a sugestão.');
+                modalAviso('error', 'Erro', 'Erro ao salvar a sugestão.');
             }
         }
         catch (error) {

@@ -42,7 +42,7 @@ def executar_alteracoes_sfr() -> None:
                 case "Inclusão":
                     resposta_do_sistema = incluir_service(driver, pendencia)
                 case "Exclusão":
-                    resposta_do_sistema = excluir(driver, pendencia)
+                    resposta_do_sistema = excluir_service(driver, pendencia)
                 case "Alteração de carga horária":
                     resposta_do_sistema = alterar_carga_horaria(driver, pendencia)
                 case _:
@@ -101,15 +101,15 @@ def excluir_service(driver: webdriver, pendencia: dict) -> None:
 
     # Extrai os dados
     cpf = pendencia["servidor"]["cpf"]
-    data_de_inicio = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+    data_de_termino = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_termino"], "%Y-%m-%d").strftime("%d/%m/%Y")
     dispensa_de_ponto = pendencia["dados"]["sugestao"]["dispensa_de_ponto"]
 
     # Verifica se possui dispensa de ponto ativa
     if dispensa_de_ponto:
-        remover_dispensa(driver, cpf, data_de_inicio)
+        remover_dispensa(driver, cpf, data_de_termino)
 
     # Inclui o servidor no SFR
-    excluir(driver, cpf, data_de_inicio)
+    excluir(driver, cpf, data_de_termino, inativo_exception=False)
 
     return "Concluído"
 

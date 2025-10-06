@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import logging
 import os
 import shutil
@@ -242,7 +242,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
         aposentadoria = next((ocorrencia 
                 for ocorrencia in pendencia.dados["modulacoes"][str(pendencia.dados["vinculo"])]["ocorrencias"]
                 if "Aposent" in ocorrencia["ocorrencia"]),None)
-        sugestao["data_de_termino"] = aposentadoria["inicio"]
+        sugestao["data_de_termino"] = (datetime.strptime(aposentadoria["inicio"], "%d/%m/%Y") - timedelta(days=1)).strftime("%d/%m/%Y") # subtrai 1 dia no caso da aposentadoria para não gerar falta
         sugestao["motivo"] = "Aposentadoria"
 
     return sugestao

@@ -412,7 +412,7 @@ def gerenciar_acessos(driver: webdriver, cpf: str, perfis_para_adicionar: list =
             click(driver, (By.XPATH, '//*[@id="modal-alert"]/div[1]/button'))
 
 
-def excluir(driver: webdriver, cpf: str, data_de_termino: str):
+def excluir(driver: webdriver, cpf: str, data_de_termino: str, inativo_exception: bool = True):
     """
     Exclui um servidor do SFR.
     """
@@ -424,7 +424,10 @@ def excluir(driver: webdriver, cpf: str, data_de_termino: str):
     situacao_funcional_element = get_selected_option(driver, (By.NAME, "formulario:j_id20"))
     situacao_funcional = situacao_funcional_element.text if situacao_funcional_element else None
     if situacao_funcional == "Inativo":
-        raise Exception("Servidor já se encontra inativo no SFR.")
+        if inativo_exception:
+            raise Exception("Servidor já se encontra inativo no SFR.")
+        else:
+            return
 
     # Seleciona a lotação
     reload_checker = driver.find_element(By.ID, "formulario:tabelaServidorUnidade:tbody_element")
@@ -443,3 +446,13 @@ def excluir(driver: webdriver, cpf: str, data_de_termino: str):
 
     # Seleciona a situação funcional
     select_option(driver, (By.NAME, "formulario:j_id20"), "Inativo")
+
+    # Salva
+    click_on_invisible_element(driver, (By.ID, "formulario:botaoIncluir"))
+
+    # Verifica o alerta
+    alerta = driver.switch_to.alert
+    text = alerta.text
+    alerta.accept()
+    if text != "Servidor salvo com sucesso!":
+        raise Exception(f"Erro ao salvar dados do servidor: {text}")
