@@ -158,10 +158,13 @@ def importar_tabela(nome_tabela):
                 # determina o valor de inclusao_calculo
                 if fc.data_movimentacao == datetime.date(2025, 8, 14):
                     inclusao_calculo = "esquerda"
+                    tipo = "FC"
                 elif fc.data_movimentacao is None:
                     inclusao_calculo = "direita"
+                    tipo = "Gratificação"
                 else:
                     inclusao_calculo = "geral"
+                    tipo = "Gratificação"
 
                 # monta o objeto
                 nova_especifica = Especifica(
@@ -172,13 +175,72 @@ def importar_tabela(nome_tabela):
                     qtde_vagas=fc.qtd_total,
                     valor_total=fc.valor_unitario,
                     qtde_alunos=fc.qtd_alunos,
+                    tipo=tipo,
                     inclusao_calculo=inclusao_calculo
                 )
 
                 db.session.add(nova_especifica)
 
             db.session.commit()
-            
+
+        elif nome_tabela == "Ramificada":
+            # Monta lookup {simbolo -> (id_especifica, especificacao)}
+            especifica_lookup = {
+                e.simbolo: (e.id, e.especificacao)
+                for e in db.session.query(Especifica).all()
+            }
+
+            # Percorre todos os registros da FCsRamificadas
+            for fr in db.session.query(FCsRamificadas).all():
+                # pega o simbolo da primeira FCsGeral associada
+                simbolo = fr.fc_geral.simbolo if fr.fc_geral else None
+
+                if not simbolo:
+                    print(f"Ramificada antiga {fr.id} sem FCsGeral associada")
+                    continue
+
+                lookup = especifica_lookup.get(simbolo)
+                if not lookup:
+                    print(f"Ramificada antiga {fr.id} sem Especifica correspondente (simbolo={simbolo})")
+                    continue
+
+                id_especifica, especificacao = lookup
+
+                # --- lógica do campo variavel ---
+                variavel = "VALOR CHEIO"
+                if fr.caracteristica:
+                    desc_upper = fr.caracteristica.upper()
+                    if "FIXO" in desc_upper:
+                        variavel = "FIXO"
+                    elif "VAR1" in desc_upper:
+                        variavel = "VARIÁVEL 1"
+                    elif "VAR2" in desc_upper:
+                        variavel = "VARIÁVEL 2"
+                    elif "VAR3" in desc_upper:
+                        variavel = "VARIÁVEL 3"
+
+                # --- monta descricao final ---
+                descricao_final = f"{especificacao} - {variavel}"
+
+                nova_ramificada = Ramificada(
+                    id_especifica=id_especifica,
+                    id_rubrica=fr.rubrica,
+                    cod_ocorrencia=fr.cod_tipo_ocorrencia,
+                    fixo=fr.fixa,
+                    variavel=variavel,
+                    descricao=descricao_final,
+                    valor_unitario=fr.valor_unitario,
+                    atualizado_em=datetime.datetime.now(),
+                    criado_em=datetime.datetime.now(),
+                    status_inativa=False,
+                    cod_fc=fr.cod_fc,
+                    frequencia_alunos=fr.frequencia
+                )
+
+                db.session.add(nova_ramificada)
+
+            db.session.commit()
+
         else:
             print(f"Importação da tabela {nome_tabela} ainda não implementada.")
 

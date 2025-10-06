@@ -177,7 +177,8 @@ def update_all():
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
         {'btn': 'atualizar-verificar_modulacoes_sfr', 'text': 'Atualizar', 'eval': 'verificar_modulacoes_sfr()'},
-        {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+        # {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+        {'btn': 'atualizar-buscar_processos_sei', 'text': 'Atualizar', 'eval': 'buscar_processos_sei()',},
         {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
         {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}
     ]
