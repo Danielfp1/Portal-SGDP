@@ -410,3 +410,36 @@ def gerenciar_acessos(driver: webdriver, cpf: str, perfis_para_adicionar: list =
             click(driver, (By.ID, 'btnSimConfirm'))
             time.sleep(1)
             click(driver, (By.XPATH, '//*[@id="modal-alert"]/div[1]/button'))
+
+
+def excluir(driver: webdriver, cpf: str, data_de_termino: str):
+    """
+    Exclui um servidor do SFR.
+    """
+
+    # Consulta o CPF no SFR
+    consultar_cpf_no_sfr(driver, cpf)
+
+    # Verifica se já se encontra inativo pela situação funcional
+    situacao_funcional_element = get_selected_option(driver, (By.NAME, "formulario:j_id20"))
+    situacao_funcional = situacao_funcional_element.text if situacao_funcional_element else None
+    if situacao_funcional == "Inativo":
+        raise Exception("Servidor já se encontra inativo no SFR.")
+
+    # Seleciona a lotação
+    reload_checker = driver.find_element(By.ID, "formulario:tabelaServidorUnidade:tbody_element")
+    click(driver, (By.NAME, "formulario:tabelaServidorUnidade:0:0:j_id76"))
+
+    # Aguarda a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Adiciona a data de término
+    send_keys(driver, (By.NAME, "formulario:dataTerminoUnidade"), data_de_termino)
+    reload_checker = driver.find_element(By.ID, "formulario:tabelaServidorUnidade:tbody_element")
+    click(driver, (By.ID, "formulario:btnAdicionar"))
+
+    # Aguarda a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Seleciona a situação funcional
+    select_option(driver, (By.NAME, "formulario:j_id20"), "Inativo")

@@ -73,7 +73,7 @@ def _obter_dados():
     return diff
 
 
-def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
+def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: PendenciaSFR = None) -> dict:
     """
     Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
 
@@ -83,6 +83,10 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
     Retorna:
         dict: Dicionário com os dados sugeridos para inserção no SFR.
     """
+
+    # Inicializa as modulações
+    if pendencia:
+        modulacoes = pendencia.dados["modulacoes"]
 
     # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
     for vinculo, modulacao in modulacoes.items():
@@ -222,6 +226,24 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
             # Prioriza o vínculo com maior carga horária
             if int(sugestao_atual["carga_horaria_semanal"]) > int(sugestao["carga_horaria_semanal"]):
                 sugestao = sugestao_atual
+
+    # Verifica por data de exclusão
+    if pendencia and not sugestao["modulado"]:
+        sugestao["situacao_funcional"] = "Inativo"
+
+        # Verifica se o servidor possui vínculos ativos
+        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+        if vinculo.data_fim:
+            sugestao["data_de_termino"] = vinculo.data_fim.strftime("%d/%m/%Y")
+            sugestao["motivo"] = "Rescisão"
+            return sugestao
+
+        # Verifica se o servidor possui aposentadoria
+        aposentadoria = next((ocorrencia 
+                for ocorrencia in pendencia.dados["modulacoes"][str(pendencia.dados["vinculo"])]["ocorrencias"]
+                if "Aposent" in ocorrencia["ocorrencia"]),None)
+        sugestao["data_de_termino"] = aposentadoria["inicio"]
+        sugestao["motivo"] = "Aposentadoria"
 
     return sugestao
 
