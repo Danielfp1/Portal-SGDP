@@ -18,6 +18,7 @@ from selenium.common.exceptions import NoSuchElementException
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroTirarPrintContracheque
 from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for, get_selected_option
+from app.utils.formatacoes_utils import formatar_cpf
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -369,3 +370,43 @@ def remover_dispensa(driver: webdriver, cpf: str, data_de_termino: str) -> None:
     # Verifica se já possui data de término
     else:
         raise Exception("Já possui dispensa de " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[2]").text + " até " + driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[3]").text)
+    
+
+def gerenciar_acessos(driver: webdriver, cpf: str, perfis_para_adicionar: list = [], perfis_para_remover: list = []) -> None:
+    """
+    Concede acesso ao SFR para o servidor.
+    """
+
+    # Acessa a página
+    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps")
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="PORTAL"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Manutenção de Usuários"]'))
+
+    # Busca o servidor
+    send_keys(driver, (By.XPATH, "/html/body/div[3]/fieldset/form/div/table/tbody/tr/td[2]/div/input"), formatar_cpf(cpf))
+    click(driver, (By.XPATH, "/html/body/div[3]/fieldset/form/div/button[1]"))
+    time.sleep(1)
+    
+    # Verifica se o usuário foi encontrado
+    if driver.find_element(By.ID, "modal-alert-text").text == "Usuário não encontrado.":
+        click(driver, (By.XPATH, "/html/body/div[1]/div/div[1]/button"))
+        raise Exception("Usuário não encontrado.")
+
+    # Acessa a aba de acessos
+    click(driver, (By.XPATH, "/html/body/div[3]/fieldset/form/div/button[1]"))
+    select_option(driver, (By.NAME, "Perfis_length"), "100")
+
+    # Adiciona os perfis
+    for perfil in perfis_para_adicionar:
+        send_keys(driver, (By.NAME, "txtCodigo"), perfil)
+        click(driver, (By.XPATH, "//*[@value='Adicionar']"))
+        time.sleep(1)
+        click(driver, (By.XPATH, '//*[@id="modal-alert"]/div[1]/button'))
+
+    # Remove os perfis, se possuir
+    for perfil in perfis_para_remover:
+        if click(driver, (By.XPATH, f"//td[contains(text(), '{perfil}')]/../td[5]/button"), retries=1, exception=False, verbose=False):
+            click(driver, (By.ID, 'btnSimConfirm'))
+            time.sleep(1)
+            click(driver, (By.XPATH, '//*[@id="modal-alert"]/div[1]/button'))

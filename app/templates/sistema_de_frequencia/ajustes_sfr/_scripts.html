@@ -431,11 +431,6 @@
             return;
         }
 
-        // Alerta para confirmar
-        if (!confirm("Tem certeza que deseja concluir esta pendência? Esta ação não poderá ser desfeita.")) {
-            return;
-        }
-
         // Requisição para concluir a pendência
         const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_concluir_pendencia") }}', {
             method: 'POST',
@@ -476,7 +471,7 @@
 
             // Verifica se o ID da pendência está definido
             if (!global_pendencia_id) {
-                alert("Nenhuma pendência selecionada.");
+                modalAviso('error', 'Erro', "Nenhuma pendência selecionada.");
                 return;
             }
 
@@ -497,7 +492,7 @@
 
             // Validações básicas
             if (!sugestao_situacao_funcional || !sugestao_regime || !sugestao_tipo || !sugestao_cargo || !sugestao_lotacao || !sugestao_ch_diaria || !sugestao_ch_semanal || !sugestao_nivel_de_acesso || !sugestao_perfil_ocorrencia || !sugestao_tabela_de_horarios || !sugestao_maquinas_de_ponto || !sugestao_dispensa_de_ponto || !sugestao_data_de_inicio) {
-                alert("Preencha os campos da sugestão.");
+                modalAviso('error', 'Erro', "Preencha os campos da sugestão.");
                 return;
             }
 
@@ -553,7 +548,7 @@
         }
         catch (error) {
             console.error('Erro ao salvar a sugestão:', error);
-            alert("Erro ao salvar a sugestão.");
+            modalAviso('error', 'Erro', 'Erro ao salvar a sugestão.');
         }
         finally {
             destravarPagina();
@@ -597,7 +592,7 @@
         }
         catch (error) {
             console.error('Erro durante a execução:', error);
-            alert("Erro durante a execução.");
+            modalAviso('error', 'Erro', 'Erro durante a execução.');
         }
         finally {
             destravarPagina();

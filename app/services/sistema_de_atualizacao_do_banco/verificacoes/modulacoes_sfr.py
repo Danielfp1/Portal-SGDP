@@ -164,6 +164,11 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict) -> dict:
                         sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' or d.get('tipo_turma') == 'Não possui aulas cadastradas.' for d in modulacao.get("funcoes_regencia", [{'tipo_turma': 'Não possui aulas cadastradas.'}])) else True
                         sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
 
+                    # Os programas aparecem como Regência no resumo, mas não são regência
+                    if modulacao.get("funcoes_programas", []):
+                        sugestao["dispensa_de_ponto"] = False
+                        sugestao["data_de_inicio"] = max(sugestao["data_de_inicio"], max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_programas"]))
+
         # Verifica peculariadades de cada função
         if modulacao.get("funcoes_adm_mag") or modulacao.get("funcoes_regencia") or modulacao.get("funcoes_reagrupamento") or modulacao.get("funcoes_programas"):
             funcoes = modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_regencia", []) + modulacao.get("funcoes_reagrupamento", []) + modulacao.get("funcoes_programas", [])

@@ -51,9 +51,9 @@ def executar_alteracoes_sfr() -> None:
         # except Exception as e:
         #     resposta_do_sistema = "Erro"
             
-        # # Atualiza a pendência na API
-        # response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
-        # response.raise_for_status()
+        # Atualiza a pendência na API
+        response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
+        response.raise_for_status()
 
 
 def incluir_service(driver: webdriver, pendencia: dict) -> None:
@@ -85,8 +85,11 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
     if dispensa_de_ponto != dispensa_de_ponto_atual:
         if dispensa_de_ponto:
             dispensar(driver, cpf, data_de_inicio)
-        # else:
-        #     remover_dispensa(driver, cpf, data_de_inicio)
+        else:
+            remover_dispensa(driver, cpf, data_de_inicio)
+
+    # Concede o acesso ao SFR
+    gerenciar_acessos(driver, cpf, ["298"])
 
     return "Concluído"
 
