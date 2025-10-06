@@ -427,7 +427,7 @@
 
         // Verifica se o ID da pendência está definido
         if (!global_pendencia_id) {
-            alert("Nenhuma pendência selecionada.");
+            modalAviso('error', 'Erro', "Nenhuma pendência selecionada.");
             return;
         }
 
@@ -446,10 +446,21 @@
 
         // Alerta com o resultado
         if (data.status === 'success') {
-            alert("Solicitação concluída com sucesso.");
-            location.reload();
+
+            // Fecha o modal
+            const modalElement = document.getElementById('modalInformacoesServidor');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            modal.hide();
+
+            // Alerta de sucesso
+            modalAviso('success', 'Sucesso', "Solicitação concluída com sucesso.");
+
+            // Atualiza o status da pendência na tabela
+            document.getElementById(`status-solicitacao-${global_pendencia_id}`).innerHTML = 'Concluído';
+
+
         } else {
-            alert("Erro ao concluir a solicitação.");
+            modalAviso('error', 'Erro', "Erro ao concluir a solicitação.");
         }
     }
 
