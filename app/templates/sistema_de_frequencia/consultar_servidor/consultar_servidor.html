@@ -108,7 +108,7 @@
                                 {% for modulacao in data.modulacoes %}
                                 <tr>
                                     <td>{{ modulacao.vinculo }}</td>
-                                    <td>{{ modulacao.unidade.mdl }} - {{ modulacao.unidade.nome_analitico }}</td>
+                                    <td>{{ modulacao.unidade.mdl }} - {{ modulacao.unidade.nome_folha }}</td>
                                     <td>{{ modulacao.unidade.caracteristica or "" }}</td>
                                     <td>{{ modulacao.funcao.id }} - {{ modulacao.funcao.descricao }}</td>
                                     <td class="text-center">{{ modulacao.carga_horaria }}</td>

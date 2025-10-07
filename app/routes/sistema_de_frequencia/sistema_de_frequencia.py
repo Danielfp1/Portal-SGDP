@@ -155,10 +155,11 @@ def ajustes_sfr_page_salvar_sugestao_ajuste():
 
     # Busca os dados da página
     pendencia_id = request.json.get("pendencia_id")
+    tipo_de_ajuste = request.json.get("tipo_de_ajuste")
     sugestao = request.json.get("sugestao")
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/salvar_sugestao_ajuste", json={"pendencia_id": pendencia_id, "sugestao": sugestao})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/salvar_sugestao_ajuste", json={"pendencia_id": pendencia_id, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao})
     data = response.json()
 
     # Renderiza a página

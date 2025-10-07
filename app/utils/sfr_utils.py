@@ -255,7 +255,7 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
             qtd_maquinas += 1
         time.sleep(0.1)
 
-    if qtd_maquinas == 0:
+    if qtd_maquinas == 0 and not dispensa_de_ponto:
         raise Exception("Máquinas de ponto não encontradas.")
     
     # Salva e busca novamente os dados para confirmar

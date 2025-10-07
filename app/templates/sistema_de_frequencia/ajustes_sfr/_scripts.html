@@ -18,14 +18,15 @@
             return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
         }
 
-        // Retorna null se a string não estiver no formato esperado
-        return "";
+        // Tenta retornar a string original se não estiver no formato esperado
+        return dateStr;
     }
 
     /*
     * Limpa os dados do modal
     */
     function limparModal() {
+        document.getElementById('select_vinculos_mdl').innerHTML = '<option value="">Selecione o vínculo.</option>';
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>";
         document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>";
         document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>";
@@ -66,7 +67,7 @@
     /*
     * Define os dados do modal.
     */
-    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, dispensa_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_mdl_html, ocorrencias_html, vinculos_html, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo) {
+    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, dispensa_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_mdl_html, ocorrencias_html, vinculos_html, sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo) {
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>" + cpf;
         document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>" + nome;
         document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>" + situacao_funcional;
@@ -87,6 +88,7 @@
         document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
         document.getElementById("select_vinculos").innerHTML = vinculos_html;
         document.getElementById("select_vinculos_mdl").innerHTML = vinculos_html;
+        document.getElementById('sugestao_tipo_de_ajuste').value = sugestao_tipo_de_ajuste || "";
         document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong>" + sugestao_cpf;
         document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong>" + sugestao_nome;
         document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong><select class='border' id='sugestao_situacao_funcional'>" +
@@ -141,6 +143,7 @@
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
         document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
         document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
+        tipoDePendenciaChange();
     }
 
     /*
@@ -222,7 +225,7 @@
             for (const modulacao of data.modulacoes) {
                 modulacoes_html += `<tr>
                                         <td>${modulacao.vinculo}</td>
-                                        <td>${modulacao.unidade.mdl} - ${modulacao.unidade.nome_analitico}</td>
+                                        <td>${modulacao.unidade.mdl} - ${modulacao.unidade.nome_folha}</td>
                                         <td>${modulacao.unidade.caracteristica || ""}</td>
                                         <td>${modulacao.funcao.id} - ${modulacao.funcao.descricao}</td>
                                         <td class="text-center">${modulacao.carga_horaria}</td>
@@ -285,23 +288,24 @@
         }
 
         // Sugestão de ajuste no SFR
-        const sugestao_cpf = data.servidor ? data.servidor.cpf : "";
-        const sugestao_nome = data.servidor ? data.servidor.nome : "";
-        const sugestao_situacao_funcional = data.sugestao ? data.sugestao.situacao_funcional : "";
-        const sugestao_regime = data.sugestao ? data.sugestao.regime : "";
-        const sugestao_tipo = data.sugestao ? data.sugestao.tipo : "";
-        const sugestao_cargo = data.sugestao ? data.sugestao.cargo : "";
-        const sugestao_lotacao = data.sugestao ? data.sugestao.lotacao : "";
-        const sugestao_ch_diaria = data.sugestao ? data.sugestao.carga_horaria_diaria : "";
-        const sugestao_ch_semanal = data.sugestao ? data.sugestao.carga_horaria_semanal : "";
-        const sugestao_nivel_de_acesso = data.sugestao ? data.sugestao.nivel_de_acesso : "";
-        const sugestao_perfil_ocorrencia = data.sugestao ? data.sugestao.perfil_para_ocorrencia : "";
-        const sugestao_tabela_de_horarios = data.sugestao ? data.sugestao.tabela_de_horarios : "";
-        const sugestao_maquinas_de_ponto = data.sugestao ? data.sugestao.maquinas_de_ponto : "";
-        const sugestao_dispensa_de_ponto = data.sugestao ? data.sugestao.dispensa_de_ponto ? "Sim" : "Não" : "Não";
-        const sugestao_data_de_inicio = data.sugestao ? data.sugestao.data_de_inicio : "";
-        const sugestao_data_de_termino = data.sugestao ? data.sugestao.data_de_termino : "";
-        const sugestao_motivo = data.sugestao ? data.sugestao.motivo : "";
+        const sugestao_tipo_de_ajuste = data.pendencia ? data.pendencia.tipo || "" : "";
+        const sugestao_cpf = data.servidor && data.servidor.cpf ? data.servidor.cpf : "" || "";
+        const sugestao_nome = data.servidor && data.servidor.nome ? data.servidor.nome : "" || "";
+        const sugestao_situacao_funcional = data.sugestao && data.sugestao.situacao_funcional ? data.sugestao.situacao_funcional : "" || "";
+        const sugestao_regime = data.sugestao && data.sugestao.regime ? data.sugestao.regime : "" || "";
+        const sugestao_tipo = data.sugestao && data.sugestao.tipo ? data.sugestao.tipo : "" || "";
+        const sugestao_cargo = data.sugestao && data.sugestao.cargo ? data.sugestao.cargo : "" || "";
+        const sugestao_lotacao = data.sugestao && data.sugestao.lotacao ? data.sugestao.lotacao : "" || "";
+        const sugestao_ch_diaria = data.sugestao && data.sugestao.carga_horaria_diaria ? data.sugestao.carga_horaria_diaria : "" || "";
+        const sugestao_ch_semanal = data.sugestao && data.sugestao.carga_horaria_semanal ? data.sugestao.carga_horaria_semanal : "" || "";
+        const sugestao_nivel_de_acesso = data.sugestao && data.sugestao.nivel_de_acesso ? data.sugestao.nivel_de_acesso : "" || "";
+        const sugestao_perfil_ocorrencia = data.sugestao && data.sugestao.perfil_para_ocorrencia ? data.sugestao.perfil_para_ocorrencia : "" || "";
+        const sugestao_tabela_de_horarios = data.sugestao && data.sugestao.tabela_de_horarios ? data.sugestao.tabela_de_horarios : "" || "";
+        const sugestao_maquinas_de_ponto = data.sugestao && data.sugestao.maquinas_de_ponto ? data.sugestao.maquinas_de_ponto : "" || "";
+        const sugestao_dispensa_de_ponto = data.sugestao && data.sugestao.dispensa_de_ponto ? "Sim" : "Não" || "Não";
+        const sugestao_data_de_inicio = data.sugestao && data.sugestao.data_de_inicio ? data.sugestao.data_de_inicio : "" || "";
+        const sugestao_data_de_termino = data.sugestao && data.sugestao.data_de_termino ? data.sugestao.data_de_termino : "" || "";
+        const sugestao_motivo = data.sugestao && data.sugestao.motivo ? data.sugestao.motivo : "" || "";
 
         // Chama a função que define os dados do modal
         definirModal(
@@ -324,6 +328,7 @@
             ocorrencias_mdl_html,
             ocorrencias_html,
             vinculos_html,
+            sugestao_tipo_de_ajuste,
             sugestao_cpf,
             sugestao_nome,
             sugestao_situacao_funcional,
@@ -490,6 +495,7 @@
             }
 
             // Obtém os valores dos campos de sugestão
+            const sugestao_tipo_de_ajuste = document.getElementById('sugestao_tipo_de_ajuste').value;
             const sugestao_situacao_funcional = document.getElementById('sugestao_situacao_funcional').value;
             const sugestao_regime = document.getElementById('sugestao_regime').value;
             const sugestao_tipo = document.getElementById('sugestao_tipo').value;
@@ -511,6 +517,7 @@
                 headers: {'Content-Type': 'application/json',},
                 body: JSON.stringify({
                     "pendencia_id": global_pendencia_id,
+                    "tipo_de_ajuste": sugestao_tipo_de_ajuste,
                     "sugestao": {
                         "situacao_funcional": sugestao_situacao_funcional,
                         "regime": sugestao_regime,
@@ -606,6 +613,73 @@
         }
         finally {
             destravarPagina();
+        }
+    }
+
+    /*
+    * Evento para mudar os campos do modal de acordo com o tipo de pendência
+    */
+    function tipoDePendenciaChange() {
+        const tipoDePendencia = document.getElementById('sugestao_tipo_de_ajuste').value;
+        const situacaoFuncional = document.querySelector('#sugestao_situacao_funcional_modal select, #sugestao_situacao_funcional_modal input');
+        const regime = document.querySelector('#sugestao_regime_modal select, #sugestao_regime_modal input');
+        const tipo = document.querySelector('#sugestao_tipo_modal select, #sugestao_tipo_modal input');
+        const cargo = document.querySelector('#sugestao_cargo_modal select, #sugestao_cargo_modal input');
+        const lotacao = document.querySelector('#sugestao_lotacao_modal select, #sugestao_lotacao_modal input');
+        const chDiaria = document.querySelector('#sugestao_ch_diaria_modal select, #sugestao_ch_diaria_modal input');
+        const chSemanal = document.querySelector('#sugestao_ch_semanal_modal select, #sugestao_ch_semanal_modal input');
+        const nivelDeAcesso = document.querySelector('#sugestao_nivel_de_acesso_modal select, #sugestao_nivel_de_acesso_modal input');
+        const perfilOcorrencia = document.querySelector('#sugestao_perfil_ocorrencia_modal select, #sugestao_perfil_ocorrencia_modal input');
+        const tabela_de_horarios = document.querySelector('#sugestao_tabela_de_horarios_modal select, #sugestao_tabela_de_horarios_modal input');
+        const maquinas_de_ponto = document.querySelector('#sugestao_maquinas_de_ponto_modal select, #sugestao_maquinas_de_ponto_modal input');
+        const dispensa_de_ponto = document.querySelector('#sugestao_dispensa_de_ponto_modal select, #sugestao_dispensa_de_ponto_modal input');
+        const data_de_inicio = document.querySelector('#sugestao_data_de_inicio_modal select, #sugestao_data_de_inicio_modal input');
+        const data_de_termino = document.querySelector('#sugestao_data_de_termino_modal select, #sugestao_data_de_termino_modal input');
+        if (tipoDePendencia === 'Inclusão') {
+            situacaoFuncional.disabled = false;
+            regime.disabled = false;
+            tipo.disabled = false;
+            cargo.disabled = false;
+            lotacao.disabled = false;
+            chDiaria.disabled = false;
+            chSemanal.disabled = false;
+            nivelDeAcesso.disabled = false;
+            perfilOcorrencia.disabled = false;
+            tabela_de_horarios.disabled = false;
+            maquinas_de_ponto.disabled = false;
+            dispensa_de_ponto.disabled = false;
+            data_de_inicio.disabled = false;
+            data_de_termino.disabled = false;
+        } else if (tipoDePendencia === 'Exclusão') {
+            situacaoFuncional.disabled = false;
+            regime.disabled = true;
+            tipo.disabled = true;
+            cargo.disabled = true;
+            lotacao.disabled = true;
+            chDiaria.disabled = true;
+            chSemanal.disabled = true;
+            nivelDeAcesso.disabled = true;
+            perfilOcorrencia.disabled = true;
+            tabela_de_horarios.disabled = true;
+            maquinas_de_ponto.disabled = true;
+            dispensa_de_ponto.disabled = true;
+            data_de_inicio.disabled = true;
+            data_de_termino.disabled = false;
+        } else if (tipoDePendencia === 'Alteração de carga horária') {
+            situacaoFuncional.disabled = true;
+            regime.disabled = true;
+            tipo.disabled = true;
+            cargo.disabled = true;
+            lotacao.disabled = true;
+            chDiaria.disabled = false;
+            chSemanal.disabled = false;
+            nivelDeAcesso.disabled = true;
+            perfilOcorrencia.disabled = true;
+            tabela_de_horarios.disabled = false;
+            maquinas_de_ponto.disabled = true;
+            dispensa_de_ponto.disabled = true;
+            data_de_inicio.disabled = false;
+            data_de_termino.disabled = true;
         }
     }
 </script>

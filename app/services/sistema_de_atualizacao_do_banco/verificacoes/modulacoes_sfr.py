@@ -100,6 +100,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
         sugestao["tipo"] = "Civil Efetivo"
         sugestao["carga_horaria_diaria"] = "08:00"
         sugestao["carga_horaria_semanal"] = "40"
+        sugestao["carga_horaria_semanal_flag"] = 0 # campo de controle para comparação de múltiplos vínculos
         sugestao["tabela_de_horarios"] = "3698"
         sugestao["nivel_de_acesso"] = "Somente próprios dados"
         sugestao["perfil_para_ocorrencia"] = "Servidor"
@@ -135,6 +136,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                     sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
                     if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
                         sugestao["carga_horaria_semanal"] = "30"
+                        sugestao["carga_horaria_semanal_flag"] = 30
                         sugestao["carga_horaria_diaria"] = "06:00"
                         sugestao["tabela_de_horarios"] = "3863" if any(d.get('turno') == 'MAT.' for d in modulacao["funcoes_regencia"]) else "3864"
                         
@@ -146,10 +148,12 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
 
                     elif tipo_unidade == "Tempo Integral - 9h":
                         sugestao["carga_horaria_semanal"] = "40"
+                        sugestao["carga_horaria_semanal_flag"] = 40
                         sugestao["carga_horaria_diaria"] = "08:00"
                         sugestao["tabela_de_horarios"] = "3744"
                     elif tipo_unidade == "Tempo Integral - duplo 7h":
                         sugestao["carga_horaria_semanal"] = "40"
+                        sugestao["carga_horaria_semanal_flag"] = 40
                         sugestao["carga_horaria_diaria"] = "08:00"
                         sugestao["tabela_de_horarios"] = "3698"
                     break
@@ -158,6 +162,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                 if modulacao_resumo["modulacao"] == "ADM/MAG":
                     sugestao["carga_horaria_semanal"] = modulacao_resumo["total"]
                     sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
+                    sugestao["carga_horaria_semanal_flag"] = int(modulacao_resumo["total"])
                     sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
                     sugestao["data_de_inicio"] = modulacao["funcoes_adm_mag"][0]["data_inicial"] if modulacao.get("funcoes_adm_mag") else sugestao["data_de_inicio"]
                     break
@@ -184,6 +189,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                 if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
                     sugestao["carga_horaria_diaria"] = "12:00"
                     sugestao["carga_horaria_semanal"] = "40"
+                    sugestao["carga_horaria_semanal_flag"] = 40
                     sugestao["tabela_de_horarios"] = "1290"
                     sugestao["data_de_inicio"] = funcao["data_inicial"]
                     return sugestao
@@ -220,11 +226,11 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                 continue
 
             # Prioriza o vínculo com maior carga horária
-            if int(sugestao_atual["carga_horaria_semanal"]) > int(sugestao["carga_horaria_semanal"]):
+            if int(sugestao_atual["carga_horaria_semanal_flag"]) > int(sugestao["carga_horaria_semanal_flag"]):
                 sugestao = sugestao_atual
 
     # Verifica por data de exclusão
-    if pendencia and not sugestao["modulado"]:
+    if pendencia and pendencia.tipo == "Exclusão" and not sugestao["modulado"]:
         sugestao["situacao_funcional"] = "Inativo"
 
         # Verifica se o servidor possui vínculos ativos
