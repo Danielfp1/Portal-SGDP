@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 # Imports locais
 from app.config.config import create_context
 from app.utils.encode_utils import decode
+import random
 
 # =================================================================================================================================================================
 # Script
@@ -96,9 +97,10 @@ if __name__ == "__main__":
         subprocess.run([r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe", r"installer.iss"], check=True)
 
         logging.info("Substituindo os instaladores antigos...")
+        random_number = random.randint(1000, 9999)
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
@@ -106,7 +108,7 @@ if __name__ == "__main__":
 
         while True:
             try:
-                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')}.exe")
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
                 break
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
