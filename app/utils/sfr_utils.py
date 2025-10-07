@@ -246,14 +246,15 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
         if input_element.is_selected():
             driver.execute_script("arguments[0].click();", input_element) # Desmarca todas as máquinas
 
-    for maquina in maquinas_de_ponto:
-        maquina_elements = driver.find_elements(By.XPATH, f"//span[contains(text(), '{maquina}')]")
-        for maquina_element in maquina_elements:
-            parent_element = maquina_element.find_element(By.XPATH, "..")
-            input_child = parent_element.find_element(By.TAG_NAME, "input")
-            driver.execute_script("arguments[0].click();", input_child)
-            qtd_maquinas += 1
-        time.sleep(0.1)
+    if not (maquinas_de_ponto == [] or maquinas_de_ponto == ['']):
+        for maquina in maquinas_de_ponto:
+            maquina_elements = driver.find_elements(By.XPATH, f"//span[contains(text(), '{maquina}')]")
+            for maquina_element in maquina_elements:
+                parent_element = maquina_element.find_element(By.XPATH, "..")
+                input_child = parent_element.find_element(By.TAG_NAME, "input")
+                driver.execute_script("arguments[0].click();", input_child)
+                qtd_maquinas += 1
+            time.sleep(0.1)
 
     if qtd_maquinas == 0 and not dispensa_de_ponto:
         raise Exception("Máquinas de ponto não encontradas.")
