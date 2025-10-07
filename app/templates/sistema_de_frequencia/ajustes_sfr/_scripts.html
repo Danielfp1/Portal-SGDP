@@ -213,7 +213,7 @@
         let modulacoes_html = "";
         if (!data.modulacoes || data.modulacoes.length === 0) {
             modulacoes_html = `<tr>
-                                    <td colspan="5" class="text-center text-muted py-4">
+                                    <td colspan="6" class="text-center text-muted py-4">
                                         <i class="fas fa-info-circle me-2"></i>
                                         Nenhuma modulação ativa encontrada.
                                     </td>
@@ -223,6 +223,7 @@
                 modulacoes_html += `<tr>
                                         <td>${modulacao.vinculo}</td>
                                         <td>${modulacao.unidade.mdl} - ${modulacao.unidade.nome_analitico}</td>
+                                        <td>${modulacao.unidade.caracteristica || ""}</td>
                                         <td>${modulacao.funcao.id} - ${modulacao.funcao.descricao}</td>
                                         <td class="text-center">${modulacao.carga_horaria}</td>
                                         <td class="text-center">${modulacao.data_inicio}</td>
