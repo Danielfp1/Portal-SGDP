@@ -108,9 +108,9 @@ def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, sock
         # Retorna True se o login foi realizado com sucesso
         return True
     
-    # # Envia mensagem de erro para o frontend de acordo com a flag socket
-    # if socket:
-    #     socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
 
     # # Se o login falhou, lança exceção
     # if exception:
