@@ -37,19 +37,19 @@ def executar_alteracoes_sfr() -> None:
     # Executa as alterações
     for pendencia in pendencias:
 
-        # try:
-        match pendencia["tipo"]:            
-                case "Inclusão":
-                    resposta_do_sistema = incluir_service(driver, pendencia)
-                case "Exclusão":
-                    resposta_do_sistema = excluir_service(driver, pendencia)
-                case "Alteração de carga horária":
-                    resposta_do_sistema = alterar_carga_horaria(driver, pendencia)
-                case _:
-                    raise ValueError("Tipo de ajuste desconhecido.")
+        try:
+            match pendencia["tipo"]:            
+                    case "Inclusão":
+                        resposta_do_sistema = incluir_service(driver, pendencia)
+                    case "Exclusão":
+                        resposta_do_sistema = excluir_service(driver, pendencia)
+                    case "Alteração de carga horária":
+                        resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
+                    case _:
+                        raise ValueError("Tipo de ajuste desconhecido.")
             
-        # except Exception as e:
-        #     resposta_do_sistema = "Erro"
+        except Exception as e:
+            resposta_do_sistema = "Erro"
             
         # Atualiza a pendência na API
         response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
@@ -114,9 +114,19 @@ def excluir_service(driver: webdriver, pendencia: dict) -> None:
     return "Concluído"
 
 
-def alterar_carga_horaria(driver: webdriver, pendencia: dict) -> None:
+def alterar_carga_horaria_service(driver: webdriver, pendencia: dict) -> None:
     """
     Altera a carga horária de um servidor no SFR.
     """
 
-    pass
+    # Extrai os dados
+    cpf = pendencia["servidor"]["cpf"]
+    carga_horaria_diaria = pendencia["dados"]["sugestao"]["carga_horaria_diaria"]
+    carga_horaria_semanal = pendencia["dados"]["sugestao"]["carga_horaria_semanal"]
+    tabela_de_horarios = pendencia["dados"]["sugestao"]["tabela_de_horarios"]
+    data_de_inicio = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+
+    # Altera a carga horária do servidor no SFR
+    alterar_carga_horaria(driver, cpf, carga_horaria_diaria, carga_horaria_semanal, tabela_de_horarios, data_de_inicio)
+
+    return "Concluído"

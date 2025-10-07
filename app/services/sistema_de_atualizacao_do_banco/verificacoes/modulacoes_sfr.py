@@ -130,15 +130,8 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
         if modulacao.get("resumo"):
             for modulacao_resumo in modulacao.get("resumo"):
 
-                # Verifica a carga horária das funções administrativas e de magistério
-                if modulacao_resumo["modulacao"] == "ADM/MAG":
-                    sugestao["carga_horaria_semanal"] = modulacao_resumo["total"]
-                    sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
-                    sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
-                    sugestao["data_de_inicio"] = modulacao["funcoes_adm_mag"][0]["data_inicial"] if modulacao.get("funcoes_adm_mag") else sugestao["data_de_inicio"]
-
-                # Verifica a carga horária do período integral
-                elif modulacao_resumo["modulacao"] == "Regência" and modulacao_resumo["integral"] != '-':
+                # Verifica se se trata de um professor em unidade de tempo integral
+                if modulacao_resumo["modulacao"] == "Regência" and modulacao_resumo["integral"] != '-':
                     sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
                     if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
                         sugestao["carga_horaria_semanal"] = "30"
@@ -159,9 +152,18 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                         sugestao["carga_horaria_semanal"] = "40"
                         sugestao["carga_horaria_diaria"] = "08:00"
                         sugestao["tabela_de_horarios"] = "3698"
+                    break
+
+                # Verifica a carga horária das funções administrativas e de magistério
+                if modulacao_resumo["modulacao"] == "ADM/MAG":
+                    sugestao["carga_horaria_semanal"] = modulacao_resumo["total"]
+                    sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
+                    sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
+                    sugestao["data_de_inicio"] = modulacao["funcoes_adm_mag"][0]["data_inicial"] if modulacao.get("funcoes_adm_mag") else sugestao["data_de_inicio"]
+                    break
                 
                 # Adiciona dispensa de ponto para os professores que não possuem aulas em turmas integrais
-                elif modulacao_resumo["modulacao"] == "Regência":
+                if modulacao_resumo["modulacao"] == "Regência":
                     
                     # Verifica se o servidor não possui outra função de adm/mag ou programas antes de adicionar uma dispensa
                     if not any(d for d in modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_programas", [])):
@@ -202,12 +204,6 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                 if funcao in ["581", "738"]:
                     sugestao["data_de_inicio"] = funcao["data_inicial"]
                     sugestao["buscar_maquinas_especificas"] = True
-
-                # Verifica a carga horária
-                if funcao.get("ch_semanal"):
-                    if funcao.get("tipo_ch") == "Hora":
-                        sugestao["carga_horaria_semanal"] = funcao["ch_semanal"]
-                        sugestao["carga_horaria_diaria"] = "08:00" if funcao["ch_semanal"] == "40" else "06:00" if funcao["ch_semanal"] == "30" else "04:00"
 
         # Adiciona a sugestão na modulação
         modulacao["sugestao"] = sugestao

@@ -8,11 +8,18 @@
     * Converte uma string no formato DD/MM/AAAA para YYYY-MM-DD (formato aceito pelo input date)
     */
     function formatString(dateStr) {
+
+        // Verifica se a string está vazia ou nula
+        if (!dateStr) return "";
+
+        // Divide a string em partes
         let parts = dateStr.split('/');
         if (parts.length === 3) {
             return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
         }
-        return null;
+
+        // Retorna null se a string não estiver no formato esperado
+        return "";
     }
 
     /*
@@ -132,13 +139,8 @@
             "<option value='Não'" + (sugestao_dispensa_de_ponto === 'Não' ? " selected" : "") + ">Não</option>" +
             "</select>";
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
-
-        try {
-            document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
-        } catch {
-            document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value=''>";
-            document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
-        }
+        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
+        document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
     }
 
     /*
@@ -589,7 +591,7 @@
             if (data.status === 'success') {
                 modalAviso('success', 'Sucesso', 'Execução finalizada.');
             } else {
-                modalAviso('danger', 'Erro', 'Erro durante a execução.');
+                modalAviso('error', 'Erro', 'Erro durante a execução.');
             }
 
             // Evento para quando o modal de aviso for fechado

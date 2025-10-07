@@ -282,8 +282,6 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
         if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
             raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
 
-    return "Concluído"
-
 
 def dispensar(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
     """
@@ -456,3 +454,55 @@ def excluir(driver: webdriver, cpf: str, data_de_termino: str, inativo_exception
     alerta.accept()
     if text != "Servidor salvo com sucesso!":
         raise Exception(f"Erro ao salvar dados do servidor: {text}")
+    
+
+def alterar_carga_horaria(driver: webdriver, cpf: str, carga_horaria_diaria: str, carga_horaria_semanal: str, tabela_de_horarios: str = None, data_de_inicio: str = None) -> None:
+    """
+    Altera a carga horária de um servidor no SFR.
+    """
+
+    # Consulta o CPF no SFR
+    consultar_cpf_no_sfr(driver, cpf)
+
+    # Insere a carga horária diária e semanal
+    send_keys(driver, (By.ID, "formulario:cargaHorariaDiaria"), carga_horaria_diaria)
+    send_keys(driver, (By.ID, "formulario:cargaHorariaSemanal"), carga_horaria_semanal)
+
+    # Salva e busca novamente os dados para confirmar
+    if not tabela_de_horarios:
+
+        # Salva
+        click_on_invisible_element(driver, (By.ID, "formulario:botaoIncluir"))
+
+        # Verifica o alerta
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text != "Servidor salvo com sucesso!":
+            raise Exception(f"Erro ao salvar dados do servidor: {text}")
+
+        return
+
+    # Adiciona a tabela de horários
+    salvar_e_reconsultar_cpf_no_sfr(driver, cpf)
+
+    # Insere a tabela de horários
+    reload_checker = driver.find_element(By.ID, "formulario:gridTabela:tbody_element")
+    send_keys(driver, (By.ID, "formulario:numeroHorario"), tabela_de_horarios)
+    send_keys(driver, (By.ID, "formulario:campoDataInicio"), data_de_inicio)
+    click(driver, (By.ID, "formulario:j_id114"))
+
+    # Confirma 
+    if driver.switch_to.alert.text == "Não será possível desfazer essa operação. Deseja prosseguir com a atribuição da tabela?":
+        driver.switch_to.alert.accept()
+
+    # Espera a atualização da tabela
+    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
+            raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
