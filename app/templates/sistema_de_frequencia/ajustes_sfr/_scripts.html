@@ -597,15 +597,29 @@
 
             // Alerta com o resultado
             if (data.status === 'success') {
+
+                // Alerta de sucesso
                 modalAviso('success', 'Sucesso', 'Execução finalizada.');
+
+                // Evento para quando o modal de aviso for fechado
+                document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                    location.reload() // Recarrega a página assim que o modal fecha
+                });
+
             } else {
-                modalAviso('error', 'Erro', 'Erro durante a execução.');
+                if (data.message !== 'Erro durante o login.') {
+
+                    // Modal de aviso com o erro retornado
+                    modalAviso('error', 'Erro', 'Erro durante a execução.');
+
+                    // Evento para quando o modal de aviso for fechado
+                    document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                        location.reload() // Recarrega a página assim que o modal fecha
+                    });
+                }
             }
 
-            // Evento para quando o modal de aviso for fechado
-            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
-                location.reload() // Recarrega a página assim que o modal fecha
-            });
+
         }
         catch (error) {
             console.error('Erro durante a execução:', error);

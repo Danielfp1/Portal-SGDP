@@ -31,7 +31,8 @@ def executar_alteracoes_sfr() -> None:
 
     # Inicia o navegador
     driver = iniciar_chrome()
-    realizar_login_portal_antigo(driver)
+    if not realizar_login_portal_antigo(driver):
+        return False
     acessar_sfr(driver, portal='Portal Antigo')
 
     # Executa as alterações
@@ -54,6 +55,8 @@ def executar_alteracoes_sfr() -> None:
         # Atualiza a pendência na API
         response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
         response.raise_for_status()
+
+    return True
 
 
 def incluir_service(driver: webdriver, pendencia: dict) -> None:

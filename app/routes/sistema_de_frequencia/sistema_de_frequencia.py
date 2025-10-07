@@ -177,7 +177,8 @@ def ajustes_sfr_page_executar_alteracoes():
     try:
 
         # Executa as alterações
-        executar_alteracoes_sfr()
+        if not executar_alteracoes_sfr():
+            return {"status": "error", "message": "Erro durante o login."}, 500
 
         # Renderiza a página
         return {"status": "success", "message": "Alterações finalizadas."}, 200
