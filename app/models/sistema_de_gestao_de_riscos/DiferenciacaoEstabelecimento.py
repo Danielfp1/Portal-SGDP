@@ -18,20 +18,22 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    pass
+    from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
 # =================================================================================================================================================================
 
-class Ajuste(db.Model):
+class DiferenciacaoEstabelecimento(db.Model):
     #  Define o nome da tabela no banco de dados
-    __tablename__ = "SGDP_SISTEMA_GESTAO_DE_RISCOS_AJUSTES"
+    __tablename__ = "SGDP_SISTEMA_GESTAO_DE_RISCOS_DIFERENCIACOES_ESTABELECIMENTOS"
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    tipo_ajuste:                    Mapped[str] = mapped_column(String(30)) # Tipo de ajuste, ex.: "Inclusão", "Exclusão", "Alteração".
-    detalhes_ocorrencia:            Mapped[dict] = mapped_column(db.JSON) # Dados da consulta interna da ocorrência.
+    cbo:                            Mapped[str] = mapped_column(String(100)) # CBO do cargo.
+    cargo:                          Mapped[Optional[str]] = mapped_column(String(100)) # Nome do cargo.
+    setor:                          Mapped[str] = mapped_column(String(100)) # Nome do setor.
+    estabelecimento:                Mapped[int] = mapped_column() # Código do estabelecimento em que deve ser realizada a diferenciação.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

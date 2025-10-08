@@ -332,8 +332,8 @@ def initialize_models():
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
-    from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
-    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
+    from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
+    from app.models.sistema_de_gestao_de_riscos.DiferenciacaoEstabelecimento import DiferenciacaoEstabelecimento
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
