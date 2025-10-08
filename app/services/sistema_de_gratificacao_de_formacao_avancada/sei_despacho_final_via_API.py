@@ -243,9 +243,8 @@ def gerar_despacho_sei(data):
 
                 # Se a unidade superior for o gabinete, encaminha para a lotação:
                 if '00405' in unidades or '405' in unidades:
-                    unidades.remove('00405')
-                    unidades.remove('405')
-                    unidades.append(processo['vinculos'][0]['mdl'])
+                    unidades.remove('00405') if '00405' in unidades else unidades.remove('405')
+                    unidades.append(f'{processo['vinculos'][0]['mdl']:05}')
                 
                 # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')
