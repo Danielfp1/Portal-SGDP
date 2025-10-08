@@ -5,16 +5,11 @@
         // Impede o envio do formulário
         event.preventDefault();
 
-        // // Verifica pelas credenciais do SGG e do MDL
-        // if (!await getCredentials('SGG'))
-        // {
-        //     return;
-        // }
-
-        // if (!await getCredentials('Modulacao'))
-        // {
-        //     return;
-        // }
+        // Verifica pelas credenciais do SGG e do MDL
+        if (!await getCredentials('SGG'))
+        {
+            return;
+        }
 
         // Trava a página
         travarPagina();
