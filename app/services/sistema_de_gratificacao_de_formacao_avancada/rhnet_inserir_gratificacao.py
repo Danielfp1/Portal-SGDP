@@ -7,6 +7,7 @@
 # Imports locais
 import calendar
 from datetime import datetime, timedelta
+from lib2to3.pgen2 import driver
 import time
 import logging
 from app.config.requests import requests_session
@@ -143,6 +144,14 @@ def incluir_rhnet (data):
 
                         click(driver, (By.XPATH, '//input[@value="Incluir"]'))
                         
+                        # Localiza o select (por id, nome, xpath, etc.)
+                        select_element = driver.find_element(By.NAME, "txtStatusVinculo")
+
+                        # Verifica se está habilitado
+                        if select_element.is_enabled():
+                            select = Select(select_element)
+                            select.select_by_value("S")
+
                         # Busca o vinculo desejado
                         select_element = WebDriverWait(driver, 10).until(
                             EC.presence_of_element_located((By.NAME, "codVinculo"))

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.base.RubricaVinculo import Rubrica
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
+    from app.models.sistema_de_fcs.Ramificada import Ramificada
     # from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
 
 class FCsRamificadas(db.Model):
@@ -58,4 +59,5 @@ class FCsRamificadas(db.Model):
     fc_geral:                   Mapped[List["FCsGeral"]] = db.relationship("FCsGeral", back_populates='fcs_ramificadas')
     rubrica_fc:                 Mapped["Rubrica"] = db.relationship("Rubrica", back_populates='fcs_ramificadas')
     fcs_servidores:             Mapped["FCsServidor"] = db.relationship("FCsServidor", back_populates='fc_ramificada')
+    ramificada_nova:            Mapped[List["Ramificada"]] = db.relationship("Ramificada", back_populates='ramificada_antiga')
     # vagas:                      Mapped[List["FCsVagas"]] = db.relationship("FCsVagas", back_populates='id_fc_ramificada')

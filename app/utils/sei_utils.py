@@ -794,7 +794,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
         
         for unidade in unidades:
             # Digita código da unidade
-            send_keys(driver, (By.ID, "txtUnidade"), unidade)
+            send_keys(driver, (By.ID, "txtUnidade"), unidade, check_value=False)
             # Aguarda busca do código
             WebDriverWait(driver, 5).until(EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtUnidade']/ul/li/a")))
             # Seleciona unidade

@@ -195,7 +195,7 @@ def gerar_despacho_sei(data):
                 corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
+                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'] if processo['vinculos'][0]['nome_unidade_superior'] != "GABINETE DO SECRETÁRIO" else processo['vinculos'][0]['unidade'])
                 
                 assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
                 
@@ -242,9 +242,9 @@ def gerar_despacho_sei(data):
                 salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
 
                 # Se a unidade superior for o gabinete, encaminha para a lotação:
-                if '00405' in unidades:
-                    unidades.remove('00405')
-                    unidades.append(processo['vinculos'][0]['mdl'])
+                if '00405' in unidades or '405' in unidades:
+                    unidades.remove('00405') if '00405' in unidades else unidades.remove('405')
+                    unidades.append(f'{processo['vinculos'][0]['mdl']:05}')
                 
                 # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')
