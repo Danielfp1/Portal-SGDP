@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_servidores_service, importar_setores_service, importar_funcoes_servidores_service, alocar_setores_service
+from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_servidores_service, importar_setores_service, importar_funcoes_servidores_service, alocar_setores_service, diferenciar_cargos
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -69,11 +69,20 @@ def alocar_setores_page_alocar_setores():
     Rota para a alocação de setores pelo Selenium.
     """
 
-    # Busca os parâmetros da página
-    mudancas = request.json.get('mudancas', [])
+    try:
 
-    # Busca os servidores do sistema SGG
-    resultado = alocar_setores_service(mudancas)
+        # Busca os parâmetros da página
+        mudancas = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
 
-    # Retorna o resultado
-    return resultado, 200
+        # Diferencia os cargos
+        diferenciar_cargos(mudancas, codigo_estabelecimento)
+
+        # Busca os servidores do sistema SGG
+        resultado = alocar_setores_service(mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500

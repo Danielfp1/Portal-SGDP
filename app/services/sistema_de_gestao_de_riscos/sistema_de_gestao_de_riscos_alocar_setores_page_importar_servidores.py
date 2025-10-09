@@ -12,7 +12,6 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from app.utils.sgg_utils import extrair_dados_tabela_funcionarios_sgg, login_sgg, acessar_primeiro_servidor_e_extrair_setores, alocar_setor, navegar_para_a_lista_de_funcionarios_sgg
 from sqlalchemy import text
 
 # Imports locais
@@ -22,6 +21,7 @@ from app.utils.log_utils import registrar_log
 from app.config.db import db
 from app.utils.mdl_utils import realizar_login, consultar_modulacao_servidor
 from app.config.socketio import socketio
+from app.utils.sgg_utils import extrair_dados_tabela_funcionarios_sgg, login_sgg, acessar_primeiro_servidor_e_extrair_setores, alocar_setor, inserir_diferenciacao, navegar_para_a_lista_de_funcionarios_sgg
 
 # =================================================================================================================================================================
 # Funções
@@ -175,3 +175,35 @@ def alocar_setores_service(mudancas: list) -> bool:
             socketio.emit('setor_alocado', {"status": "error", "mensagem": str(e), "Código RH": mudanca["Código RH"]})
 
     return mudancas
+
+
+def diferenciar_cargos(mudancas: list, codigo_estabelecimento: str) -> None:
+    """Diferencia os cargos dos servidores."""
+
+    global driver
+    global sessao_sgg
+
+    # Chama a API para diferenciar os cargos
+    response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/diferenciar_cargos", json={"mudancas": mudancas, "codigo_estabelecimento": codigo_estabelecimento}, timeout=600)
+    json = response.json()
+
+    # Verifica se houve erro
+    if json["status"] != "success":
+        raise Exception(json["message"])
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_sgg:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+        sessao_sgg = True
+    else:
+        driver.get("https://app.sgg.net.br/index.php")
+
+    # Insere as novas diferenciações no banco
+    diferenciacoes = json["data"]
+    for diferenciacao in diferenciacoes:
+        resposta_do_sistema = inserir_diferenciacao(driver, diferenciacao)
+        if not "sucesso" in resposta_do_sistema.lower():
+            raise Exception(f"Erro ao inserir diferenciação do cargo {diferenciacao['cargo']} no setor {diferenciacao['setor']}: {resposta_do_sistema}")
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
+        json = response.json()
