@@ -270,14 +270,12 @@ def alocar_setor(driver: webdriver, servidor: dict):
             # Envia o CBO do cargo
             send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
 
-            # Aguarda um pouco caso apareça múltiplas opções
-            time.sleep(2)
-
             # Checa se o cargo apareceu na tabela
-            click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
-
-            # Aguarda carregar corretamente
-            time.sleep(2)
+            trs = driver.find_elements(By.XPATH, "//tr[@class='TabelaListagemTroca' or @class='trTabelaListagem']")
+            for tr in trs:
+                if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text:
+                    tr.click()
+                    break
 
             # Salva as alterações
             click(driver, (By.ID, "id_adiciona_salvar"))
