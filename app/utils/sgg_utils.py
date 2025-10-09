@@ -55,7 +55,11 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
 
     # Navega para a página
     driver.switch_to.default_content()
-    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    try:
+        click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    except:
+        click(driver, (By.CLASS_NAME, "x-tool-close")) # Fecha possíveis modais abertos
+        click(driver, (By.XPATH, "//*[text()='Empresas']"))
     switch_to_frame(driver, (By.NAME, "iframemeio"))
     click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
     click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
