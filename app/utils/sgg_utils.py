@@ -207,10 +207,6 @@ def cargo_existe_no_setor(driver: webdriver, servidor: dict) -> bool:
 
 def alocar_setor(driver: webdriver, servidor: dict):
     """Aloca o setor para o servidor no sistema SGG."""
-
-    # Verifica se o setor atual é o mesmo que o setor a ser alocado
-    if servidor['Setor'] == servidor['Setor a ser alocado']:
-        return
     
     # Busca o servidor
     send_keys(driver, (By.NAME, "busca_padrao"), servidor['CPF'])
@@ -230,7 +226,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Navega para a página
     click(driver, (By.XPATH, "//*[text()='Transferir']"))
-
+    
     # Aguarda o setor aparecer
     while not driver.find_elements(By.CLASS_NAME, "trTabelaListagemTroca"):
 
@@ -238,8 +234,13 @@ def alocar_setor(driver: webdriver, servidor: dict):
         click(driver, (By.NAME, "setor"))
         time.sleep(1)
 
+    # Verifica se o setor atual é o mesmo que o setor a ser alocado
+    if servidor['Setor a ser alocado'] in driver.find_element(By.ID, "span_cargo_atual").text:
+        servidor['Resultado'] = "Sucesso. Servidor já se encontra no setor correto."
+        return
+
     # Verifica se o setor foi encontrado e clica
-    if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Setor']}']"):
+    if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Setor a ser alocado']}']"):
         click(driver, (By.XPATH, f"//*[text()='{servidor['Setor a ser alocado']}']"))
     else:
         click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"))
