@@ -271,7 +271,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
             send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
 
             # Checa se o cargo apareceu na tabela
-            trs = driver.find_elements(By.XPATH, "//tr[@class='TabelaListagemTroca' or @class='trTabelaListagem']")
+            trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
             for tr in trs:
                 if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text:
                     tr.click()
@@ -376,7 +376,7 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
             send_keys(driver, (By.ID, "cargo_add"), diferenciacao['cbo'])
 
             # Checa se o cargo apareceu na tabela
-            trs = driver.find_elements(By.XPATH, "//tr[@class='TabelaListagemTroca' or @class='trTabelaListagem']")
+            trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
             for tr in trs:
                 if diferenciacao['cargo'] in tr.text and diferenciacao['subtitulo'] in tr.text:
                     tr.click()
