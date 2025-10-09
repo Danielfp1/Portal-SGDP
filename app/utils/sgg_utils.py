@@ -207,6 +207,10 @@ def cargo_existe_no_setor(driver: webdriver, servidor: dict) -> bool:
 
 def alocar_setor(driver: webdriver, servidor: dict):
     """Aloca o setor para o servidor no sistema SGG."""
+
+    # Verifica se o setor atual é o mesmo que o setor a ser alocado
+    if servidor['Setor'] == servidor['Setor a ser alocado']:
+        return
     
     # Busca o servidor
     send_keys(driver, (By.NAME, "busca_padrao"), servidor['CPF'])
