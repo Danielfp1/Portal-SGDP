@@ -223,11 +223,11 @@ def alocar_setor(driver: webdriver, servidor: dict):
     # Navega para a página
     click(driver, (By.XPATH, "//*[text()='Transferir']"))
 
-    # Abre os setores
-    click(driver, (By.NAME, "setor"))
-
-    # Aguarda o setor aparecer e clica
+    # Aguarda o setor aparecer
     while not driver.find_elements(By.CLASS_NAME, "trTabelaListagemTroca"):
+
+        # Abre os setores
+        click(driver, (By.NAME, "setor"))
         time.sleep(1)
 
     # Verifica se o setor foi encontrado e clica
@@ -302,3 +302,87 @@ def alocar_setor(driver: webdriver, servidor: dict):
     while driver.find_element(By.ID, "espaco_mensagens").text == "":
         time.sleep(1)
     servidor["Resultado"] = driver.find_element(By.ID, "espaco_mensagens").text
+
+
+def navegar_para_a_lista_de_setores_sgg(driver: webdriver, codigo_estabelecimento: str):
+    """Navega para a lista de setores no sistema SGG."""
+
+    # Navega para a página
+    driver.switch_to.default_content()
+    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    switch_to_frame(driver, (By.NAME, "iframemeio"))
+    click(driver, (By.XPATH, "//*[contains(text(),'Setor')]"))
+    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+
+    # Filtra pelo estabelecimento
+    while True:
+        try:
+            inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
+            if not inputEmpresa.is_selected():
+                inputEmpresa.click()
+            send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+            break
+        except UnexpectedAlertPresentException as e:
+            try:
+                driver.switch_to.alert.accept()
+            except:
+                pass
+            time.sleep(1)
+            continue
+
+    # Pesquisa
+    click(driver, (By.ID, "botao_pesquisar"))
+
+
+def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
+    """Insere uma diferenciação no sistema SGG."""
+
+    try:
+
+        navegar_para_a_lista_de_setores_sgg(driver, diferenciacao["codigo_estabelecimento"])
+
+        # Acessa o setor
+        driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a").click()
+
+        # Abre o modal para adicionar o novo cargo
+        click(driver, (By.XPATH, "//*[@data-title='Cadastrar novo cargo']"))
+        switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
+
+        # Adiciona o novo cargo
+        send_keys(driver, (By.NAME, "cargo"), diferenciacao["cargo"], retries=1)
+        send_keys(driver, (By.NAME, "CBO"), diferenciacao["cbo"])
+        click(driver, (By.ID, "check_atividade"))
+        send_keys(driver, (By.NAME, "atividade"), diferenciacao["subtitulo"])
+        send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', ''))
+        click(driver, (By.XPATH, "//*[@data-title='Salvar']"))
+
+        # Retorna para o frame principal
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "iframemeio"))
+
+        # Fecha o modal
+        click(driver, (By.CLASS_NAME, "x-tool-close"))
+
+        # Verifica se o cargo foi adicionado na tabela de cargos
+        if len(driver.find_element(By.ID, "tab_cargo").find_elements(By.XPATH, f"//*[text()='{diferenciacao['cargo']}']")) == 0:
+            
+            # Envia o CBO do cargo
+            send_keys(driver, (By.ID, "cargo_add"), diferenciacao['cbo'])
+
+            # Checa se o cargo apareceu na tabela
+            trs = driver.find_elements(By.XPATH, "//tr[@class='TabelaListagemTroca' or @class='trTabelaListagem']")
+            for tr in trs:
+                if diferenciacao['cargo'] in tr.text and diferenciacao['subtitulo'] in tr.text:
+                    tr.click()
+                    break
+
+        # Salva as alterações
+        click(driver, (By.XPATH, "//*[text()='Editar Cadastro']"))
+
+        # Busca a mensagem de sucesso
+        while driver.find_element(By.ID, "espaco_mensagens").text == "":
+            time.sleep(1)
+        return driver.find_element(By.ID, "espaco_mensagens").text
+    
+    except Exception as e:
+        return str(e)

@@ -76,10 +76,18 @@
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ mudancas: mudancasSetores })
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}' }),
             });
             const result = await response.json();
-            alert("Alocação finalizada!");
+
+            // Verifica se houve erro na resposta
+            if (response.status !== 200) {
+                modalAviso('danger', 'Erro', result.message || 'Ocorreu um erro ao alocar os setores.');
+            }
+            else {
+                modalAviso('Sucesso', `Alocação finalizada.`, 'success');
+            }
+
         } finally {
             destravarPagina();
         }
