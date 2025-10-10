@@ -142,7 +142,10 @@ def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
             finally:
                 
                 # Reinicia o navegador
-                driver.quit()
+                try:
+                    driver.quit()
+                except:
+                    pass
                 driver = navegar_para_professores_probatório()
 
 
