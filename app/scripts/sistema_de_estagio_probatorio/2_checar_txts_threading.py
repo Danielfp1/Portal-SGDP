@@ -170,7 +170,7 @@ def result_writer(queue, connection_string):
 
 if __name__ == "__main__":
     # Conexão com o banco de dados
-    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\GEADE\DIVERSOS 2025\Leya\Professores Probatório.accdb"
+    connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\Enzo\Leya\Estágio Probatório\Probatório 10-2025.accdb"
     conn = pyodbc.connect(connection_string)
     cursor = conn.cursor()
     rows = cursor.execute("SELECT * FROM tb WHERE resposta_pav IS NULL or resposta_pav LIKE '%query%'").fetchall()
