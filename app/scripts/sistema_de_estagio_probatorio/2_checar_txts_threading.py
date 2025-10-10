@@ -137,8 +137,12 @@ def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
                     time.sleep(1)
 
             except:
+                pass
+
+            finally:
                 
                 # Reinicia o navegador
+                driver.quit()
                 driver = navegar_para_professores_probatório()
 
 
@@ -176,7 +180,7 @@ if __name__ == "__main__":
     rows = cursor.execute("SELECT * FROM tb WHERE resposta_pav IS NULL or resposta_pav LIKE '%query%'").fetchall()
 
     # Divide a lista em pedaços
-    chunk_size = len(rows) // 2
+    chunk_size = len(rows) // 10
     chunks = [rows[i:i + chunk_size] for i in range(0, len(rows), chunk_size)]
 
     # Cria thread para escrever os resultados
