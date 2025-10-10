@@ -9,7 +9,7 @@
     <h1 class="text-center fw-bold my-3">MIGRAR EMPENHOS</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_buscar_empenhos', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_buscar_empenhos', **request.args) }}" method="GET" id="procurar_sequencial_form">
         <input type="text" class="form-control" placeholder="Procurar por sequencial" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>

@@ -35,7 +35,7 @@ def buscar_empenhos(sequencial: str):
 
     # Inicia o driver do Chrome e realiza o login no SIOFI
     driver = iniciar_chrome()
-    realizar_login_with_credentials(driver, os.getenv("SIOFI_USER"), os.getenv("SIOFI_PASSWORD"))
+    realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
     click(driver, (By.XPATH, '//*[text()="SIOFI"]'))
     click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
     click(driver, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))

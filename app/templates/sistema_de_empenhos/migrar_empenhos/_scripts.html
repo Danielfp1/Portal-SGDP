@@ -27,4 +27,35 @@ document.getElementById("calcular").addEventListener("click", async () => {
     window.location.href = event.currentTarget.href;
 
 });
+
+
+document.getElementById("procurar_sequencial_form").addEventListener("submit", async function(event) {
+
+    // Previne a página de recarregar prematuramente
+    event.preventDefault();
+
+    try
+    {
+
+        // Trava a página para evitar cliques múltiplos
+        travarPagina();
+
+        // Para a execução se as credenciais não estiverem setadas
+        if (!await getCredentials('Expresso'))
+        {
+            return;
+        }
+
+    }
+    finally
+    {
+        // Destrava a página
+        destravarPagina();
+    }
+    debugger;
+
+    // Continua para o formulário
+    const form = event.srcElement;
+    form.submit();
+});
 </script>
