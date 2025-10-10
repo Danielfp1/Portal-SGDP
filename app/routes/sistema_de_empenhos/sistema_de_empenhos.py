@@ -71,7 +71,7 @@ def migrar_empenhos_page_calcular_migracoes():
     data, transferencias = calcular_migracoes()
 
     # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'))
+    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'), transferencias=transferencias.to_dict('records'))
 
 
 @sistema_de_empenhos_blueprint.route("/migrar_empenhos")

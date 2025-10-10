@@ -130,7 +130,7 @@ def calcular_migracoes():
     df_transferencias = pd.DataFrame(transferencias)
     df_transferencias.to_excel(os.path.join(download_dir, "transferencias.xlsx"), index=False)
 
-    return df, transferencias
+    return df, df_transferencias
 
 
 def migrar_empenhos():
