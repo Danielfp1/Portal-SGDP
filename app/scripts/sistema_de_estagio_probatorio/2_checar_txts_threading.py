@@ -3,25 +3,25 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from lib2to3.pgen2 import driver
 import os
 import sys
 import time
-from queue import Queue, Empty
+from multiprocessing import Process, Queue
+from queue import Empty
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
 from selenium.webdriver.common.by import By
 from dotenv import load_dotenv
-from selenium import webdriver
 from openpyxl import load_workbook
 import pyodbc
-import threading
 
 # Imports locais
 from app.config.config import create_context
 from app.utils.encode_utils import decode
-from app.utils.expresso_utils import realizar_login_with_credentials
-from app.utils.selenium_utils import iniciar_chrome, click, click_on_invisible_element, send_keys
+from app.utils.expresso_utils import *
+from app.utils.selenium_utils import *
 
 # =================================================================================================================================================================
 # Constantes a serem ajustadas
@@ -48,45 +48,42 @@ if __name__ == "__main__":
 # Script
 # =================================================================================================================================================================
 
+def navegar_para_professores_probatório(driver: webdriver):
+
+    # while not driver.find_elements(By.CSS_SELECTOR, "[title='Próximo']"):
+
+    # Muda o perfil para gestor do probatório
+    driver.execute_script("principal.carreguePost('/Principal/InicioLogin?codigoPerfil=824')")
+    time.sleep(2)
+
+    # Clica em Cadastros > Professores Probatório
+    driver.execute_script("principal.selecionarItemMenu(this,'/ProfessorProbatorio')")
+    time.sleep(2)
+
+    # Clica em Filtrar
+    driver.execute_script("filtroListagem.clickFiltrar()")
+
+    # Seleciona o formulário NÃO INICIADO
+    click(driver, (By.CSS_SELECTOR, "[title='Próximo']"))
+    click(driver, (By.XPATH, '//*[text()="NÃO INICIADO"]'))
+
+
 def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
 
-    def navegar_para_professores_probatório():
+    # Abre o navegador e acessa o sistema Expresso
+    driver = iniciar_chrome()
+    realizar_login_with_credentials(driver, username, password)
+    click(driver, (By.XPATH, '//*[text()="PAV"]'))
+    click(driver, (By.XPATH, '//*[text()="Use-o!"]'))
 
-        # Abre o navegador e acessa o sistema Expresso
-        driver = iniciar_chrome()
-        realizar_login_with_credentials(driver, username, password)
-        click(driver, (By.XPATH, '//*[text()="PAV"]'))
-        click(driver, (By.XPATH, '//*[text()="Use-o!"]'))
-
-        
-        while not driver.find_elements(By.CSS_SELECTOR, "[title='Próximo']"):
-
-            # Muda o perfil para gestor do probatório
-            driver.execute_script("principal.carreguePost('/Principal/InicioLogin?codigoPerfil=824')")
-            time.sleep(2)
-
-            # Clica em Cadastros > Professores Probatório
-            driver.execute_script("principal.selecionarItemMenu(this,'/ProfessorProbatorio')")
-            time.sleep(2)
-
-            # Clica em Filtrar
-            driver.execute_script("filtroListagem.clickFiltrar()")
-            time.sleep(2)
-
-        # Seleciona o formulário NÃO INICIADO
-        click(driver, (By.CSS_SELECTOR, "[title='Próximo']"))
-        click(driver, (By.XPATH, '//*[text()="NÃO INICIADO"]'))
-
-        return driver
-    
     # Inicia o navegador e navega para a página de Professores Probatório
-    driver = navegar_para_professores_probatório()
+    navegar_para_professores_probatório(driver)
 
     # Lista todos os arquivos em tmp/Sistema de Estágio Probatório
     for row in rows:
 
+        logging.info(f"Processando arquivo: {row.vinculo}.txt")
         sucesso = False
-
         while not sucesso:
 
             try:
@@ -97,14 +94,17 @@ def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
                 # Envia o arquivo para o input
                 dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../tmp/Sistema de Estágio Probatório"))
                 send_keys(driver, (By.NAME, "arquivos"), f"{dir}/{row.vinculo}.txt", check_value=False)
-
                 time.sleep(1)
 
                 # Clica em Importar
                 click(driver, (By.CSS_SELECTOR, "[title='Importar']"))
 
                 # Espera a notificação ser exibida
+                startTime = time.time()
                 while not driver.find_elements(By.CSS_SELECTOR, "[data-notify-html]"):
+                    logging.info(f"Tempo de espera: {time.time() - startTime}")
+                    if time.time() - startTime > 60:
+                        raise Exception("Timeout ao esperar a notificação aparecer.")
                     time.sleep(0.5)
 
                 # Aguarda Sucesso ou Erro aparecer na mensagem de notificação
@@ -142,12 +142,7 @@ def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
             finally:
                 
                 # Reinicia o navegador
-                try:
-                    driver.quit()
-                except:
-                    pass
-                driver = navegar_para_professores_probatório()
-
+                navegar_para_professores_probatório(driver)
 
 
 def result_writer(queue, connection_string):
@@ -180,28 +175,28 @@ if __name__ == "__main__":
     connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\Enzo\Leya\Estágio Probatório\Probatório 10-2025.accdb"
     conn = pyodbc.connect(connection_string)
     cursor = conn.cursor()
-    rows = cursor.execute("SELECT * FROM tb WHERE resposta_pav IS NULL or resposta_pav LIKE '%query%'").fetchall()
+    rows = cursor.execute("SELECT * FROM tb WHERE resposta_pav IS NULL").fetchall()
 
     # Divide a lista em pedaços
-    chunk_size = len(rows) // 10
+    chunk_size = len(rows) // 1
     chunks = [rows[i:i + chunk_size] for i in range(0, len(rows), chunk_size)]
 
-    # Cria thread para escrever os resultados
+    # Cria process para escrever os resultados
     result_queue = Queue()
-    writer_thread = threading.Thread(target=result_writer, args=(result_queue, connection_string))
-    writer_thread.start()
+    writer_process = Process(target=result_writer, args=(result_queue, connection_string))
+    writer_process.start()
 
     # Cria e inicia as threads para enviar os arquivos
-    threads = []
+    processes = []
     for chunk in chunks:
-        t = threading.Thread(target=enviar_txts, args=(os.getenv("USUARIO_PROBATORIO"), os.getenv("SENHA_PROBATORIO"), chunk, result_queue))
-        threads.append(t)
-        t.start()
+        p = Process(target=enviar_txts, args=(os.getenv("USUARIO_PROBATORIO"), os.getenv("SENHA_PROBATORIO"), chunk, result_queue))
+        processes.append(p)
+        p.start()
 
-    # Espera todas as threads terminarem
-    for t in threads:
-        t.join()
-        
-    # Envia uma mensagem para a thread de escrita para terminar
+    # Espera todas as processes terminarem
+    for p in processes:
+        p.join()
+
+    # Envia uma mensagem para a process de escrita para terminar
     result_queue.put("DONE")
-    writer_thread.join()
+    writer_process.join()
