@@ -1,7 +1,7 @@
 from typing import Optional, List, TYPE_CHECKING
 from sqlalchemy import String, Integer, Boolean, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import date, datetime
 from app.config.db import db
 
 # =================================================================================================================================================================
@@ -31,8 +31,8 @@ class Historico_Vagas(db.Model):
     id_funcao: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_FUNCOES.id"), nullable=True)
     id_cargo: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_CARGOS.id"), nullable=True)
     id_unidade: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"), nullable=True)
-    data_inicio: Mapped[datetime] = mapped_column(default=None) # Data de início da ocorrencia referente
-    data_fim: Mapped[Optional[datetime]] = mapped_column(default=None)
+    data_inicio: Mapped[Optional[date]] = mapped_column(default=None) # Data de início da ocorrencia referente
+    data_fim: Mapped[Optional[date]] = mapped_column(default=None)
     
     # Controle
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
