@@ -1,4 +1,7 @@
 <script>
+/*
+* Script para a busca dos dados no SIOFI.
+*/
 document.getElementById("procurar_sequencial_form").addEventListener("submit", async function(event) {
 
     // Previne a página de recarregar prematuramente
@@ -27,5 +30,48 @@ document.getElementById("procurar_sequencial_form").addEventListener("submit", a
     // Continua para o formulário
     const form = event.srcElement;
     form.submit();
+});
+
+/*
+* Script para iniciar a migração dos empenhos calculados.
+*/
+document.getElementById("migrar").addEventListener("click", async function(event) {
+
+    try {
+
+        // Trava a página para evitar cliques múltiplos
+        travarPagina();
+
+        // Para a execução se as credenciais não estiverem setadas
+        if (!await getCredentials('Expresso'))
+        {
+            return;
+        }
+
+        // Requisita para iniciar a migração
+        const response = await fetch("{{ url_for('sistema_de_empenhos.migrar_empenhos_page_migrar_empenhos') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({sequencial: document.querySelector('input[name="query"]').value}),
+        });
+        const result = await response.json();
+
+        // Exibe a mensagem de sucesso ou erro
+        if (response.ok) {
+            modalAviso('success', "Sucesso", result.message);
+        } else {
+            modalAviso('error', "Erro", result.message);
+        }
+    }
+    catch {
+        // Exibe a mensagem de erro
+        modalAviso('error', "Erro", "Ocorreu um erro durante a migração.");
+    }
+    finally {
+        // Destrava a página
+        destravarPagina();
+    }
 });
 </script>

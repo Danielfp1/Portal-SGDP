@@ -74,7 +74,7 @@ def migrar_empenhos_page_calcular_migracoes():
     return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'), transferencias=transferencias.to_dict('records'))
 
 
-@sistema_de_empenhos_blueprint.route("/migrar_empenhos")
+@sistema_de_empenhos_blueprint.route("/migrar_empenhos", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Empenhos", descricao_nivel_minimo="Usuário")
 def migrar_empenhos_page_migrar_empenhos():
@@ -82,8 +82,11 @@ def migrar_empenhos_page_migrar_empenhos():
     Rota para enviar as mudanças necessárias para o SIOFI.
     """
 
-    # Calcula as alterações necessárias
-    data = migrar_empenhos()
+    # Busca os parâmetros do formulário
+    sequencial = request.json.get('sequencial')
 
-    # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'))
+    # Calcula as alterações necessárias
+    data = migrar_empenhos(sequencial)
+
+    # Retorna os dados
+    return data

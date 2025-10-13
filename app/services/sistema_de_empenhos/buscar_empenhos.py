@@ -18,7 +18,7 @@ from flask import session
 import pandas as pd
 
 # Imports locais
-from app.utils.selenium_utils import iniciar_chrome, click, send_keys, switch_to_frame, get_table_data
+from app.utils.selenium_utils import *
 from app.utils.expresso_utils import realizar_login_with_credentials
 
 # =================================================================================================================================================================
@@ -133,7 +133,7 @@ def calcular_migracoes():
     return df, df_transferencias
 
 
-def migrar_empenhos():
+def migrar_empenhos(sequencial: str):
     """
     Migra as transferências calculadas.
     """
@@ -144,3 +144,35 @@ def migrar_empenhos():
     # Carrega os dados buscados no SIOFI
     dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
     df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1")
+
+    # Inicia o driver do Chrome e realiza o login no Expresso
+    driver = iniciar_chrome()
+    realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+    
+    # Navega para a página de migrações do SIOFI
+    click(driver, (By.XPATH, '//*[text()="SIOFI"]'))
+    click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
+    click(driver, (By.XPATH, '//*[text()="Migrar Saldo Entre Elemento SubElemento"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+    send_keys(driver, (By.NAME, "txtCodigoOrgaoOrigem"), "2401")
+    click(driver, (By.XPATH, '//*[@value="Incluir"]'))
+
+    # seleciona o input na linha do sequencial
+    trs = driver.find_element(By.XPATH, "/html/body/form/center/table[2]").find_elements(By.TAG_NAME, "tr")
+    for tr in trs:
+        tds = tr.find_elements(By.TAG_NAME, "td")
+        if len(tds) > 0 and tds[0].text == sequencial:
+            tr.find_element(By.TAG_NAME, "input").click()
+            break
+
+    # Realiza as transferências
+    for index, row in df.iterrows():
+        tbody = driver.find_element(By.XPATH, "/html/body/form/center/table[3]/tbody")
+        trs = tbody.find_elements(By.TAG_NAME, "tr")
+        for tr in trs:
+            tds = tr.find_elements(By.TAG_NAME, "td")
+            if len(tds) > 0 and tds[1].text == row['de']:
+                send_keys(driver, (By.NAME, "txtSaldoTransferir1"), row['valor'])
+                send_keys(driver, (By.NAME, "txtModalidadeDestino1"), row['para'])
+                click(driver, (By.XPATH, '//*[@value="Continuar"]'))
+                break
