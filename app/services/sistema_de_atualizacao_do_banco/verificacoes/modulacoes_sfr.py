@@ -185,8 +185,11 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
             funcoes = modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_regencia", []) + modulacao.get("funcoes_reagrupamento", []) + modulacao.get("funcoes_programas", [])
             for funcao in funcoes:
                 
+                # Extrai o número da função
+                numero_funcao = funcao['funcao'].split(' - ')[0]
+
                 # Verifica por funções de vigia
-                if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
+                if numero_funcao in ["029", "667", "735", "668", "721", "338", "335"]:
                     sugestao["carga_horaria_diaria"] = "12:00"
                     sugestao["carga_horaria_semanal"] = "40"
                     sugestao["carga_horaria_semanal_flag"] = 40
@@ -195,19 +198,19 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                     return sugestao
 
                 # Motoristas
-                if funcao in ["023", "736"]:
+                if numero_funcao in ["023", "736"]:
                     sugestao["dispensa_de_ponto"] = True
                     sugestao["data_de_inicio"] = funcao["data_inicial"]
                     return sugestao
 
                 # Projetos arte educa, projeto hoje, professor de atendimento hospitalar, go english
-                if funcao in ["709", "708", "686", "747", "396", "353"]:
+                if numero_funcao in ["709", "708", "686", "747", "396", "353"]:
                     sugestao["dispensa_de_ponto"] = True
                     sugestao["data_de_inicio"] = funcao["data_inicial"]
                     return sugestao
 
                 # Coordenador regional e tutores
-                if funcao in ["581", "738"]:
+                if numero_funcao in ["581", "738"]:
                     sugestao["data_de_inicio"] = funcao["data_inicial"]
                     sugestao["buscar_maquinas_especificas"] = True
 
