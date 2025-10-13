@@ -52,20 +52,28 @@ def navegar_para_professores_probatório(driver: webdriver):
 
     # while not driver.find_elements(By.CSS_SELECTOR, "[title='Próximo']"):
 
-    # Muda o perfil para gestor do probatório
-    driver.execute_script("principal.carreguePost('/Principal/InicioLogin?codigoPerfil=824')")
-    time.sleep(2)
+    while True:
 
-    # Clica em Cadastros > Professores Probatório
-    driver.execute_script("principal.selecionarItemMenu(this,'/ProfessorProbatorio')")
-    time.sleep(2)
+        try:
 
-    # Clica em Filtrar
-    driver.execute_script("filtroListagem.clickFiltrar()")
+            # Muda o perfil para gestor do probatório
+            driver.execute_script("principal.carreguePost('/Principal/InicioLogin?codigoPerfil=824')")
+            time.sleep(2)
 
-    # Seleciona o formulário NÃO INICIADO
-    click(driver, (By.CSS_SELECTOR, "[title='Próximo']"))
-    click(driver, (By.XPATH, '//*[text()="NÃO INICIADO"]'))
+            # Clica em Cadastros > Professores Probatório
+            driver.execute_script("principal.selecionarItemMenu(this,'/ProfessorProbatorio')")
+            time.sleep(2)
+
+            # Clica em Filtrar
+            driver.execute_script("filtroListagem.clickFiltrar()")
+
+            # Seleciona o formulário NÃO INICIADO
+            click(driver, (By.CSS_SELECTOR, "[title='Próximo']"))
+            click(driver, (By.XPATH, '//*[text()="NÃO INICIADO"]'))
+            break
+
+        except:
+            pass
 
 
 def enviar_txts(username: str, password: str, rows: list, result_queue: Queue):
@@ -171,6 +179,7 @@ def result_writer(queue, connection_string):
             continue
 
 if __name__ == "__main__":
+
     # Conexão com o banco de dados
     connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=Z:\SUPGDP\SISTEMA_SGDP\Enzo\Leya\Estágio Probatório\Probatório 10-2025.accdb"
     conn = pyodbc.connect(connection_string)
