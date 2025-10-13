@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, render_template, request
+from flask import Blueprint, flash, render_template, request
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -46,17 +46,23 @@ def migrar_empenhos_page_buscar_empenhos():
     Rota para buscar os valores de empenho do sistema.
     """
 
-    # Busca os parâmetros da URL
-    query = request.args.get('query', default=None, type=int)
+    try:
 
-    # Busca os dados no SIOFI
-    if query:
-        data = buscar_empenhos(query).to_dict('records')
-    else:
-        data = None
+        # Busca os parâmetros da URL
+        query = request.args.get('query', default=None, type=int)
 
-    # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data)
+        # Busca os dados no SIOFI
+        if query:
+            data = buscar_empenhos(query).to_dict('records')
+        else:
+            data = None
+
+        # Renderiza a página
+        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data)
+    
+    except Exception as e:
+        flash("Erro ao buscar os empenhos.", "error")
+        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", error=str(e))
 
 
 @sistema_de_empenhos_blueprint.route("/calcular_migracoes")

@@ -18,6 +18,7 @@ from flask import session
 import pandas as pd
 
 # Imports locais
+from app.utils.file_utils import select_file
 from app.utils.selenium_utils import *
 from app.utils.expresso_utils import realizar_login_with_credentials
 
@@ -29,6 +30,11 @@ def buscar_empenhos(sequencial: str):
     """
     Busca o saldo de determinado sequencial.
     """
+
+    # Seleciona o arquivo de fechamento dos empenhos
+    filepath = select_file()
+    if not filepath:
+        raise Exception("Nenhum arquivo selecionado.")
 
     # Configuração do pandas
     pd.set_option('display.float_format', '{:.2f}'.format)
@@ -58,7 +64,7 @@ def buscar_empenhos(sequencial: str):
     df_siofi["Saldo a Empenhar"] = df_siofi["Saldo a Empenhar"].str.replace('.', '', regex=False).str.replace(',', '.', regex=False).astype(float)
 
     # Carrega a planilha de fechamento dos empenhos
-    df_fechamento = pd.read_excel(r"C:\Users\02379883130\Downloads\Fechamento.xlsx", sheet_name="MigraçãoElemento")
+    df_fechamento = pd.read_excel(filepath, sheet_name="MigraçãoElemento")
     df_fechamento['CódNat'] = df_fechamento['CódNat'].astype(str)
 
     # Busca o total da planilha de fechamento
