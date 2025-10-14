@@ -103,7 +103,7 @@ def ajustes_sfr_page():
     pages = data.get("pages", 1)
 
     # Renderiza a página
-    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes, page=page, pages=pages, query=query)
+    return render_template("sistema_de_frequencia/ajustes_sfr/ajustes_sfr.html", solicitacoes=solicitacoes, status=status, page=page, pages=pages, query=query)
 
 
 @sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_consultar_servidor_pendencia", methods=["POST"])
