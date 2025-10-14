@@ -1,4 +1,9 @@
 <script>
+
+    /* Inicializa tooltips do bootstrap */
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+
     /*
     * Variável global para armazenar o ID da solicitação atual
     */

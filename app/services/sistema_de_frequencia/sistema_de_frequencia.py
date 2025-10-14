@@ -39,6 +39,8 @@ def executar_alteracoes_sfr() -> None:
     for pendencia in pendencias:
 
         try:
+
+            # Realiza a ação conforme o tipo de pendência
             match pendencia["tipo"]:            
                     case "Inclusão":
                         resposta_do_sistema = incluir_service(driver, pendencia)
@@ -48,13 +50,13 @@ def executar_alteracoes_sfr() -> None:
                         resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
                     case _:
                         raise ValueError("Tipo de ajuste desconhecido.")
+                
+            # Atualiza a pendência na API
+            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema})
             
         except Exception as e:
-            resposta_do_sistema = "Erro"
-            
-        # Atualiza a pendência na API
-        response = requests_session.put(f"{os.getenv("API_BASE_URL")}/api/crud/PendenciaSFR/{pendencia['id']}", json={"status": resposta_do_sistema})
-        response.raise_for_status()
+            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)})
+            continue
 
     return True
 
