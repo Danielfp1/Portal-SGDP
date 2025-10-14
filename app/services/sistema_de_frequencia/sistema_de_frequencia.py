@@ -25,7 +25,7 @@ def executar_alteracoes_sfr() -> None:
     """
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": None, "status": "Pendente de execução"})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": None, "status": "Pendente de execução", "per_page": 10000})
     json = response.json()
     pendencias = json.get("data", [])
 
