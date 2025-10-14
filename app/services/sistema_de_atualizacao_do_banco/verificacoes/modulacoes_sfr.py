@@ -250,6 +250,12 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
         sugestao["data_de_termino"] = (datetime.strptime(aposentadoria["inicio"], "%d/%m/%Y") - timedelta(days=1)).strftime("%d/%m/%Y") # subtrai 1 dia no caso da aposentadoria para não gerar falta
         sugestao["motivo"] = "Aposentadoria"
 
+    # Ajusta a data de início para o primeiro dia do mês passado quando a data de início for menor que isso
+    if "data_de_inicio" in sugestao:
+        primeiro_dia_mes_passado = (date.today().replace(day=1) - timedelta(days=1)).replace(day=1)
+        if datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y").date() < primeiro_dia_mes_passado:
+            sugestao["data_de_inicio"] = primeiro_dia_mes_passado.strftime("%d/%m/%Y")
+
     return sugestao
 
 
