@@ -91,7 +91,13 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
         if dispensa_de_ponto:
             dispensar(driver, cpf, data_de_inicio)
         else:
-            remover_dispensa(driver, cpf, data_de_inicio)
+
+            # Tenta remover a dispensa, mas ignora o erro caso já tenha sido removida
+            try:
+                remover_dispensa(driver, cpf, data_de_inicio)
+            except Exception as e:
+                if "Já possui" not in str(e):
+                    raise e
 
     # Concede o acesso ao SFR
     gerenciar_acessos(driver, cpf, ["298"])
