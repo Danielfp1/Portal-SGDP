@@ -6,6 +6,7 @@
 
 
 # Imports de terceiros
+from lib2to3.pgen2 import driver
 import os
 import time
 from selenium import webdriver
@@ -17,7 +18,8 @@ from selenium.common.exceptions import NoSuchElementException
 # Imports locais
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroTirarPrintContracheque
-from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for, get_selected_option
+from app.utils.selenium_utils import *
+from app.utils.rhnet_utils import *
 from app.utils.formatacoes_utils import formatar_cpf
 
 # =================================================================================================================================================================
@@ -177,8 +179,21 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
     Inclui um servidor no SFR.
     """
 
-    # Consulta o CPF no SFR
-    consultar_cpf_no_sfr(driver, cpf)
+    try:
+
+        # Consulta o CPF no SFR
+        consultar_cpf_no_sfr(driver, cpf)
+
+    except Exception as e:
+
+        # Verifica se é necessário cadastrar no portal
+        if "é necessário criar um usuário no portal." in str(e):
+            acessar_rhnet(driver, portal='Antigo')
+            dados_cadastro = consulta_servidor_pensionista_previdenciario(driver, cpf)
+            cadastrar_no_portal(dados_cadastro)
+            consultar_cpf_no_sfr(driver, cpf)
+        else:
+            raise e
     
     # Altera o regime, tipo, situação funcional e nível de acesso
     select_option(driver, (By.ID, "formulario:regime"), regime)
@@ -507,3 +522,43 @@ def alterar_carga_horaria(driver: webdriver, cpf: str, carga_horaria_diaria: str
         alerta.accept()
         if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
             raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+        
+
+def cadastrar_no_portal(dados_cadastro: dict) -> None:
+    """
+    Cadastra um usuário no portal Goiás.
+    """
+
+    # Abre outro navegador ainda não autenticado para cadastrar
+    driver = iniciar_chrome()
+    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps") 
+
+    # Clica em Cadastro
+    click_on_invisible_element(driver, (By.XPATH, "//*[text()='Cadastro']"))
+    switch_to_window(driver, -1)
+
+    # Dispensa o tooltip
+    click(driver, (By.XPATH, "//*[text()='Use-o!']"))
+
+    # Preenche dados pessoais
+    send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["nome"])
+    send_keys(driver, (By.NAME, "txtResposta2"), dados_cadastro["data_de_nascimento"]) 
+    click(driver, (By.XPATH, "//*[@value='Pesquisar']"))
+    send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["cpf"], check_value=False)
+    click(driver, (By.XPATH, "//*[@value='Consultar']"))
+
+    # Cria usuário
+    cpf_apenas_numeros = ''.join(filter(str.isdigit, dados_cadastro["cpf"]))  # Remove os "." e "-" do CPF
+    nomes = dados_cadastro["nome"].split()  # Separa o nome
+    usuario = nomes[0] + "." + nomes[-1] + ".SEDUC"  # Monta o usuario como primeiro + ultimo nome
+    send_keys(driver, (By.NAME, "txtLogin"), usuario)
+    send_keys(driver, (By.NAME, "txtConfirmaLogin"), usuario) 
+    send_keys(driver, (By.NAME, "txtSenha"), cpf_apenas_numeros)
+    send_keys(driver, (By.NAME, "txtConfirmacao"), cpf_apenas_numeros)
+    click(driver, (By.XPATH, "//*[@value='Cadastrar']"))
+
+    # Verifica se foi cadastrado com sucesso
+    if not driver.find_elements(By.CLASS_NAME, "btn-success"):
+        raise Exception("Erro ao cadastrar usuário no portal.")
+    time.sleep(1)
+    driver.quit()
