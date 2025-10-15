@@ -168,6 +168,7 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                     break
                 
                 # Adiciona dispensa de ponto para os professores que não possuem aulas em turmas integrais
+                modulacao['funcoes_programas'] = [funcao for funcao in modulacao.get('funcoes_programas', []) if funcao['funcao'] != '366 - COMPLEMENTO DE REDUÇÃO DE CARGA HORÁRIA AUTORIZADO'] # Filtra a função 366 - Complemento de Carga Horária, que não deve ser considerada para a regência de classe ou carga horária
                 if modulacao_resumo["modulacao"] == "Regência":
                     
                     # Verifica se o servidor não possui outra função de adm/mag ou programas antes de adicionar uma dispensa
