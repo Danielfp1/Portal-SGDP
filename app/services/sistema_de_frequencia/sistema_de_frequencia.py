@@ -51,9 +51,13 @@ def executar_alteracoes_sfr() -> None:
                     case _:
                         raise ValueError("Tipo de ajuste desconhecido.")
                 
+            # Atualiza os dados do SFR
+            acessar_sfr(driver, portal='Portal Antigo')
+            dados_servidor = buscar_dados_sfr(driver, formatar_cpf(pendencia["servidor"]["cpf"]))
+                
             # Atualiza a pendência na API
-            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema})
-            
+            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
+
         except Exception as e:
             response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)})
             continue
