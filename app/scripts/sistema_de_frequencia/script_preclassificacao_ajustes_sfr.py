@@ -61,11 +61,10 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Lê os dados com o Pandas
-        pendencias = PendenciaSFR.query.filter(or_(PendenciaSFR.status == 'Pendente', PendenciaSFR.status == 'Erro')).all()
+        pendencias = PendenciaSFR.query.filter(PendenciaSFR.status == 'Pendente').all()
         
         # Itera sobre os dados
         for pendencia in pendencias:
-            logging.info(f"Processando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
 
             # Consulta os dados do servidor no SFR
             dados_sfr = DadosServidor.query.filter(DadosServidor.servidor_id == pendencia.servidor.id).first()
@@ -92,6 +91,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
                 
                 # Verifica se precisa alterar a lotação
@@ -101,6 +101,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
                 # Verifica se o cargo, a carga horária, a lotação e a dispensa permaneceram iguais
@@ -109,6 +110,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Concluído"
+                    logging.info(f"Concluindo pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
             elif pendencia.tipo == "Exclusão":
@@ -116,12 +118,23 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
+                    continue
 
             elif pendencia.tipo == "Alteração de carga horária":
                 if dados_sfr.ch_diaria != sugestao["carga_horaria_diaria"]:
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
+                    continue
+
+                else:
+                    flag_modified(pendencia, "dados")
+                    pendencia.dados["sugestao"] = sugestao
+                    pendencia.status = "Concluído"
+                    logging.info(f"Concluindo pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
+                    continue
 
             # Salva as alterações no banco de dados
             db.session.commit()
