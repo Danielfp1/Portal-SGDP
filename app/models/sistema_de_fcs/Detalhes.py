@@ -21,8 +21,6 @@ class Detalhes(db.Model):
     cod_fc:                     Mapped[Optional[int]] = mapped_column(Integer) # Código da FC
     detalhe_cod_rubrica:        Mapped[Optional[int]] = mapped_column(Integer) # Código da Rubrica
     detalhe_cod_tipo_ocorrencia: Mapped[Optional[int]] = mapped_column(Integer) # Código do Tipo de Ocorrência
-    detalhe_historico:          Mapped[Optional[str]] = mapped_column(String(255)) # Histórico da Ocorrência
-    detalhe_historico_fc:       Mapped[Optional[str]] = mapped_column(String(255)) # Histórico da FC
     detalhe_nivel_fc:           Mapped[Optional[str]] = mapped_column(String(100)) # Nível da FC
     detalhe_nome_fc:            Mapped[Optional[str]] = mapped_column(String(100)) # Nome da FC
     detalhe_nome_tipo_ocorrencia: Mapped[Optional[str]] = mapped_column(String(255)) # Nome do Tipo de Ocorrência
