@@ -82,6 +82,8 @@ if __name__ == "__main__":
                 sugestao["data_de_inicio"] = datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y").strftime("%Y-%m-%d")
             if sugestao.get("data_de_termino"):
                 sugestao["data_de_termino"] = datetime.strptime(sugestao["data_de_termino"], "%d/%m/%Y").strftime("%Y-%m-%d")
+            if not sugestao.get("maquinas_de_ponto"):
+                continue
 
             # Compara os dados do SFR com a modulação
             if pendencia.tipo == "Inclusão":
@@ -91,6 +93,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    pendencia.save()
                     logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
                 
@@ -101,6 +104,25 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    pendencia.save()
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
+                    continue
+
+                # Verifica se precisa alterar a carga horária
+                if dados_sfr.ch_diaria != sugestao["carga_horaria_diaria"]:
+                    flag_modified(pendencia, "dados")
+                    pendencia.dados["sugestao"] = sugestao
+                    pendencia.status = "Pendente de execução"
+                    pendencia.save()
+                    logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
+                    continue
+
+                # Verifica se precisa alterar a dispensa de ponto
+                if dispensa_sfr != sugestao["dispensa_de_ponto"]:
+                    flag_modified(pendencia, "dados")
+                    pendencia.dados["sugestao"] = sugestao
+                    pendencia.status = "Pendente de execução"
+                    pendencia.save()
                     logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
@@ -110,6 +132,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Concluído"
+                    pendencia.save()
                     logging.info(f"Concluindo pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
@@ -118,6 +141,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    pendencia.save()
                     logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
@@ -126,6 +150,7 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
+                    pendencia.save()
                     logging.info(f"Alterando pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
 
@@ -133,8 +158,6 @@ if __name__ == "__main__":
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Concluído"
+                    pendencia.save()
                     logging.info(f"Concluindo pendência {pendencia.id} - {pendencia.servidor.cpf} - {pendencia.tipo}")
                     continue
-
-            # Salva as alterações no banco de dados
-            db.session.commit()
