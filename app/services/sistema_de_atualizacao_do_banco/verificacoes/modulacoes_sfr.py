@@ -179,7 +179,10 @@ def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: Pend
                     # Os programas aparecem como Regência no resumo, mas não são regência
                     if modulacao.get("funcoes_programas", []):
                         sugestao["dispensa_de_ponto"] = False
-                        sugestao["data_de_inicio"] = max(sugestao["data_de_inicio"], max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_programas"]))
+                        sugestao["carga_horaria_semanal"] = modulacao["funcoes_programas"][0]['ch_semanal']
+                        sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
+                        sugestao["carga_horaria_semanal_flag"] = int(modulacao_resumo["total"])
+                        sugestao["data_de_inicio"] = max(datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y"), max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y") for funcao in modulacao["funcoes_programas"])).strftime("%d/%m/%Y")
 
         # Verifica peculariadades de cada função
         if modulacao.get("funcoes_adm_mag") or modulacao.get("funcoes_regencia") or modulacao.get("funcoes_reagrupamento") or modulacao.get("funcoes_programas"):
