@@ -350,7 +350,8 @@ def initialize_models():
     from app.models.sistema_de_fcs.Vaga import Vagas
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
     from app.models.base.ProcessosSEI import ProcessosSEI
-
+    from app.models.sistema_de_fcs.Base import Base
+    from app.models.sistema_de_fcs.Detalhes import Detalhes
 
 def configure_db(app) -> None:
     """
