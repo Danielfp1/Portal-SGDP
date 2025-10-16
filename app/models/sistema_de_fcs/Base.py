@@ -33,6 +33,9 @@ class Base(db.Model):
     tipo_ue:                   Mapped[Optional[str]] = mapped_column(nullable=True)
     tipo_fc:                   Mapped[Optional[str]] = mapped_column(nullable=True)
     parte:                     Mapped[Optional[str]] = mapped_column(nullable=True)
+    referencia:                Mapped[Optional[int]] = mapped_column(nullable=True)
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

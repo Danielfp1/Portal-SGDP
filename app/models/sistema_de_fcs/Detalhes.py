@@ -29,6 +29,8 @@ class Detalhes(db.Model):
     detalhe_tipo_rubrica:       Mapped[Optional[str]] = mapped_column(String(100)) # Tipo da Rubrica
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    referencia:                Mapped[Optional[int]] = mapped_column(nullable=True)
+
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
