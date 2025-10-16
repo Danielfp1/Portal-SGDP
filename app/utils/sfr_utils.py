@@ -567,9 +567,11 @@ def cadastrar_no_portal(dados_cadastro: dict) -> None:
     click(driver, (By.XPATH, "//*[@value='Consultar']"))
 
     # Verifica se apareceu a mensagem de erro
-    if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
-        mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
-        raise Exception(mensagem)
+    while not driver.find_elements(By.NAME, "txtLogin"):
+        time.sleep(1)
+        if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
+            mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
+            raise Exception(mensagem)
 
     # Cria usuário
     cpf_apenas_numeros = ''.join(filter(str.isdigit, dados_cadastro["cpf"]))  # Remove os "." e "-" do CPF
