@@ -343,6 +343,7 @@ def initialize_models():
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
+    from app.models.sistema_de_frequencia.MaquinaDePonto import MaquinaDePonto
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
     from app.models.sistema_de_fcs.Geral import Geral
     from app.models.sistema_de_fcs.Especifica import Especifica
