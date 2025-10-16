@@ -414,6 +414,7 @@ def consulta_servidor_pensionista_previdenciario(
 
     # Extrai os dados
     estado_civil = Select(driver.find_element(By.NAME, "estadoCivil")).first_selected_option.text
+    rg = driver.find_element(By.NAME, "numRG").get_attribute("value")
     nome = driver.find_element(By.NAME, "nome").get_attribute("value")
     nome_mae = driver.find_element(By.NAME, "nomeMae").get_attribute("value")
     nome_pai = driver.find_element(By.NAME, "nomePai").get_attribute("value")
@@ -430,6 +431,7 @@ def consulta_servidor_pensionista_previdenciario(
     # Retorna os dados
     return {
         "cpf": cpf,
+        "rg": rg,
         "estado_civil": estado_civil,
         "nome": nome,
         "nome_mae": nome_mae,

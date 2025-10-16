@@ -59,7 +59,7 @@ def executar_alteracoes_sfr() -> None:
             response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
 
         except Exception as e:
-            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)})
+            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
             continue
 
     return True

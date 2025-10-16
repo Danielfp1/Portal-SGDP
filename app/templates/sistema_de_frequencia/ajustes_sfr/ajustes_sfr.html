@@ -41,11 +41,11 @@
                 {% else %}
                     {% for solicitacao in solicitacoes %}
                             <tr id="solicitacao-{{ solicitacao.id }}" 
-                                {% if solicitacao.status == 'Erro' and solicitacao.observacaoes %}
+                                {% if solicitacao.status == 'Erro' and solicitacao.observacao %}
                                 data-bs-toggle="tooltip" 
                                 data-bs-placement="top"
                                 data-bs-custom-class="custom-tooltip"
-                                data-bs-title="{{ solicitacao.observacaoes }}"
+                                data-bs-title="{{ solicitacao.observacao }}"
                                 {% endif %}>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>

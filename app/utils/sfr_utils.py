@@ -545,8 +545,31 @@ def cadastrar_no_portal(dados_cadastro: dict) -> None:
     send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["nome"])
     send_keys(driver, (By.NAME, "txtResposta2"), dados_cadastro["data_de_nascimento"]) 
     click(driver, (By.XPATH, "//*[@value='Pesquisar']"))
+
+    # Espera o próximo campo aparecer
+    while not driver.find_elements(By.NAME, "txtResposta1"):
+        time.sleep(1)
+
+    # Verifica se apareceu para preencher o nome da mae e RG
+    if driver.find_elements(By.XPATH, "//*[text()='Informe o nome completo da sua mãe']"):
+        send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["nome_mae"])
+        send_keys(driver, (By.NAME, "txtResposta2"), dados_cadastro["rg"])
+        click(driver, (By.XPATH, "//*[@value='Consultar']"))
+        time.sleep(1)
+
+    # Verifica se apareceu a mensagem de erro
+    if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
+        mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
+        raise Exception(mensagem)
+
+    # Preenche o CPF
     send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["cpf"], check_value=False)
     click(driver, (By.XPATH, "//*[@value='Consultar']"))
+
+    # Verifica se apareceu a mensagem de erro
+    if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
+        mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
+        raise Exception(mensagem)
 
     # Cria usuário
     cpf_apenas_numeros = ''.join(filter(str.isdigit, dados_cadastro["cpf"]))  # Remove os "." e "-" do CPF
