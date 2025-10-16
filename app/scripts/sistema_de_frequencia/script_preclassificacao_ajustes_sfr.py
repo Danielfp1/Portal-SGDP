@@ -27,7 +27,7 @@ from app.utils.formatacoes_utils import remover_caracteres_especiais
 from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
 from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
 from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
-from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr import _sugerir_dados_para_insercao_no_sfr
+from app.utils.sfr_utils import sugerir_dados_para_insercao_no_sfr
 
 # =================================================================================================================================================================
 # Script
@@ -77,7 +77,7 @@ if __name__ == "__main__":
             ch_sfr = dados_sfr.ch_diaria
 
             # Busca a sugestão de dados para o servidor
-            sugestao = _sugerir_dados_para_insercao_no_sfr(pendencia=pendencia)
+            sugestao = sugerir_dados_para_insercao_no_sfr(pendencia=pendencia)
             if sugestao.get("data_de_inicio"):
                 sugestao["data_de_inicio"] = datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y").strftime("%Y-%m-%d")
             if sugestao.get("data_de_termino"):

@@ -24,6 +24,7 @@ from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_upd
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
 from sqlalchemy import cast, Date
+from app.utils.sfr_utils import sugerir_dados_para_insercao_no_sfr
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -71,196 +72,6 @@ def _obter_dados():
     diff = _calcular_diferencas(atual, antigo)
 
     return diff
-
-
-def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: PendenciaSFR = None) -> dict:
-    """
-    Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
-
-    Argumentos:
-        modulacoes (list): Lista de dicionários com os dados coletados do MDL pela função consultar_modulacao_servidor.
-
-    Retorna:
-        dict: Dicionário com os dados sugeridos para inserção no SFR.
-    """
-
-    # Inicializa as modulações
-    if pendencia:
-        modulacoes = pendencia.dados["modulacoes"]
-
-    # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
-    for vinculo, modulacao in modulacoes.items():
-
-        # Inicializa a sugestão
-        sugestao = {}
-
-        # Sugestões genéricas
-        sugestao["situacao_funcional"] = "Ativo"
-        sugestao["regime"] = "Estatutário"
-        sugestao["tipo"] = "Civil Efetivo"
-        sugestao["carga_horaria_diaria"] = "08:00"
-        sugestao["carga_horaria_semanal"] = "40"
-        sugestao["carga_horaria_semanal_flag"] = 0 # campo de controle para comparação de múltiplos vínculos
-        sugestao["tabela_de_horarios"] = "3698"
-        sugestao["nivel_de_acesso"] = "Somente próprios dados"
-        sugestao["perfil_para_ocorrencia"] = "Servidor"
-        sugestao["dispensa_de_ponto"] = False
-        sugestao["buscar_maquinas_especificas"] = False
-        sugestao["modulado"] = True
-
-        # Verifica se o servidor está modulado
-        if not modulacao.get("resumo"):
-            sugestao["modulado"] = False
-            modulacao["sugestao"] = sugestao
-            continue
-
-        # Verifica o cargo
-        sugestao["cargo"] = modulacao["cargo"]["vinculo"] if modulacao.get("cargo") else ""
-
-        # Verifica a lotação principal
-        if modulacao.get("lotacoes"):
-            for lotacao in modulacao.get("lotacoes"):
-                if lotacao["tipo_lotacao"] == "Principal":
-                    sugestao["lotacao"] = lotacao["unidade"]
-                    sugestao["data_de_inicio"] = lotacao["data_inicial"] # começa considerando a data de início da lotação
-                    sugestao["maquinas_de_ponto"] = lotacao["inep"] # começa considerando apenas o inep da lotação principal para definir as máquinas de ponto
-                    tipo_unidade = lotacao["tipo_unidade"]
-                    break
-
-        # Verifica a carga horária
-        if modulacao.get("resumo"):
-            for modulacao_resumo in modulacao.get("resumo"):
-
-                # Verifica se se trata de um professor em unidade de tempo integral
-                if modulacao_resumo["modulacao"] == "Regência" and modulacao_resumo["integral"] != '-':
-                    sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
-                    if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
-                        sugestao["carga_horaria_semanal"] = "30"
-                        sugestao["carga_horaria_semanal_flag"] = 30
-                        sugestao["carga_horaria_diaria"] = "06:00"
-                        sugestao["tabela_de_horarios"] = "3863" if any(d.get('turno') == 'MAT.' for d in modulacao["funcoes_regencia"]) else "3864"
-                        
-                        # Especificidades dessas unidades
-                        if sugestao["lotacao"] == "22476 - CENTRO DE ENSINO EM PERÍODO INTEGRAL DO ESPORTE / CRE-GOIÂNIA":
-                            sugestao["tabela_de_horarios"] = "3901"
-                        elif sugestao["lotacao"] == "13505 - COL EST VALPARAIZO / CRE-NOVO GAMA":
-                            sugestao["tabela_de_horarios"] = "3902"
-
-                    elif tipo_unidade == "Tempo Integral - 9h":
-                        sugestao["carga_horaria_semanal"] = "40"
-                        sugestao["carga_horaria_semanal_flag"] = 40
-                        sugestao["carga_horaria_diaria"] = "08:00"
-                        sugestao["tabela_de_horarios"] = "3744"
-                    elif tipo_unidade == "Tempo Integral - duplo 7h":
-                        sugestao["carga_horaria_semanal"] = "40"
-                        sugestao["carga_horaria_semanal_flag"] = 40
-                        sugestao["carga_horaria_diaria"] = "08:00"
-                        sugestao["tabela_de_horarios"] = "3698"
-                    break
-
-                # Verifica a carga horária das funções administrativas e de magistério
-                if modulacao_resumo["modulacao"] == "ADM/MAG":
-                    sugestao["carga_horaria_semanal"] = modulacao_resumo["total"]
-                    sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
-                    sugestao["carga_horaria_semanal_flag"] = int(modulacao_resumo["total"])
-                    sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
-                    sugestao["data_de_inicio"] = modulacao["funcoes_adm_mag"][0]["data_inicial"] if modulacao.get("funcoes_adm_mag") else sugestao["data_de_inicio"]
-                    break
-                
-                # Adiciona dispensa de ponto para os professores que não possuem aulas em turmas integrais
-                modulacao['funcoes_programas'] = [funcao for funcao in modulacao.get('funcoes_programas', []) if funcao['funcao'] != '366 - COMPLEMENTO DE REDUÇÃO DE CARGA HORÁRIA AUTORIZADO'] # Filtra a função 366 - Complemento de Carga Horária, que não deve ser considerada para a regência de classe ou carga horária
-                if modulacao_resumo["modulacao"] == "Regência":
-                    
-                    # Verifica se o servidor não possui outra função de adm/mag ou programas antes de adicionar uma dispensa
-                    if not any(d for d in modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_programas", [])):
-                        sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' or d.get('tipo_turma') == 'Não possui aulas cadastradas.' for d in modulacao.get("funcoes_regencia", [{'tipo_turma': 'Não possui aulas cadastradas.'}])) else True
-                        sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
-
-                    # Os programas aparecem como Regência no resumo, mas não são regência
-                    if modulacao.get("funcoes_programas", []):
-                        sugestao["dispensa_de_ponto"] = False
-                        sugestao["carga_horaria_semanal"] = modulacao["funcoes_programas"][0]['ch_semanal']
-                        sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
-                        sugestao["carga_horaria_semanal_flag"] = int(modulacao_resumo["total"])
-                        sugestao["data_de_inicio"] = max(datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y"), max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y") for funcao in modulacao["funcoes_programas"])).strftime("%d/%m/%Y")
-
-        # Verifica peculariadades de cada função
-        if modulacao.get("funcoes_adm_mag") or modulacao.get("funcoes_regencia") or modulacao.get("funcoes_reagrupamento") or modulacao.get("funcoes_programas"):
-            funcoes = modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_regencia", []) + modulacao.get("funcoes_reagrupamento", []) + modulacao.get("funcoes_programas", [])
-            for funcao in funcoes:
-                
-                # Extrai o número da função
-                numero_funcao = funcao['funcao'].split(' - ')[0]
-
-                # Verifica por funções de vigia
-                if numero_funcao in ["029", "667", "735", "668", "721", "338", "335"]:
-                    sugestao["carga_horaria_diaria"] = "12:00"
-                    sugestao["carga_horaria_semanal"] = "40"
-                    sugestao["carga_horaria_semanal_flag"] = 40
-                    sugestao["tabela_de_horarios"] = "1290"
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Motoristas
-                if numero_funcao in ["023", "736"]:
-                    sugestao["dispensa_de_ponto"] = True
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Projetos arte educa, projeto hoje, professor de atendimento hospitalar, go english
-                if numero_funcao in ["709", "708", "686", "747", "396", "353"]:
-                    sugestao["dispensa_de_ponto"] = True
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Coordenador regional e tutores
-                if numero_funcao in ["581", "738"]:
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    sugestao["buscar_maquinas_especificas"] = True
-
-        # Adiciona a sugestão na modulação
-        modulacao["sugestao"] = sugestao
-
-    # Verifica qual vínculo deve registrar frequência
-    if len(modulacoes) > 1:
-        for vinculo, modulacao in modulacoes.items():
-
-            # Busca a sugestão atual
-            sugestao_atual = modulacao.get("sugestao", {})
-
-            # Prioriza o vínculo que não possui dispensa de ponto
-            if sugestao_atual["dispensa_de_ponto"] == True:
-                continue
-
-            # Prioriza o vínculo com maior carga horária
-            if int(sugestao_atual["carga_horaria_semanal_flag"]) > int(sugestao["carga_horaria_semanal_flag"]):
-                sugestao = sugestao_atual
-
-    # Verifica por data de exclusão
-    if pendencia and pendencia.tipo == "Exclusão" and not sugestao["modulado"]:
-        sugestao["situacao_funcional"] = "Inativo"
-
-        # Verifica se o servidor possui vínculos ativos
-        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
-        if vinculo.data_fim:
-            sugestao["data_de_termino"] = vinculo.data_fim.strftime("%d/%m/%Y")
-            sugestao["motivo"] = "Rescisão"
-            return sugestao
-
-        # Verifica se o servidor possui aposentadoria
-        aposentadoria = next((ocorrencia 
-                for ocorrencia in pendencia.dados["modulacoes"][str(pendencia.dados["vinculo"])]["ocorrencias"]
-                if "Aposent" in ocorrencia["ocorrencia"]),None)
-        sugestao["data_de_termino"] = (datetime.strptime(aposentadoria["inicio"], "%d/%m/%Y") - timedelta(days=1)).strftime("%d/%m/%Y") # subtrai 1 dia no caso da aposentadoria para não gerar falta
-        sugestao["motivo"] = "Aposentadoria"
-
-    # Ajusta a data de início para o primeiro dia do mês passado quando a data de início for menor que isso
-    if "data_de_inicio" in sugestao:
-        primeiro_dia_mes_passado = (date.today().replace(day=1) - timedelta(days=1)).replace(day=1)
-        if datetime.strptime(sugestao["data_de_inicio"], "%d/%m/%Y").date() < primeiro_dia_mes_passado:
-            sugestao["data_de_inicio"] = primeiro_dia_mes_passado.strftime("%d/%m/%Y")
-
-    return sugestao
 
 
 def _verificar_dados(diff: pd.DataFrame):
@@ -329,7 +140,7 @@ def _verificar_dados(diff: pd.DataFrame):
             tipo = "Alteração de carga horária"
 
         # Ignora as alterações de carga horária dos servidores com dispensa de ponto
-        sugestao = _sugerir_dados_para_insercao_no_sfr(modulacoes)
+        sugestao = sugerir_dados_para_insercao_no_sfr(modulacoes=modulacoes)
         if tipo == "Alteração de carga horária" and sugestao["dispensa_de_ponto"]:
             continue
 

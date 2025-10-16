@@ -21,6 +21,7 @@ from app.utils.exceptions import ErroTirarPrintContracheque
 from app.utils.selenium_utils import *
 from app.utils.rhnet_utils import *
 from app.utils.formatacoes_utils import formatar_cpf
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -562,3 +563,23 @@ def cadastrar_no_portal(dados_cadastro: dict) -> None:
         raise Exception("Erro ao cadastrar usuário no portal.")
     time.sleep(1)
     driver.quit()
+
+
+def sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: dict = None):
+    """
+    Requisita os dados sugeridos para inserção no SFR. 
+    """
+
+    # Serializa os dados para enviar pela rede
+    if pendencia:
+        pendencia = pendencia.to_dict() if pendencia else None
+        pendencia.pop("criado_em") # remove objeto datetime desnecessário
+        pendencia.pop("atualizado_em") # remove objeto datetime desnecessário
+
+    # Faz a requisição
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/sugerir_dados_para_insercao_no_sfr", json={"modulacoes": modulacoes, "pendencia": pendencia})
+    response.raise_for_status() # Levanta um erro se a requisição falhar
+    json = response.json()
+
+    # Retorna os dados
+    return json["data"]
