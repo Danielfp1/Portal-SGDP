@@ -3,13 +3,13 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 
 # Imports de terceiros
 import pandas as pd
 import numpy as np
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 
 # Imports locais
 from app.config.db import db
@@ -215,12 +215,13 @@ def _verificar_registro(row: pd.Series, df: pd.DataFrame, mensagem: str) -> None
     """
     
     # Busca uma ocorrência de aposentadoria e finaliza o vínculo
-    aposentadoria = Ocorrencia.query\
-    .join(Vinculo, Vinculo.id == Ocorrencia.vinculo_id)\
-    .filter(Vinculo.vinculo == row.vinculo, Ocorrencia.grupo_de_ocorrencia == "Aposentadoria e Reforma").first()
+    aposentadoria = db.session.execute(text("""SELECT * 
+                                            FROM ocorrencias_servidor 
+                                            WHERE codigo_vinculo = :codigo_vinculo
+                                            AND dc_ocorrencia LIKE '%Aposent%'"""), {"codigo_vinculo": str(row.vinculo)}).fetchone()
     if aposentadoria:
         vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
-        vinculo.data_fim = aposentadoria.data_de_inicio
+        vinculo.data_fim = (aposentadoria.dt_inicio - timedelta(days=1))
         vinculo.fora_da_folha_pagamento = True
         # logging.info(f"{row.cpf_banco} - {row.vinculo} se encontra aposentado: {aposentadoria.to_dict()}.")
         return
