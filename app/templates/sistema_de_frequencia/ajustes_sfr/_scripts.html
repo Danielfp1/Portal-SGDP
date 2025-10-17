@@ -242,7 +242,7 @@
 
         // Ocorrências MDL
         let ocorrencias_mdl_html = "";
-        if (!data.pendencia.dados.modulacoes[data.vinculo.vinculo].ocorrencias || data.pendencia.dados.modulacoes[data.vinculo.vinculo].ocorrencias.length === 0) {
+        if (!data.pendencia.dados.modulacoes[data.vinculo.vinculo] || !data.pendencia.dados.modulacoes[data.vinculo.vinculo].ocorrencias || data.pendencia.dados.modulacoes[data.vinculo.vinculo].ocorrencias.length === 0) {
             ocorrencias_mdl_html = `<tr>
                                     <td colspan="4" class="text-center text-muted py-4">
                                         <i class="fas fa-info-circle me-2"></i>
