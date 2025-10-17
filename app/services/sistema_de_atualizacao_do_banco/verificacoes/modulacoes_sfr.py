@@ -139,10 +139,16 @@ def _verificar_dados(diff: pd.DataFrame):
         elif flag_alteracao_de_ch:
             tipo = "Alteração de carga horária"
 
-        # Ignora as alterações de carga horária dos servidores com dispensa de ponto
+        # Sugere os dados para inserção no SFR
         sugestao = sugerir_dados_para_insercao_no_sfr(modulacoes=modulacoes)
+
+        # Ignora as alterações de carga horária dos servidores com dispensa de ponto
         if tipo == "Alteração de carga horária" and sugestao["dispensa_de_ponto"]:
             continue
+
+        # Altera o tipo para inclusão caso o servidor possua alguma modulação ativa
+        if sugestao.get("modulado") and sugestao.get("situacao_funcional") == "Ativo" and tipo == "Exclusão":
+            tipo = "Inclusão"
 
         # Verifica se o servidor só foi desmodulado ou teve exclusão de vínculo
         aposentadoria = False
