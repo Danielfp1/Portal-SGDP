@@ -137,7 +137,7 @@ if __name__ == "__main__":
                     continue
 
             elif pendencia.tipo == "Exclusão":
-                if dados_sfr.situacao_funcional == "Ativo":
+                if dados_sfr.situacao_funcional == "Ativo" and sugestao.get("data_de_termino"):
                     flag_modified(pendencia, "dados")
                     pendencia.dados["sugestao"] = sugestao
                     pendencia.status = "Pendente de execução"
