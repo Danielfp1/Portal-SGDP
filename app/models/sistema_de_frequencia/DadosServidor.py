@@ -59,7 +59,7 @@ class DadosServidor(db.Model):
 # =================================================================================================================================================================
     
     @property
-    def ultimo_cargo(self) -> dict | None:
+    def ultimo_cargo(self) -> dict:
         """
         Retorna o último cargo ativo do servidor no SFR.
         """
