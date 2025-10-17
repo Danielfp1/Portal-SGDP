@@ -136,9 +136,11 @@ def ajustes_sfr_page_concluir_pendencia():
 
     # Busca os dados da página
     pendencia_id = request.json.get("pendencia_id")
+    status = request.json.get("status", "Concluído")
+    observacao = request.json.get("observacao")
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id, "status": status, "observacao": observacao})
     data = response.json()
 
     # Renderiza a página

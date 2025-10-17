@@ -246,9 +246,11 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary hidden" onclick="salvarSugestaoAjuste()">Salvar</button>
-                    <button type="button" class="btn btn-warning" onclick="concluirPendencia()">Concluir</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <!-- <button type="button" class="btn btn-primary" style="width: 100px;"><img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/refresh.svg') }}" alt="Deletar" style="width: 16px; height: 16px;"></button> -->
+                    <button type="button" class="btn btn-primary me-auto" style="width: 100px;" onclick="ocultarPendencia()">Ocultar</button>
+                    <button type="button" class="btn btn-primary hidden" style="width: 100px;" onclick="salvarSugestaoAjuste()">Salvar</button>
+                    <button type="button" class="btn btn-warning" style="width: 100px;" onclick="concluirPendencia()">Concluir</button>
+                    <button type="button" class="btn btn-secondary" style="width: 100px;" data-bs-dismiss="modal">Fechar</button>
                 </div>
 
             </div>

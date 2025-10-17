@@ -702,4 +702,42 @@
             data_de_termino.disabled = true;
         }
     }
+
+
+    // Função para concluir uma pendência
+    async function ocultarPendencia() {
+
+        // Verifica se o ID da pendência está definido
+        if (!global_pendencia_id) {
+            modalAviso('error', 'Erro', "Nenhuma pendência selecionada.");
+            return;
+        }
+
+        // Requisição para concluir a pendência
+        const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_concluir_pendencia") }}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json',},
+            body: JSON.stringify({"pendencia_id": global_pendencia_id, "status": "Ocultado"})
+        });
+        const data = await response.json();
+
+        // Alerta com o resultado
+        if (data.status === 'success') {
+
+            // Fecha o modal
+            const modalElement = document.getElementById('modalInformacoesServidor');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            modal.hide();
+
+            // Alerta de sucesso
+            modalAviso('success', 'Sucesso', "Solicitação ocultada com sucesso.");
+
+            // Atualiza o status da pendência na tabela
+            document.getElementById(`status-solicitacao-${global_pendencia_id}`).innerHTML = 'Ocultado';
+
+
+        } else {
+            modalAviso('error', 'Erro', "Erro ao ocultar a solicitação.");
+        }
+    }
 </script>
