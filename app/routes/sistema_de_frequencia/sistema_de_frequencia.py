@@ -189,6 +189,27 @@ def ajustes_sfr_page_executar_alteracoes():
         return {"status": "error", "message": str(e)}, 500
 
 
+@sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_analise_automatica", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def ajustes_sfr_page_analise_automatica():
+    """
+    Rota para executar as alterações sugeridas no SFR.
+    """
+
+    try:
+
+        # Busca os dados
+        response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/analise_automatica", json={})
+        response.raise_for_status()
+
+        # Retorna uma resposta
+        return {"status": "success", "message": "Alterações finalizadas."}, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
 @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")

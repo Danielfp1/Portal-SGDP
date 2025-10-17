@@ -54,3 +54,26 @@ class DadosServidor(db.Model):
 
     servidor:                       Mapped["Servidor"] = db.relationship("Servidor", back_populates='dados_servidor')
 
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+    
+    @property
+    def ultimo_cargo(self) -> dict | None:
+        """
+        Retorna o último cargo ativo do servidor no SFR.
+        """
+
+        if not self.cargos:
+            return None
+        
+        if type(self.cargos[0]) is dict:
+            return self.cargos[0]
+        
+        if type(self.cargos[0]) is list:
+            return self.cargos[0][0]
+        
+        if self.cargos[0] is None:
+            return None
+        
+        raise ValueError("Formato de cargo desconhecido.")
