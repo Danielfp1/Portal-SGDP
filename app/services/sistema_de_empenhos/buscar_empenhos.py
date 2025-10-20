@@ -64,7 +64,7 @@ def buscar_empenhos(sequencial: str):
     df_siofi["Saldo a Empenhar"] = df_siofi["Saldo a Empenhar"].str.replace('.', '', regex=False).str.replace(',', '.', regex=False).astype(float)
 
     # Carrega a planilha de fechamento dos empenhos
-    df_fechamento = pd.read_excel(filepath, sheet_name="MigraçãoElemento")
+    df_fechamento = pd.read_excel(filepath, sheet_name="MigraçãoElemento", skiprows=2)
     df_fechamento['CódNat'] = df_fechamento['CódNat'].astype(str)
 
     # Busca o total da planilha de fechamento
