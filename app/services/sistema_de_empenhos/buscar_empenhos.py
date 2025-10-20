@@ -165,11 +165,9 @@ def realizar_transferencia(driver, sequencial, de, para, valor):
     for tr in trs:
         tds = tr.find_elements(By.TAG_NAME, "td")
         if len(tds) > 0 and tds[1].text == de:
-            send_keys(driver, (By.ID, "txtJustificativa"), 'Teste', check_value=False)
-            # send_keys(driver, (By.ID, "txtJustificativa"), 'Migração de saldo.', check_value=False)
+            send_keys(driver, (By.ID, "txtJustificativa"), 'Migração de saldo.', check_value=False)
             tr.find_element(By.XPATH, "//*[@type='radio']").click()
-            # send_keys(driver, (By.NAME, "txtSaldoTransferir1"), valor, check_value=False)
-            send_keys(driver, (By.NAME, "txtSaldoTransferir1"), '0.01', check_value=False)
+            send_keys(driver, (By.NAME, "txtSaldoTransferir1"), "{:.2f}".format(valor), check_value=False)
             send_keys(driver, (By.NAME, "txtModalidadeDestino1"), para)
             click(driver, (By.XPATH, '//*[@value="Continuar"]'))
             click(driver, (By.XPATH, '//*[@value="Confirmar"]'))
