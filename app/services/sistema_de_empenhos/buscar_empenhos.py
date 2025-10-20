@@ -65,10 +65,11 @@ def buscar_empenhos(sequencial: str):
 
     # Carrega a planilha de fechamento dos empenhos
     df_fechamento = pd.read_excel(filepath, sheet_name="MigraçãoElemento", skiprows=2)
+    df_fechamento = df_fechamento[df_fechamento['SequencialSUP'] == sequencial]
     df_fechamento['CódNat'] = df_fechamento['CódNat'].astype(str)
 
     # Busca o total da planilha de fechamento
-    df_siofi = pd.merge(df_siofi, df_fechamento[df_fechamento['SequencialSUP'] == 4][['CódNat', 'Soma de SomaARRED']], how='left', left_on='Codigo Nat. Despesa', right_on='CódNat')
+    df_siofi = pd.merge(df_siofi, df_fechamento[['CódNat', 'Soma de SomaARRED']], how='left', left_on='Codigo Nat. Despesa', right_on='CódNat')
     df_siofi['Soma de SomaARRED'] = df_siofi['Soma de SomaARRED'].fillna(0)
 
     # Exporta para uma planilha
@@ -93,18 +94,19 @@ def calcular_migracoes():
 
     # Carrega os dados buscados no SIOFI
     dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
-    df = pd.read_excel(os.path.join(dir, "saldo_empenhos.xlsx"), sheet_name="Sheet1")
+    df_original = pd.read_excel(os.path.join(dir, "saldo_empenhos.xlsx"), sheet_name="Sheet1")
+    df = df_original.copy()
 
     # Verifica se tem fundos suficientes
-    df['Diferenca'] = df['Valor'] - df['Soma de SomaARRED']
+    df['Diferenca'] = df['Saldo a Empenhar'] - df['Soma de SomaARRED']
     df['Diferenca'] = abs(df['Diferenca'])
     total = df['Diferenca'].sum()
     if total < 0 :
         raise Exception("Saldo insuficiente.")
 
     # Calcula os déficits
-    df_deficit = df[df['Soma de SomaARRED'] > df['Valor']].index
-    df_folga = df[df['Soma de SomaARRED'] < df['Valor']].index
+    df_deficit = df[df['Soma de SomaARRED'] > df['Saldo a Empenhar']].index
+    df_folga = df[df['Soma de SomaARRED'] < df['Saldo a Empenhar']].index
     transferencias = []
     for i in df_deficit:
         for j in df_folga:
@@ -125,8 +127,6 @@ def calcular_migracoes():
             # Realiza as alterações
             df.loc[i, "Diferenca"] -= valor_a_ser_transferido
             df.loc[j, "Diferenca"] -= valor_a_ser_transferido
-            df.loc[i, "Valor"] += valor_a_ser_transferido
-            df.loc[j, "Valor"] -= valor_a_ser_transferido
             df.loc[i, "Saldo a Empenhar"] += valor_a_ser_transferido
             df.loc[j, "Saldo a Empenhar"] -= valor_a_ser_transferido
             transferencias.append({"de": df.at[j, "Codigo Nat. Despesa"], "para": df.at[i, "Codigo Nat. Despesa"], "valor": valor_a_ser_transferido})
@@ -136,7 +136,7 @@ def calcular_migracoes():
     df_transferencias = pd.DataFrame(transferencias)
     df_transferencias.to_excel(os.path.join(download_dir, "transferencias.xlsx"), index=False)
 
-    return df, df_transferencias
+    return df_original, df_transferencias
 
 
 def realizar_transferencia(driver, sequencial, de, para, valor):
@@ -166,7 +166,7 @@ def realizar_transferencia(driver, sequencial, de, para, valor):
         tds = tr.find_elements(By.TAG_NAME, "td")
         if len(tds) > 0 and tds[1].text == de:
             send_keys(driver, (By.ID, "txtJustificativa"), 'Teste', check_value=False)
-            # send_keys(driver, (By.ID, "txtJustificativa"), 'Transferência de saldo.', check_value=False)
+            # send_keys(driver, (By.ID, "txtJustificativa"), 'Migração de saldo.', check_value=False)
             tr.find_element(By.XPATH, "//*[@type='radio']").click()
             # send_keys(driver, (By.NAME, "txtSaldoTransferir1"), valor, check_value=False)
             send_keys(driver, (By.NAME, "txtSaldoTransferir1"), '0.01', check_value=False)
