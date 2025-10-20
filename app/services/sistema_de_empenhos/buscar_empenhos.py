@@ -144,12 +144,15 @@ def migrar_empenhos(sequencial: str):
     Migra as transferências calculadas.
     """
 
+    # Formata o sequencial para string com 3 dígitos
+    sequencial = str(sequencial).zfill(3)
+
     # Configuração do pandas
     pd.set_option('display.float_format', '{:.2f}'.format)
 
     # Carrega os dados buscados no SIOFI
     dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
-    df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1")
+    df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1", dtype={"de": str, "para": str, "valor": float})
 
     # Inicia o driver do Chrome e realiza o login no Expresso
     driver = iniciar_chrome()
@@ -178,7 +181,9 @@ def migrar_empenhos(sequencial: str):
         for tr in trs:
             tds = tr.find_elements(By.TAG_NAME, "td")
             if len(tds) > 0 and tds[1].text == row['de']:
-                send_keys(driver, (By.NAME, "txtSaldoTransferir1"), row['valor'])
+                tr.find_element(By.XPATH, "//*[@type='radio']").click()
+                # send_keys(driver, (By.NAME, "txtSaldoTransferir1"), row['valor'], check_value=False)
+                send_keys(driver, (By.NAME, "txtSaldoTransferir1"), '0.01', check_value=False)
                 send_keys(driver, (By.NAME, "txtModalidadeDestino1"), row['para'])
                 click(driver, (By.XPATH, '//*[@value="Continuar"]'))
                 break

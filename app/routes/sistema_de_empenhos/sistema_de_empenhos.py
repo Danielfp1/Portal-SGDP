@@ -58,7 +58,7 @@ def migrar_empenhos_page_buscar_empenhos():
             data = None
 
         # Renderiza a página
-        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data)
+        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data, query=query)
     
     except Exception as e:
         logging.info(str(e) + "\n" + traceback.format_exc())
@@ -74,11 +74,14 @@ def migrar_empenhos_page_calcular_migracoes():
     Rota para calcular as mudanças necessárias.
     """
 
+    # Busca os parâmetros da URL
+    query = request.args.get('query', default=None, type=int)
+
     # Calcula as alterações necessárias
     data, transferencias = calcular_migracoes()
 
     # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'), transferencias=transferencias.to_dict('records'))
+    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'), transferencias=transferencias.to_dict('records'), query=query)
 
 
 @sistema_de_empenhos_blueprint.route("/migrar_empenhos", methods=["POST"])
