@@ -62,16 +62,27 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
         click(driver, (By.XPATH, "//*[text()='Empresas']"))
     switch_to_frame(driver, (By.NAME, "iframemeio"))
     click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
+    time.sleep(1)
     click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+    time.sleep(1)
 
     # Filtra pelo estabelecimento
     while True:
         try:
+
+            # Aguarda o campo aparecer
+            while not driver.find_elements(By.XPATH, "//*[@value='empresa']"):
+                time.sleep(1)
             inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
+
+            # Filtra pelo estabelecimento
             if not inputEmpresa.is_selected():
                 inputEmpresa.click()
             send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+            time.sleep(1)
             break
+
+        # Trata possíveis alertas
         except UnexpectedAlertPresentException as e:
             try:
                 driver.switch_to.alert.accept()
@@ -84,6 +95,7 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
     inputNomeFuncionario = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='nome_funcionario']")
     if inputNomeFuncionario.is_selected():
         inputNomeFuncionario.click()
+    time.sleep(1)
 
     # Pesquisa
     click(driver, (By.ID, "botao_pesquisar"))
