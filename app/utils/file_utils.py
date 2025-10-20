@@ -27,9 +27,16 @@ def select_file() -> str:
     # Set up the Tkinter root and hide the main window
     root = tk.Tk()
     root.withdraw()  # Hide the main window
+
+    # Create a topmost temporary window to be the parent
+    parent = tk.Toplevel(root)
+    parent.attributes('-topmost', True)
+    parent.withdraw()  # Hide the parent window itself
+
     file_path = filedialog.askopenfilename(
         title="Selecione o arquivo.",
-        filetypes=(("Text files", "*.xlsx"), ("All files", "*.*"))
+        filetypes=(("Text files", "*.xlsx"), ("All files", "*.*")),
+        parent=parent
     )
 
     # Return the selected file path or raise an exception if no file was selected
