@@ -263,6 +263,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Muda para o frame do modal
     switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
+    time.sleep(1)
 
     if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0 \
     or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Cargo']}']")) == 0:
@@ -286,7 +287,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
             # Checa se o cargo apareceu na tabela
             trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
             for tr in trs:
-                if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text:
+                if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
                     tr.click()
                     break
 
