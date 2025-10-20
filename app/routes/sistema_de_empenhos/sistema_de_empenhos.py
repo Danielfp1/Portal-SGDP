@@ -61,6 +61,7 @@ def migrar_empenhos_page_buscar_empenhos():
         return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data)
     
     except Exception as e:
+        logging.info(str(e) + "\n" + traceback.format_exc())
         flash("Erro ao buscar os empenhos.", "error")
         return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", error=str(e))
 
