@@ -20,7 +20,7 @@ class Base(db.Model):
 
     id:                        Mapped[int] = mapped_column(primary_key=True)
     modulacao_id:              Mapped[int] = mapped_column(db.ForeignKey("SGDP_MODULACOES.id")) # Id referente modulação do servidor.
-    rubrica_id:                Mapped[int] = mapped_column(db.ForeignKey("SGDP_RUBRICAS.id")) # Id referente a Rubrica da FC
+    rubrica:                   Mapped[Optional[int]] = mapped_column(Integer) # Código da Rubrica
     data_inicio:               Mapped[Optional[date]] = mapped_column() # Data de início da FC
     dias:                      Mapped[Optional[int]] = mapped_column(nullable=True)
     afastamento:               Mapped[Optional[int]] = mapped_column(nullable=True)
@@ -36,10 +36,9 @@ class Base(db.Model):
     referencia:                Mapped[Optional[int]] = mapped_column(nullable=True)
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
-
+    
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
     modulacao:         Mapped["Modulacao"] = db.relationship("Modulacao")
-    rubrica:           Mapped["Rubrica"] = db.relationship("Rubrica")
