@@ -58,7 +58,7 @@ document.getElementById("migrar").addEventListener("click", async function(event
         const result = await response.json();
 
         // Exibe a mensagem de sucesso ou erro
-        if (response.ok) {
+        if (result.status === "success") {
             modalAviso('success', "Sucesso", result.message);
         } else {
             modalAviso('error', "Erro", result.message);

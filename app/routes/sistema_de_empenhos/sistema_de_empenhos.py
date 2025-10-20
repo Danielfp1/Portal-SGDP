@@ -94,9 +94,15 @@ def migrar_empenhos_page_migrar_empenhos():
 
     # Busca os parâmetros do formulário
     sequencial = request.json.get('sequencial')
+    
+    try:
 
-    # Calcula as alterações necessárias
-    data = migrar_empenhos(sequencial)
+        # Calcula as alterações necessárias
+        migrar_empenhos(sequencial)
 
-    # Retorna os dados
-    return data
+        # Retorna o status
+        return {"status": "success", "message": "Migrações realizadas com sucesso."}, 200
+    
+    except Exception as e:
+        logging.info(str(e) + "\n" + traceback.format_exc())
+        return {"status": "error", "message": str(e)}, 500

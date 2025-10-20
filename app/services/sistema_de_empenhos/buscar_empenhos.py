@@ -139,6 +139,49 @@ def calcular_migracoes():
     return df, df_transferencias
 
 
+def realizar_transferencia(driver, sequencial, de, para, valor):
+    """
+    Navega para a página de migração do SIOFI.
+    """
+
+    # Navega para a página de migração
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Migrar Saldo Entre Elemento SubElemento"]'))
+    send_keys(driver, (By.NAME, "txtCodigoOrgaoOrigem"), "2401")
+    click(driver, (By.XPATH, '//*[@value="Incluir"]'))
+
+    # seleciona o input na linha do sequencial
+    trs = driver.find_element(By.XPATH, "/html/body/form/center/table[2]").find_elements(By.TAG_NAME, "tr")
+    for tr in trs:
+        tds = tr.find_elements(By.TAG_NAME, "td")
+        if len(tds) > 0 and tds[0].text == sequencial:
+            tr.find_element(By.TAG_NAME, "input").click()
+            break
+
+    # Realiza as transferências
+    tbody = driver.find_element(By.XPATH, "/html/body/form/center/table[3]/tbody")
+    trs = tbody.find_elements(By.TAG_NAME, "tr")
+    for tr in trs:
+        tds = tr.find_elements(By.TAG_NAME, "td")
+        if len(tds) > 0 and tds[1].text == de:
+            send_keys(driver, (By.ID, "txtJustificativa"), 'Teste', check_value=False)
+            # send_keys(driver, (By.ID, "txtJustificativa"), 'Transferência de saldo.', check_value=False)
+            tr.find_element(By.XPATH, "//*[@type='radio']").click()
+            # send_keys(driver, (By.NAME, "txtSaldoTransferir1"), valor, check_value=False)
+            send_keys(driver, (By.NAME, "txtSaldoTransferir1"), '0.01', check_value=False)
+            send_keys(driver, (By.NAME, "txtModalidadeDestino1"), para)
+            click(driver, (By.XPATH, '//*[@value="Continuar"]'))
+            click(driver, (By.XPATH, '//*[@value="Confirmar"]'))
+            
+            # Verifica se a migração foi realizada com sucesso
+            if not find(driver, (By.XPATH, '//*[text()="Migração realizada com sucesso."]')):
+                raise Exception("Erro ao migrar o saldo.")
+            
+            # Finaliza a transferência
+            return
+
+
 def migrar_empenhos(sequencial: str):
     """
     Migra as transferências calculadas.
@@ -161,29 +204,8 @@ def migrar_empenhos(sequencial: str):
     # Navega para a página de migrações do SIOFI
     click(driver, (By.XPATH, '//*[text()="SIOFI"]'))
     click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
-    click(driver, (By.XPATH, '//*[text()="Migrar Saldo Entre Elemento SubElemento"]'))
-    switch_to_frame(driver, (By.NAME, "principal"))
-    send_keys(driver, (By.NAME, "txtCodigoOrgaoOrigem"), "2401")
-    click(driver, (By.XPATH, '//*[@value="Incluir"]'))
-
-    # seleciona o input na linha do sequencial
-    trs = driver.find_element(By.XPATH, "/html/body/form/center/table[2]").find_elements(By.TAG_NAME, "tr")
-    for tr in trs:
-        tds = tr.find_elements(By.TAG_NAME, "td")
-        if len(tds) > 0 and tds[0].text == sequencial:
-            tr.find_element(By.TAG_NAME, "input").click()
-            break
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Migrar Saldo Entre Elemento SubElemento"]'))
 
     # Realiza as transferências
     for index, row in df.iterrows():
-        tbody = driver.find_element(By.XPATH, "/html/body/form/center/table[3]/tbody")
-        trs = tbody.find_elements(By.TAG_NAME, "tr")
-        for tr in trs:
-            tds = tr.find_elements(By.TAG_NAME, "td")
-            if len(tds) > 0 and tds[1].text == row['de']:
-                tr.find_element(By.XPATH, "//*[@type='radio']").click()
-                # send_keys(driver, (By.NAME, "txtSaldoTransferir1"), row['valor'], check_value=False)
-                send_keys(driver, (By.NAME, "txtSaldoTransferir1"), '0.01', check_value=False)
-                send_keys(driver, (By.NAME, "txtModalidadeDestino1"), row['para'])
-                click(driver, (By.XPATH, '//*[@value="Continuar"]'))
-                break
+        realizar_transferencia(driver, sequencial, row['de'], row['para'], row['valor'])
