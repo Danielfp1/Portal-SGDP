@@ -47,8 +47,8 @@
                                         <td class="text-center align-middle text-nowrap py-0">{{ elemento["Codigo Nat. Despesa"] }}</td>
                                         <td class="text-nowrap py-0">{{ elemento["Elemento"] }}</td>
                                         <td class="text-nowrap py-0">{{ elemento["SubElemento"] }}</td>
-                                        <td class="text-end text-nowrap py-0">{{ elemento["Saldo a Empenhar"]|round(2) }}</td>
-                                        <td class="text-end text-nowrap py-0">{{ elemento["Soma de SomaARRED"]|round(2) }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["Valor Disponível"] }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["Valor Necessário"] }}</td>
                                     </tr>
                             {% endfor %}
                         {% endif %}
@@ -64,7 +64,7 @@
         <h1 class="fs-5 my-3">Transferências</h1>
     </button>
 
-    <div id="collapseTransferencias" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+    <div id="collapseTransferencias" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
         <div class="accordion-body">
 
             <div class="table-responsive my-3" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
@@ -79,7 +79,7 @@
 
                     <tbody>
                         {# Verifica se existem registros #}
-                        {% if not data %}
+                        {% if not transferencias %}
                             <tr>
                                 <td colspan="3" class="text-center">Nenhum elemento encontrado.</td>
                             </tr>
@@ -89,7 +89,7 @@
                                     <tr>
                                         <td class="text-center text-nowrap py-0">{{ elemento["de"] }}</td>
                                         <td class="text-center text-nowrap py-0">{{ elemento["para"] }}</td>
-                                        <td class="text-end text-nowrap py-0">{{ elemento["valor"]|round(2) }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["valor_formatado"] }}</td>
                                     </tr>
                             {% endfor %}
                         {% endif %}
