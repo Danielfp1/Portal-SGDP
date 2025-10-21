@@ -190,12 +190,10 @@ def migrar_empenhos(sequencial: str):
     # Formata o sequencial para string com 3 dígitos
     sequencial = str(sequencial).zfill(3)
 
-    # Configuração do pandas
-    pd.set_option('display.float_format', '{:.2f}'.format)
-
     # Carrega os dados buscados no SIOFI
     dir = os.path.abspath(os.path.join("tmp", session["sistema_atual"]["nome"]))
-    df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1", dtype={"de": str, "para": str, "valor": float})
+    df = pd.read_excel(os.path.join(dir, "transferencias.xlsx"), sheet_name="Sheet1", dtype=str)
+    df['valor'] = df['valor'].astype(float).round(2)
 
     # Inicia o driver do Chrome e realiza o login no Expresso
     driver = iniciar_chrome()
