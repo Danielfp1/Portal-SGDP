@@ -1,0 +1,81 @@
+{# Transição para o accordion #}
+<style>
+    .accordion-collapse {
+        transition: height 0.3s ease;
+    }
+
+    .hover-shadow:hover {
+        transition: box-shadow 0.3s ease-in-out;
+        margin-left: +2px; /* Adjust margin to compensate for shadow */
+    }
+</style>
+
+<div class="modal fade" id="modalSolicitacaoAjuste" tabindex="-1" aria-labelledby="modalSolicitacaoAjusteLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-custom-green-1 text-white">
+                    <h5 class="modal-title" id="modalSolicitacaoAjusteLabel">Solicitação de ajuste</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    
+                    <select name="sugestao_tipo_de_ajuste" id="sugestao_tipo_de_ajuste" class="form-select mb-3" onchange="tipoDePendenciaChange()">
+                        <option value="">Selecione o tipo de ajuste.</option>
+                        <option value="Inclusão">Inclusão</option>
+                        <option value="Exclusão">Exclusão</option>
+                        <option value="Alteração de carga horária">Alteração de carga horária</option>
+                        <option value="Alteração da escala dos vigias">Alteração da escala dos vigias</option>
+                    </select>
+
+                    <div class="accordion-body">
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p id="sugestao_cpf_modal"><strong>CPF:</strong></p>
+                                        <p id="sugestao_situacao_funcional_modal" class="d-none"><strong>Situação funcional:</strong></p>
+                                        <p id="sugestao_regime_modal" class="d-none"><strong>Regime:</strong></p>
+                                        <p id="sugestao_nivel_de_acesso_modal" class="d-none"><strong>Nível de acesso:</strong></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_nome_modal"><strong>Nome:</strong></p>
+                                        <p style="visibility: hidden;" class="d-none"><strong>Elemento Invisível</strong></p>
+                                        <p id="sugestao_tipo_modal" class="d-none"><strong>Tipo:</strong></p>
+                                        <p id="sugestao_perfil_ocorrencia_modal" class="d-none"><strong>Perfil p/ Ocorrência:</strong></p>
+                                    </div>
+                                    <p id="sugestao_cargo_modal"><strong>Cargo:</strong></p>
+                                    <p id="sugestao_lotacao_modal"><strong>Lotação:</strong></p>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_dispensa_de_ponto_modal"><strong>Dispensa de Ponto:</strong></p>
+                                        <p id="sugestao_ch_diaria_modal"><strong>CH Diária:</strong></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
+                                        <p id="sugestao_ch_semanal_modal"><strong>CH Semanal:</strong></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_tabela_de_horarios_modal"><strong>Tabela de horários:</strong></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_escala_modal"><strong>Escala:</strong></p>
+                                    </div>
+                                    <p id="sugestao_maquinas_de_ponto_modal" class="d-none"><strong>Máquinas de ponto:</strong></p>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_data_de_inicio_modal"><strong>Data de início:</strong></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p id="sugestao_data_de_termino_modal"><strong>Data de término:</strong></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" style="width: 100px;" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-primary" style="width: 100px;" onclick="concluirPendencia()">Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

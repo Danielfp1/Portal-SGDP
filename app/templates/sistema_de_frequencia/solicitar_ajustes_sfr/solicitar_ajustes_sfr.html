@@ -6,7 +6,7 @@
     <h1 class="text-center fw-bold my-3">AJUSTES SFR</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', **request.args) }}" method="GET">
         <select class="btn border p-2 text-start ps-3" name="status" id="status">
             <option value="Pendente" {% if request.args.get('status') == "Pendente" %}selected{% endif %}>Pendente</option>
             <option value="Concluído" {% if request.args.get('status') == "Concluído" %}selected{% endif %}>Concluído</option>
@@ -52,8 +52,8 @@
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{{ solicitacao.status }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalInformacoesServidor" onclick="consultarServidor('{{ solicitacao.id }}')">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    <button class="btn-primary text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalSolicitacaoAjuste" onclick="setAjusteId('{{ solicitacao.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/info.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
                                 </td>
                             </tr>
@@ -92,10 +92,13 @@
             <span>Voltar</span>
         </a>
 
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" onclick="executarAlteracoes()">
-            <span>Executar</span>
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" onclick="abrirModalAjuste()">
+            <span>Novo ajuste</span>
             <img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/arrow-right.svg') }}" height="20" class="mt-1">
         </button>
     </div>
-    
+
+    {% include 'sistema_de_frequencia/solicitar_ajustes_sfr/_modal_solicitacao_ajuste/_modal_solicitacao_ajuste.html' %}
+    {% include 'sistema_de_frequencia/solicitar_ajustes_sfr/_scripts.html' %}
+
 {% endblock %}
