@@ -8,17 +8,26 @@
         "label": "Consultar servidor",
         "url": url_for('sistema_de_frequencia.consultar_servidor_page', **request.args),
         "mostrar": True,
+        "nivel_acesso": 5,
     },
     {
         "label": "Verificar afastamentos",
-        "url": url_for('sistema_de_frequencia.verificar_afastamentos_page', **request.args),
+        "url": '',
         "mostrar": False,
+        "nivel_acesso": 5,
     },
     {
         "label": "Verificar ajustes",
         "url": url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args),
         "mostrar": True,
+        "nivel_acesso": 5,
     },
+    {
+        "label": "Solicitar ajustes",
+        "url": url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', **request.args),
+        "mostrar": True,
+        "nivel_acesso": 1,
+    }
 ] %}
 
 {# Conteúdo da página #}
@@ -30,7 +39,7 @@
     {# Lista de sistemas do usuário #}
     <div class="p-5 d-flex flex-wrap gap-5">
         {% for o in options %}
-            {% if o.mostrar %}
+            {% if o.mostrar and o.nivel_acesso <= nivel_acesso %}
                 {{ option(o.label, o.url) }}
             {% endif %}
         {% endfor %}
