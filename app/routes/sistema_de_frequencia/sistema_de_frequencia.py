@@ -229,6 +229,26 @@ def solicitar_ajustes_sfr_page():
     # Retorna uma resposta
     return render_template("sistema_de_frequencia/solicitar_ajustes_sfr/solicitar_ajustes_sfr.html", query=query, status=status, page=page)
 
+
+@sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_consultar_servidores", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def solicitar_ajustes_sfr_page_consultar_servidores():
+    """
+    Rota para consultar servidores para validação do CPF no modal.
+    """
+
+    # Busca os dados da página
+    cpf = request.json.get("cpf")
+
+    # Busca os servidores com o CPF informado
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidores_com_cpf", json={"cpf": cpf})
+    data = response.json()
+
+    # Retorna uma resposta
+    return data
+
+
 # @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
 # @login_requerido()
 # @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Analista")

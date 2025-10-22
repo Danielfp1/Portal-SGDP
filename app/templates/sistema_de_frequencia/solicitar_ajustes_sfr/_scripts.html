@@ -24,7 +24,7 @@
     * Função para redefinir os campos do modal de ajuste
     */
     function redefinirCamposModalAjuste() {
-        document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong><input type='text' id='sugestao_cpf' class='border'>";
+        document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong><input type='text' id='sugestao_cpf' class='border' oninput='validaCPF()' maxlength='14'>";
         document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong><input type='text' id='sugestao_nome' class='border' disabled>";
         document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong><select class='border' id='sugestao_situacao_funcional' disabled>" +
             "<option value='Ativo'>Ativo</option>" +
@@ -80,6 +80,7 @@
         document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' disabled>";    
         document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala: </strong><select class='border' id='sugestao_escala' disabled>" +
             "<option value='Não'>Não</option>" +
+            "<option value='Remover escala'>Remover escala</option>" +
             "<option value='Pares'>Pares</option>" +
             "<option value='Ímpares'>Ímpares</option>" +
             "</select>";
@@ -141,7 +142,7 @@
             dispensa_de_ponto.disabled = false;
             data_de_inicio.disabled = false;
             data_de_termino.disabled = true;
-            escala.disabled = false;
+            escala.disabled = true;
         } else if (tipoDePendencia === 'Exclusão') {
             situacaoFuncional.disabled = false;
             regime.disabled = true;
@@ -174,7 +175,7 @@
             data_de_inicio.disabled = false;
             data_de_termino.disabled = true;
             escala.disabled = false;
-        } else if (tipoDePendencia === 'Alteração da escala dos vigias') {
+        } else if (tipoDePendencia === 'Escala dos vigias') {
             situacaoFuncional.disabled = true;
             regime.disabled = true;
             tipo.disabled = true;
@@ -192,4 +193,124 @@
             escala.disabled = false;
         }
     }
+
+    /**
+    * Valida as entradas do campo CPF.
+    * 
+    * @returns {void}
+    */
+   function validaCPF() {
+
+       // Pega o valor do campo CPF
+       var cpf = document.querySelector("#sugestao_cpf_modal input").value;
+   
+       // Remove todos os caracteres não numéricos
+       cpf = cpf.replace(/\D/g, '');
+   
+       // Limita o tamanho do CPF
+       if (cpf.length > 11) 
+       {
+           cpf = cpf.slice(0, 11);
+       }
+   
+       // Formata o CPF no formato 000.000.000-00
+       if (cpf.length > 3 && cpf.length <= 6) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+       } 
+       else if (cpf.length > 6 && cpf.length <= 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+       } 
+       else if (cpf.length > 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+       }
+   
+       // Atualiza o campo CPF
+       document.querySelector("#sugestao_cpf_modal input").value = cpf;
+
+       // Chama a função para mostrar as opções de CPF
+       if (cpf.length >= 3) {
+            mostrarOpcoesCPF();
+       }
+   }
+
+    /**
+    * Mostra as opções dos CPFs encontrados de usuários cadastrados ao digitar no campo de CPF.
+    */
+    async function mostrarOpcoesCPF() {
+        const cpfValor = document.querySelector("#sugestao_cpf_modal input").value.trim();
+
+        if (cpfValor.length >= 3) {
+            // Envia requisição de busca para o servidor
+            const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_servidores') }}", {
+                method: 'POST',
+                body: JSON.stringify({ cpf: cpfValor }),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+
+            // Verifica se a requisição foi bem sucedida
+            if (!response.ok) 
+            {
+                throw new Error('Erro ao enviar dados');
+            }
+
+            // Converte a resposta em JSON
+            const data = await response.json();
+
+            // Verifica se houve erro na consulta
+            if (data.status !== 'success') 
+            {
+                throw new Error('Erro na consulta');
+            }
+
+            // Adiciona os resultados ao dropdown
+            const resultadoDiv = document.getElementById('resultado-pessoas');
+            resultadoDiv.innerHTML = '';
+            if (data.data.length > 0)
+            {
+                // Adiciona as opções para cada resultado encontrado
+                data.data.forEach(pessoa => {
+                    const item = document.createElement('a');
+                    item.href = "#";
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
+                    item.addEventListener('click', () => {
+                        document.getElementById('sugestao_nome').value = pessoa.nome;
+                        document.getElementById('sugestao_cpf').value = pessoa.cpf;
+                        resultadoDiv.style.display = 'none';
+                    });
+                    resultadoDiv.appendChild(item);
+                });
+
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'block';
+            }
+            else
+            {
+                // Esconde o elemento de resultados
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    }
+
+    /*
+    * Esconde o dropdown de resultados ao clicar fora do campo de CPF.
+    */
+    document.addEventListener('click', function (e) {
+
+        // Pega o campo de CPF e o dropdown de resultados
+        const cpfInput = document.querySelector("#sugestao_cpf_modal input");
+        const resultadoDiv = document.getElementById('resultado-pessoas');
+
+        // Verifica se o clique foi fora do campo de CPF e do dropdown de resultados
+        if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+
+            // Esconde o dropdown de resultados
+            resultadoDiv.style.display = 'none';
+        }
+    });
 </script>
