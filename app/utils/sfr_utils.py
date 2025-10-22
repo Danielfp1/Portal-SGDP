@@ -601,10 +601,14 @@ def sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: dict 
         pendencia.pop("criado_em") # remove objeto datetime desnecessário
         pendencia.pop("atualizado_em") # remove objeto datetime desnecessário
 
-    # Faz a requisição
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/sugerir_dados_para_insercao_no_sfr", json={"modulacoes": modulacoes, "pendencia": pendencia})
-    response.raise_for_status() # Levanta um erro se a requisição falhar
-    json = response.json()
+    try:
 
-    # Retorna os dados
-    return json["data"]
+        # Faz a requisição
+        response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/sugerir_dados_para_insercao_no_sfr", json={"modulacoes": modulacoes, "pendencia": pendencia})
+        json = response.json()
+
+        # Retorna os dados
+        return json["data"]
+    
+    except Exception as e:
+        raise Exception(json["traceback"])
