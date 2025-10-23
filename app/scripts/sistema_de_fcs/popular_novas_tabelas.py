@@ -217,30 +217,100 @@ def importar_tabela(nome_tabela):
                 for simb in sem_especifica:
                     print(f" - {simb}")
 
-        elif nome_tabela =="Variavel":
-            
-            SECAF_GE = {"FCESECAF", "FCEGE", "GRATSECAF - FIXO", "FCESECAF-CEPI", "GRATSECAF - CEPI", "FCEGE-CEPI"}
-            
+        elif nome_tabela == "Variavel":
+            SECAF_GE = {
+                "FCESECAF", "FCEGE", "GRATSECAF",
+                "FCESECAF-CEPI", "GRATSECAF - CEPI", "FCEGE-CEPI"
+            }
+
+            ramificadas = db.session.query(Ramificada).all()
+            inseridos = 0
+            sem_match = []
+
+            def tipo_da_ramificada(desc):
+                # Remove prefixos comuns pra facilitar comparação
+                desc = desc.strip()
+
+                if desc.startswith("Função Comissionada Educacional Secretário Escolar e Coordenador Administrativo Financeiro - CEPI"):
+                    return "FCESECAF-CEPI"
+                elif desc.startswith("Função Comissionada Educacional Secretário Escolar e Coordenador Administrativo Financeiro"):
+                    return "FCESECAF"
+                elif desc.startswith("Função Comissionada Educacional de Gestor Escolar dos Centros de Ensino em Período Integral"):
+                    return "FCEGE-CEPI"
+                elif desc.startswith("Função Comissionada de Gestor Escolar"):
+                    return "FCEGE"
+                elif desc.startswith("Gratificação Secretário Escolar e Coordenador Administrativo Financeiro - CEPI"):
+                    return "GRATSECAF - CEPI"
+                elif desc.startswith("Gratificação Secretário Escolar e Coordenador Administrativo Financeiro"):
+                    return "GRATSECAF"
+                else:
+                    return None
+
             for tp in db.session.query(Tipada).all():
-                print(f"executando {tp.simbolo}")
-                
-                if tp.simbolo in SECAF_GE:
-                    for i in range(1, 3):
-                        print(f"criando VAR {i}")
-                        nova_variavel = Variavel(
-                            id_tipada = tp.id,
-                            variacao = f"VAR {i}",
-                            valor_variavel = 0,
-                            obs = f"{tp.descricao} - VAR {i}",
-                            possui_reducao = False,
-                            status_inativa = False,
-                            atualizado_em = datetime.now(),
-                            criado_em = datetime.now()
-                        )
-                        
-                        db.session.add(nova_variavel)
+                if tp.simbolo not in SECAF_GE:
+                    continue
+
+                # Extrai número da tipologia do obs (ex: "FCESECAF - 3")
+                try:
+                    numero_tipologia = tp.obs.split("-")[-1].strip()
+                except:
+                    numero_tipologia = None
+
+                for i in range(1, 4):
+                    valor_var = 0.0
+                    encontrou = False
+
+                    for ram in ramificadas:
+                        if "VARIÁVEL" not in ram.descricao.upper():
+                            continue
+
+                        tipo_ram = tipo_da_ramificada(ram.descricao)
+                        if not tipo_ram or tipo_ram != tp.simbolo:
+                            continue
+
+                        # Verifica se o número da tipologia bate
+                        partes = ram.descricao.split(" - ")
+                        # normalmente formato: "... - 3 - VARIÁVEL 2"
+                        if len(partes) >= 3:
+                            num_ram = partes[-2].strip()
+                            var_txt = partes[-1].strip()  # tipo "VARIÁVEL 1"
+                        else:
+                            # caso FCGE que só tem um hifen antes do VARIÁVEL
+                            texto = partes[0]
+                            if " " in texto.split()[-1]:
+                                num_ram = texto.split()[-1]
+                            else:
+                                num_ram = None
+                            var_txt = partes[-1].strip() if len(partes) > 1 else ""
+
+                        if num_ram == numero_tipologia and f"VARIÁVEL {i}" in var_txt:
+                            valor_var = ram.valor_unitario
+                            encontrou = True
+                            break
+
+                    nova_variavel = Variavel(
+                        id_tipada=tp.id,
+                        variacao=f"VAR {i}",
+                        valor_variavel=valor_var,
+                        obs=f"{tp.descricao} - VAR {i}",
+                        possui_reducao=False,
+                        status_inativa=False,
+                        atualizado_em=datetime.now(),
+                        criado_em=datetime.now()
+                    )
+                    db.session.add(nova_variavel)
+                    inseridos += 1
+
+                    if not encontrou:
+                        sem_match.append(f"simb:{tp.simbolo} | obs:{tp.obs} | var:VAR {i}")
+
+            print(f"Variáveis inseridas: {inseridos}")
+            if sem_match:
+                print("\nSem correspondência encontrada:")
+                for s in sem_match:
+                    print(" -", s)
+
             db.session.commit()
-                              
             
         elif nome_tabela == "Especifica":
             # Monta lookup {tabela_referente -> id}
