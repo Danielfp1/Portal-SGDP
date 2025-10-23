@@ -6,7 +6,7 @@
 import os
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
+from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
 from sqlalchemy.exc import DBAPIError
 
 # Imports locais
@@ -243,6 +243,27 @@ def solicitar_ajustes_sfr_page_consultar_servidores():
 
     # Busca os servidores com o CPF informado
     response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_servidores_com_cpf", json={"cpf": cpf})
+    data = response.json()
+
+    # Retorna uma resposta
+    return data
+
+
+@sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_solicitar_ajuste", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def solicitar_ajustes_sfr_page_solicitar_ajuste():
+    """
+    Rota para solicitar ajustes no SFR.
+    """
+
+    # Busca os dados da requisição
+    cpf = request.json.get("cpf")
+    tipo_de_ajuste = request.json.get("tipo_de_ajuste")
+    sugestao = request.json.get("sugestao")
+
+    # Busca os servidores com o CPF informado
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/solicitar_ajuste", json={"cpf": cpf, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao, "usuario_id": session["usuario"]["id"]})
     data = response.json()
 
     # Retorna uma resposta

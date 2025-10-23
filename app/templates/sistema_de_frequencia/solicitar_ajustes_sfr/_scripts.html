@@ -46,8 +46,8 @@
             "<option value='Estagiário'>Estagiário</option>" +
             "<option value='Temporário'>Temporário</option>" +
             "</select>";
-        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo: </strong><input type='text' class='border' id='sugestao_cargo' disabled>";
-        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação: </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled>";
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='number' class='border' id='sugestao_cargo' disabled>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong><input type='number' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled>";
         document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border' disabled>" +
             "<option value='08:00'>08:00</option>" +
             "<option value='06:00'>06:00</option>" +
@@ -70,7 +70,7 @@
             "<option value='Homologador'>Homologador</option>" +
             "<option value='Gestor'>Gestor</option>" +
         "</select>";
-        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong><input type='text' id='sugestao_tabela_de_horarios' class='border' disabled>";
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong><input type='number' id='sugestao_tabela_de_horarios' class='border' disabled>";
         document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong><select class='border' id='sugestao_dispensa_de_ponto' disabled>" +
             "<option value='Não'>Não</option>" +
             "<option value='Sim'>Sim</option>" +
@@ -174,7 +174,7 @@
             dispensa_de_ponto.disabled = true;
             data_de_inicio.disabled = false;
             data_de_termino.disabled = true;
-            escala.disabled = false;
+            escala.disabled = true;
         } else if (tipoDePendencia === 'Escala dos vigias') {
             situacaoFuncional.disabled = true;
             regime.disabled = true;
@@ -313,4 +313,156 @@
             resultadoDiv.style.display = 'none';
         }
     });
+
+    /*
+    * Função para solicitar o ajuste.
+    */
+   async function solicitarAjuste() {
+    try 
+    {
+
+        // Bloqueia a página de interações do usuário durante o processamento
+        travarPagina();
+    
+        // Busca os valores dos campos do modal
+        const tipoDeSolicitacao = document.getElementById('sugestao_tipo_de_ajuste').value;
+        const cpf = document.querySelector('#sugestao_cpf_modal input').value;
+        const nome = document.querySelector('#sugestao_nome_modal input').value;
+        const situacaoFuncional = document.querySelector('#sugestao_situacao_funcional_modal select, #sugestao_situacao_funcional_modal input');
+        const regime = document.querySelector('#sugestao_regime_modal select, #sugestao_regime_modal input');
+        const tipo = document.querySelector('#sugestao_tipo_modal select, #sugestao_tipo_modal input');
+        const cargo = document.querySelector('#sugestao_cargo_modal select, #sugestao_cargo_modal input');
+        const lotacao = document.querySelector('#sugestao_lotacao_modal select, #sugestao_lotacao_modal input');
+        const chDiaria = document.querySelector('#sugestao_ch_diaria_modal select, #sugestao_ch_diaria_modal input');
+        const chSemanal = document.querySelector('#sugestao_ch_semanal_modal select, #sugestao_ch_semanal_modal input');
+        const nivelDeAcesso = document.querySelector('#sugestao_nivel_de_acesso_modal select, #sugestao_nivel_de_acesso_modal input');
+        const perfilOcorrencia = document.querySelector('#sugestao_perfil_ocorrencia_modal select, #sugestao_perfil_ocorrencia_modal input');
+        const tabela_de_horarios = document.querySelector('#sugestao_tabela_de_horarios_modal select, #sugestao_tabela_de_horarios_modal input');
+        const maquinas_de_ponto = document.querySelector('#sugestao_maquinas_de_ponto_modal select, #sugestao_maquinas_de_ponto_modal input');
+        const dispensa_de_ponto = document.querySelector('#sugestao_dispensa_de_ponto_modal select, #sugestao_dispensa_de_ponto_modal input');
+        const data_de_inicio = document.querySelector('#sugestao_data_de_inicio_modal select, #sugestao_data_de_inicio_modal input');
+        const data_de_termino = document.querySelector('#sugestao_data_de_termino_modal select, #sugestao_data_de_termino_modal input');
+        const escala = document.querySelector('#sugestao_escala_modal select, #sugestao_escala_modal input');
+        let sugestao = {};
+
+        // Valida os campos obrigatórios com base no tipo de solicitação
+        if (!tipoDeSolicitacao) 
+        {
+            modalAviso('warning', 'Atenção', 'Por favor, selecione o tipo de ajuste.');
+            return;
+        } 
+        else if (!cpf || !nome) 
+        {
+            modalAviso('warning', 'Atenção', 'Servidor não encontrado.');
+            return;
+        } else if (tipoDeSolicitacao === 'Inclusão') 
+        {
+            // Valida os campos obrigatórios para inclusão
+            if (!cargo.value || !lotacao.value || !chDiaria.value || !chSemanal.value || !tabela_de_horarios.value || !dispensa_de_ponto.value || !data_de_inicio.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a inclusão de ajuste.');
+                return;
+            }
+
+            // Monta o JSON para envio
+            sugestao = {
+                cargo: cargo.value,
+                lotacao: lotacao.value,
+                ch_diaria: chDiaria.value,
+                ch_semanal: chSemanal.value,
+                tabela_de_horarios: tabela_de_horarios.value,
+                dispensa_de_ponto: dispensa_de_ponto.value,
+                data_de_inicio: data_de_inicio.value
+            };
+
+        } else if (tipoDeSolicitacao === 'Exclusão') 
+        {
+            // Valida os campos obrigatórios para exclusão
+            if (!data_de_termino.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a exclusão de ajuste.');
+                return;
+            }
+
+            // Monta o JSON para envio
+            sugestao = {
+                data_de_termino: data_de_termino.value
+            };
+
+        } 
+        else if (tipoDeSolicitacao === 'Alteração de carga horária') 
+        {
+            // Valida os campos obrigatórios para alteração de carga horária
+            if (!chDiaria.value || !chSemanal.value || !tabela_de_horarios.value || !data_de_inicio.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a alteração de carga horária.');
+                return;
+            }
+
+            // Monta o JSON para envio
+            sugestao = {
+                ch_diaria: chDiaria.value,
+                ch_semanal: chSemanal.value,
+                tabela_de_horarios: tabela_de_horarios.value,
+                data_de_inicio: data_de_inicio.value
+            };
+
+        } 
+        else if (tipoDeSolicitacao === 'Escala dos vigias') 
+        {
+            // Valida os campos obrigatórios para alteração da escala dos vigias
+            if (!data_de_inicio.value || !escala.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a alteração da escala dos vigias.');
+                return;
+            }
+
+            // Monta o JSON para envio
+            sugestao = {
+                data_de_inicio: data_de_inicio.value,
+                escala: escala.value
+            };
+
+        }
+
+        // Envia uma requisição para o servidor
+        const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_solicitar_ajuste') }}", {
+            method: 'POST',
+            body: JSON.stringify({cpf: cpf, tipo_de_ajuste: tipoDeSolicitacao, sugestao: sugestao}),
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        const data = await response.json();
+
+        // Verifica a resposta do servidor
+        if (data.status === 'success') {
+
+            // Mostra mensagem de sucesso
+            modalAviso('success', 'Sucesso', data.message);
+
+            // Fecha o modal de solicitação de ajuste
+            const modalElement = document.getElementById('modalSolicitacaoAjuste');
+            const modalInstance = bootstrap.Modal.getInstance(modalElement);
+            modalInstance.hide();
+
+        } else {
+
+            // Mostra mensagem de erro
+            modalAviso('error', 'Erro', data.message);
+
+        }
+
+        } catch (error) 
+        {
+
+            // Mostra mensagem de erro
+            console.error('Erro ao solicitar ajuste:', error);
+            modalAviso('error', 'Erro', 'Erro ao processar a solicitação.');
+
+        } 
+        finally 
+        {
+
+            // Destrava a página para a interação do usuário
+            destravarPagina();
+
+        }
+    }
 </script>

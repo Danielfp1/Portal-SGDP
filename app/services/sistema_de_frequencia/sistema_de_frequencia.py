@@ -126,10 +126,10 @@ def excluir_service(driver: webdriver, pendencia: dict) -> None:
         data_de_termino = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_termino"], "%Y-%m-%d").strftime("%d/%m/%Y")
     except:
         raise ValueError("Preencha todos os dados.")
-    dispensa_de_ponto = pendencia["dados"]["sugestao"]["dispensa_de_ponto"]
+    dispensa_de_ponto_atual = True if pendencia["dados_sfr_atual"]["dispensa_de_ponto"] else False
 
     # Verifica se possui dispensa de ponto ativa
-    if dispensa_de_ponto:
+    if dispensa_de_ponto_atual:
         remover_dispensa(driver, cpf, data_de_termino)
 
     # Inclui o servidor no SFR
