@@ -347,6 +347,8 @@ def initialize_models():
     from app.models.sistema_de_frequencia.MaquinaDePonto import MaquinaDePonto
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
     from app.models.sistema_de_fcs.Geral import Geral
+    from app.models.sistema_de_fcs.Tipada import Tipada
+    from app.models.sistema_de_fcs.Variavel import Variavel
     from app.models.sistema_de_fcs.Especifica import Especifica
     from app.models.sistema_de_fcs.Ramificada import Ramificada
     from app.models.sistema_de_fcs.Vaga import Vagas

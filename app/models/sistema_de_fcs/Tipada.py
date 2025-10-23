@@ -1,0 +1,46 @@
+from typing import Optional, List, TYPE_CHECKING
+from sqlalchemy import String, Integer, Boolean, Float
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import datetime
+from app.config.db import db
+
+# =================================================================================================================================================================
+# Type para o mapping de colunas
+# =================================================================================================================================================================
+
+if TYPE_CHECKING:
+    from app.models.sistema_de_fcs.Geral import Geral
+    from app.models.sistema_de_fcs.Variavel import Variavel
+
+# =================================================================================================================================================================
+# Model especificação de Entidades
+# =================================================================================================================================================================
+
+class Tipada(db.Model):
+    __tablename__ = "SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_TIPADAS"
+    
+    # PK e FKs
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id_geral: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_GERAIS.id"))
+    
+    tipo_ocorrencia: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    descricao: Mapped[Optional[str]] = mapped_column(String(100), nullable=True) # Campo descrição no RHNet
+    simbolo: Mapped[Optional[str]] = mapped_column(String(50), nullable=True) # Símbolo no RHNet (ex: FC-APED1)
+    cod_fc: Mapped[Optional[int]] = mapped_column(Integer, nullable=True) # Código da FC/Gratificação no RHNet
+    qtde_vagas: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    valor_total: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    obs: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    possui_variavel: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True, default=False)
+    inclusao_calculo: Mapped[Optional[String]] = mapped_column(String(100), nullable=True) # Informação sobre inclusão no cálculo (se aplicável)
+    
+    # Controle
+    status_inativa: Mapped[bool] = mapped_column(Boolean, default=False) # Indica se a FC/Grat está inativa (não deve ser mais usada)
+    atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
+    criado_em: Mapped[datetime] = mapped_column(default=datetime.now)
+
+# =================================================================================================================================================================
+# Relacionamentos
+# =================================================================================================================================================================
+
+    geral: Mapped["Geral"] = relationship("Geral", back_populates="tipadas")
+    variaveis: Mapped[List["Variavel"]] = relationship("Variavel", back_populates="tipada")

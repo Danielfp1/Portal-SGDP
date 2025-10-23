@@ -117,7 +117,7 @@ def limpar_valor(valor):
 # Função para Carregar Arquivo de Categorização
 # =================================================================================================================================================================
 
-def carregar_arquivo_categorizacao(caminho_arquivo=r"C:\Users\70462036103\Documents\dados_fcs\fc_categorizado.xlsx"):
+def carregar_arquivo_categorizacao(caminho_arquivo=r"C:\Users\00943375193\Documents\dados_fcs\fc_categorizado.xlsx"):
     """
     Carrega o arquivo de categorização de funções comissionadas.
     
@@ -287,7 +287,7 @@ def preencher_cod_fc_faltantes(dados_processados, mapeamento_fc):
 # Função Principal de Extração (Atualizada)
 # =================================================================================================================================================================
 
-def extrair_dados_ocorrencias(usar_categorizacao=True, caminho_categorizacao=r"C:\Users\70462036103\Documents\dados_fcs\fc_categorizado.xlsx"):
+def extrair_dados_ocorrencias(usar_categorizacao=True, caminho_categorizacao=r"C:\Users\00943375193\Documents\dados_fcs\fc_categorizado.xlsx"):
     """
     Extrai dados da tabela SGDP_OCORRENCIAS e processa os detalhes.
     
@@ -554,7 +554,7 @@ def exportar_para_excel(dados, estatisticas_preenchimento=None, nome_arquivo=Non
 # Função Principal (Atualizada)
 # =================================================================================================================================================================
 
-def executar_extracao_completa(usar_categorizacao=True, caminho_categorizacao=r"C:\Users\70462036103\Documents\dados_fcs\fc_categorizado.xlsx"):
+def executar_extracao_completa(usar_categorizacao=True, caminho_categorizacao=r"C:\Users\00943375193\Documents\dados_fcs\fc_categorizado.xlsx"):
     """
     Executa todo o processo de extração e exportação.
     
@@ -594,8 +594,7 @@ def executar_extracao_completa(usar_categorizacao=True, caminho_categorizacao=r"
 # Função para Exportação Customizada (Atualizada)
 # =================================================================================================================================================================
 
-def exportar_com_filtros(filtro_tipo_ocorrencia=None, filtro_grupo=None, nome_arquivo=None, 
-                        usar_categorizacao=True, caminho_categorizacao=r"C:\Users\70462036103\Documents\dados_fcs\fc_categorizado.xlsx"):
+def exportar_com_filtros(filtro_tipo_ocorrencia=None, filtro_grupo=None, nome_arquivo=None, usar_categorizacao=True, caminho_categorizacao=r"C:\Users\00943375193\Documents\dados_fcs\fc_categorizado.xlsx"):
     """
     Exporta dados com filtros específicos.
     """
