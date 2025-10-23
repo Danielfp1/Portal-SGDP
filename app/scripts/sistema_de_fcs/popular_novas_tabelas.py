@@ -36,6 +36,7 @@ from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
 from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
 from app.models.sistema_de_fcs.Detalhes import Detalhes
 from app.models.sistema_de_fcs.Tipada import Tipada
+from app.models.sistema_de_fcs.Variavel import Variavel
 
 
 # Teste
@@ -205,17 +206,41 @@ def importar_tabela(nome_tabela):
                 )
                 db.session.add(nova_tipada)
                 inseridos += 1
+            db.session.commit()
 
-        db.session.commit()
+            print(f"Inserções concluídas!")
+            print(f"  Inseridos: {inseridos}")
+            print(f"  Ignorados: {ignorados}")
+            print(f"  Sem específica encontrada: {len(sem_especifica)}")
+            if sem_especifica:
+                print("\nSímbolos sem específica:")
+                for simb in sem_especifica:
+                    print(f" - {simb}")
 
-        print(f"Inserções concluídas!")
-        print(f"  Inseridos: {inseridos}")
-        print(f"  Ignorados: {ignorados}")
-        print(f"  Sem específica encontrada: {len(sem_especifica)}")
-        if sem_especifica:
-            print("\nSímbolos sem específica:")
-            for simb in sem_especifica:
-                print(f" - {simb}")
+        elif nome_tabela =="Variavel":
+            
+            SECAF_GE = {"FCESECAF", "FCEGE", "GRATSECAF - FIXO", "FCESECAF-CEPI", "GRATSECAF - CEPI", "FCEGE-CEPI"}
+            
+            for tp in db.session.query(Tipada).all():
+                print(f"executando {tp.simbolo}")
+                
+                if tp.simbolo in SECAF_GE:
+                    for i in range(1, 3):
+                        print(f"criando VAR {i}")
+                        nova_variavel = Variavel(
+                            id_tipada = tp.id,
+                            variacao = f"VAR {i}",
+                            valor_variavel = 0,
+                            obs = f"{tp.descricao} - VAR {i}",
+                            possui_reducao = False,
+                            status_inativa = False,
+                            atualizado_em = datetime.now(),
+                            criado_em = datetime.now()
+                        )
+                        
+                        db.session.add(nova_variavel)
+            db.session.commit()
+                              
             
         elif nome_tabela == "Especifica":
             # Monta lookup {tabela_referente -> id}
