@@ -117,10 +117,7 @@ def importar_tabela(nome_tabela):
             print("Tabela Geral populada com sucesso!")
                     
         elif nome_tabela == "Tipada":
-            IGNORAR = {
-                "GRATSECAF - VAR - 1",
-                "GRATSECAF - VAR - 2", "GRATSECAF - VAR - 3",
-            }
+            IGNORAR = {"GRATSECAF - VAR - 1", "GRATSECAF - VAR - 2", "GRATSECAF - VAR - 3"}
 
             SECAF_30 = {"FCESECAF", "FCEGE", "GRATSECAF - FIXO"}
             SECAF_3 = {"FCESECAF-CEPI", "GRATSECAF - CEPI", "FCEGE-CEPI"}
@@ -129,14 +126,13 @@ def importar_tabela(nome_tabela):
             inseridos = 0
             ignorados = 0
             sem_especifica = []
-
             for cod, dados in tipologias.items():
                 simbolo = dados['simbolo']
                 print(f"Processando cod - símbolo: {cod}-{simbolo}")
                 print(f"Dados completos: {dados}")
 
                 # Ignorar símbolos que não devem ser tratados
-                if simbolo in IGNORAR:
+                if simbolo in IGNORAR or "VAR" in dados.get("descricao_rhnet"):
                     ignorados += 1
                     continue
 
@@ -144,7 +140,7 @@ def importar_tabela(nome_tabela):
                     if simbolo in SECAF_30:
                         qtd = 31
                     else:
-                        qtd = 3
+                        qtd = 4
                         
                     if simbolo == "GRATSECAF - FIXO":
                         simbolo_base = "GRATSECAF"
@@ -154,8 +150,10 @@ def importar_tabela(nome_tabela):
                     for i in range(1, qtd):
                         if simbolo in FCS:
                             simbolo_especifica = f"{simbolo_base}{i}"
+                            obs_texto = f"{simbolo_base} PORTE {i}"
                         else:
                             simbolo_especifica = f"{simbolo_base} - {i}"
+                            obs_texto = simbolo_especifica
 
                         especifica = Especifica.query.filter_by(simbolo=simbolo_especifica).first()
 
@@ -171,33 +169,14 @@ def importar_tabela(nome_tabela):
                             cod_fc=cod,
                             qtde_vagas=especifica.qtde_vagas,
                             valor_total=especifica.valor_total,
-                            obs=simbolo_especifica,
+                            obs=obs_texto,
                             possui_variavel=True,
                             inclusao_calculo=especifica.inclusao_calculo,
                             status_inativa=especifica.status_inativa,
                             criado_em=datetime.now(),
                             atualizado_em=datetime.now()
                         )
-                        nova_tipada_dict = {
-                            "id_geral": especifica.id_geral,
-                            "tipo_ocorrencia": dados.get("tipo_de_ocorrencia"),
-                            "descricao": dados.get("descricao_rhnet"),
-                            "simbolo": simbolo,
-                            "cod_fc": cod,
-                            "qtde_vagas": especifica.qtde_vagas,
-                            "valor_total": especifica.valor_total,
-                            "obs": simbolo_especifica if simbolo in SECAF_30.union(SECAF_3).union(FCS) else None,
-                            "possui_variavel": simbolo in SECAF_30.union(SECAF_3).union(FCS),
-                            "inclusao_calculo": especifica.inclusao_calculo,
-                            "status_inativa": especifica.status_inativa,
-                            "criado_em": datetime.now().isoformat(),
-                            "atualizado_em": datetime.now().isoformat(),
-                        }
-
-                        # printa formatadinho com indentação
-                        print(json.dumps(nova_tipada_dict, ensure_ascii=False, indent=4))
-
-                        # db.session.add(nova_tipada)
+                        db.session.add(nova_tipada)
                         inseridos += 1
 
                     continue  # pula o resto, pois já tratamos SECAF
@@ -224,38 +203,19 @@ def importar_tabela(nome_tabela):
                     criado_em=datetime.now(),
                     atualizado_em=datetime.now()
                 )
-                nova_tipada_dict = {
-                    "id_geral": especifica.id_geral,
-                    "tipo_ocorrencia": dados.get("tipo_de_ocorrencia"),
-                    "descricao": dados.get("descricao_rhnet"),
-                    "simbolo": simbolo,
-                    "cod_fc": cod,
-                    "qtde_vagas": especifica.qtde_vagas,
-                    "valor_total": especifica.valor_total,
-                    "obs": simbolo_especifica if simbolo in SECAF_30.union(SECAF_3).union(FCS) else None,
-                    "possui_variavel": simbolo in SECAF_30.union(SECAF_3).union(FCS),
-                    "inclusao_calculo": especifica.inclusao_calculo,
-                    "status_inativa": especifica.status_inativa,
-                    "criado_em": datetime.now().isoformat(),
-                    "atualizado_em": datetime.now().isoformat(),
-                }
-
-                # printa formatadinho com indentação
-                print(json.dumps(nova_tipada_dict, ensure_ascii=False, indent=4))
-
-                # db.session.add(nova_tipada)
+                db.session.add(nova_tipada)
                 inseridos += 1
 
-            # db.session.commit()
+        db.session.commit()
 
-            print(f"Inserções concluídas!")
-            print(f"  Inseridos: {inseridos}")
-            print(f"  Ignorados: {ignorados}")
-            print(f"  Sem específica encontrada: {len(sem_especifica)}")
-            if sem_especifica:
-                print("\nSímbolos sem específica:")
-                for simb in sem_especifica:
-                    print(f" - {simb}")
+        print(f"Inserções concluídas!")
+        print(f"  Inseridos: {inseridos}")
+        print(f"  Ignorados: {ignorados}")
+        print(f"  Sem específica encontrada: {len(sem_especifica)}")
+        if sem_especifica:
+            print("\nSímbolos sem específica:")
+            for simb in sem_especifica:
+                print(f" - {simb}")
             
         elif nome_tabela == "Especifica":
             # Monta lookup {tabela_referente -> id}
