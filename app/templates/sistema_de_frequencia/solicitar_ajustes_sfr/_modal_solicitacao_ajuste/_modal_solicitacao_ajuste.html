@@ -47,7 +47,13 @@
                                         <p id="sugestao_perfil_ocorrencia_modal" class="d-none"><strong>Perfil p/ Ocorrência:</strong></p>
                                     </div>
                                     <p id="sugestao_cargo_modal"><strong>Cargo:</strong></p>
+                                    <div class="position-relative">
+                                        <div id="resultado-vinculos" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                                    </div>
                                     <p id="sugestao_lotacao_modal"><strong>Lotação:</strong></p>
+                                    <div class="position-relative">
+                                        <div id="resultado-lotacoes" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                                    </div>
                                     <div class="col-md-6">
                                         <p id="sugestao_dispensa_de_ponto_modal"><strong>Dispensa de Ponto:</strong></p>
                                         <p id="sugestao_ch_diaria_modal"><strong>CH Diária:</strong></p>
@@ -58,6 +64,9 @@
                                     </div>
                                     <div class="col-md-6">
                                         <p id="sugestao_tabela_de_horarios_modal"><strong>Tabela de horários:</strong></p>
+                                        <div class="position-relative">
+                                            <div id="resultado-tabelas" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <p id="sugestao_escala_modal"><strong>Escala:</strong></p>
@@ -82,3 +91,5 @@
         </div>
     </div>
 </div>
+
+{% include 'sistema_de_frequencia/solicitar_ajustes_sfr/_modal_solicitacao_ajuste/_scripts.html' %}

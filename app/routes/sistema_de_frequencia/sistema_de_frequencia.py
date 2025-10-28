@@ -249,6 +249,25 @@ def solicitar_ajustes_sfr_page_consultar_servidores():
     return data
 
 
+@sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_consultar_lotacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def solicitar_ajustes_sfr_page_consultar_lotacoes():
+    """
+    Rota para consultar lotacoes para validação do CPF no modal.
+    """
+
+    # Busca os dados da página
+    mdl = request.json.get("mdl")
+
+    # Busca os lotacoes com o MDL informado
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_lotacoes_com_mdl", json={"mdl": mdl})
+    data = response.json()
+
+    # Retorna uma resposta
+    return data
+
+
 @sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_solicitar_ajuste", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
