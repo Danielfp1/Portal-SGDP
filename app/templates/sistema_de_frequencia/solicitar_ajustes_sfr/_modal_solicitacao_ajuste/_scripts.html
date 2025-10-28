@@ -46,7 +46,7 @@
             "<option value='Estagiário'>Estagiário</option>" +
             "<option value='Temporário'>Temporário</option>" +
             "</select>";
-        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='number' class='border' id='sugestao_cargo' disabled>";
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='text' class='border' id='sugestao_cargo' disabled oninput='validaVinculos()' onclick='validaVinculos()'>";
         document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled oninput='validaLotacao()'>";
         document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border' disabled>" +
             "<option value='08:00'>08:00</option>" +
@@ -378,7 +378,7 @@
                     const item = document.createElement('a');
                     item.href = "#";
                     item.className = 'list-group-item list-group-item-action';
-                    item.textContent = `${lotacao.mdl} (${lotacao.nome})`;
+                    item.textContent = `${lotacao.mdl} - ${lotacao.nome}`;
                     item.addEventListener('click', () => {
                         document.querySelector("#sugestao_lotacao_modal input").value = lotacao.mdl;
                         resultadoDiv.style.display = 'none';
@@ -408,6 +408,103 @@
 
         // Verifica se o clique foi fora do campo de Lotação e do dropdown de resultados
         if (!lotacaoInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+
+            // Esconde o dropdown de resultados
+            resultadoDiv.style.display = 'none';
+        }
+    });
+
+
+    /**
+    * Valida as entradas do vínculo.
+    * 
+    * @returns {void}
+    */
+   function validaVinculos() {
+
+       // Pega o valor do campo Vínculo
+       var vinculo = document.querySelector("#sugestao_cargo_modal input").value;
+
+       // Remove todos os caracteres não numéricos
+       vinculo = vinculo.replace(/\D/g, '');
+
+       // Atualiza o campo Vínculo
+       document.querySelector("#sugestao_cargo_modal input").value = vinculo;
+
+       // Chama a função para mostrar as opções de Vínculo
+        mostrarOpcoesVinculo();
+   }
+
+    /**
+    * Mostra as opções de vínculos encontrados de usuários cadastrados ao digitar no campo de Vínculo.
+    */
+    async function mostrarOpcoesVinculo() {
+        const vinculoValor = document.querySelector("#sugestao_cargo_modal input").value.trim();
+        const cpfValor = document.querySelector("#sugestao_cpf_modal input").value.trim();
+
+        // Envia requisição de busca para o servidor
+        const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_vinculos') }}", {
+            method: 'POST',
+            body: JSON.stringify({ cpf: cpfValor, vinculo: vinculoValor }),
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+
+        // Verifica se a requisição foi bem sucedida
+        if (!response.ok) 
+        {
+            throw new Error('Erro ao enviar dados');
+        }
+
+        // Converte a resposta em JSON
+        const data = await response.json();
+
+        // Verifica se houve erro na consulta
+        if (data.status !== 'success') 
+        {
+            throw new Error('Erro na consulta');
+        }
+
+        // Adiciona os resultados ao dropdown
+        const resultadoDiv = document.getElementById('resultado-vinculos');
+        resultadoDiv.innerHTML = '';
+        if (data.data.length > 0)
+        {
+            // Adiciona as opções para cada resultado encontrado
+            data.data.forEach(vinculo => {
+                const item = document.createElement('a');
+                item.href = "#";
+                item.className = 'list-group-item list-group-item-action';
+                item.textContent = `${vinculo.vinculo} - ${vinculo.cargo} - ${vinculo.data_inicio} até ${vinculo.data_fim || 'Atual'}`;
+                item.addEventListener('click', () => {
+                    document.querySelector("#sugestao_cargo_modal input").value = vinculo.vinculo;
+                    resultadoDiv.style.display = 'none';
+                });
+                resultadoDiv.appendChild(item);
+            });
+
+            // Exibe o elemento de resultados
+            resultadoDiv.style.display = 'block';
+        }
+        else
+        {
+            // Esconde o elemento de resultados
+            resultadoDiv.style.display = 'none';
+        }
+    }
+
+    /*
+    * Esconde o dropdown de resultados ao clicar fora do campo de CPF.
+    */
+    document.addEventListener('click', function (e) {
+
+        // Pega o campo de Vínculo e o dropdown de resultados
+        const vinculoInput = document.querySelector("#sugestao_cargo_modal input");
+        const resultadoDiv = document.getElementById('resultado-vinculos');
+
+        // Verifica se o clique foi fora do campo de Vínculo e do dropdown de resultados
+        if (!vinculoInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
 
             // Esconde o dropdown de resultados
             resultadoDiv.style.display = 'none';

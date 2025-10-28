@@ -268,6 +268,26 @@ def solicitar_ajustes_sfr_page_consultar_lotacoes():
     return data
 
 
+@sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_consultar_vinculos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def solicitar_ajustes_sfr_page_consultar_vinculos():
+    """
+    Rota para consultar vinculos para validação do CPF no modal.
+    """
+
+    # Busca os dados da página
+    vinculo = request.json.get("vinculo")
+    cpf = request.json.get("cpf")
+
+    # Busca os vinculos com o MDL informado
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_vinculos_com_vinculo", json={"vinculo": vinculo, "cpf": cpf})
+    data = response.json()
+
+    # Retorna uma resposta
+    return data
+
+
 @sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_solicitar_ajuste", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
