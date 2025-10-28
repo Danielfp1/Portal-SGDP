@@ -226,8 +226,14 @@ def solicitar_ajustes_sfr_page():
     status = request.args.get("status", "Pendente")
     page = request.args.get("page", 1, int)
 
+    # Busca os dados
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/consultar_pendencias", json={"query": query, "status": status, "page": page, "usuario_id": session["usuario"]["id"]})
+    data = response.json()
+    solicitacoes = data.get("data", [])
+    pages = data.get("pages", 1)
+
     # Retorna uma resposta
-    return render_template("sistema_de_frequencia/solicitar_ajustes_sfr/solicitar_ajustes_sfr.html", query=query, status=status, page=page)
+    return render_template("sistema_de_frequencia/solicitar_ajustes_sfr/solicitar_ajustes_sfr.html", query=query, status=status, page=page, solicitacoes=solicitacoes, pages=pages)
 
 
 @sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_consultar_servidores", methods=["POST"])
