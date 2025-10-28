@@ -37,8 +37,8 @@
         document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>";
         document.getElementById('regime_modal').innerHTML = "<strong>Regime: </strong>";
         document.getElementById('tipo_modal').innerHTML = "<strong>Tipo: </strong>";
-        document.getElementById('cargo_modal').innerHTML = "<strong>Cargo: </strong>";
-        document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação: </strong>";
+        document.getElementById('cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong>";
+        document.getElementById('lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong>";
         document.getElementById('ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong>";
         document.getElementById('ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong>";
         document.getElementById('nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong>";
@@ -67,7 +67,7 @@
         document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong>";
         document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong>";
         document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong>";
-        document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala: </strong>";
+        document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala (Dias de trabalho): </strong>";
     }
 
     /*
@@ -149,8 +149,9 @@
         document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
         document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
         document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
-        document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala: </strong><select class='border' id='sugestao_escala' disabled>" +
+        document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala (Dias de trabalho): </strong><select class='border' id='sugestao_escala' disabled>" +
             "<option value='Não' " + (sugestao_escala === 'Não' || !sugestao_escala ? " selected" : "") + ">Não</option>" +
+            "<option value='Remover'" + (sugestao_escala === 'Remover' ? " selected" : "") + ">Remover</option>" +
             "<option value='Pares'" + (sugestao_escala === 'Pares' ? " selected" : "") + ">Pares</option>" +
             "<option value='Ímpares'" + (sugestao_escala === 'Ímpares' ? " selected" : "") + ">Ímpares</option>" +
             "</select>";

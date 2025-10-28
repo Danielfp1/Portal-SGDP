@@ -3,12 +3,11 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-
-
-# Imports de terceiros
-from lib2to3.pgen2 import driver
+from datetime import date
 import os
 import time
+
+# Imports de terceiros
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
@@ -612,3 +611,158 @@ def sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: dict 
     
     except Exception as e:
         raise Exception(json["traceback"])
+    
+
+def alterar_escala_dos_vigias(driver: webdriver, cpf: str, nome: str, nova_escala: str, data_de_inicio: str) -> None:
+    """
+    Altera a escala dos vigias no SFR.
+    """
+
+    pass
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    send_keys(driver, (By.NAME, "formulario:j_id15"), cpf)
+    click(driver, (By.ID, "formulario:botaoConsultar"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+    
+    # Verifica se o servidor possui escala
+    try:
+        tbody = driver.find_element(By.ID, "formulario:gridConsulta:tbody_element")
+    except NoSuchElementException:
+        escala = criar_escala(driver, cpf, nome, nova_escala, data_de_inicio)
+        acessar_sfr(driver, portal='Portal Antigo')
+        driver.switch_to.default_content()
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+        switch_to_frame(driver, (By.NAME, "principal"))
+        send_keys(driver, (By.NAME, "formulario:j_id15"), escala)
+        click(driver, (By.ID, "formulario:botaoConsultar"))
+
+    # Acessa a escala
+    click(driver, (By.XPATH, "/html/body/div[1]/form/div/table[2]/tbody/tr/td/div[2]/table/tbody/tr/td[3]/a"))
+    click(driver, (By.XPATH, "//*[@value='Calendarios..']"))
+
+    # Altera a escala
+    mesComeco = int(data_de_inicio.split("/")[1]) 
+    diasDeFolgaNoMes = "Pares" if nova_escala == "Ímpares" else "Ímpares"
+    for mes in range(mesComeco, 13):
+
+        # Seleciona o mês/ano
+        send_keys(driver, (By.NAME, "formulario:mesAno"), f"{mes:02d}/{data_de_inicio.split("/")[2]}")
+        click(driver, (By.XPATH, "//*[@value='Consultar']"))
+        time.sleep(1)
+        
+        # Remove todas as folgas
+        click(driver, (By.XPATH, "//*[text()='Dia Útil']/../input"))
+        tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+        tds = tbody.find_elements(By.TAG_NAME, "td")
+        for i in range(9, len(tds)):
+
+            # Verifica se é folga pelo estilo CSS
+            if tds[i].value_of_css_property("background-color") == "rgba(253, 253, 241, 1)":
+                tds[i].click()
+
+            # Atualiza os elementos
+            tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+            tds = tbody.find_elements(By.TAG_NAME, "td")
+
+        # Adiciona as folgas da nova escala
+        click(driver, (By.XPATH, "//*[text()='Folga']/../input"))
+        tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+        tds = tbody.find_elements(By.TAG_NAME, "td")
+        ultimoDiaDoMes = None
+        for i in range(9, len(tds)):
+
+            # Verifica se está nos dias do mês
+            if not tds[i].text.isnumeric():
+                continue
+
+            # Atualiza o último dia do mês
+            ultimoDiaDoMes = int(tds[i].text)
+
+            # Verifica se é par ou ímpar
+            dia = int(tds[i].text)
+            if dia % 2 == 0 and diasDeFolgaNoMes == "Pares":
+                tds[i].click()
+            elif dia % 2 != 0 and diasDeFolgaNoMes == "Ímpares":
+                tds[i].click()
+                
+            # Atualiza os elementos
+            tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+            tds = tbody.find_elements(By.TAG_NAME, "td")
+
+        # Salva o mês
+        click(driver, (By.XPATH, "//*[@value='Adicionar']"))
+
+        # Alterna a escala se o mês possuir uma quantia ímpar de dias
+        if ultimoDiaDoMes and ultimoDiaDoMes % 2 != 0:
+            diasDeFolgaNoMes = "Pares" if diasDeFolgaNoMes == "Ímpares" else "Ímpares"
+
+    # Salva a alteração
+    click_on_invisible_element(driver, (By.XPATH, "//*[@value='Confirmar']"))
+    if driver.switch_to.alert.text != "Registro alterado com sucesso!":
+        raise Exception(driver.switch_to.alert.text)
+    driver.switch_to.alert.accept()
+
+
+def criar_escala(driver: webdriver, cpf: str, nome: str, escala: str, data_de_inicio: date) -> str:
+    """
+    Cria uma escala dos vigias no SFR.
+    """
+    
+    # Acessa a página
+    click(driver, (By.XPATH, "//*[@value='Incluir']"))
+
+    # Preenche os dados
+    send_keys(driver, (By.ID, "formulario:focoInicial2"), f"{cpf} {nome.upper()}") # Descrição da escala
+    send_keys(driver, (By.ID, "formulario:numeroHorario"), "1290")  # Tabela de horários da escala
+
+    if escala == "Pares" and data_de_inicio.day == 1:
+        dataTabela = date(data_de_inicio.year, data_de_inicio.month, 2)
+    send_keys(driver, (By.ID, "formulario:campoDataInicio"), dataTabela)
+    send_keys(driver, (By.ID, "formulario:campoDataTermino"), dataTabela)
+    click(driver, (By.XPATH, "//*[@value='Adicionar']"))
+
+    # Vincula servidor à escala
+    click(driver, (By.XPATH, "//*[@value='Confirmar']"))
+    driver.switch_to.alert.accept()
+    click(driver, (By.XPATH, "//*[@value='Servidores..']"))
+    send_keys(driver, (By.ID, "formulario:campoCpfServidor"), cpf)
+    click(driver, (By.XPATH, "//*[@value='...']"))
+
+    if alert_is_present(driver):
+        raise driver.switch_to.alert.text
+    
+    # Confirmações
+    click(driver, (By.ID, "formulario:j_id29"))
+    click(driver, (By.ID, "formulario:botaoConfirmar"))
+    driver.switch_to.alert.accept()
+    time.sleep(0.5)
+    click(driver, (By.ID, "formulario:j_id55"))
+    time.sleep(0.5)
+    click(driver, (By.ID, "formulario:botaoConfirmar"))
+    time.sleep(0.5)
+    driver.switch_to.alert.accept()
+    time.sleep(0.5)
+    
+    # Pega o código mostrado
+    return driver.find_element(By.ID, "formulario:focoInicial").get_attribute("value")
+
+
+def remover_escala_dos_vigias(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
+    """
+    Remove a escala dos vigias no SFR.
+    """
+
+    pass

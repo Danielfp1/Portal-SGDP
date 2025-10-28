@@ -38,7 +38,7 @@ def executar_alteracoes_sfr() -> None:
     # Executa as alterações
     for pendencia in pendencias:
 
-        try:
+        if os.getenv("DEBUG") == "True":
 
             # Realiza a ação conforme o tipo de pendência
             match pendencia["tipo"]:            
@@ -48,9 +48,11 @@ def executar_alteracoes_sfr() -> None:
                         resposta_do_sistema = excluir_service(driver, pendencia)
                     case "Alteração de carga horária":
                         resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
+                    case "Escala dos vigias":
+                        resposta_do_sistema = alterar_escala_dos_vigias_service(driver, pendencia)
                     case _:
                         raise ValueError("Tipo de ajuste desconhecido.")
-                
+                    
             # Atualiza os dados do SFR
             acessar_sfr(driver, portal='Portal Antigo')
             dados_servidor = buscar_dados_sfr(driver, formatar_cpf(pendencia["servidor"]["cpf"]))
@@ -58,9 +60,32 @@ def executar_alteracoes_sfr() -> None:
             # Atualiza a pendência na API
             response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
 
-        except Exception as e:
-            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
-            continue
+        else:
+            try:
+
+                # Realiza a ação conforme o tipo de pendência
+                match pendencia["tipo"]:            
+                        case "Inclusão":
+                            resposta_do_sistema = incluir_service(driver, pendencia)
+                        case "Exclusão":
+                            resposta_do_sistema = excluir_service(driver, pendencia)
+                        case "Alteração de carga horária":
+                            resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
+                        case "Escala dos vigias":
+                            resposta_do_sistema = alterar_escala_dos_vigias_service(driver, pendencia)
+                        case _:
+                            raise ValueError("Tipo de ajuste desconhecido.")
+                    
+                # Atualiza os dados do SFR
+                acessar_sfr(driver, portal='Portal Antigo')
+                dados_servidor = buscar_dados_sfr(driver, formatar_cpf(pendencia["servidor"]["cpf"]))
+                    
+                # Atualiza a pendência na API
+                response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
+
+            except Exception as e:
+                response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
+                continue
 
     return True
 
@@ -152,5 +177,25 @@ def alterar_carga_horaria_service(driver: webdriver, pendencia: dict) -> None:
 
     # Altera a carga horária do servidor no SFR
     alterar_carga_horaria(driver, cpf, carga_horaria_diaria, carga_horaria_semanal, tabela_de_horarios, data_de_inicio)
+
+    return "Concluído"
+
+
+def alterar_escala_dos_vigias_service(driver: webdriver, pendencia: dict) -> None:
+    """
+    Altera a escala dos vigias no SFR.
+    """
+
+    # Extrai os dados
+    cpf = pendencia["servidor"]["cpf"]
+    escala = pendencia["dados"]["sugestao"]["escala"]
+    nome = pendencia["servidor"]["nome"]
+    data_de_inicio = datetime.strptime(pendencia["dados"]["sugestao"]["data_de_inicio"], "%Y-%m-%d").strftime("%d/%m/%Y")
+
+    # Altera a escala dos vigias no SFR
+    if escala == "Remover":
+        remover_escala_dos_vigias(driver, cpf, data_de_inicio)
+    else:
+        alterar_escala_dos_vigias(driver, cpf, nome, escala, data_de_inicio)
 
     return "Concluído"

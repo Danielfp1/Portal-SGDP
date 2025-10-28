@@ -179,7 +179,7 @@ def ajustes_sfr_page_executar_alteracoes():
     Rota para executar as alterações sugeridas no SFR.
     """
 
-    try:
+    if os.getenv("DEBUG") == "True":
 
         # Executa as alterações
         if not executar_alteracoes_sfr():
@@ -187,9 +187,20 @@ def ajustes_sfr_page_executar_alteracoes():
 
         # Renderiza a página
         return {"status": "success", "message": "Alterações finalizadas."}, 200
-    
-    except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
+
+    else:
+
+        try:
+
+            # Executa as alterações
+            if not executar_alteracoes_sfr():
+                return {"status": "error", "message": "Erro durante o login."}, 500
+
+            # Renderiza a página
+            return {"status": "success", "message": "Alterações finalizadas."}, 200
+        
+        except Exception as e:
+            return {"status": "error", "message": str(e)}, 500
 
 
 @sistema_de_frequencia_blueprint.route("/ajustes_sfr_page_analise_automatica", methods=["POST"])
