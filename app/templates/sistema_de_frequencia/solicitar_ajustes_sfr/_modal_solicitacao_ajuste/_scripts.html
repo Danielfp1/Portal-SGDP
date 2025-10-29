@@ -294,6 +294,15 @@
             resultadoDiv.innerHTML = '';
             if (data.data.length > 0)
             {
+
+                // Se apenas um resultado for encontrado, preenche os campos e oculta o dropdown
+                if (data.data.length === 1) {
+                    document.getElementById('sugestao_nome').value = data.data[0].nome;
+                    document.getElementById('sugestao_cpf').value = data.data[0].cpf;
+                    resultadoDiv.style.display = 'none';
+                    return;
+                }
+
                 // Adiciona as opções para cada resultado encontrado
                 data.data.forEach(pessoa => {
                     const item = document.createElement('a');
