@@ -109,7 +109,7 @@
         // Envia uma requisição para o servidor
         const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_solicitar_ajuste') }}", {
             method: 'POST',
-            body: JSON.stringify({cpf: cpf, tipo_de_ajuste: tipoDeSolicitacao, sugestao: sugestao}),
+            body: JSON.stringify({cpf: cpf, tipo_de_ajuste: tipoDeSolicitacao, sugestao: sugestao, pendencia_id: global_ajuste_id}),
             headers: {
                 'Content-Type': 'application/json'
             }

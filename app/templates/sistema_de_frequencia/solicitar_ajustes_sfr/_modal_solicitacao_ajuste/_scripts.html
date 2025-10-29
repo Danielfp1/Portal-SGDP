@@ -1,9 +1,26 @@
 <script>
-
     /*
     * Variável global para armazenar o ID do ajuste atual
     */
     let global_ajuste_id = null;
+
+    /*
+    * Converte uma string no formato DD/MM/AAAA para YYYY-MM-DD (formato aceito pelo input date)
+    */
+    function formatString(dateStr) {
+
+        // Verifica se a string está vazia ou nula
+        if (!dateStr) return "";
+
+        // Divide a string em partes
+        let parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
+        }
+
+        // Tenta retornar a string original se não estiver no formato esperado
+        return dateStr;
+    }
 
     /*
     * Função para definir o ID do ajuste atual e abrir o modal de solicitação de ajustes.
@@ -15,6 +32,10 @@
         // Define o ID do ajuste na variável global
         global_ajuste_id = id;
 
+        if (id) {
+            consultarServidor(id);
+        }
+
         // Abre o modal
         const modalAjuste = new bootstrap.Modal(document.getElementById('modalSolicitacaoAjuste'));
         modalAjuste.show();
@@ -24,6 +45,7 @@
     * Função para redefinir os campos do modal de ajuste
     */
     function redefinirCamposModalAjuste() {
+        document.getElementById('sugestao_tipo_de_ajuste').value = "";
         document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong><input type='text' id='sugestao_cpf' class='border' oninput='validaCPF()' maxlength='14'>";
         document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong><input type='text' id='sugestao_nome' class='border' disabled>";
         document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong><select class='border' id='sugestao_situacao_funcional' disabled>" +
@@ -306,6 +328,11 @@
         const cpfInput = document.querySelector("#sugestao_cpf_modal input");
         const resultadoDiv = document.getElementById('resultado-pessoas');
 
+        // Verifica se os elementos existem
+        if (!cpfInput || !resultadoDiv) {
+            return;
+        }
+
         // Verifica se o clique foi fora do campo de CPF e do dropdown de resultados
         if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
 
@@ -406,6 +433,11 @@
         const lotacaoInput = document.querySelector("#sugestao_lotacao_modal input");
         const resultadoDiv = document.getElementById('resultado-lotacoes');
 
+        // Verifica se os elementos existem
+        if (!lotacaoInput || !resultadoDiv) {
+            return;
+        }
+
         // Verifica se o clique foi fora do campo de Lotação e do dropdown de resultados
         if (!lotacaoInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
 
@@ -503,6 +535,11 @@
         const vinculoInput = document.querySelector("#sugestao_cargo_modal input");
         const resultadoDiv = document.getElementById('resultado-vinculos');
 
+        // Verifica se os elementos existem
+        if (!vinculoInput || !resultadoDiv) {
+            return;
+        }
+
         // Verifica se o clique foi fora do campo de Vínculo e do dropdown de resultados
         if (!vinculoInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
 
@@ -510,4 +547,142 @@
             resultadoDiv.style.display = 'none';
         }
     });
+
+
+    /*
+    * Define os dados do modal.
+    */
+    function definirModal(sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo, sugestao_escala) {
+        document.getElementById('sugestao_tipo_de_ajuste').value = sugestao_tipo_de_ajuste || "";
+        document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong><input type='text' id='sugestao_cpf' class='border' oninput='validaCPF()' maxlength='14' value='" + sugestao_cpf + "'>";
+        document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong><input type='text' id='sugestao_nome' class='border' disabled value='" + sugestao_nome + "'>";
+        document.getElementById('sugestao_situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong><select class='border' id='sugestao_situacao_funcional'>" +
+            "<option value='Ativo'" + (sugestao_situacao_funcional === 'Ativo' ? " selected" : "") + ">Ativo</option>" +
+            "<option value='Inativo'" + (sugestao_situacao_funcional === 'Inativo' ? " selected" : "") + ">Inativo</option>" +
+            "</select>";
+        document.getElementById('sugestao_regime_modal').innerHTML = "<strong>Regime: </strong>" +
+            "<select class='border' id='sugestao_regime'>" +
+            "<option value='Estatutário'" + (sugestao_regime === 'Estatutário' ? " selected" : "") + ">Estatutário</option>" +
+            "<option value='Celetista'" + (sugestao_regime === 'Celetista' ? " selected" : "") + ">Celetista</option>" +
+            "<option value='Estagiário'" + (sugestao_regime === 'Estagiário' ? " selected" : "") + ">Estagiário</option>" +
+            "<option value='Especial'" + (sugestao_regime === 'Especial' ? " selected" : "") + ">Especial</option>" +
+            "</select>";
+        document.getElementById('sugestao_tipo_modal').innerHTML = "<strong>Tipo: </strong><select class='border' id='sugestao_tipo'>" +
+            "<option value='Civil Efetivo'" + (sugestao_tipo === 'Civil Efetivo' ? " selected" : "") + ">Civil Efetivo</option>" +
+            "<option value='Civil Comissionado'" + (sugestao_tipo === 'Civil Comissionado' ? " selected" : "") + ">Civil Comissionado</option>" +
+            "<option value='Militar'" + (sugestao_tipo === 'Militar' ? " selected" : "") + ">Militar</option>" +
+            "<option value='Terceiro'" + (sugestao_tipo === 'Terceiro' ? " selected" : "") + ">Terceiro</option>" +
+            "<option value='Empregado Público'" + (sugestao_tipo === 'Empregado Público' ? " selected" : "") + ">Empregado Público</option>" +
+            "<option value='Estagiário'" + (sugestao_tipo === 'Estagiário' ? " selected" : "") + ">Estagiário</option>" +
+            "<option value='Temporário'" + (sugestao_tipo === 'Temporário' ? " selected" : "") + ">Temporário</option>" +
+            "</select>";
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='text' class='border' id='sugestao_cargo' disabled oninput='validaVinculos()' onclick='validaVinculos()' value='" + sugestao_cargo + "'>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled oninput='validaLotacao()' value='" + sugestao_lotacao + "'>";
+        document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border'>" +
+            "<option value='04:00'" + (sugestao_ch_diaria === '04:00' ? " selected" : "") + ">04:00</option>" +
+            "<option value='06:00'" + (sugestao_ch_diaria === '06:00' ? " selected" : "") + ">06:00</option>" +
+            "<option value='08:00'" + (sugestao_ch_diaria === '08:00' ? " selected" : "") + ">08:00</option>" +
+            "<option value='12:00'" + (sugestao_ch_diaria === '12:00' ? " selected" : "") + ">12:00</option>" +
+        "</select>";
+        document.getElementById('sugestao_ch_semanal_modal').innerHTML = "<strong>CH Semanal: </strong><select class='border' id='sugestao_ch_semanal'>" +
+            "<option value='20'" + (sugestao_ch_semanal === '20' ? " selected" : "") + ">20</option>" +
+            "<option value='30'" + (sugestao_ch_semanal === '30' ? " selected" : "") + ">30</option>" +
+            "<option value='40'" + (sugestao_ch_semanal === '40' ? " selected" : "") + ">40</option>" +
+        "</select>";
+        document.getElementById('sugestao_nivel_de_acesso_modal').innerHTML = "<strong>Nível de acesso: </strong><select class='border' id='sugestao_nivel_de_acesso'>" +
+            "<option value='Somente próprios dados'" + (sugestao_nivel_de_acesso === 'Somente próprios dados' ? " selected" : "") + ">Somente próprios dados</option>" +
+            "<option value='Somente unidade administrativa de lotação'" + (sugestao_nivel_de_acesso === 'Somente unidade administrativa de lotação' ? " selected" : "") + ">Somente unidade administrativa de lotação</option>" +
+            "<option value='Todas Unidades Administrativas do Órgão de lotação'" + (sugestao_nivel_de_acesso === 'Todas Unidades Administrativas do Órgão de lotação' ? " selected" : "") + ">Todas Unidades Administrativas do Órgão de lotação</option>" +
+            "</select>";
+        document.getElementById('sugestao_perfil_ocorrencia_modal').innerHTML = "<strong>Perfil p/ Ocorrência: </strong><select class='border' id='sugestao_perfil_ocorrencia'>" +
+            "<option value='Servidor'" + (sugestao_perfil_ocorrencia === 'Servidor' ? " selected" : "") + ">Servidor</option>" +
+            "<option value='Validador'" + (sugestao_perfil_ocorrencia === 'Validador' ? " selected" : "") + ">Validador</option>" +
+            "<option value='Homologador'" + (sugestao_perfil_ocorrencia === 'Homologador' ? " selected" : "") + ">Homologador</option>" +
+            "<option value='Gestor'" + (sugestao_perfil_ocorrencia === 'Gestor' ? " selected" : "") + ">Gestor</option>" +
+        "</select>";
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong><input type='text' id='sugestao_tabela_de_horarios' class='border' value='" + sugestao_tabela_de_horarios + "'>";
+        document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong><select class='border' id='sugestao_dispensa_de_ponto'>" +
+            "<option value='Sim'" + (sugestao_dispensa_de_ponto === 'Sim' ? " selected" : "") + ">Sim</option>" +
+            "<option value='Não'" + (sugestao_dispensa_de_ponto === 'Não' ? " selected" : "") + ">Não</option>" +
+            "</select>";
+        document.getElementById('sugestao_maquinas_de_ponto_modal').innerHTML = "<strong>Máquinas de ponto: </strong><input type='text' id='sugestao_maquinas_de_ponto' class='border' value='" + sugestao_maquinas_de_ponto + "'>";
+        document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong><input class='border' type='date' id='sugestao_data_de_inicio' value='" + formatString(sugestao_data_de_inicio) + "'>";
+        document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong><input class='border' type='date' id='sugestao_data_de_termino' value='" + formatString(sugestao_data_de_termino) + "'>";
+        document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala (Dias de trabalho): </strong><select class='border' id='sugestao_escala' disabled>" +
+            "<option value='Não' " + (sugestao_escala === 'Não' || !sugestao_escala ? " selected" : "") + ">Não</option>" +
+            "<option value='Remover'" + (sugestao_escala === 'Remover' ? " selected" : "") + ">Remover</option>" +
+            "<option value='Pares'" + (sugestao_escala === 'Pares' ? " selected" : "") + ">Pares</option>" +
+            "<option value='Ímpares'" + (sugestao_escala === 'Ímpares' ? " selected" : "") + ">Ímpares</option>" +
+            "</select>";
+        tipoDePendenciaChange();
+    }
+
+
+    /*
+    * Busca as informações do cargo no banco de dados para carregar no front.
+    */
+    async function consultarServidor(pendencia_id) {
+
+        // Limpa os dados do modal
+        redefinirCamposModalAjuste();
+
+        // Armazena o ID da pendência globalmente
+        global_ajuste_id = pendencia_id;
+
+        // Requisição para buscar os dados
+        const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_consultar_servidor_pendencia") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ "pendencia_id": pendencia_id })
+        });
+        const data = await response.json();
+
+        // Dados do servidor
+        const cpf = data.servidor ? data.servidor.cpf : "";
+        const nome = data.servidor ? data.servidor.nome : "";
+
+        // Sugestão de ajuste no SFR
+        const sugestao_tipo_de_ajuste = data.pendencia ? data.pendencia.tipo || "" : "";
+        const sugestao_cpf = data.servidor && data.servidor.cpf ? data.servidor.cpf : "" || "";
+        const sugestao_nome = data.servidor && data.servidor.nome ? data.servidor.nome : "" || "";
+        const sugestao_situacao_funcional = data.sugestao && data.sugestao.situacao_funcional ? data.sugestao.situacao_funcional : "" || "";
+        const sugestao_regime = data.sugestao && data.sugestao.regime ? data.sugestao.regime : "" || "";
+        const sugestao_tipo = data.sugestao && data.sugestao.tipo ? data.sugestao.tipo : "" || "";
+        const sugestao_cargo = data.sugestao && data.sugestao.cargo ? data.sugestao.cargo : "" || "";
+        const sugestao_lotacao = data.sugestao && data.sugestao.lotacao ? data.sugestao.lotacao : "" || "";
+        const sugestao_ch_diaria = data.sugestao && data.sugestao.carga_horaria_diaria ? data.sugestao.carga_horaria_diaria : "" || "";
+        const sugestao_ch_semanal = data.sugestao && data.sugestao.carga_horaria_semanal ? data.sugestao.carga_horaria_semanal : "" || "";
+        const sugestao_nivel_de_acesso = data.sugestao && data.sugestao.nivel_de_acesso ? data.sugestao.nivel_de_acesso : "" || "";
+        const sugestao_perfil_ocorrencia = data.sugestao && data.sugestao.perfil_para_ocorrencia ? data.sugestao.perfil_para_ocorrencia : "" || "";
+        const sugestao_tabela_de_horarios = data.sugestao && data.sugestao.tabela_de_horarios ? data.sugestao.tabela_de_horarios : "" || "";
+        const sugestao_maquinas_de_ponto = data.sugestao && data.sugestao.maquinas_de_ponto ? data.sugestao.maquinas_de_ponto : "" || "";
+        const sugestao_dispensa_de_ponto = data.sugestao && data.sugestao.dispensa_de_ponto ? "Sim" : "Não" || "Não";
+        const sugestao_data_de_inicio = data.sugestao && data.sugestao.data_de_inicio ? data.sugestao.data_de_inicio : "" || "";
+        const sugestao_data_de_termino = data.sugestao && data.sugestao.data_de_termino ? data.sugestao.data_de_termino : "" || "";
+        const sugestao_motivo = data.sugestao && data.sugestao.motivo ? data.sugestao.motivo : "" || "";
+        const sugestao_escala = data.sugestao && data.sugestao.escala ? data.sugestao.escala : "" || "";
+
+        // Chama a função que define os dados do modal
+        definirModal(
+            sugestao_tipo_de_ajuste,
+            sugestao_cpf,
+            sugestao_nome,
+            sugestao_situacao_funcional,
+            sugestao_regime,
+            sugestao_tipo,
+            sugestao_cargo,
+            sugestao_lotacao,
+            sugestao_ch_diaria,
+            sugestao_ch_semanal,
+            sugestao_nivel_de_acesso,
+            sugestao_perfil_ocorrencia,
+            sugestao_tabela_de_horarios,
+            sugestao_maquinas_de_ponto,
+            sugestao_dispensa_de_ponto,
+            sugestao_data_de_inicio,
+            sugestao_data_de_termino,
+            sugestao_motivo,
+            sugestao_escala
+        );
+    }
 </script>

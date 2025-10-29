@@ -317,9 +317,10 @@ def solicitar_ajustes_sfr_page_solicitar_ajuste():
     cpf = request.json.get("cpf")
     tipo_de_ajuste = request.json.get("tipo_de_ajuste")
     sugestao = request.json.get("sugestao")
+    pendencia_id = request.json.get("pendencia_id")
 
     # Busca os servidores com o CPF informado
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/solicitar_ajuste", json={"cpf": cpf, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao, "usuario_id": session["usuario"]["id"]})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/solicitar_ajuste", json={"cpf": cpf, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao, "pendencia_id": pendencia_id, "usuario_id": session["usuario"]["id"]})
     data = response.json()
 
     # Retorna uma resposta
