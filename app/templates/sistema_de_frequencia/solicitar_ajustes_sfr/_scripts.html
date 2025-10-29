@@ -127,6 +127,11 @@
             const modalInstance = bootstrap.Modal.getInstance(modalElement);
             modalInstance.hide();
 
+            // Evento para quando o modal de aviso for fechado
+            document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                location.reload() // Recarrega a página assim que o modal fecha
+            });
+
         } else {
 
             // Mostra mensagem de erro
@@ -148,6 +153,55 @@
             // Destrava a página para a interação do usuário
             destravarPagina();
 
+        }
+    }
+
+    /*
+    * Função para excluir o ajuste.
+    */
+    async function excluirAjuste(id) {
+
+        if (confirm('Tem certeza que deseja excluir esta solicitação de ajuste?')) {
+
+            try {
+
+                // Bloqueia a página de interações do usuário durante o processamento
+                travarPagina();
+
+                // Envia uma requisição para o servidor
+                const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_excluir_ajuste') }}", {
+                    method: 'POST',
+                    body: JSON.stringify({ pendencia_id: id }),
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+
+                // Verifica a resposta do servidor
+                if (data.status === 'success') {
+                    modalAviso('success', 'Sucesso', data.message);
+                } else {
+                    modalAviso('error', 'Erro', data.message);
+                }
+
+                // Evento para quando o modal de aviso for fechado
+                document.getElementById("btnFecharModalAviso").addEventListener("click", function(){
+                    location.reload() // Recarrega a página assim que o modal fecha
+                });
+
+            } catch (error) {
+
+                // Mostra mensagem de erro
+                console.error('Erro ao excluir ajuste:', error);
+                modalAviso('error', 'Erro', 'Erro ao processar a exclusão da solicitação.');
+
+            } finally {
+                
+                // Destrava a página para a interação do usuário
+                destravarPagina();
+
+            }
         }
     }
 </script>

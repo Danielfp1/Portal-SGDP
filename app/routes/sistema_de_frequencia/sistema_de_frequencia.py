@@ -305,6 +305,25 @@ def solicitar_ajustes_sfr_page_consultar_vinculos():
     return data
 
 
+@sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_excluir_ajuste", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
+def solicitar_ajustes_sfr_excluir_ajuste():
+    """
+    Rota para solicitar exclusão de ajustes no SFR.
+    """
+
+    # Busca os dados da requisição
+    pendencia_id = request.json.get("pendencia_id")
+
+    # Faz a requisição para excluir a pendência
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/excluir_solicitacao", json={"pendencia_id": pendencia_id, "usuario_id": session["usuario"]["id"]})
+    data = response.json()
+
+    # Retorna uma resposta
+    return data
+
+
 @sistema_de_frequencia_blueprint.route("/solicitar_ajustes_sfr_solicitar_ajuste", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Frequência", descricao_nivel_minimo="Usuário")
@@ -325,7 +344,6 @@ def solicitar_ajustes_sfr_page_solicitar_ajuste():
 
     # Retorna uma resposta
     return data
-
 
 # @sistema_de_frequencia_blueprint.route("/verificar_afastamentos")
 # @login_requerido()
