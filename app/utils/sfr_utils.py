@@ -765,4 +765,37 @@ def remover_escala_dos_vigias(driver: webdriver, cpf: str, data_de_inicio: str) 
     Remove a escala dos vigias no SFR.
     """
 
-    pass
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    send_keys(driver, (By.NAME, "formulario:j_id15"), cpf)
+    click(driver, (By.ID, "formulario:botaoConsultar"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+    
+    # Verifica se o servidor possui escala
+    try:
+        tbody = driver.find_element(By.ID, "formulario:gridConsulta:tbody_element")
+    except NoSuchElementException:
+        raise Exception("Escala não encontrada para o servidor.")
+
+    # Acessa a escala
+    click(driver, (By.XPATH, "/html/body/div[1]/form/div/table[2]/tbody/tr/td/div[2]/table/tbody/tr/td[3]/a"))
+    click(driver, (By.XPATH, "//*[@value='Calendarios..']"))
+
+    # Altera a escala
+    mesComeco = int(data_de_inicio.split("/")[1]) 
+    for mes in range(mesComeco, 13):
+
+        # Exclui a escala do mês/ano
+        click_on_invisible_element(driver, (By.XPATH, f"//*[text()='{mes:02d}/{data_de_inicio.split("/")[2]}']/../td[2]/a[2]"), retries=2, exception=False)
+        time.sleep(1)
