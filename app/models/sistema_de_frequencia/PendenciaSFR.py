@@ -35,7 +35,8 @@ class PendenciaSFR(db.Model):
     tipo:                           Mapped[Optional[str]] = mapped_column(String(255))                                        # Tipo de solicitação. Inclusão, exclusão, escala dos vigias, etc.
     dados:                          Mapped[Optional[dict]] = mapped_column(db.JSON)                                           # Dados extraídos para análise.
     status:                         Mapped[Optional[str]] = mapped_column(String(255))                                        # Status da solicitação. Pendente, erro, atendida, etc.
-    observacao:                     Mapped[Optional[str]] = mapped_column(String(500))                                        # Observações adicionais sobre a solicitação.
+    observacao:                     Mapped[Optional[str]] = mapped_column(String(500))                                        # Observações de erros durante a execução.
+    observacao_para_afin:           Mapped[Optional[str]] = mapped_column(String(500))                                        # Observações para os afins visualizarem.
     usuario_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id'))  # Usuário que criou a solicitação.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)             # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now)                                    # Data e hora da criação do registro.
