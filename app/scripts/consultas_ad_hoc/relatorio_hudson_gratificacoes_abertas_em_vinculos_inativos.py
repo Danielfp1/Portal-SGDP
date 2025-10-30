@@ -58,11 +58,10 @@ if __name__ == "__main__":
             WHERE
                 v.data_fim < GETDATE()
                 AND c.descricao NOT LIKE '%ACERTO%'
-                AND o.grupo_de_ocorrencia = 'Pagamentos e Deduções Especiais'
                 AND o.data_de_invalidacao IS NULL
                 AND o.data_de_termino IS NULL
-                AND o.tipo_de_ocorrencia = 'Gratificação de Dedicação Plena e Integral - GDPI - Lei 21.316/2022'
-                        """, db.engine)
+                AND (o.tipo_de_ocorrencia LIKE '%Gratificação%'
+                    OR o.tipo_de_ocorrencia LIKE 'Função Comissionada%')""", db.engine)
 
         # Exporta para Excel
         df.to_excel("relatorio.xlsx", index=False)
