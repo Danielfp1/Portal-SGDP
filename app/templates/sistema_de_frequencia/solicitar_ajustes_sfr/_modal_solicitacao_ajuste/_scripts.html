@@ -1,4 +1,8 @@
 <script>
+    /* Inicializa tooltips do bootstrap */
+    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+
     /*
     * Variável global para armazenar o ID do ajuste atual
     */
@@ -68,8 +72,8 @@
             "<option value='Estagiário'>Estagiário</option>" +
             "<option value='Temporário'>Temporário</option>" +
             "</select>";
-        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='text' class='border' id='sugestao_cargo' disabled oninput='validaVinculos()' onclick='validaVinculos()'>";
-        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled oninput='validaLotacao()'>";
+        document.getElementById('sugestao_cargo_modal').innerHTML = "<strong>Cargo (Vínculo): </strong><input type='text' class='border' id='sugestao_cargo' disabled oninput='validaVinculos()' onclick='validaVinculos()' placeholder='Informe o nº do vínculo'>";
+        document.getElementById('sugestao_lotacao_modal').innerHTML = "<strong>Lotação (MDL): </strong><input type='text' class='border' id='sugestao_lotacao' style='min-width: 75%;' disabled oninput='validaLotacao()' onclick='validaLotacao()' placeholder='Informe o código MDL da lotação'>";
         document.getElementById('sugestao_ch_diaria_modal').innerHTML = "<strong>CH Diária: </strong><select id='sugestao_ch_diaria' class='border' disabled>" +
             "<option value='08:00'>08:00</option>" +
             "<option value='06:00'>06:00</option>" +
@@ -92,7 +96,7 @@
             "<option value='Homologador'>Homologador</option>" +
             "<option value='Gestor'>Gestor</option>" +
         "</select>";
-        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong><input type='number' id='sugestao_tabela_de_horarios' class='border' disabled>";
+        document.getElementById('sugestao_tabela_de_horarios_modal').innerHTML = "<strong>Tabela de horários: </strong><input type='number' id='sugestao_tabela_de_horarios' class='border' disabled placeholder='Informe o nº da tabela'>";
         document.getElementById('sugestao_dispensa_de_ponto_modal').innerHTML = "<strong>Dispensa de ponto: </strong><select class='border' id='sugestao_dispensa_de_ponto' disabled>" +
             "<option value='Não'>Não</option>" +
             "<option value='Sim'>Sim</option>" +
@@ -253,9 +257,7 @@
        document.querySelector("#sugestao_cpf_modal input").value = cpf;
 
        // Chama a função para mostrar as opções de CPF
-       if (cpf.length >= 3) {
-            mostrarOpcoesCPF();
-       }
+       mostrarOpcoesCPF();
    }
 
     /**
@@ -264,68 +266,67 @@
     async function mostrarOpcoesCPF() {
         const cpfValor = document.querySelector("#sugestao_cpf_modal input").value.trim();
 
-        if (cpfValor.length >= 3) {
-            // Envia requisição de busca para o servidor
-            const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_servidores') }}", {
-                method: 'POST',
-                body: JSON.stringify({ cpf: cpfValor }),
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-
-            // Verifica se a requisição foi bem sucedida
-            if (!response.ok) 
-            {
-                throw new Error('Erro ao enviar dados');
+        // Envia requisição de busca para o servidor
+        const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_servidores') }}", {
+            method: 'POST',
+            body: JSON.stringify({ cpf: cpfValor }),
+            headers: {
+                'Content-Type': 'application/json'
             }
+        })
 
-            // Converte a resposta em JSON
-            const data = await response.json();
-
-            // Verifica se houve erro na consulta
-            if (data.status !== 'success') 
-            {
-                throw new Error('Erro na consulta');
-            }
-
-            // Adiciona os resultados ao dropdown
-            const resultadoDiv = document.getElementById('resultado-pessoas');
-            resultadoDiv.innerHTML = '';
-            if (data.data.length > 0)
-            {
-
-                // Se apenas um resultado for encontrado, preenche os campos e oculta o dropdown
-                if (data.data.length === 1) {
-                    document.getElementById('sugestao_nome').value = data.data[0].nome;
-                    document.getElementById('sugestao_cpf').value = data.data[0].cpf;
-                    resultadoDiv.style.display = 'none';
-                    return;
-                }
-
-                // Adiciona as opções para cada resultado encontrado
-                data.data.forEach(pessoa => {
-                    const item = document.createElement('a');
-                    item.href = "#";
-                    item.className = 'list-group-item list-group-item-action';
-                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
-                    item.addEventListener('click', () => {
-                        document.getElementById('sugestao_nome').value = pessoa.nome;
-                        document.getElementById('sugestao_cpf').value = pessoa.cpf;
-                        resultadoDiv.style.display = 'none';
-                    });
-                    resultadoDiv.appendChild(item);
-                });
-
-                // Exibe o elemento de resultados
-                resultadoDiv.style.display = 'block';
-            }
-            else
-            {
-                // Esconde o elemento de resultados
-                resultadoDiv.style.display = 'none';
-            }
+        // Verifica se a requisição foi bem sucedida
+        if (!response.ok) 
+        {
+            throw new Error('Erro ao enviar dados');
         }
+
+        // Converte a resposta em JSON
+        const data = await response.json();
+
+        // Verifica se houve erro na consulta
+        if (data.status !== 'success') 
+        {
+            throw new Error('Erro na consulta');
+        }
+
+        // Adiciona os resultados ao dropdown
+        const resultadoDiv = document.getElementById('resultado-pessoas');
+        resultadoDiv.innerHTML = '';
+        if (data.data.length > 0)
+        {
+
+            // Se apenas um resultado for encontrado, preenche os campos e oculta o dropdown
+            if (data.data.length === 1) {
+                document.getElementById('sugestao_nome').value = data.data[0].nome;
+                document.getElementById('sugestao_cpf').value = data.data[0].cpf;
+                resultadoDiv.style.display = 'none';
+                return;
+            }
+
+            // Adiciona as opções para cada resultado encontrado
+            data.data.forEach(pessoa => {
+                const item = document.createElement('a');
+                item.href = "#";
+                item.className = 'list-group-item list-group-item-action';
+                item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
+                item.addEventListener('click', () => {
+                    document.getElementById('sugestao_nome').value = pessoa.nome;
+                    document.getElementById('sugestao_cpf').value = pessoa.cpf;
+                    resultadoDiv.style.display = 'none';
+                });
+                resultadoDiv.appendChild(item);
+            });
+
+            // Exibe o elemento de resultados
+            resultadoDiv.style.display = 'block';
+        }
+        else
+        {
+            // Esconde o elemento de resultados
+            resultadoDiv.style.display = 'none';
+        }
+
     }
 
     /*
@@ -368,9 +369,7 @@
        document.querySelector("#sugestao_lotacao_modal input").value = lotacao;
 
        // Chama a função para mostrar as opções de Lotação
-       if (lotacao.length >= 2) {
-            mostrarOpcoesLotacao();
-       }
+       mostrarOpcoesLotacao();
    }
 
     /**
@@ -379,58 +378,57 @@
     async function mostrarOpcoesLotacao() {
         const lotacaoValor = document.querySelector("#sugestao_lotacao_modal input").value.trim();
 
-        if (lotacaoValor.length >= 2) {
-            // Envia requisição de busca para o servidor
-            const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_lotacoes') }}", {
-                method: 'POST',
-                body: JSON.stringify({ mdl: lotacaoValor }),
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-
-            // Verifica se a requisição foi bem sucedida
-            if (!response.ok) 
-            {
-                throw new Error('Erro ao enviar dados');
+        // Envia requisição de busca para o servidor
+        const response = await fetch("{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page_consultar_lotacoes') }}", {
+            method: 'POST',
+            body: JSON.stringify({ mdl: lotacaoValor }),
+            headers: {
+                'Content-Type': 'application/json'
             }
+        })
 
-            // Converte a resposta em JSON
-            const data = await response.json();
-
-            // Verifica se houve erro na consulta
-            if (data.status !== 'success') 
-            {
-                throw new Error('Erro na consulta');
-            }
-
-            // Adiciona os resultados ao dropdown
-            const resultadoDiv = document.getElementById('resultado-lotacoes');
-            resultadoDiv.innerHTML = '';
-            if (data.data.length > 0)
-            {
-                // Adiciona as opções para cada resultado encontrado
-                data.data.forEach(lotacao => {
-                    const item = document.createElement('a');
-                    item.href = "#";
-                    item.className = 'list-group-item list-group-item-action';
-                    item.textContent = `${lotacao.mdl} - ${lotacao.nome}`;
-                    item.addEventListener('click', () => {
-                        document.querySelector("#sugestao_lotacao_modal input").value = lotacao.mdl;
-                        resultadoDiv.style.display = 'none';
-                    });
-                    resultadoDiv.appendChild(item);
-                });
-
-                // Exibe o elemento de resultados
-                resultadoDiv.style.display = 'block';
-            }
-            else
-            {
-                // Esconde o elemento de resultados
-                resultadoDiv.style.display = 'none';
-            }
+        // Verifica se a requisição foi bem sucedida
+        if (!response.ok) 
+        {
+            throw new Error('Erro ao enviar dados');
         }
+
+        // Converte a resposta em JSON
+        const data = await response.json();
+
+        // Verifica se houve erro na consulta
+        if (data.status !== 'success') 
+        {
+            throw new Error('Erro na consulta');
+        }
+
+        // Adiciona os resultados ao dropdown
+        const resultadoDiv = document.getElementById('resultado-lotacoes');
+        resultadoDiv.innerHTML = '';
+        if (data.data.length > 0)
+        {
+            // Adiciona as opções para cada resultado encontrado
+            data.data.forEach(lotacao => {
+                const item = document.createElement('a');
+                item.href = "#";
+                item.className = 'list-group-item list-group-item-action';
+                item.textContent = `${lotacao.mdl} - ${lotacao.nome}`;
+                item.addEventListener('click', () => {
+                    document.querySelector("#sugestao_lotacao_modal input").value = lotacao.mdl;
+                    resultadoDiv.style.display = 'none';
+                });
+                resultadoDiv.appendChild(item);
+            });
+
+            // Exibe o elemento de resultados
+            resultadoDiv.style.display = 'block';
+        }
+        else
+        {
+            // Esconde o elemento de resultados
+            resultadoDiv.style.display = 'none';
+        }
+
     }
 
     /*

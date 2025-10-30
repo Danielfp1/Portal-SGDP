@@ -33,18 +33,53 @@
         // Valida os campos obrigatórios com base no tipo de solicitação
         if (!tipoDeSolicitacao) 
         {
+
             modalAviso('warning', 'Atenção', 'Por favor, selecione o tipo de ajuste.');
             return;
+
         } 
         else if (!cpf || !nome) 
         {
+
             modalAviso('warning', 'Atenção', 'Servidor não encontrado.');
             return;
+            
         } else if (tipoDeSolicitacao === 'Inclusão') 
         {
+
             // Valida os campos obrigatórios para inclusão
-            if (!cargo.value || !lotacao.value || !chDiaria.value || !chSemanal.value || !tabela_de_horarios.value || !dispensa_de_ponto.value || !data_de_inicio.value) {
-                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a inclusão de ajuste.');
+            if (!cargo.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe o cargo.');
+                return;
+            }
+
+            if (!lotacao.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a lotação.');
+                return;
+            }
+
+            if (!chDiaria.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a carga horária diária.');
+                return;
+            }
+
+            if (!chSemanal.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a carga horária semanal.');
+                return;
+            }
+
+            if (!tabela_de_horarios.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a tabela de horários.');
+                return;
+            }
+
+            if (!dispensa_de_ponto.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a dispensa de ponto.');
+                return;
+            }
+
+            if (!data_de_inicio.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a data de início.');
                 return;
             }
 
@@ -61,9 +96,10 @@
 
         } else if (tipoDeSolicitacao === 'Exclusão') 
         {
+
             // Valida os campos obrigatórios para exclusão
             if (!data_de_termino.value) {
-                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a exclusão de ajuste.');
+                modalAviso('warning', 'Atenção', 'Por favor, informe a data de término.');
                 return;
             }
 
@@ -75,9 +111,25 @@
         } 
         else if (tipoDeSolicitacao === 'Alteração de carga horária') 
         {
+
             // Valida os campos obrigatórios para alteração de carga horária
-            if (!chDiaria.value || !chSemanal.value || !tabela_de_horarios.value || !data_de_inicio.value) {
-                modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a alteração de carga horária.');
+            if (!chDiaria.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a carga horária diária.');
+                return;
+            }
+
+            if (!chSemanal.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a carga horária semanal.');
+                return;
+            }
+
+            if (!tabela_de_horarios.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a tabela de horários.');
+                return;
+            }
+
+            if (!data_de_inicio.value) {
+                modalAviso('warning', 'Atenção', 'Por favor, informe a data de início.');
                 return;
             }
 
@@ -92,6 +144,7 @@
         } 
         else if (tipoDeSolicitacao === 'Escala dos vigias') 
         {
+
             // Valida os campos obrigatórios para alteração da escala dos vigias
             if (!data_de_inicio.value || !escala.value) {
                 modalAviso('warning', 'Atenção', 'Por favor, preencha todos os campos obrigatórios para a alteração da escala dos vigias.');
