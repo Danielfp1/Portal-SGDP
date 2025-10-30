@@ -37,10 +37,19 @@ if __name__ == "__main__":
         # Lê os dados dos servidores lotados na centralizada
         df = pd.read_sql("""
             SELECT
-                v.vinculo,
                 s.cpf,
                 s.nome,
-                o.*
+                v.vinculo,
+                v.data_inicio AS data_de_inicio_do_vinculo,
+                v.data_fim AS data_de_fim_do_vinculo,
+                o.identificador,
+                o.tipo_de_ocorrencia,
+                o.grupo_de_ocorrencia,
+                o.data_da_transacao,
+                o.data_de_inicio,
+                o.data_de_termino,
+                o.data_de_invalidacao,
+                o.dados_da_invalidacao
             FROM SGDP_SERVIDORES s
             JOIN SGDP_VINCULOS v ON s.id = v.servidor_id
             JOIN SGDP_CARGOS c ON c.id = v.cargo_id
@@ -53,7 +62,7 @@ if __name__ == "__main__":
                 AND o.data_de_invalidacao IS NULL
                 AND o.data_de_termino IS NULL
                 AND o.tipo_de_ocorrencia = 'Gratificação de Dedicação Plena e Integral - GDPI - Lei 21.316/2022'
-                        """, db.engine, dtype="str")
+                        """, db.engine)
 
         # Exporta para Excel
         df.to_excel("relatorio.xlsx", index=False)
