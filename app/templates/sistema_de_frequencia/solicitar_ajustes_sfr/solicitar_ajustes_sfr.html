@@ -3,7 +3,7 @@
 {% block content %}
 
     {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">AJUSTES SFR</h1>
+    <h1 class="text-center fw-bold my-3">SOLICITAÇÕES SFR</h1>
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', **request.args) }}" method="GET">
@@ -50,9 +50,9 @@
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.nome }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
-                                <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{{ solicitacao.status }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{%if solicitacao.status == 'Concluído' %}{{ solicitacao.status }}{% else %}PENDENTE{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-primary{% endif %} text-decoration-none btn px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalSolicitacaoAjuste" onclick="abrirModalAjuste('{{ solicitacao.id }}')">
+                                    <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-primary{% endif %} text-decoration-none btn px-3 py-0" onclick="abrirModalAjuste('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/info.svg') }}" style="width: 16px; height: 16px;">
                                     </button>
                                     <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-danger{% endif %} text-decoration-none btn px-3 py-0" onclick="excluirAjuste('{{ solicitacao.id }}')">
