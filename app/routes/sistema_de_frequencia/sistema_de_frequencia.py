@@ -141,9 +141,10 @@ def ajustes_sfr_page_concluir_pendencia():
     pendencia_id = request.json.get("pendencia_id")
     status = request.json.get("status", "Concluído")
     observacao = request.json.get("observacao")
+    observacao_para_afin = request.json.get("observacao_para_afin")
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id, "status": status, "observacao": observacao})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia_id, "status": status, "observacao": observacao, "observacao_para_afin": observacao_para_afin})
     data = response.json()
 
     # Renderiza a página
@@ -163,9 +164,10 @@ def ajustes_sfr_page_salvar_sugestao_ajuste():
     tipo_de_ajuste = request.json.get("tipo_de_ajuste")
     sugestao = request.json.get("sugestao")
     observacao = request.json.get("observacao")
+    observacao_para_afin = request.json.get("observacao_para_afin")
 
     # Busca os dados
-    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/salvar_sugestao_ajuste", json={"pendencia_id": pendencia_id, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao, "observacao": observacao})
+    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/salvar_sugestao_ajuste", json={"pendencia_id": pendencia_id, "tipo_de_ajuste": tipo_de_ajuste, "sugestao": sugestao, "observacao": observacao, "observacao_para_afin": observacao_para_afin})
     data = response.json()
 
     # Renderiza a página

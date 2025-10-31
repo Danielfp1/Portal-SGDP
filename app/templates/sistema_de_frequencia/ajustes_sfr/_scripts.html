@@ -476,7 +476,7 @@
         const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_concluir_pendencia") }}', {
             method: 'POST',
             headers: {'Content-Type': 'application/json',},
-            body: JSON.stringify({"pendencia_id": global_pendencia_id, "observacao": observacao})
+            body: JSON.stringify({"pendencia_id": global_pendencia_id, "observacao_para_afin": observacao})
         });
         const data = await response.json();
 
@@ -559,7 +559,7 @@
                         "data_de_termino": sugestao_data_de_termino,
                         "escala": sugestao_escala,
                     },
-                    "observacao": sugestao_observacao
+                    "observacao_para_afin": sugestao_observacao
                 })
             });
             const data = await response.json();
