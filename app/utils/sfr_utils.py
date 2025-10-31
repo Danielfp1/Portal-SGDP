@@ -12,7 +12,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, UnexpectedAlertPresentException
 
 # Imports locais
 from app.config.socketio import socketio
@@ -288,15 +288,17 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
         driver.switch_to.alert.accept()
 
     # Espera a atualização da tabela
-    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
-
-    # Verifica por alerta
-    if alert_is_present(driver):
+    try:
+        while reload_checker.is_displayed():
+            time.sleep(1)
+    except UnexpectedAlertPresentException:
         alerta = driver.switch_to.alert
         text = alerta.text
         alerta.accept()
-        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
+        if text != "O horário já está sendo utilizado por este servidor.":
             raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+    except StaleElementReferenceException:
+        pass
 
 
 def dispensar(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
@@ -513,16 +515,18 @@ def alterar_carga_horaria(driver: webdriver, cpf: str, carga_horaria_diaria: str
         driver.switch_to.alert.accept()
 
     # Espera a atualização da tabela
-    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
-
-    # Verifica por alerta
-    if alert_is_present(driver):
+    try:
+        while reload_checker.is_displayed():
+            time.sleep(1)
+    except UnexpectedAlertPresentException:
         alerta = driver.switch_to.alert
         text = alerta.text
         alerta.accept()
-        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
+        if text != "O horário já está sendo utilizado por este servidor.":
             raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
-        
+    except StaleElementReferenceException:
+        pass
+
 
 def cadastrar_no_portal(dados_cadastro: dict) -> None:
     """
