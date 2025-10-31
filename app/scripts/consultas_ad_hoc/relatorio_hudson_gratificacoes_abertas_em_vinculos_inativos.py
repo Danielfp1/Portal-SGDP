@@ -40,6 +40,8 @@ if __name__ == "__main__":
                 s.cpf,
                 s.nome,
                 v.vinculo,
+                c.descricao AS cargo,
+                cg.descricao AS grupo_de_cargo,
                 v.data_inicio AS data_de_inicio_do_vinculo,
                 v.data_fim AS data_de_fim_do_vinculo,
                 o.identificador,
