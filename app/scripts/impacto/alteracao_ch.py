@@ -810,7 +810,7 @@ def reajuste_todas_caracteristicas(df):
         for e in lista_escola
     ])
 
-    with pd.ExcelWriter("relatorio_teste_arredondamento_baixo.xlsx") as writer:
+    with pd.ExcelWriter("relatorio_teste.xlsx") as writer:
         df_qtd_servidor_por_disciplina_total.to_excel(writer, sheet_name="qtd_servidor_por_disciplina")
         df_deficits.to_excel(writer, sheet_name="deficits")
         df_servidores_total.to_excel(writer, sheet_name="servidores_modulados")
@@ -1693,8 +1693,8 @@ if __name__ == "__main__":
         hoje = datetime.date.today()
 
         # Busca as aulas que estão em deficit
-        # df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\{hoje.strftime('%Y')}\{hoje.strftime('%m')}\C H Matriz x Moduladas - Analitico {hoje.strftime('%d-%m-%Y')}.xlsx")
-        df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\2025\10\C H Matriz x Moduladas - Analitico 17-10-2025.xlsx")
+        df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\{hoje.strftime('%Y')}\{hoje.strftime('%m')}\C H Matriz x Moduladas - Analitico {hoje.strftime('%d-%m-%Y')}.xlsx")
+        # df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\2025\10\C H Matriz x Moduladas - Analitico 17-10-2025.xlsx")
 
         # servidores_24_com_complementacao(df)
         # servidores_cepi_7h_24_32(df) # 24/32
