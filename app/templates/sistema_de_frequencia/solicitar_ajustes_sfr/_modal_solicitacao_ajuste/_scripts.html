@@ -110,6 +110,8 @@
             "<option value='Pares'>Pares</option>" +
             "<option value='Ímpares'>Ímpares</option>" +
             "</select>";
+        document.getElementById('sugestao_observacao_modal').innerHTML = "<div class='d-none'><strong>Observação: </strong><textarea id='sugestao_observacao' class='border w-100' disabled></textarea></div>";
+        document.getElementById('btn-confirmar-ajuste').disabled = false;
     }
 
     /*
@@ -559,7 +561,7 @@
     /*
     * Define os dados do modal.
     */
-    function definirModal(sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo, sugestao_escala) {
+    function definirModal(sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo, sugestao_escala, sugestao_observacao, status) {
         document.getElementById('sugestao_tipo_de_ajuste').value = sugestao_tipo_de_ajuste || "";
         document.getElementById('sugestao_cpf_modal').innerHTML = "<strong>CPF: </strong><input type='text' id='sugestao_cpf' class='border' oninput='validaCPF()' maxlength='14' value='" + sugestao_cpf + "'>";
         document.getElementById('sugestao_nome_modal').innerHTML = "<strong>Nome: </strong><input type='text' id='sugestao_nome' class='border' disabled value='" + sugestao_nome + "'>";
@@ -621,6 +623,16 @@
             "<option value='Pares'" + (sugestao_escala === 'Pares' ? " selected" : "") + ">Pares</option>" +
             "<option value='Ímpares'" + (sugestao_escala === 'Ímpares' ? " selected" : "") + ">Ímpares</option>" +
             "</select>";
+        document.getElementById('sugestao_observacao_modal').innerHTML = "<strong>Observação: </strong><textarea id='sugestao_observacao' class='border w-100' disabled>" + sugestao_observacao + "</textarea>";
+        
+        // Desabilita o botão de salvar se o status for diferente de "Pendente"
+        if (status == 'Concluído') {
+            document.getElementById('btn-confirmar-ajuste').disabled = true;
+        } else {
+            document.getElementById('btn-confirmar-ajuste').disabled = false;
+        }
+
+        // Chama a função para ajustar os campos conforme o tipo de pendência
         tipoDePendenciaChange();
     }
 
@@ -668,6 +680,8 @@
         const sugestao_data_de_termino = data.sugestao && data.sugestao.data_de_termino ? data.sugestao.data_de_termino : "" || "";
         const sugestao_motivo = data.sugestao && data.sugestao.motivo ? data.sugestao.motivo : "" || "";
         const sugestao_escala = data.sugestao && data.sugestao.escala ? data.sugestao.escala : "" || "";
+        const sugestao_observacao = data.pendencia && data.pendencia.observacao_para_afin ? data.pendencia.observacao_para_afin : "" || "";
+        const status = data.pendencia ? data.pendencia.status || "" : "";
 
         // Chama a função que define os dados do modal
         definirModal(
@@ -689,7 +703,9 @@
             sugestao_data_de_inicio,
             sugestao_data_de_termino,
             sugestao_motivo,
-            sugestao_escala
+            sugestao_escala,
+            sugestao_observacao,
+            status
         );
     }
 </script>

@@ -68,12 +68,13 @@
         document.getElementById('sugestao_data_de_inicio_modal').innerHTML = "<strong>Data de início: </strong>";
         document.getElementById('sugestao_data_de_termino_modal').innerHTML = "<strong>Data de término: </strong>";
         document.getElementById('sugestao_escala_modal').innerHTML = "<strong>Escala (Dias de trabalho): </strong>";
+        document.getElementById('sugestao_observacao_modal').innerHTML = "<strong>Observação: </strong>";
     }
 
     /*
     * Define os dados do modal.
     */
-    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, dispensa_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_mdl_html, ocorrencias_html, vinculos_html, sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo, sugestao_escala) {
+    function definirModal(cpf, nome, situacao_funcional, regime, tipo, cargo, lotacao, ch_diaria, ch_semanal, nivel_de_acesso, perfil_ocorrencia, tabela_de_horarios, maquinas_de_ponto, dispensa_de_ponto, alteracoes_html, modulacoes_html, ocorrencias_mdl_html, ocorrencias_html, vinculos_html, sugestao_tipo_de_ajuste, sugestao_cpf, sugestao_nome, sugestao_situacao_funcional, sugestao_regime, sugestao_tipo, sugestao_cargo, sugestao_lotacao, sugestao_ch_diaria, sugestao_ch_semanal, sugestao_nivel_de_acesso, sugestao_perfil_ocorrencia, sugestao_tabela_de_horarios, sugestao_maquinas_de_ponto, sugestao_dispensa_de_ponto, sugestao_data_de_inicio, sugestao_data_de_termino, sugestao_motivo, sugestao_escala, sugestao_observacao) {
         document.getElementById('cpf_modal').innerHTML = "<strong>CPF: </strong>" + cpf;
         document.getElementById('nome_modal').innerHTML = "<strong>Nome: </strong>" + nome;
         document.getElementById('situacao_funcional_modal').innerHTML = "<strong>Situação funcional: </strong>" + situacao_funcional;
@@ -155,6 +156,7 @@
             "<option value='Pares'" + (sugestao_escala === 'Pares' ? " selected" : "") + ">Pares</option>" +
             "<option value='Ímpares'" + (sugestao_escala === 'Ímpares' ? " selected" : "") + ">Ímpares</option>" +
             "</select>";
+        document.getElementById('sugestao_observacao_modal').innerHTML = "<strong>Observação:</strong><textarea id='sugestao_observacao' class='border w-100'>" + sugestao_observacao + "</textarea>";
         tipoDePendenciaChange();
     }
 
@@ -320,6 +322,7 @@
         const sugestao_data_de_termino = data.sugestao && data.sugestao.data_de_termino ? data.sugestao.data_de_termino : "" || "";
         const sugestao_motivo = data.sugestao && data.sugestao.motivo ? data.sugestao.motivo : "" || "";
         const sugestao_escala = data.sugestao && data.sugestao.escala ? data.sugestao.escala : "" || "";
+        const sugestao_observacao = data.pendencia && data.pendencia.observacao_para_afin ? data.pendencia.observacao_para_afin : "" || "";
 
         // Chama a função que define os dados do modal
         definirModal(
@@ -360,7 +363,8 @@
             sugestao_data_de_inicio,
             sugestao_data_de_termino,
             sugestao_motivo,
-            sugestao_escala
+            sugestao_escala,
+            sugestao_observacao
         );
     }
 
@@ -465,11 +469,14 @@
             return;
         }
 
+        // Obtém o valor da observação
+        const observacao = document.getElementById("sugestao_observacao").value;
+
         // Requisição para concluir a pendência
         const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_concluir_pendencia") }}', {
             method: 'POST',
             headers: {'Content-Type': 'application/json',},
-            body: JSON.stringify({"pendencia_id": global_pendencia_id})
+            body: JSON.stringify({"pendencia_id": global_pendencia_id, "observacao": observacao})
         });
         const data = await response.json();
 
@@ -526,6 +533,7 @@
             const sugestao_data_de_inicio = document.getElementById('sugestao_data_de_inicio').value;
             const sugestao_data_de_termino = document.getElementById('sugestao_data_de_termino').value;
             const sugestao_escala = document.getElementById('sugestao_escala').value;
+            const sugestao_observacao = document.getElementById('sugestao_observacao').value;
 
             // Requisição para salvar a sugestão
             const response = await fetch('{{ url_for("sistema_de_frequencia.ajustes_sfr_page_salvar_sugestao_ajuste") }}', {
@@ -549,8 +557,9 @@
                         "dispensa_de_ponto": sugestao_dispensa_de_ponto === 'Sim' ? true : false,
                         "data_de_inicio": sugestao_data_de_inicio,
                         "data_de_termino": sugestao_data_de_termino,
-                        "escala": sugestao_escala
-                    }
+                        "escala": sugestao_escala,
+                    },
+                    "observacao": sugestao_observacao
                 })
             });
             const data = await response.json();

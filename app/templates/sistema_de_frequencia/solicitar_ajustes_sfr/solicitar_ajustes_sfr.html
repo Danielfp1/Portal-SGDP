@@ -52,7 +52,16 @@
                                 <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
                                 <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{%if solicitacao.status == 'Concluído' %}{{ solicitacao.status }}{% else %}PENDENTE{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-primary{% endif %} text-decoration-none btn px-3 py-0" onclick="abrirModalAjuste('{{ solicitacao.id }}')">
+                                    <button class="
+                                    {% if solicitacao.status != 'Concluído' %}
+                                        btn-primary
+                                    {% else %}
+                                        {% if solicitacao.observacao_para_afin %}
+                                            btn-warning
+                                        {% else %}
+                                            disabled btn-secondary
+                                        {% endif %}
+                                    {% endif %} text-decoration-none btn px-3 py-0" onclick="abrirModalAjuste('{{ solicitacao.id }}')">
                                         <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/info.svg') }}" style="width: 16px; height: 16px;">
                                     </button>
                                     <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-danger{% endif %} text-decoration-none btn px-3 py-0" onclick="excluirAjuste('{{ solicitacao.id }}')">
