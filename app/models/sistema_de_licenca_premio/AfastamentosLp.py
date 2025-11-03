@@ -31,7 +31,7 @@ class AfastamentosLp(db.Model):
 
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    vinculo_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_OCORRENCIAS.id')) # Id referente ao usuário provido da tabela SGDP_USUARIOS.
+    vinculo_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Id referente ao usuário provido da tabela SGDP_USUARIOS.
     vinculo:                    Mapped[Optional[int]] = mapped_column()
     cpf:                        Mapped[Optional[str]] = mapped_column(String(14))
     data_de_inicio:             Mapped[Optional[date]] = mapped_column()
