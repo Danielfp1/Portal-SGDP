@@ -357,6 +357,7 @@ def initialize_models():
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.models.sistema_de_fcs.Base import Base
     from app.models.sistema_de_fcs.Detalhes import Detalhes
+    from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
 
 def configure_db(app) -> None:
     """
