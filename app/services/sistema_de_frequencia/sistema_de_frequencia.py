@@ -154,8 +154,12 @@ def excluir_service(driver: webdriver, pendencia: dict) -> None:
     dispensa_de_ponto_atual = True if pendencia["dados_sfr_atual"]["dispensa_de_ponto"] else False
 
     # Verifica se possui dispensa de ponto ativa
-    if dispensa_de_ponto_atual:
-        remover_dispensa(driver, cpf, data_de_termino)
+    try:
+        if dispensa_de_ponto_atual:
+            remover_dispensa(driver, cpf, data_de_termino)
+    except Exception as e:
+        if "Já possui" not in str(e): # Verifica se já possui data de término na dispensa
+            raise e
 
     # Inclui o servidor no SFR
     excluir(driver, cpf, data_de_termino, inativo_exception=False)
