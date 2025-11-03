@@ -47,6 +47,7 @@ from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclus
 from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
+from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -89,6 +90,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
     app.config['Sistema de Gestão de Riscos'] = '1.0.0'
     app.config['Sistema de Empenhos'] = '1.0.1'
+    app.config['Sistema de Referências'] = '0.0.1'
 
 
 def configure_blueprints(app) -> None:
@@ -118,6 +120,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
+    app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
     
 
 def configure_dotenv() -> dict:

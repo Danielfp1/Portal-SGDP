@@ -1,0 +1,83 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">SISTEMA DE ACESSOS</h1>
+
+    {# Tabela de acessos #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Referência</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Comparativos de Diferenças</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Comparativos</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Bloqueios</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Entrega Tesouro</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Fechamento Real da Folha</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Fechamento Real da Frequência</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
+                </tr>
+            </thead>    
+
+            <tbody>
+                {# Verifica se existem referencias #}
+                {% if referencias|length == 0 %}
+                    <tr>
+                        <td colspan="7" class="text-center">Nenhum acesso encontrado.</td>
+                    </tr>
+                {% else %}
+                    {# Loop para exibir todos os referencias #}
+                    {% for referencia in referencias %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ referencia.mes|string + '/' + referencia.ano|string }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ referencia.comparativos_de_diferencas }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ referencia.comparativos }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ referencia.bloqueios }}</td>
+                                <td class="align-middle text-nowrap py-0">{{ referencia.entrega_tesouro }}</td>
+                                <td class="align-middle text-center text-nowrap py-0">{{ referencia.fechamento_real }}</td>
+                                <td class="align-middle text-center text-nowrap py-0">{{ referencia.fechamento_frequencia }}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <button href="#" class="text-decoration-none btn btn-primary px-3 py-0" data-bs-toggle="modal" data-bs-target="#modalAlterarReferencia" onclick="setarValoresModal('{{ referencia.id }}', '{{ referencia.comparativos_de_diferencas }}', '{{ referencia.comparativos }}', '{{ referencia.bloqueios }}', '{{ referencia.entrega_tesouro }}', '{{ referencia.fechamento_real }}', '{{ referencia.fechamento_frequencia }}', '{{ referencia.mes|string + '/' + referencia.ano|string }}')" title="Editar acesso">
+                                        <img src="{{ url_for('static', filename='sistema_de_referencias/home/pencil.svg') }}" alt="Editar solicitacao" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo;</a>
+            </li>
+            <li class="page-link border-0">
+                <input id="page_input" type="number" value="{{ page }}" style="max-width: 50px;" onchange="irParaPagina(this.value, {{ pages }})"> de <span id="total_paginas">{{ pages }}</span>
+            </li>
+            <li class="page-item {% if page == pages %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page+1) }}">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_referencias/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {# Inclui os modais da página #}
+    {% include 'sistema_de_referencias/home/_modal_alterar_referencia/_modal_alterar_referencia.html' %}
+    {% include 'sistema_de_referencias/home/_scripts.html' %}
+
+{% endblock %}
