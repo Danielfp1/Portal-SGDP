@@ -28,6 +28,19 @@
     }
 
     /*
+    * Navega para a página selecionada na paginação
+    */
+    function irParaPagina(pagina, total_paginas) {
+        if (pagina < 1) {
+            pagina = 1;
+        }
+        if (pagina > total_paginas) {
+            pagina = total_paginas;
+        }
+        window.location.href = "{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query) }}" + "&page=" + pagina;
+    }
+
+    /*
     * Limpa os dados do modal
     */
     function limparModal() {

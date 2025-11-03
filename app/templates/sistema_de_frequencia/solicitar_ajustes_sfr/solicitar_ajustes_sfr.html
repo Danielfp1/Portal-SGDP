@@ -88,15 +88,17 @@
     {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
-            <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            <li class="page-item {% if page == 1 %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo;</a>
             </li>
-            <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page+1) }}">Próxima página &raquo;</a>
+            <li class="page-link border-0">
+                <input id="page_input" type="number" value="{{ page }}" style="max-width: 50px;" onchange="irParaPagina(this.value, {{ pages }})"> de <span id="total_paginas">{{ pages }}</span>
+            </li>
+            <li class="page-item {% if page == pages %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', status=status, query=query, page=page+1) }}">&raquo;</a>
             </li>
         </ul>
     </nav>
-    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">
