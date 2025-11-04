@@ -156,7 +156,7 @@ def _verificar_dados(diff: pd.DataFrame):
             aposentadoria = True if any("Aposent" in ocorrencia["ocorrencia"] for ocorrencia in modulacoes[numero_vinculo]["ocorrencias"]) else False
         
         status = "Pendente"
-        if tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria:
+        if (tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria) or not sugestao.get("modulado"):
             status = "Ocultado"
 
         # Prepara o diff em HTML
