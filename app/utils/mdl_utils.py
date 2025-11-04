@@ -206,6 +206,31 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
             }
             data["funcoes_adm_mag"].append(funcao)
 
+    if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvModAdmEscolaMagisterioRegencia")) > 0:
+        funcoes_adm = get_table_data(driver, (By.ID, "cphFuncionalidade_gdvModAdmEscolaMagisterioRegencia"))
+        for row in funcoes_adm[1:]:
+
+            # Linha de resumo
+            if row[0] == '\xa0':
+                continue
+
+            # Linha de detalhes
+            funcao = {
+                "funcao": row[1],
+                "unidade": row[2],
+                "curso": row[3],
+                "serie": row[4],
+                "turma": row[5],
+                "caracteristica": row[6],
+                "turno": row[7],
+                "ch_semanal": row[8],
+                "tipo_ch": row[9],
+                "data_inicial": row[10],
+                "data_final": row[11],
+                "data_modulacao": row[12]
+            }
+            data["funcoes_adm_mag"].append(funcao)
+
     # Busca as funções de regência
     data["funcoes_regencia"] = []
     if len(remove_implicit_wait_for(driver, driver.find_elements, By.ID, "cphFuncionalidade_gdvModRegencia")) > 0:
