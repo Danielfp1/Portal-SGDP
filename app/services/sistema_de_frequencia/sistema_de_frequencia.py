@@ -61,31 +61,39 @@ def executar_alteracoes_sfr() -> None:
             response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
 
         else:
-            try:
 
-                # Realiza a ação conforme o tipo de pendência
-                match pendencia["tipo"]:            
-                        case "Inclusão":
-                            resposta_do_sistema = incluir_service(driver, pendencia)
-                        case "Exclusão":
-                            resposta_do_sistema = excluir_service(driver, pendencia)
-                        case "Alteração de carga horária":
-                            resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
-                        case "Escala dos vigias":
-                            resposta_do_sistema = alterar_escala_dos_vigias_service(driver, pendencia)
-                        case _:
-                            raise ValueError("Tipo de ajuste desconhecido.")
-                    
-                # Atualiza os dados do SFR
-                acessar_sfr(driver, portal='Portal Antigo')
-                dados_servidor = buscar_dados_sfr(driver, formatar_cpf(pendencia["servidor"]["cpf"]))
-                    
-                # Atualiza a pendência na API
-                response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
+            while True:
 
-            except Exception as e:
-                response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
-                continue
+                try:
+
+                    # Realiza a ação conforme o tipo de pendência
+                    match pendencia["tipo"]:            
+                            case "Inclusão":
+                                resposta_do_sistema = incluir_service(driver, pendencia)
+                            case "Exclusão":
+                                resposta_do_sistema = excluir_service(driver, pendencia)
+                            case "Alteração de carga horária":
+                                resposta_do_sistema = alterar_carga_horaria_service(driver, pendencia)
+                            case "Escala dos vigias":
+                                resposta_do_sistema = alterar_escala_dos_vigias_service(driver, pendencia)
+                            case _:
+                                raise ValueError("Tipo de ajuste desconhecido.")
+                        
+                    # Atualiza os dados do SFR
+                    acessar_sfr(driver, portal='Portal Antigo')
+                    dados_servidor = buscar_dados_sfr(driver, formatar_cpf(pendencia["servidor"]["cpf"]))
+                        
+                    # Atualiza a pendência na API
+                    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": resposta_do_sistema, "dados_servidor": dados_servidor})
+                    break
+
+                except Exception as e:
+
+                    if "org.hibernate" in str(e):
+                        continue
+
+                    response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
+                    break
 
     return True
 
