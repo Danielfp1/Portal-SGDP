@@ -119,7 +119,7 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
         maquinas_de_ponto = pendencia["dados"]["sugestao"]["maquinas_de_ponto"].split(",")
         tabela_de_horarios = pendencia["dados"]["sugestao"]["tabela_de_horarios"]
         dispensa_de_ponto = pendencia["dados"]["sugestao"]["dispensa_de_ponto"]
-        dispensa_de_ponto_atual = True if pendencia["dados_sfr_atual"]["dispensa_de_ponto"] else False
+        dispensa_de_ponto_atual = True if pendencia["dados_sfr_atual"] and pendencia["dados_sfr_atual"]["dispensa_de_ponto"] else False
     except:
         raise ValueError("Preencha todos os dados.")
     
