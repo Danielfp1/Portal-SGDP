@@ -1,21 +1,22 @@
 {% extends 'base/template/template.html' %}
 
-{# Script #}
-{% include 'sistema_de_fcs_e_grat/_scripts.html' %}
 {% block content %}
-<h1 class="text-center my-3">Categorias do Sistema de FCS</h1>
+  <h1 class="text-center my-3">Categorias do Sistema de FCS</h1>
 
-<ul class="list-group w-50 mx-auto">
-  {% for categoria in categorias %}
-    <li class="list-group-item">{{ categoria.status }}</li>
-    <li class="list-group-item">{{ categoria.message }}</li>
-    <li class="list-group-item">{{ categoria.traceback }}</li>
+  <ul class="list-group w-50 mx-auto">
     <script>
-    console.log(categoria.traceback)
+      const categorias = {{ categorias|tojson }};
+      console.log("Categorias recebidas:", categorias);
     </script>
-  {% endfor %}
-</ul>
+    {% for categoria in categorias %}
+      <li class="list-group-item">
+        <strong>{{ categoria.nome }}</strong><br>
+        ID: {{ categoria.id }}<br>
+        Qtde esperada de vagas: {{ categoria.qtde_esperada_vagas }}<br>
+        Status: {{ "Inativa" if categoria.status_inativa else "Ativa" }}<br>
+        Tabela: {{ categoria.tabela_referente }}<br>
+        Valor total esperado: R$ {{ categoria.valor_total_esperado | int | format }}
+      </li>
+    {% endfor %}
+  </ul>
 {% endblock %}
-
-
-

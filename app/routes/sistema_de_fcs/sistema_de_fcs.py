@@ -47,8 +47,10 @@ def consultar_categoria_fcs(status_inativa=False):
     
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"status_inativa": status_inativa}, headers={"Content-Type": "application/json"})
     data = response.json()
+    categorias = data.get("gerais", [])
     
+     # Busca o nivel de acesso do usuário
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
     
-    return render_template('sistema_de_fcs_e_grat/menu/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=data)
+    return render_template('sistema_de_fcs_e_grat/menu/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias)
     
