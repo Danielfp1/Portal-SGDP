@@ -33,6 +33,7 @@ class Processo(db.Model):
     processo:                       Mapped[str] = mapped_column(String(15)) # Número do processo.
     documento_concessao:            Mapped[str] = mapped_column(String(15), nullable=True) # Número do documento de concessão.
     documento_requerimento:         Mapped[str] = mapped_column(String(15)) # Número do documento de requerimento.
+    documento_parecer:              Mapped[Optional[str]] = mapped_column(String(15)) # Número do documento de parecer.
     tipo_diploma:                   Mapped[str] = mapped_column(String(15)) # Tipo do diploma apresentado pelo servidor (estrangeiro ou nacional).
     observacao:                     Mapped[str] = mapped_column(String(255), nullable=True) # Observação do processo.
     porcentagem:                    Mapped[str] = mapped_column(String(3))  # Porcentagem da gratificação.

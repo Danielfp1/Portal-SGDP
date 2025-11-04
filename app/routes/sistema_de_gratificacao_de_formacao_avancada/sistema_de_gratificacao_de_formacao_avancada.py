@@ -5,6 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
+from datetime import datetime
 import logging
 import os
 import traceback
@@ -12,6 +13,7 @@ from flask import Blueprint, flash, redirect, render_template, jsonify, request,
 
 # Imports locais
 from app.config.requests import requests_session
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import assinar_processo_service, enviar_processo_analise_service, enviar_processo_assinaturas_service, get_unidades_destino_service
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_API import gerar_parecer
@@ -354,14 +356,8 @@ def enviar_processo_analise():
     processo = request.form.get("inputProcessoEnviar")
 
     try:
-        # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise', headers={"Content-Type": "application/json"}, json={
-            "id": id,
-            "processo": processo
-        })
-
-        # Busca a resposta da API
-        data = response.json()
+        # chama o service pra fazer a requisição para a API
+        data = enviar_processo_analise_service(id, processo)
 
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
@@ -398,14 +394,8 @@ def enviar_processo_analise_manual():
     processo = request.form.get("inputProcessoEnviar")
 
     try:
-        # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/enviar_processo_analise_manual', headers={"Content-Type": "application/json"}, json={
-            "id": id,
-            "processo": processo
-        })
-
-        # Busca a resposta da API
-        data = response.json()
+        # chama o service pra fazer a requisição para a API
+        data = enviar_processo_analise_service(id, processo)
 
         # Verifica se a requisição foi bem sucedida
         if data["status"] == "error":
@@ -443,15 +433,8 @@ def analisar_processo():
     acao = request.form.get("inputAcao")
 
     try:
-        # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/analisar_processo', headers={"Content-Type": "application/json"}, json={
-            "acao": acao,
-            "resposta": resposta,
-            "id": id
-        })
-
-        # Armazena a resposta da API
-        data = response.json()
+        # chama o service pra fazer a requisição para a API
+        data = enviar_processo_assinaturas_service(id, processo, resposta, acao)
 
         # Verifica a resposta
         if(data['status'] == "error"):
@@ -483,22 +466,28 @@ def assinar_processo():
     """
     id = request.form.get("inputIdProcessoAssinar")
     processo = request.form.get("inputProcessoAssinar")
+    decisao = request.form.get("inputProcessoDecisao")
 
     try:
-        
-        # Envia o processo da SUPFV para a SGDP:
-        response_enviar = requisicao_enviar_processo(12482, processo, ['15916'])
+        # Envia o processo para as unidades necessárias            
+        unidades_destino = []
+        if decisao == "favoravel":
+            unidades_destino = ['15916']  #SGDP
+        else:
+            unidades_destino = get_unidades_destino_service(id)
+            if unidades_destino is None:
+                raise Exception(f"Não foi possível buscar as unidades destino do processo.")
+            else:
+                unidades_destino.append('6627') #  envia pra SUCA também (A REQUISIÇÃO DE ENVIO DE PROCESSO NA API NÃO PODE TER '0' INICIAL)
+
+        # Faz a requisição de enviar o processo no SEI
+        response_enviar = requisicao_enviar_processo('12482', processo, unidades_destino, SinManterAbertoUnidade='N')
         response_enviar_data = response_enviar.json()
         if response_enviar_data['status'] == 'error':
-            raise Exception(f"Não foi possível enviar processo para a SGDP")
+            raise Exception(f"Não foi possível enviar processo para as unidades necessárias.")
         
-        # A requisição para a API    
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/assinar_processo', headers={"Content-Type": "application/json"}, json={
-            "id": id
-        })
-        
-        # Busca a resposta da API
-        data = response.json()
+        # chama o service pra fazer a requisição para a API
+        data = assinar_processo_service(id, decisao)   
 
         # Verifica a resposta
         if(data['status'] == "error"):

@@ -91,6 +91,8 @@
             });
         const data = await response.json(); 
 
+        debugger;
+
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
         if (data.status === 'error') {
             document.querySelector('input[name="inscricao"]').value = data['message'];
@@ -239,7 +241,7 @@
         const entrevistador = document.getElementById('entrevistador').value;
 
         // Verifica se os campos de data e hora estão preenchidos
-        if (dataConvocacao === '' || horaConvocacao === '' || entrevistador === '') {
+        if (dataConvocacao === '' || horaConvocacao === '' || entrevistador === '' || entrevistador === 'CRE') {
             document.querySelector('#alerta').classList.add('d-none');
             document.querySelector('#btnConfirmar').classList.remove('disabled');
             return;

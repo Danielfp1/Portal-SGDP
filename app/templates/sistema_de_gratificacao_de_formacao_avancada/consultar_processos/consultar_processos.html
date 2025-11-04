@@ -112,7 +112,7 @@
 
                                         <!-- Botão ASSINAR -->
                                         {% if processo.status == "Aguardando assinaturas" %}
-                                        <button href="#" id="assinarProcesso" class="text-decoration-none btn btn-success px-3 py-0" {% if processo.status == "Aguardando assinaturas" %}data-bs-toggle="modal" data-bs-target="#modalAssinarProcessoFormacaoAvancada" onclick="abrirModalAssinarProcesso('{{ processo.id }}', '{{ processo.processo }}')"{% else %}disabled{% endif %}>
+                                        <button href="#" id="assinarProcesso" class="text-decoration-none btn btn-success px-3 py-0" {% if processo.status == "Aguardando assinaturas" %}data-bs-toggle="modal" data-bs-target="#modalAssinarProcessoFormacaoAvancada" onclick="abrirModalAssinarProcesso('{{ processo.id }}', '{{ processo.processo }}', '{{ processo.resposta_comissao}}')"{% else %}disabled{% endif %}>
                                             <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/confirm.svg') }}" alt="Assinar" style="width: 16px; height: 16px;">
                                         </button>
                                         {% endif %}

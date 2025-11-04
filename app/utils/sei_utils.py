@@ -17,12 +17,13 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException
+from selenium.common import exceptions
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window
+from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window, get_table_data, remove_implicit_wait_for
 from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
 
 # Relaiza o login no SEI 
@@ -192,6 +193,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     # Checa se já está na unidade desejada
     unidadeElement = driver.find_element(By.ID, "lnkInfraUnidade")
     if unidadeElement.get_attribute("textContent") == unidade:
+        click(driver, (By.XPATH, f"//*[text()='Controle de Processos']"))
         return True
 
     # Clica em unidades
@@ -792,7 +794,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
         
         for unidade in unidades:
             # Digita código da unidade
-            send_keys(driver, (By.ID, "txtUnidade"), unidade)
+            send_keys(driver, (By.ID, "txtUnidade"), unidade, check_value=False)
             # Aguarda busca do código
             WebDriverWait(driver, 5).until(EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtUnidade']/ul/li/a")))
             # Seleciona unidade
@@ -986,3 +988,111 @@ def substituir_todos(driver, valor_original: str, novo_valor: str):
 
     click(driver, (By.XPATH, "//*[text()='Substituir todos']"))
     time.sleep(0.5)
+
+
+def get_unidades_usuario(driver: webdriver) -> list:
+    """
+    Busca as unidades habilitadas do usuário logado.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+
+    Returns:
+        list: Lista com as unidades do usuário.
+    """
+
+    # Muda para o frame padrão
+    driver.switch_to.default_content()
+
+    # Acessa a página de unidades
+    click(driver, (By.XPATH, "/html/body/div[1]/nav/div/div[3]/div[2]/div[2]/div/a"))
+
+    # Percorre a tabela de unidades
+    table_unidades = get_table_data(driver, (By.XPATH, "//*[@id='divInfraAreaTabela']/table/tbody"))
+    unidades = []
+    for row in table_unidades[1:]:
+        unidades.append({
+            "sigla": row[1],
+            "nome": row[2],
+            "orgao": row[3],
+        })
+    
+    # Retorna a lista de unidades
+    return unidades
+
+
+def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
+    """Busca processos abertos na unidade especificada."""
+
+    # Verifica se a unidade atual é a desejada
+    while not trocar_unidade(driver, unidade, exception=False):
+        time.sleep(1)
+
+    # # Abre a visualização detalhada e marca todos os detalhes
+    if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[text()='Visualização detalhada']"):
+        click(driver, (By.XPATH, "//*[text()='Visualização detalhada']"))
+    
+    # Habilita todos os detalhes
+    click(driver, (By.XPATH, "//*[text()='Configurar detalhe']"))
+    switch_to_frame(driver, (By.NAME, "modal-frame"))
+    inputs = driver.find_elements(By.TAG_NAME, 'input')
+    for input_element in inputs:
+        if input_element.get_attribute('type') == 'checkbox' and not input_element.is_selected():
+            click(driver, (By.XPATH, f"//label[@for='{input_element.get_attribute('id')}']")) # Clica no label visto que o input está escondido
+
+    # Salva e volta para a página principal
+    click(driver, (By.NAME, 'sbmSalvar'))
+    driver.switch_to.default_content()
+
+    # Busca os processos da página
+    processos = []
+    while True:
+
+        # Espera a tabela carregar
+        time.sleep(2)
+
+        # Extrai os dados da tabela
+        while True:
+            try:
+                processos_pagina = driver.execute_script("""
+                    // Encontra a tabela
+                    const tbody = arguments[0];
+                    const rows = tbody.rows;
+                    const processos = [];
+
+                    // Itera sobre as linhas, começando da segunda (índice 1) para pular o cabeçalho
+                    for (let i = 1; i < rows.length; i++) {
+                        const cells = rows[i].cells;
+                        processos.push({
+                            "processo": cells[2].innerText,
+                            "atribuicao": cells[3].innerText,
+                            "anotacao": cells[4].innerText,
+                            "tipo": cells[5].innerText,
+                            "especificacao": cells[6].innerText,
+                            "prioridade": cells[7].innerText,
+                            "interessados": cells[8].innerText,
+                            "observacao": cells[9].innerText,
+                            "controle_de_prazo": cells[10].innerText,
+                            "para_devolver": cells[11].innerText,
+                            "aguardando_retorno": cells[12].innerText,
+                            "ultima_movimentacao": cells[13].innerText,
+                            "marcadores": cells[14].innerText,
+                        });
+                    }
+                    return processos;
+                """, driver.find_element(By.XPATH, '//*[@id="tblProcessosDetalhado"]/tbody'))
+                break
+            except exceptions.StaleElementReferenceException:
+                time.sleep(1)
+        processos.extend(processos_pagina)
+
+        # Verifica se existe a próxima página
+        if not driver.find_elements(By.XPATH, "//*[@title='Próxima Página']"):
+            break
+        
+        try:
+            click(driver, (By.XPATH, "//*[@title='Próxima Página']"))
+        except exceptions.NoSuchElementException:
+            break
+
+    return processos

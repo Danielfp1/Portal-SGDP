@@ -8,7 +8,9 @@
     */
     function modalAviso(tipo, titulo, mensagem) {
         // Adiciona a classe de acordo com o tipo
-        document.getElementById("modalAviso").querySelector(".modal-content").classList.add(tipo);
+        const modalContent = document.getElementById("modalAviso").querySelector(".modal-content");
+        modalContent.classList.remove("success", "error", "info", "warning");
+        modalContent.classList.add(tipo);
 
         // Adiciona o título
         document.getElementById("modalAviso").querySelector(".modal-title").innerHTML = titulo;

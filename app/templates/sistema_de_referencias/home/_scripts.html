@@ -1,0 +1,47 @@
+<script>
+    /* Variável para armazenar o ID da pendência atual */
+    let pendencia_atual_id = null;
+
+    /*
+    * Navega para a página selecionada na paginação
+    */
+    function irParaPagina(pagina, total_paginas) {
+        if (pagina < 1) {
+            pagina = 1;
+        }
+        if (pagina > total_paginas) {
+            pagina = total_paginas;
+        }
+        window.location.href = "{{ url_for('sistema_de_referencias.home_page', status=status, query=query) }}" + "&page=" + pagina;
+    }
+
+    /*
+    * Converte uma string no formato DD/MM/AAAA para YYYY-MM-DD (formato aceito pelo input date)
+    */
+    function formatString(dateStr) {
+
+        // Verifica se a string está vazia ou nula
+        if (!dateStr) return "";
+
+        // Divide a string em partes
+        let parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return parts[2] + '-' + (parts[1].padStart(2, '0')) + '-' + (parts[0].padStart(2, '0'));
+        }
+
+        // Tenta retornar a string original se não estiver no formato esperado
+        return dateStr;
+    }
+
+    /* Função para setar os valores do modal de novo acesso para atualização */
+    function setarValoresModal(referencia_id, comparativos_de_diferencias, comparativos, bloqueios, entrega_tesouro, fechamento_real_da_folha_de_pagamento, fechamento_real_da_frequencia, referencia) {
+        document.getElementById('referencia_id').value = referencia_id;
+        document.getElementById('referencia').value = referencia;
+        document.getElementById('comparativos_de_diferencias').value = comparativos_de_diferencias;
+        document.getElementById('comparativos').value = comparativos;
+        document.getElementById('Bloqueios').value = bloqueios;
+        document.getElementById('Entrega_Tesouro').value = entrega_tesouro;
+        document.getElementById('Fechamento_Real_da_Folha_de_Pagamento').value = formatString(fechamento_real_da_folha_de_pagamento);
+        document.getElementById('Fechamento_Real_da_Frequencia').value = formatString(fechamento_real_da_frequencia);
+    }
+</script>

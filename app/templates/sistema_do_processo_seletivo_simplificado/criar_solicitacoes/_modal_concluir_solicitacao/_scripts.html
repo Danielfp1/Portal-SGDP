@@ -9,8 +9,8 @@
         document.querySelector('input[name="municipio-concluir-solicitacao"]').value = '';
         document.querySelector('input[name="disciplina-concluir-solicitacao"]').value = '';
         document.querySelector('textarea[name="processo_sei-concluir-solicitacao"]').value = '';
-        document.querySelector('input[name="inscricao_id-concluir-solicitacao"]').value = '';
-        document.querySelector('input[name="inscricao_id-concluir-solicitacao"]').placeholder = '';
+        document.querySelector('input[name="inscricao-concluir-solicitacao"]').value = '';
+        document.querySelector('input[name="inscricao-concluir-solicitacao"]').placeholder = '';
         document.querySelector('input[name="inscricao_cpf-concluir-solicitacao"]').value = '';
         document.querySelector('input[name="inscricao_nome-concluir-solicitacao"]').value = '';
 
@@ -36,19 +36,19 @@
         // Verifica se foi encontrada a próxima inscrição para liberar para selecionar a próxima inscrição
         if (data.status === 'error') 
         {
-            document.querySelector('input[name="inscricao_id-concluir-solicitacao"]').placeholder = 'Erro ao buscar a próxima inscrição.';
+            document.querySelector('input[name="inscricao-concluir-solicitacao"]').placeholder = 'Erro ao buscar a próxima inscrição.';
             return;
         }
 
         // Verifica se uma inscrição foi encontrada
         if (data.inscricao === null) 
         {
-            document.querySelector('input[name="inscricao_id-concluir-solicitacao"]').placeholder = 'Nenhuma inscrição restante para este município e disciplina.';
+            document.querySelector('input[name="inscricao-concluir-solicitacao"]').placeholder = 'Nenhuma inscrição restante para este município e disciplina.';
             return;
         }
 
         // Atualiza os campos do modal com os dados da próxima inscrição
-        document.querySelector('input[name="inscricao_id-concluir-solicitacao"]').value = data.id;
+        document.querySelector('input[name="inscricao-concluir-solicitacao"]').value = data.inscricao;
         document.querySelector('input[name="inscricao_cpf-concluir-solicitacao"]').value = data.cpf;
         document.querySelector('input[name="inscricao_nome-concluir-solicitacao"]').value = data.nome;
     }

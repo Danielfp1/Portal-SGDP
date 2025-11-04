@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, date
 from unicodedata import normalize
 import re
 
@@ -56,6 +56,27 @@ def formatar_cpf(cpf: str) -> str:
     cpf = f'{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}'
     
     # Retorna o CPF formatado
+    return cpf
+
+
+def formatar_cpf_como_numero(cpf: str) -> int:
+    """
+    Formata o CPF para o padrão numérico 99999999999.
+
+    Args:
+        cpf (str): CPF a ser formatado.
+
+    Returns:
+        int: CPF formatado como número.
+    """
+
+    # Remove todos os caracteres não numéricos do CPF
+    cpf = ''.join(filter(str.isdigit, cpf))
+    
+    # Converte o CPF para inteiro
+    cpf = int(cpf)
+    
+    # Retorna o CPF formatado como número
     return cpf
 
 
@@ -184,3 +205,19 @@ def formatar_data_referencia(codigo: str):
     formato_extenso = f"{MESES[mes]}-{ano}"  # abril-2025
 
     return formato_extenso
+
+
+def convert_datetimes(obj):
+    """
+    Converte objetos datetime em strings ISO 8601 dentro de estruturas de dados aninhadas.
+    """
+    
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    elif isinstance(obj, date):
+        return obj.isoformat()
+    elif isinstance(obj, dict):
+        return {k: convert_datetimes(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [convert_datetimes(v) for v in obj]
+    return obj

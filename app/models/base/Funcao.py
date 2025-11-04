@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Aula import Aula
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
+    from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
 
 # =================================================================================================================================================================
 # Model de Funcao
@@ -45,3 +46,4 @@ class Funcao(db.Model):
 
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')
+    historico_vagas:                    Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='funcao')

@@ -1,0 +1,205 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">CONSULTAS SFR</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.consultar_servidor_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Transição para o accordion #}
+    <style>
+        .accordion-collapse {
+            transition: height 0.3s ease;
+        }
+
+        .hover-shadow:hover {
+            transition: box-shadow 0.3s ease-in-out;
+            margin-left: +2px; /* Adjust margin to compensate for shadow */
+        }
+    </style>
+
+    {% if data %}
+        {# Dados do servidor #}
+        <button class="accordion-button hover-shadow" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-controls="collapseOne">
+            <h1 class="fs-5 my-3">Dados SFR</h1>
+        </button>
+        <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
+            <div class="accordion-body">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p id="cpf_modal"><strong>CPF: </strong>{{ data.servidor.cpf }}</p>
+                                <p id="situacao_funcional_modal"><strong>Situação funcional: </strong>{{ data.sfr.situacao_funcional }}</p>
+                                <p id="regime_modal"><strong>Regime: </strong>{{ data.sfr.regime }}</p>
+                                <p id="nivel_de_acesso_modal"><strong>Nível de acesso: </strong>{{ data.sfr.nivel_de_acesso }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p id="nome_modal"><strong>Nome: </strong>{{ data.servidor.nome }}</p>
+                                <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
+                                <p id="tipo_modal"><strong>Tipo: </strong>{{ data.sfr.tipo }}</p>
+                                <p id="perfil_ocorrencia_modal"><strong>Perfil p/ Ocorrência: </strong>{{ data.sfr.perfil_para_ocorrencia }}</p>
+                            </div>
+                            <p id="cargo_modal">
+                                <strong>Cargo: </strong>
+                                {% if data.sfr.cargos and data.sfr.cargos|length > 0 %}
+                                    {{ data.sfr.cargos[0][0].cargo }} de {{ data.sfr.cargos[0][0].inicio }} até {% if data.sfr.cargos[0][0].fim %}{{ data.sfr.cargos[0][0].fim }}{% else %}atualmente{% endif %}
+                                {% endif %}
+                            </p>
+                            <p id="lotacao_modal">
+                                <strong>Lotação: </strong>
+                                {% if data.sfr.lotacoes and data.sfr.lotacoes|length > 0 %}
+                                    {{ data.sfr.lotacoes[0].unidade }} de {{ data.sfr.lotacoes[0].inicio }} até {% if data.sfr.lotacoes[0].fim %}{{ data.sfr.lotacoes[0].fim }}{% else %}atualmente{% endif %}
+                                {% endif %}
+                            </p>
+                            <div class="col-md-6">
+                                <p id="dispensa_de_ponto_modal"><strong>Dispensa de Ponto:</strong> {{ data.sfr.dispensa_de_ponto }}</p>
+                                <p id="ch_diaria_modal"><strong>CH Diária: </strong>{{ data.sfr.ch_diaria }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
+                                <p id="ch_semanal_modal"><strong>CH Semanal: </strong>{{ data.sfr.ch_semanal }}</p>
+                            </div>    
+                            <p id="tabela_de_horarios_modal"><strong>Tabela de horários: </strong>{% if data.sfr.tabelas and data.sfr.tabelas|length > 0 %}{{ data.sfr.tabelas[0].codigo ~ " - " ~ data.sfr.tabelas[0].tabela }} de {{ data.sfr.tabelas[0].valida_a_partir_de }} até {{ data.sfr.tabelas[0].fim if data.sfr.tabelas[0].fim else "atualmente" }}{% endif %}</p>
+                            <p id="maquinas_de_ponto_modal">
+                                <strong>Máquinas de ponto: </strong>
+                                {% for maquina in data.sfr.maquinas_de_ponto %}
+                                    {{ maquina }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Modulações #}
+        <button class="accordion-button hover-shadow" type="button" data-bs-toggle="collapse" data-bs-target="#collapseModulacoes" aria-controls="collapseModulacoes">
+            <h1 class="fs-5 my-3">Modulações</h1>
+        </button>
+        <div id="collapseModulacoes" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+            <div class="accordion-body">
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto; border: 1px solid #ccc;">
+                    <table class="table table-hover">
+                        <thead style="position: sticky; top: 0;">
+                            <tr>
+                                <th scope="col">Vínculo</th>
+                                <th scope="col">Unidade</th>
+                                <th scope="col">INEP</th>
+                                <th scope="col">Tipo de Unidade</th>
+                                <th scope="col">Função</th>
+                                <th scope="col">Carga horária</th>
+                                <th scope="col">Data de Início</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modulacoes_tbody">
+                            {% if not data.modulacoes or data.modulacoes|length == 0 %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nenhuma modulação ativa encontrada.
+                                    </td>
+                                </tr>
+                            {% else %}
+                                {% for modulacao in data.modulacoes %}
+                                <tr>
+                                    <td>{{ modulacao.vinculo }}</td>
+                                    <td>{{ modulacao.unidade.mdl }} - {{ modulacao.unidade.nome_folha }}</td>
+                                    <td>{{ modulacao.unidade.inep or "" }}</td>
+                                    <td>{{ modulacao.unidade.caracteristica or "" }}</td>
+                                    <td>{{ modulacao.funcao.id }} - {{ modulacao.funcao.descricao }}</td>
+                                    <td class="text-center">{{ modulacao.carga_horaria }}</td>
+                                    <td class="text-center">{{ modulacao.data_inicio }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {# Ocorrências do RHNet #}
+        <button class="accordion-button hover-shadow" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOcorrenciasRHNet" aria-controls="collapseOcorrenciasRHNet">
+            <h1 class="fs-5 my-3">Ocorrências RHNet</h1>
+        </button>
+        <div id="collapseOcorrenciasRHNet" class="accordion-collapse collapse mb-5" data-bs-parent="#accordionExample">
+            <div class="accordion-body">
+                <select class="form-select mb-3" id="select_vinculos" aria-label="Seleção de vínculos">
+                    <option value="">Selecione o vínculo.</option>
+                    {% if data.vinculos and data.vinculos|length > 0 %}
+                        {% for v in data.vinculos %}
+                            <option value="{{ v.id }}" {% if data.vinculo and data.vinculo.id == v.id %}selected{% endif %}>
+                                {{ v.data_inicio }} {% if v.data_fim is not none %}- {{ v.data_fim }}{% endif %} - {{ v.cargo.descricao }} [{{ v.vinculo }}]
+                            </option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+                <div class="table-responsive" style="max-height: 600px; overflow-y: auto; border: 1px solid #ccc;">
+                    <table class="table table-hover">
+                        <thead style="position: sticky; top: 0;">
+                            <tr>
+                                <th scope="col">Identificador</th>
+                                <th scope="col">Rubrica</th>
+                                <th scope="col">Tipo de Ocorrência</th>
+                                <th scope="col">Grupo de Ocorrência</th>
+                                <th scope="col">Data da Transação</th>
+                                <th scope="col">Data de Início</th>
+                                <th scope="col">Data de Término</th>
+                                <th scope="col">Data de Invalidação</th>
+                                <th scope="col">Dados da Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ocorrencias_tbody">
+                            {% if not data.ocorrencias or data.ocorrencias|length == 0 %}
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Nenhuma ocorrência encontrada.
+                                    </td>
+                                </tr>
+                            {% else %}
+                                {% for ocorrencia in data.ocorrencias %}
+                                    <tr>
+                                        <td>{{ ocorrencia.identificador }}</td>
+                                        <td>{{ ocorrencia.rubrica }}</td>
+                                        <td>{{ ocorrencia.tipo_de_ocorrencia }}</td>
+                                        <td>{{ ocorrencia.grupo_de_ocorrencia }}</td>
+                                        <td>{{ ocorrencia.data_da_transacao }}</td>
+                                        <td>{{ ocorrencia.data_de_inicio }}</td>
+                                        <td>{{ ocorrencia.data_de_termino }}</td>
+                                        <td>{{ ocorrencia.data_de_invalidacao }}</td>
+                                        <td>{{ ocorrencia.dados_da_invalidacao }}</td>
+                                    </tr>
+                                {% endfor %}
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_frequencia.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_frequencia/consultar_servidor/_scripts.html' %}
+    
+{% endblock %}

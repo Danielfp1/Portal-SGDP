@@ -11,10 +11,11 @@ import traceback
 from selenium import webdriver
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common import exceptions
 from flask import session
+from selenium.common.exceptions import NoSuchElementException
 
 # Imports locais
 
@@ -631,6 +632,66 @@ def select_option(driver: webdriver, locator: tuple, option_text: str = None, op
                 # Retorna False se a opção não foi selecionada com sucesso
                 return False
             
+
+def get_selected_option(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
+    """
+    Retorna o valor da opção selecionada em um elemento Select.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do campo select.
+        retries (int): Número de tentativas para selecionar a opção.
+        delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
+
+    Returns:
+        bool: Indica se a opção foi selecionada com sucesso.
+    """
+
+    # Inicia o contador de tentativas
+    attempts = 0
+
+    # Realiza as tentativas
+    while attempts < retries:
+
+        try:
+
+            # Busca o campo select
+            select = driver.find_element(*locator)
+            
+            # Retorna a option selecionada
+            try:
+            
+                return Select(select).first_selected_option
+        
+            except NoSuchElementException:
+
+                return None
+
+        except Exception as e:
+
+            # Incrementa o contador de tentativas
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível obter o valor do campo select {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna False se a opção não foi selecionada com sucesso
+                return False
+            
+
 def switch_to_window(driver: webdriver, indice: int, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> bool:
     """
     Altera a janela.

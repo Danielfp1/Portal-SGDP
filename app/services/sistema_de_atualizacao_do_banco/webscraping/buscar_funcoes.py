@@ -77,11 +77,9 @@ def _extrair_funcoes(driver: webdriver, funcoes: list) -> tuple:
         # Verifica se a função já existe na lista
         f = next((f for f in funcoes if f['id'] == funcao['id']), None)
 
-        # Se a função já existe, atualiza os dados
+        # Se a função já existe, sobrescreve completamente os dados
         if f:
-            f['descricao'] = funcao['descricao']
-            f['classificacao'] = funcao['classificacao']
-            f['data_fim_da_vigencia'] = funcao['data_fim_da_vigencia']
+            funcoes[funcoes.index(f)] = funcao
             continue
 
         # Adiciona a função à lista

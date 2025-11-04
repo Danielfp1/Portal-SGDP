@@ -34,8 +34,8 @@ from app.routes.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratific
 from app.routes.sistema_de_buscar_modulacoes.sistema_de_buscar_modulacoes import sistema_de_buscar_modulacoes_blueprint
 from app.routes.sistema_de_buscar_modulacoes_2.sistema_de_buscar_modulacoes_2 import sistema_de_buscar_modulacoes_2_blueprint
 from app.routes.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import sistema_de_ferias_coletivas_blueprint
-from app.routes.sistema_de_estagio_probatorio.sistema_de_estagio_probatorio import sistema_de_estagio_probatorio_blueprint
 from app.routes.sistema_de_frequencia.sistema_de_frequencia import sistema_de_frequencia_blueprint
+from app.routes.sistema_de_empenhos.sistema_de_empenhos import sistema_de_empenhos_blueprint
 from app.routes.base.update import update_page
 from app.routes.base.error import error_404_page_not_found, uncaught_exception
 from app.utils.encode_utils import encode, decode
@@ -46,6 +46,8 @@ from app.routes.sistema_de_acessos.sistema_de_acessos import sistema_de_acessos_
 from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclusao_blueprint
 from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
+from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
+from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -69,13 +71,13 @@ def configure_flask(app) -> None:
     app.config['Sistema de Atualização do Banco'] = '2.0.0'
     app.config['Sistema de Férias'] = '0.1.0'
     app.config['Sistema de Agendamentos'] = '1.0.0'
-    app.config['Sistema de Declarações da SUPONTO'] = '2.1.1'
+    app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.3.2'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.0'
     app.config['Sistema de Contratos'] = '0.1.0'
-    app.config['Sistema de Acessos'] = '1.1.0'
-    app.config['Sistema de Frequência'] = '0.1.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.3'
+    app.config['Sistema de Acessos'] = '1.1.1'
+    app.config['Sistema de Frequência'] = '3.1.1'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.5'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
@@ -86,6 +88,9 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
+    app.config['Sistema de Gestão de Riscos'] = '1.0.0'
+    app.config['Sistema de Empenhos'] = '1.0.1'
+    app.config['Sistema de Referências'] = '0.0.1'
 
 
 def configure_blueprints(app) -> None:
@@ -111,9 +116,12 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_2_blueprint, url_prefix='/sistema_de_buscar_modulacoes_de_aposentadoria')
     app.register_blueprint(sistema_de_inclusao_blueprint, url_prefix='/sistema_de_inclusao')
     app.register_blueprint(sistema_de_frequencia_blueprint, url_prefix='/sistema_de_frequencia')
-
+    app.register_blueprint(sistema_de_empenhos_blueprint, url_prefix='/sistema_de_empenhos')
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
+    app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
+    app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
+    
 
 def configure_dotenv() -> dict:
     """
@@ -263,7 +271,6 @@ def start_app(app):
     webview.start(debug=eval(os.getenv('DEBUG')))
 
 
-
 def initialize_models():
     """
     Função para inicializar os modelos do banco de dados.
@@ -328,14 +335,32 @@ def initialize_models():
     from app.models.sistema_de_inclusao.Pais import Pais
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
-    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
-    from app.models.sistema_de_frequencia.Devolucao import Devolucao
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
-    from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
-    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
+    from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
+    from app.models.sistema_de_gestao_de_riscos.DiferenciacaoEstabelecimento import DiferenciacaoEstabelecimento
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+    from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
+    from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
+    from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
+    from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
+    from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
+    from app.models.sistema_de_frequencia.MaquinaDePonto import MaquinaDePonto
+    from app.models.sistema_de_frequencia.TabelasDeHorarios import TabelaDeHorarios
+    from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
+    from app.models.sistema_de_fcs.Geral import Geral
+    from app.models.sistema_de_fcs.Tipada import Tipada
+    from app.models.sistema_de_fcs.Variavel import Variavel
+    from app.models.sistema_de_fcs.Especifica import Especifica
+    from app.models.sistema_de_fcs.Ramificada import Ramificada
+    from app.models.sistema_de_fcs.Vaga import Vagas
+    from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+    from app.models.base.ProcessosSEI import ProcessosSEI
+    from app.models.sistema_de_fcs.Base import Base
+    from app.models.sistema_de_fcs.Detalhes import Detalhes
+    from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
 
 def configure_db(app) -> None:
     """

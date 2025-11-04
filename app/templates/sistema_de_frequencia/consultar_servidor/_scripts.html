@@ -1,0 +1,48 @@
+<script>
+    // Evento para quando o select de vínculos mudar
+    document.getElementById("select_vinculos").addEventListener("change", async function() {
+
+        // Obtém o valor selecionado
+        const vinculo_id = this.value;
+
+        // Verifica se um vínculo foi selecionado
+        if (vinculo_id !== "") {
+
+            // Faz a requisição para obter as ocorrências do vínculo selecionado
+            const response = await fetch('{{ url_for("sistema_de_frequencia.consultar_servidor_page_consultar_ocorrencias") }}', {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ vinculo_id: vinculo_id })
+            });
+            const data = await response.json();
+
+            // Atualiza as ocorrências na tabela
+            let ocorrencias_html = '';
+            if (!data.data || data.data.length === 0) {
+                ocorrencias_html = `<tr>
+                                        <td colspan="9" class="text-center text-muted py-4">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Nenhuma ocorrência encontrada.
+                                        </td>
+                                    </tr>`;
+            } else {
+                ocorrencias_html = '';
+                for (ocorrencia of data.data) {
+                    ocorrencias_html += `                                                
+                    <tr>
+                        <td>${ocorrencia.identificador}</td>
+                        <td>${ocorrencia.rubrica}</td>
+                        <td>${ocorrencia.tipo_de_ocorrencia}</td>
+                        <td>${ocorrencia.grupo_de_ocorrencia}</td>
+                        <td>${ocorrencia.data_da_transacao}</td>
+                        <td>${ocorrencia.data_de_inicio}</td>
+                        <td>${ocorrencia.data_de_termino}</td>
+                        <td>${ocorrencia.data_de_invalidacao}</td>
+                        <td>${ocorrencia.dados_da_invalidacao}</td>
+                    </tr>`
+                }     
+            }
+            document.getElementById("ocorrencias_tbody").innerHTML = ocorrencias_html;
+        }
+    });
+</script>

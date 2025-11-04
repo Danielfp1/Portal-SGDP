@@ -132,7 +132,15 @@ def gerar_despacho_sei(data):
                 except Exception as e:
                     atualizar_registro(processo['id'], processo['processo'],  f"Falha ao reabrir processo o SEI: {e}")
                     continue
-
+                
+                # Busca o link do documento de requerimento via API:            
+                response_requerimento = requisicao_consultar_documento(idUnidade, processo['documentoRequerimento'])
+                response_requerimento_data = response_requerimento.json()
+                if not response_requerimento_data['data']:
+                    raise Exception("Erro: Não foi possível obter o link do documento de concessao no SEI.")
+                link_requerimento = response_requerimento_data['data']['LinkAcesso']
+                tag_requerimento = f'<a target="_blank" rel="noopener noreferrer" href="{link_requerimento}">{processo['documentoRequerimento']}</a>'
+                
                 # Percorre os vinculos
                 for vinculo in processo['vinculos']:
                     # Verifica se já possui o print para fazer a inclusão na arvore
@@ -171,34 +179,26 @@ def gerar_despacho_sei(data):
                             mensagem_erro = resposta_anexo_data.get("message", "Erro ao incluir print no processo.")
                             atualizar_registro(processo['id'], processo['processo'], mensagem_erro)
                             raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
-
-                # Busca o link do documento de concessorio via API:            
-                response_concessorio = requisicao_consultar_documento(idUnidade, processo['documentoConcessao'])
-                response_concessorio_data = response_concessorio.json()
-                link_concessorio = response_concessorio_data['data']['LinkAcesso']
-                if not link_concessorio:
-                    raise Exception("Erro: Não foi possível obter o link do documento de concessorio no SEI.")
-                tag_concessorio = f'<a target="_blank" rel="noopener noreferrer" href="{link_concessorio}">{processo['documentoConcessao']}</a>'
-
-                assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
+                        
                 # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
                 with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
                     corpoTexto = f.read()
                     
                 # Tira as quebras de linha (\n) da string
-                corpoTexto = corpoTexto.replace("\n", "")
+                corpoTextoProcessado = corpoTexto.replace("\n", "")
                 
                 # Substitui os placeholders
                 corpoTextoProcessado = corpoTexto.replace("@nome@", processo['nome'])
                 corpoTextoProcessado = corpoTextoProcessado.replace("@cpf@", processo['cpf'])
                 corpoTextoProcessado = corpoTextoProcessado.replace("@cargo@", cargo)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_concessorio)
+                corpoTextoProcessado = corpoTextoProcessado.replace("@link_requerimento@", tag_requerimento)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
+                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'] if processo['vinculos'][0]['nome_unidade_superior'] != "GABINETE DO SECRETÁRIO" else processo['vinculos'][0]['unidade'])
                 
-                # Chama a API do SEI e inclui o despacho final
+                assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
+                
                 response_incluir = requisicao_incluir_despacho(idUnidade, processo['processo'], processo['nome'], assunto, corpoTextoProcessado, "")
                 try:
                     response_incluir_data = response_incluir.json()
@@ -227,13 +227,12 @@ def gerar_despacho_sei(data):
                 # Vai para o conteúdo padrão do navegador
                 driver.switch_to.default_content()
                 
-                # Assina o documento
                 assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
-
+               
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
                 
-                driver.get(link_concessorio)
+                driver.get(link_despacho)
                 driver.switch_to.default_content()
 
                 # Verifica e cria o diretório se não existir
@@ -243,9 +242,9 @@ def gerar_despacho_sei(data):
                 salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
 
                 # Se a unidade superior for o gabinete, encaminha para a lotação:
-                if '00405' in unidades:
-                    unidades.remove('00405')
-                    unidades.append(processo['vinculos'][0]['mdl'])
+                if '00405' in unidades or '405' in unidades:
+                    unidades.remove('00405') if '00405' in unidades else unidades.remove('405')
+                    unidades.append(f'{processo['vinculos'][0]['mdl']:05}')
                 
                 # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')

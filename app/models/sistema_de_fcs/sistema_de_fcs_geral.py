@@ -12,6 +12,7 @@ from datetime import datetime, date
 
 if TYPE_CHECKING:
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
+    from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
 
 
 # =================================================================================================================================================================
@@ -47,15 +48,23 @@ class FCsGeral(db.Model):
     movimentacao_qtd:           Mapped[str] = mapped_column(String(50)) # Aumentou/Diminuiu Qtd. Vagas
     data_movimentacao:          Mapped[Optional[date]] = mapped_column() # Data da movimentação
     data_de_termino:            Mapped[Optional[date]] = mapped_column() # Data de término da FC
-
+    
     simbolo:                    Mapped[str] = mapped_column(String(50)) # Porte/Tipologia 
     fixa:                       Mapped[bool] = mapped_column(default=True) # 1 = Sim, 0 = Não Vira Gratificação
-    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
-    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+   
+    # Para FCs de Escola
+    qtd_alunos:                 Mapped[Optional[str]] = mapped_column(String(100)) # Se a FC for de Escola, quantidade limite (maior menor) de alunos
+
+    # Id da fc unificada
+    fc_unificada_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_UNIFICADO.id")) # Id referente a FC unificada relacionada.
+
+   
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
     
     fcs_ramificadas:            Mapped[List["FCsRamificadas"]] = db.relationship("FCsRamificadas", back_populates='fc_geral')
-
+    fc_unificada:               Mapped[List["FCsUnificado"]] = db.relationship("FCsUnificado", back_populates='fcs_geral')

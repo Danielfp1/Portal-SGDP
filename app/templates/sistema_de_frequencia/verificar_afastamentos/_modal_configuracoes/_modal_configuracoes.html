@@ -1,0 +1,89 @@
+<div class="modal fade" data-bs-backdrop="static" id="modalConfiguracoes" aria-labelledby="modalConfiguracoes" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="labelProcessoAnalisar">Configurações</h5>
+      </div>
+      <form action="{{ url_for('sistema_de_frequencia.verificar_afastamentos_page_alterar_configuracoes') }}" method="POST">
+        <div class="modal-body">
+          <div class="row g-3 mt-2">
+
+            <label for="referencia" class="form-label fw-bold">Referência</label>
+            <select class="form-select" id="referencia" name="referencia">
+                <option value="">Selecione uma referência</option>
+                {% for referencia in referencias %}
+                    <option value="{{ referencia.id }}">{{ referencia.mes }}/{{ referencia.ano }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="fechamento_folha" class="form-label fw-bold">Data de fechamento da folha de pagamento</label>
+            <input type="date" class="form-control" id="fechamento_folha" name="fechamento_folha">
+
+            <label for="fechamento_frequencia" class="form-label fw-bold">Data de fechamento da frequência</label>
+            <input type="date" class="form-control" id="fechamento_frequencia" name="fechamento_frequencia">
+
+            <label for="expressao_ali" class="form-label fw-bold">Expressão devolução auxílio alimentação</label>
+            <textarea class="form-control" id="expressao_ali" name="expressao_ali" rows="2" required>{{ expressoes["Alimentação"] }}</textarea>
+
+            <label for="expressao_gdpi" class="form-label fw-bold">Expressão devolução GDPI</label>
+            <textarea class="form-control" id="expressao_gdpi" name="expressao_gdpi" rows="2" required>{{ expressoes["GDPI"] }}</textarea>
+
+            <label for="expressao_geerc" class="form-label fw-bold">Expressão devolução GEERC</label>
+            <textarea class="form-control" id="expressao_geerc" name="expressao_geerc" rows="2" required>{{ expressoes["GEERC"] }}</textarea>
+
+            <label for="expressao_gratcp" class="form-label fw-bold">Expressão devolução GRATCP</label>
+            <textarea class="form-control" id="expressao_gratcp" name="expressao_gratcp" rows="2" required>{{ expressoes["GRATCP"] }}</textarea>
+
+            <label for="expressao_loc_gestor" class="form-label fw-bold">Expressão devolução locomoção gestor</label>
+            <textarea class="form-control" id="expressao_loc_gestor" name="expressao_loc_gestor" rows="2" required>{{ expressoes["Locomoção Gestor"] }}</textarea>
+
+            <p class="fw-bold">Devoluções</p>
+            <div class="mt-4 table-responsive" style="max-height: 500px;">
+                <table class="table table-bordered table-hover">
+                    <thead style="position: sticky;top: 0">
+                        <tr>
+                            <th scope="col">Tipo de Ocorrência</th>
+                            {% for x in ['Alim.', 'GDPI', 'GEERC', 'GRATCP', 'Loc. Gestor'] %}
+                                <th scope="col" class="text-center">{{ x }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        {% set checkbox_mapping = {
+                            'Alim': 'devolucao_alimentacao',
+                            'GDPI': 'devolucao_gdpi',
+                            'GEERC': 'devolucao_geerc',
+                            'GRATCP': 'devolucao_gratcp',
+                            'Gestor': 'devolucao_locomocao_gestor'
+                        } %}
+
+                        {% for tipo in tipos_de_ocorrencias %}
+                            <tr>
+                                <td>{{ tipo.tipo_de_ocorrencia }}</td>
+                                {% for x in ['Alim', 'GDPI', 'GEERC', 'GRATCP', 'Gestor'] %}
+                                    <td class="text-center">
+                                        <div class="form-check d-flex justify-content-center">
+                                            <input class="form-check-input" type="checkbox" id="checkbox-{{ tipo.id }}-{{ checkbox_mapping[x] }}" name="checkbox-{{ tipo.id }}-{{ checkbox_mapping[x] }}" value="1" {% if tipo[checkbox_mapping[x]] %}checked{% endif %}>
+                                        </div>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>
+          <button type="submit" class="btn btn-danger" id="btnAnalisarProcessoModal">SALVAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# Scripts #}
+{% include 'sistema_de_frequencia/verificar_afastamentos/_modal_configuracoes/_scripts.html' %}

@@ -5,8 +5,28 @@
 {# Opções do usuário com base no nível de acesso #}
 {% set options = [
     {
-        "label": "Devoluções",
-        "url": url_for('sistema_de_frequencia.lancar_devolucoes_page', **request.args),
+        "label": "Consultar servidor",
+        "url": url_for('sistema_de_frequencia.consultar_servidor_page', **request.args),
+        "mostrar": True,
+        "nivel_acesso": 5,
+    },
+    {
+        "label": "Verificar afastamentos",
+        "url": '',
+        "mostrar": False,
+        "nivel_acesso": 5,
+    },
+    {
+        "label": "Verificar ajustes",
+        "url": url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args),
+        "mostrar": True,
+        "nivel_acesso": 5,
+    },
+    {
+        "label": "Solicitar ajustes",
+        "url": url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', **request.args),
+        "mostrar": True,
+        "nivel_acesso": 1,
     }
 ] %}
 
@@ -19,7 +39,9 @@
     {# Lista de sistemas do usuário #}
     <div class="p-5 d-flex flex-wrap gap-5">
         {% for o in options %}
-            {{ option(o.label, o.url) }}
+            {% if o.mostrar and o.nivel_acesso <= nivel_acesso %}
+                {{ option(o.label, o.url) }}
+            {% endif %}
         {% endfor %}
     </div>
 

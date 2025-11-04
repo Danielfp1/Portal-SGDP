@@ -9,7 +9,8 @@ import unicodedata
 # Imports locais
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
-from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, enviar_processo_analise, requisicao_enviar_processo
+from app.utils.sei_API_utils import requisicao_incluir_parecer, requisicao_consultar_processo, requisicao_reabrir_processo, requisicao_incluir_documento_bloco, requisicao_enviar_processo
+from app.services.sistema_de_gratificacao_de_formacao_avancada.sistema_de_gratificacao_de_formacao_avancada import enviar_processo_analise_service
 
 # Imports de terceiro
 
@@ -177,12 +178,13 @@ def gerar_parecer(data):
                 status_incluir = response_incluir_data.get("status", "").lower()
 
                 if status_incluir in ["success", "sucesso"]:
+                    idDocumento = response_incluir_data['data']['DocumentoFormatado']
                     continuar = atualizar_registro(
                         processo['id'],
                         processo['processo'],
-                        "Documento gerado com sucesso"
+                        "Documento gerado com sucesso",
+                        idDocumento
                     )
-                    idDocumento = response_incluir_data['data']['DocumentoFormatado']
                     if not continuar:
                         return {"status": "error", "message": "Erro ao atualizar registro na API"}
                 else:
@@ -220,7 +222,7 @@ def gerar_parecer(data):
                 
                 # Se já tiver a concessão, tenta enviar para análise
                 if processo['respostaConcessao']:
-                    if enviar_processo_analise(processo['id'], processo['processo']):
+                    if enviar_processo_analise_service(processo['id'], processo['processo']):
                         registrar_log("info", f'O processo {processo} de ID {id} foi encaminhado para análise.')
                 
             except Exception as e:
@@ -240,13 +242,14 @@ def gerar_parecer(data):
 
     
 
-def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str):
+def atualizar_registro(id: str, processo: str, resposta_sei_parecer: str, idDocumento: str = None):
     try:
         # Faz a requisição para a API informando a resposta da automação
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/resposta_automacao', headers={"Content-Type": "application/json"}, json={
             "id": id,
             "resposta_sei": resposta_sei_parecer,
-            "automacao": "parecer"
+            "automacao": "parecer",
+            "idDocumento": idDocumento
         })
 
         # Pega a resposta da requisição

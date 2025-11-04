@@ -7,6 +7,7 @@
 # Imports locais
 import calendar
 from datetime import datetime, timedelta
+from lib2to3.pgen2 import driver
 import time
 import logging
 from app.config.requests import requests_session
@@ -143,6 +144,14 @@ def incluir_rhnet (data):
 
                         click(driver, (By.XPATH, '//input[@value="Incluir"]'))
                         
+                        # Localiza o select (por id, nome, xpath, etc.)
+                        select_element = driver.find_element(By.NAME, "txtStatusVinculo")
+
+                        # Verifica se está habilitado
+                        if select_element.is_enabled():
+                            select = Select(select_element)
+                            select.select_by_value("S")
+
                         # Busca o vinculo desejado
                         select_element = WebDriverWait(driver, 10).until(
                             EC.presence_of_element_located((By.NAME, "codVinculo"))
@@ -190,6 +199,8 @@ def incluir_rhnet (data):
                         
                         # Preenche o histórico
                         driver.find_element(By.NAME, "historico").clear()
+                        if processo['historico'] is None:
+                            raise Exception("Histórico RHNet vazio")
                         driver.find_element(By.NAME, "historico").send_keys(processo["historico"])
 
                         # Preenche a data (dia, mês e ano)
@@ -221,7 +232,7 @@ def incluir_rhnet (data):
                             switch_to_frame(driver, (By.NAME, "principal"))
                             click_on_invisible_element(driver, ((By.XPATH, '//div[text()="Pagamento Especial"]')))
                             
-                        # Atauliza o registro com a resposta do alerta
+                        # Atualiza o registro com a resposta do alerta
                         continuar = atualizar_registro(processo['id'], processo['processo'], resposta, ref_pagamento=ref_pagamento)
                         
                         if not continuar:
