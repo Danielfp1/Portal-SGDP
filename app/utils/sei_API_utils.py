@@ -151,6 +151,8 @@ def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, d
                 "Tipo": "G",
                 "IdSerie": 9340,
                 "Descricao": descricao,
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Interessados":  [
                     {"Nome": nome}
                 ],
@@ -176,6 +178,8 @@ def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, 
                 "Tipo": "G",
                 "IdSerie": 291,
                 "Descricao": descricao,
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Interessados":  [
                     {"Nome": nome}
                 ],
