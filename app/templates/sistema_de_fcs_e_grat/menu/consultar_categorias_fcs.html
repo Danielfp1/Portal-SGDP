@@ -1,0 +1,21 @@
+{% extends 'base/template/template.html' %}
+
+{# Script #}
+{% include 'sistema_de_fcs_e_grat/_scripts.html' %}
+{% block content %}
+<h1 class="text-center my-3">Categorias do Sistema de FCS</h1>
+
+<ul class="list-group w-50 mx-auto">
+  {% for categoria in categorias %}
+    <li class="list-group-item">{{ categoria.status }}</li>
+    <li class="list-group-item">{{ categoria.message }}</li>
+    <li class="list-group-item">{{ categoria.traceback }}</li>
+    <script>
+    console.log(categoria.traceback)
+    </script>
+  {% endfor %}
+</ul>
+{% endblock %}
+
+
+
