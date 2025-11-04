@@ -760,6 +760,11 @@
     // Função para concluir uma pendência
     async function ocultarPendencia() {
 
+        // Adiciona confirmação
+        if (!confirm("Tem certeza que deseja ocultar esta solicitação? Ela só reaparecerá novamente após uma mudança na modulação do servidor.")) {
+            return;
+        }
+
         // Verifica se o ID da pendência está definido
         if (!global_pendencia_id) {
             modalAviso('error', 'Erro', "Nenhuma pendência selecionada.");
