@@ -361,6 +361,8 @@ def initialize_models():
     from app.models.sistema_de_fcs.Base import Base
     from app.models.sistema_de_fcs.Detalhes import Detalhes
     from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
+    from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
+    from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
 
 def configure_db(app) -> None:
     """
