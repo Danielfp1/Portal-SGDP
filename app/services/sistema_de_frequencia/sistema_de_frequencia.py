@@ -89,7 +89,7 @@ def executar_alteracoes_sfr() -> None:
 
                 except Exception as e:
 
-                    if "org.hibernate" in str(e):
+                    if "org.hibernate" in str(e) or "no such alert" in str(e):
                         continue
 
                     response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/concluir_pendencia", json={"pendencia_id": pendencia['id'], "status": "Erro", "observacao": str(e)[:500]})
