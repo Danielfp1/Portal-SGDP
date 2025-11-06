@@ -41,4 +41,4 @@ class Quinquenios(db.Model):
 
     # Relacionamentos
     vinculo:             Mapped["Vinculo"]           = db.relationship("Vinculo", back_populates='quinquenios_lp')
-    registro:            Mapped["RegistrosCalculoLp"] = db.relationship("RegistroCalculoLp", back_populates='quinquenios', foreign_keys=[registro_id])
+    registro:            Mapped["RegistrosCalculoLp"] = db.relationship("RegistrosCalculoLp", back_populates='quinquenios', foreign_keys=[registro_id])

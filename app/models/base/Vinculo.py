@@ -85,7 +85,7 @@ class Vinculo(db.Model):
     fcs_substituicao:             Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
     vaga:                         Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='vinculo')
     afastamentos_lp:              Mapped[List["AfastamentosLp"]] = db.relationship("AfastamentosLp", back_populates='vinculo')
-    quiquenios_lp:                Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
+    quinquenios_lp:               Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
 
 # =================================================================================================================================================================
 # Métodos da classe
