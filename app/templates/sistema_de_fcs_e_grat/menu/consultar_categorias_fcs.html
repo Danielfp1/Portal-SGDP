@@ -4,10 +4,10 @@
   <h1 class="text-center my-3">Categorias do Sistema de FCS</h1>
 
   <ul class="list-group w-50 mx-auto">
-    <script>
+    <!-- <script>
       const categorias = {{ categorias|tojson }};
       console.log("Categorias recebidas:", categorias);
-    </script>
+    </script> -->
     {% for categoria in categorias %}
       <li class="list-group-item">
         <strong>{{ categoria.nome }}</strong><br>
