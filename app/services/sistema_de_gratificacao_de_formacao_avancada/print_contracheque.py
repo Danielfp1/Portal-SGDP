@@ -59,6 +59,7 @@ def tirar_print(data: list):
                     # Pega sempre a ocorrência na posição [0] já que só deve existir uma dessa no sistema
                     click(driver, (By.XPATH, f'//input[@type="radio" and @value="{ocorrencia[0]['Identificador']}"]'))
                     click(driver, (By.NAME, "Alterar"))
+                    time.sleep(2)
                     driver.switch_to.window(driver.window_handles[-1])
                     
                     # Salva o print da tela

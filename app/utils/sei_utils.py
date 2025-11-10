@@ -825,6 +825,9 @@ def salvar_documento_pdf(driver: webdriver, documento, caminho):
     Returns:
         bool: Indica se o processo foi enviado foi salvo com sucesso.
     """ 
+    # Chama a função para abrir a arvore caso necessário
+    abrir_arvore(driver)
+
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
 
@@ -1096,3 +1099,21 @@ def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
             break
 
     return processos
+
+def abrir_arvore(driver: webdriver):
+    """
+    Função que extende a arvore sempre que estiver recolhida
+    """
+    try:
+        # Muda o frame para o da arvore
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "ifrArvore"))
+        
+        element = WebDriverWait(driver, 5).until(
+            EC.visibility_of_element_located((By.XPATH, "//*[@title='Abrir todas as Pastas']"))
+            )
+
+        click(driver, (By.XPATH, "//*[@title='Abrir todas as Pastas']"))
+
+    except:
+        pass
