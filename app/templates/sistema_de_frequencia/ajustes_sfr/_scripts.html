@@ -311,7 +311,12 @@
         let vinculos_html = '<option value="">Selecione o vínculo.</option>';
         if (data.vinculos && data.vinculos.length > 0) {
             for (const v of data.vinculos) {
-                vinculos_html += `<option value="${v.id}" ${data.vinculo && data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
+                if (v.cargo) {
+                    vinculos_html += `<option value="${v.id}" ${data.vinculo && data.vinculo.id == v.id ? "selected" : ""}>${v.data_inicio} ${v.data_fim === null ? "" : `- ${v.data_fim}`} - ${v.cargo.descricao} [${v.vinculo}]</option>`;
+                }
+                else {
+                    vinculos_html += `<option value="${v.id}" ${data.vinculo && data.vinculo.id == v.id ? "selected" : ""}>Temporariamente indisponível - [${v.vinculo}]</option>`;
+                }
             }
         }
 
@@ -759,6 +764,11 @@
 
     // Função para concluir uma pendência
     async function ocultarPendencia() {
+
+        // Adiciona confirmação
+        if (!confirm("Tem certeza que deseja ocultar esta solicitação? Ela só reaparecerá novamente após uma mudança na modulação do servidor.")) {
+            return;
+        }
 
         // Verifica se o ID da pendência está definido
         if (!global_pendencia_id) {

@@ -315,6 +315,8 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
                 "NomeArvore": nomeArvore,
                 "Data": datetime.now().strftime("%d/%m/%Y"),
                 "Descricao": "Documento inserido via API",
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Remetente": {"Nome": "PSGDP"},
                 "NomeArquivo": nomeArquivo,
                 "Conteudo": base64_string
@@ -327,7 +329,7 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
 
 def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpoTexto, descricao, numero_portaria):
     
-    response = requests.post(
+    response = requests_session.post(
         'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
@@ -357,8 +359,7 @@ def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpo
                     }
                 ]
             }
-        }, 
-        headers={'Authorization': f'Bearer {get_token()}'}
+        },
     )
 
     return response
