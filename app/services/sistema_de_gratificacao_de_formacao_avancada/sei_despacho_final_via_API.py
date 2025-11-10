@@ -232,8 +232,10 @@ def gerar_despacho_sei(data):
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
                 
+                time.sleep(2)
                 driver.get(link_despacho)
                 driver.switch_to.default_content()
+                time.sleep(2)
 
                 # Verifica e cria o diretório se não existir
                 os.makedirs(caminhoDespachos, exist_ok=True)
