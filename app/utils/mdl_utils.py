@@ -80,8 +80,25 @@ def consultar_modulacao_servidor(driver: webdriver, cpf: str, vinculo: str) -> N
     # Navega para a página de consulta
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
 
-    # Consulta o vínculo
-    reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+    while True:
+
+        try:
+
+            # Consulta o vínculo
+            reload_checker = driver.find_element(By.ID, "cphFuncionalidade_gdvLotacao")
+            break
+
+        except NoSuchElementException:
+
+            # Verifica se houve erro na consulta
+            if driver.find_element(By.XPATH, '//*[text()="500 Internal Server Error"]'):
+                driver.get("https://modulacao.educacao.go.gov.br")
+                click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consultar Modulação Servidor"]'))
+                continue
+
+            # Se não foi erro de servidor, lança a exceção
+            raise
+
     send_keys(driver, (By.ID, "cphFuncionalidade_txtServidor_TxtCodigo"), cpf)
     click(driver, (By.XPATH,"//*[text()='Secretaria de Estado da Educação']")) # Clica na lupa para tirar foco do CPF e pesquisar
     select_option(driver, (By.NAME, "ctl00$cphFuncionalidade$ddlVinculo"), option_value=vinculo)
