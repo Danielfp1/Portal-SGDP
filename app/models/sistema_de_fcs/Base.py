@@ -13,7 +13,6 @@ from datetime import datetime, date
 if TYPE_CHECKING:
     from app.models.base.Modulacao import Modulacao
     from app.models.base.Rubrica import Rubrica
-    from app.models.base.Referencia import Referencia
 
 class Base(db.Model):
     # Define o nome da tabela no banco de dados
@@ -35,13 +34,11 @@ class Base(db.Model):
     tipo_fc:                   Mapped[Optional[str]] = mapped_column(nullable=True)
     parte:                     Mapped[Optional[str]] = mapped_column(nullable=True)
     referencia:                Mapped[Optional[int]] = mapped_column(nullable=True)
-    referencia_id:             Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
-    atualizado_em:             Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
-    criado_em:                 Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
+    atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
+    criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
     
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
     modulacao:         Mapped["Modulacao"] = db.relationship("Modulacao")
-    referencia:        Mapped["Referencia"] = db.relationship("Referencia")
