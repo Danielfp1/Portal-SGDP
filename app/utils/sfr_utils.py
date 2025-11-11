@@ -622,8 +622,6 @@ def alterar_escala_dos_vigias(driver: webdriver, cpf: str, nome: str, nova_escal
     Altera a escala dos vigias no SFR.
     """
 
-    pass
-
     # Acessa a página
     acessar_sfr(driver, portal='Portal Antigo')
     driver.switch_to.default_content()
