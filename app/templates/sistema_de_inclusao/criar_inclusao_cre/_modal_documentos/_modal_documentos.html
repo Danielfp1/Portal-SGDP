@@ -71,17 +71,29 @@
                     <input type="text" class="form-control mb-4" id="pis" name="pis" required>
 
                     <div class="row">
+                        
+                        {# Sexo do servidor #}
+                        <div class="col-3">
+                            <label for="sexo" class="form-label">Tipo de ensino.</label>
+                            <select class="form-select mb-4" id="tipo_ensino" name="tipo_ensino" required></select>
+                        </div>
 
                         {# Curso #}
                         <div class="col-3">
                             <label for="curso" class="form-label">Informe o curso.</label>
                             <input type="text" class="form-control mb-4" id="curso" name="curso" required>
+                            <div class="position-relative mb-4">
+                                <div id="resultado-cursos" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                            </div>
                         </div>
 
                         {# Instituição de ensino #}
-                        <div class="col-6">
+                        <div class="col-3">
                             <label for="instituicao-ensino" class="form-label">Informe a instituição de ensino.</label>
                             <input type="text" class="form-control mb-4" id="instituicao-ensino" name="instituicao-ensino" required>
+                            <div class="position-relative mb-4">
+                                <div id="resultado-instituicoes" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
+                            </div>
                         </div>
 
                         {# Data de conclusão #}

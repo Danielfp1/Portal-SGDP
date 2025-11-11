@@ -49,6 +49,7 @@ from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
 from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
+from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -123,6 +124,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
+    app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     
 
 def configure_dotenv() -> dict:
@@ -365,6 +367,10 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
+    from app.models.sistema_de_contratos.ControleVaga import ControleVaga
+    from app.models.sistema_de_contratos.QuantitativoCargo import QuantitativoCargo
+    from app.models.sistema_de_contratos.Vaga import Vaga
+    from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
 
 def configure_db(app) -> None:
     """

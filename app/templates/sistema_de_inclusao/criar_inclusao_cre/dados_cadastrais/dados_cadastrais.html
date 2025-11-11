@@ -1,0 +1,722 @@
+{% extends 'base/template/template.html' %}
+{% block head %}
+     <style>
+        body {
+            background: #f5f7fa;
+        }
+        .card {
+            border-radius: 1rem;
+            border: none;
+        }
+        .nav-tabs .nav-link.active {
+            background-color: #019225;
+            color: #fff !important;
+            border-radius: 0.5rem 0.5rem 0 0;
+        }
+        .nav-tabs .nav-link {
+            border: none;
+            color: #019225;
+            font-weight: 500;
+        }
+        .form-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        input[readonly] {
+            background-color: #f8f9fa;
+            font-weight: 500;
+        }
+    </style>
+{% endblock %}
+{% block content %}
+
+<body>
+
+<div class="container py-5">
+    <div class="card shadow-lg p-4">
+        <h2 class="mb-4 text-center text-dark">Cadastro de Servidor</h2>
+
+        <!-- Abas -->
+        <ul class="nav nav-tabs mb-4" id="cadastroTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="dados-tab" data-bs-toggle="tab" data-bs-target="#dados" type="button" role="tab">Dados Pessoais</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="endereco-tab" data-bs-toggle="tab" data-bs-target="#endereco" type="button" role="tab">Endereço</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="registro_civil-tab" data-bs-toggle="tab" data-bs-target="#registro_civil" type="button" role="tab">Registro Civil</button>
+            </li>
+            <li class="nav-item d-none" role="presentation">
+                <button class="nav-link" id="formacao-tab" data-bs-toggle="tab" data-bs-target="#formacao" type="button" role="tab">Formação</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="certidoes-tab" data-bs-toggle="tab" data-bs-target="#certidoes" type="button" role="tab">Certidões</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="declaracoes-tab" data-bs-toggle="tab" data-bs-target="#declaracoes" type="button" role="tab">Declarações</button>
+            </li>
+
+        </ul>
+
+        <!-- Conteúdo das Abas -->
+        <div class="tab-content" id="cadastroTabsContent">
+
+            <!-- Dados Pessoais -->
+            <div class="tab-pane fade show active" id="dados" role="tabpanel">
+                
+                <div class="row g-3 bg-light bg-opacity-1 border rounded">
+                    <div class="col-md-2">
+                        <label class="form-label">CPF</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Nome</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Nome Social</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                
+                    <div class="col-md-3">
+                        <label class="form-label">Sexo</label>
+                        <select class="form-select form-select-sm">
+                            <option value="">Selecione</option>
+                            <option value="masculino">Masculino</option>
+                            <option value="feminino">Feminino</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Estado Civil</label>
+                        <select class="form-select form-select-sm">
+                            <option value="">Selecione</option>
+                            <option value="solteiro">Solteiro</option>
+                            <option value="casado">Casado</option>
+                            <option value="divorciado">Divorciado</option>
+                            <option value="viuvo">Viúvo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Grau de Instrução</label>
+                        <select class="form-select form-select-sm">
+                            <option value=""></option>
+                            <option value="">Analfabeto, inclusive o que, embora tenha recebido instrução, não se alfabetizou.</option>
+                            <option value="fundamental">Até o 5° ano incompleto do ensino fundamental (antiga 4ª série) que se tenha alfabetizado sem ter frequentado escola regular.</option>
+                            <option value="medio">5° ano completo do ensino fundamental.</option>
+                            <option value="superior">Do 6° ao 9° ano do ensino fundamental incompleto (antiga 5ª á 8ª série).</option>
+                            <option value="superior">Ensino fundamental completo.</option>
+                            <option value="superior">Ensino médio incompleto.</option>
+                            <option value="superior">Ensino médio completo.</option>
+                            <option value="superior">Educação Superior incompleta</option>
+                            <option value="superior">Educação Superior completa</option>
+                            <option value="superior">Mestrado completo</option>
+                            <option value="superior">Doutorado completo</option>
+                            <option value="superior">Pós Graduação</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Nome da Mãe</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Nome do Pai</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Data de Nascimento</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">País de Nascimento</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">UF</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Município</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Endereço -->
+            <div class="tab-pane fade" id="endereco" role="tabpanel">
+                <div class="row g-3 bg-light bg-opacity-1 border rounded">
+                    <div class="col-md-2">
+                        <label class="form-label">CEP</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Logradouro</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">Número</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">Quadra</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">Lote</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Complemento</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Bairro</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Município</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1 mb-3">
+                        <label class="form-label">UF</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registro Civil -->
+            <div class="tab-pane fade" id="registro_civil" role="tabpanel">
+                <label class="form-label mt-2 mb-3 fw-bold">Identidade</label>
+                <div class="row g-3 bg-dark bg-opacity-10 border rounded">
+                    <div class="col-md-3">
+                        <label class="form-label">RG</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Órgão Emissor</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Data Emissão</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1 mb-3">
+                        <label class="form-label">UF</label>
+                        <select class="form-select form-select-sm">
+                            <option value=""> </option>
+                            <option value="AC">AC</option>
+                            <option value="AL">AL</option>
+                            <option value="AM">AM</option>
+                            <option value="AP">AP</option>
+                            <option value="BA">BA</option>
+                            <option value="CE">CE</option>
+                            <option value="DF">DF</option>
+                            <option value="ES">ES</option>
+                            <option value="EX">EX</option>
+                            <option value="GO">GO</option>
+                            <option value="MA">MA</option>
+                            <option value="MG">MG</option>
+                            <option value="MS">MS</option>
+                            <option value="MT">MT</option>
+                            <option value="PA">PA</option>
+                            <option value="PB">PB</option>
+                            <option value="PE">PE</option>
+                            <option value="PI">PI</option>
+                            <option value="PR">PR</option>
+                            <option value="RJ">RJ</option>
+                            <option value="RN">RN</option>
+                            <option value="RO">RO</option>
+                            <option value="RR">RR</option>
+                            <option value="RS">RS</option>
+                            <option value="SC">SC</option>
+                            <option value="SE">SE</option>
+                            <option value="SP">SP</option>
+                            <option value="TO">TO</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label class="form-label mt-2 mb-3 fw-bold">Título de Eleitor</label>
+                <div class="row g-3 bg-secondary bg-opacity-25 border rounded">
+                    <div class="col-md-2">
+                        <label class="form-label">Título de Eleitor</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">Zona</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">Seção</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Município</label>
+                        <select name="municipio_titulo" id="municipio_titulo" class="form-select form-select-sm">
+                            <option value="">Selecione um município</option>
+                            <option value="149600">ABADIA DE GOIAS</option>
+                            <option value="18900">ABADIANIA</option>
+                            <option value="32100">ACREUNA</option>
+                            <option value="29100">ADELANDIA</option>
+                            <option value="20000">AGUA FRIA DE GOIAS</option>
+                            <option value="33700">AGUA LIMPA</option>
+                            <option value="149400">AGUAS LINDAS DE GOIAS</option>
+                            <option value="19000">ALEXANIA</option>
+                            <option value="39100">ALOANDIA</option>
+                            <option value="22300">ALTO HORIZONTE</option>
+                            <option value="14000">ALTO PARAISO DE GOIAS</option>
+                            <option value="15300">ALVORADA DO NORTE</option>
+                            <option value="151400">AMARALINA</option>
+                            <option value="23300">AMERICANO DO BRASIL</option>
+                            <option value="23400">AMORINOPOLIS</option>
+                            <option value="23500">ANAPOLIS</option>
+                            <option value="36300">ANHANGUERA</option>
+                            <option value="23600">ANICUNS</option>
+                            <option value="33800">APARECIDA DE GOIANIA</option>
+                            <option value="22600">APARECIDA DO RIO DOCE</option>
+                            <option value="32200">APORE</option>
+                            <option value="23700">ARACU</option>
+                            <option value="20900">ARAGARCAS</option>
+                            <option value="33900">ARAGOIANIA</option>
+                            <option value="16700">ARAGUAPAZ</option>
+                            <option value="21000">ARENOPOLIS</option>
+                            <option value="16800">ARUANA</option>
+                            <option value="23800">AURILANDIA</option>
+                            <option value="23900">AVELINOPOLIS</option>
+                            <option value="21100">BALIZA</option>
+                            <option value="24000">BARRO ALTO</option>
+                            <option value="34000">BELA VISTA DE GOIAS</option>
+                            <option value="21200">BOM JARDIM DE GOIAS</option>
+                            <option value="39200">BOM JESUS DE GOIAS</option>
+                            <option value="38100">BONFINOPOLIS</option>
+                            <option value="151200">BONOPOLIS</option>
+                            <option value="24100">BRAZABRANTES</option>
+                            <option value="16900">BRITANIA</option>
+                            <option value="39300">BURITI ALEGRE</option>
+                            <option value="53400">BURITI DE GOIAS</option>
+                            <option value="52600">BURITINOPOLIS</option>
+                            <option value="19100">CABECEIRAS</option>
+                            <option value="39400">CACHOEIRA ALTA</option>
+                            <option value="24200">CACHOEIRA DE GOIAS</option>
+                            <option value="39500">CACHOEIRA DOURADA</option>
+                            <option value="39600">CACU</option>
+                            <option value="21300">CAIAPONIA</option>
+                            <option value="34100">CALDAS NOVAS</option>
+                            <option value="53100">CALDAZINHA</option>
+                            <option value="24300">CAMPESTRE DE GOIAS</option>
+                            <option value="11600">CAMPINACU</option>
+                            <option value="11700">CAMPINORTE</option>
+                            <option value="36400">CAMPO ALEGRE DE GOIAS</option>
+                            <option value="175900">CAMPO LIMPO DE GOIAS</option>
+                            <option value="9400">CAMPOS BELOS</option>
+                            <option value="13200">CAMPOS VERDES</option>
+                            <option value="24400">CARMO DO RIO VERDE</option>
+                            <option value="22400">CASTELANDIA</option>
+                            <option value="36500">CATALAO</option>
+                            <option value="24500">CATURAI</option>
+                            <option value="14100">CAVALCANTE</option>
+                            <option value="24600">CERES</option>
+                            <option value="35500">CEZARINA</option>
+                            <option value="20400">CHAPADAO DO CEU</option>
+                            <option value="22700">CIDADE OCIDENTAL</option>
+                            <option value="22200">COCALZINHO DE GOIAS</option>
+                            <option value="14500">COLINAS DO SUL</option>
+                            <option value="24700">CORREGO DO OURO</option>
+                            <option value="19200">CORUMBA DE GOIAS</option>
+                            <option value="36600">CORUMBAIBA</option>
+                            <option value="19300">CRISTALINA</option>
+                            <option value="34200">CRISTIANOPOLIS</option>
+                            <option value="11800">CRIXAS</option>
+                            <option value="34300">CROMINIA</option>
+                            <option value="36700">CUMARI</option>
+                            <option value="15400">DAMIANOPOLIS</option>
+                            <option value="24800">DAMOLANDIA</option>
+                            <option value="36800">DAVINOPOLIS</option>
+                            <option value="21400">DIORAMA</option>
+                            <option value="15600">DIVINOPOLIS DE GOIAS</option>
+                            <option value="21500">DOVERLANDIA</option>
+                            <option value="35600">EDEALINA</option>
+                            <option value="34400">EDEIA</option>
+                            <option value="11900">ESTRELA DO NORTE</option>
+                            <option value="17600">FAINA</option>
+                            <option value="24900">FAZENDA NOVA</option>
+                            <option value="25000">FIRMINOPOLIS</option>
+                            <option value="15500">FLORES DE GOIAS</option>
+                            <option value="19400">FORMOSA</option>
+                            <option value="12000">FORMOSO</option>
+                            <option value="175400">GAMELEIRA DE GOIAS</option>
+                            <option value="25100">GOIANAPOLIS</option>
+                            <option value="36900">GOIANDIRA</option>
+                            <option value="25200">GOIANESIA</option>
+                            <option value="25300">GOIANIA</option>
+                            <option value="25400">GOIANIRA</option>
+                            <option value="17000">GOIAS</option>
+                            <option value="39700">GOIATUBA</option>
+                            <option value="40900">GOUVELANDIA</option>
+                            <option value="34500">GUAPO</option>
+                            <option value="53000">GUARAITA</option>
+                            <option value="15700">GUARANI DE GOIAS</option>
+                            <option value="13600">GUARINOS</option>
+                            <option value="25500">HEITORAI</option>
+                            <option value="34600">HIDROLANDIA</option>
+                            <option value="25600">HIDROLINA</option>
+                            <option value="15800">IACIARA</option>
+                            <option value="52900">INACIOLANDIA</option>
+                            <option value="32300">INDIARA</option>
+                            <option value="25700">INHUMAS</option>
+                            <option value="37000">IPAMERI</option>
+                            <option value="175300">IPIRANGA DE GOIAS</option>
+                            <option value="25800">IPORA</option>
+                            <option value="25900">ISRAELANDIA</option>
+                            <option value="26000">ITABERAI</option>
+                            <option value="29200">ITAGUARI</option>
+                            <option value="26100">ITAGUARU</option>
+                            <option value="39800">ITAJA</option>
+                            <option value="26200">ITAPACI</option>
+                            <option value="17100">ITAPIRAPUA</option>
+                            <option value="26300">ITAPURANGA</option>
+                            <option value="39900">ITARUMA</option>
+                            <option value="26400">ITAUCU</option>
+                            <option value="40000">ITUMBIARA</option>
+                            <option value="26500">IVOLANDIA</option>
+                            <option value="32400">JANDAIA</option>
+                            <option value="26600">JARAGUA</option>
+                            <option value="32500">JATAI</option>
+                            <option value="26700">JAUPACI</option>
+                            <option value="22500">JESUPOLIS</option>
+                            <option value="40100">JOVIANIA</option>
+                            <option value="17200">JUSSARA</option>
+                            <option value="176000">LAGOA SANTA</option>
+                            <option value="37100">LEOPOLDO DE BULHOES</option>
+                            <option value="19500">LUZIANIA</option>
+                            <option value="34700">MAIRIPOTABA</option>
+                            <option value="15900">MAMBAI</option>
+                            <option value="12100">MARA ROSA</option>
+                            <option value="34800">MARZAGAO</option>
+                            <option value="17400">MATRINCHA</option>
+                            <option value="40200">MAURILANDIA</option>
+                            <option value="20100">MIMOSO DE GOIAS</option>
+                            <option value="12200">MINACU</option>
+                            <option value="21600">MINEIROS</option>
+                            <option value="26800">MOIPORA</option>
+                            <option value="9700">MONTE ALEGRE DE GOIAS</option>
+                            <option value="21700">MONTES CLAROS DE GOIAS</option>
+                            <option value="33000">MONTIVIDIU</option>
+                            <option value="53200">MONTIVIDIU DO NORTE</option>
+                            <option value="40300">MORRINHOS</option>
+                            <option value="29300">MORRO AGUDO DE GOIAS</option>
+                            <option value="26900">MOSSAMEDES</option>
+                            <option value="17300">MOZARLANDIA</option>
+                            <option value="12300">MUNDO NOVO</option>
+                            <option value="12400">MUTUNOPOLIS</option>
+                            <option value="27000">NAZARIO</option>
+                            <option value="27100">NEROPOLIS</option>
+                            <option value="14200">NIQUELANDIA</option>
+                            <option value="27200">NOVA AMERICA</option>
+                            <option value="37200">NOVA AURORA</option>
+                            <option value="12500">NOVA CRIXAS</option>
+                            <option value="27300">NOVA GLORIA</option>
+                            <option value="20800">NOVA IGUACU DE GOIAS</option>
+                            <option value="14300">NOVA ROMA</option>
+                            <option value="27400">NOVA VENEZA</option>
+                            <option value="27500">NOVO BRASIL</option>
+                            <option value="148500">NOVO GAMA</option>
+                            <option value="13300">NOVO PLANALTO</option>
+                            <option value="37300">ORIZONA</option>
+                            <option value="27600">OURO VERDE DE GOIAS</option>
+                            <option value="37400">OUVIDOR</option>
+                            <option value="19600">PADRE BERNARDO</option>
+                            <option value="22100">PALESTINA DE GOIAS</option>
+                            <option value="34900">PALMEIRAS DE GOIAS</option>
+                            <option value="37500">PALMELO</option>
+                            <option value="32600">PALMINOPOLIS</option>
+                            <option value="40400">PANAMA</option>
+                            <option value="40500">PARANAIGUARA</option>
+                            <option value="32700">PARAUNA</option>
+                            <option value="22900">PEROLANDIA</option>
+                            <option value="27700">PETROLINA DE GOIAS</option>
+                            <option value="12600">PILAR DE GOIAS</option>
+                            <option value="35000">PIRACANJUBA</option>
+                            <option value="21800">PIRANHAS</option>
+                            <option value="19700">PIRENOPOLIS</option>
+                            <option value="37600">PIRES DO RIO</option>
+                            <option value="19800">PLANALTINA</option>
+                            <option value="35100">PONTALINA</option>
+                            <option value="12700">PORANGATU</option>
+                            <option value="149500">PORTEIRAO</option>
+                            <option value="21900">PORTELANDIA</option>
+                            <option value="16000">POSSE</option>
+                            <option value="22800">PROFESSOR JAMIL</option>
+                            <option value="40600">QUIRINOPOLIS</option>
+                            <option value="27800">RIALMA</option>
+                            <option value="27900">RIANAPOLIS</option>
+                            <option value="35700">RIO QUENTE</option>
+                            <option value="32800">RIO VERDE</option>
+                            <option value="28000">RUBIATABA</option>
+                            <option value="28100">SANCLERLANDIA</option>
+                            <option value="28200">SANTA BARBARA DE GOIAS</option>
+                            <option value="35200">SANTA CRUZ DE GOIAS</option>
+                            <option value="17500">SANTA FE DE GOIAS</option>
+                            <option value="40700">SANTA HELENA DE GOIAS</option>
+                            <option value="28300">SANTA ISABEL</option>
+                            <option value="22000">SANTA RITA DO ARAGUAIA</option>
+                            <option value="151300">SANTA RITA DO NOVO DESTINO</option>
+                            <option value="28400">SANTA ROSA DE GOIAS</option>
+                            <option value="12800">SANTA TEREZA DE GOIAS</option>
+                            <option value="12900">SANTA TEREZINHA DE GOIAS</option>
+                            <option value="53300">SANTO ANTONIO DA BARRA</option>
+                            <option value="20700">SANTO ANTONIO DE GOIAS</option>
+                            <option value="19900">SANTO ANTONIO DO DESCOBERTO</option>
+                            <option value="16100">SAO DOMINGOS</option>
+                            <option value="28500">SAO FRANCISCO DE GOIAS</option>
+                            <option value="33200">SAO JOAO DA PARAUNA</option>
+                            <option value="14400">SAO JOAO D'ALIANCA</option>
+                            <option value="28600">SAO LUIS DE MONTES BELOS</option>
+                            <option value="29400">SAO LUIZ DO NORTE</option>
+                            <option value="13000">SAO MIGUEL DO ARAGUAIA</option>
+                            <option value="38200">SAO MIGUEL DO PASSA QUATRO</option>
+                            <option value="151500">SAO PATRICIO</option>
+                            <option value="40800">SAO SIMAO</option>
+                            <option value="29500">SENADOR CANEDO</option>
+                            <option value="32900">SERRANOPOLIS</option>
+                            <option value="37700">SILVANIA</option>
+                            <option value="16300">SIMOLANDIA</option>
+                            <option value="16200">SITIO D'ABADIA</option>
+                            <option value="28700">TAQUARAL DE GOIAS</option>
+                            <option value="14600">TERESINA DE GOIAS</option>
+                            <option value="52500">TEREZOPOLIS DE GOIAS</option>
+                            <option value="37800">TRES RANCHOS</option>
+                            <option value="28800">TRINDADE</option>
+                            <option value="13500">TROMBAS</option>
+                            <option value="28900">TURVANIA</option>
+                            <option value="33100">TURVELANDIA</option>
+                            <option value="52700">UIRAPURU</option>
+                            <option value="13100">URUACU</option>
+                            <option value="29000">URUANA</option>
+                            <option value="37900">URUTAI</option>
+                            <option value="148400">VALPARAISO DE GOIAS</option>
+                            <option value="35300">VARJAO</option>
+                            <option value="38000">VIANOPOLIS</option>
+                            <option value="35400">VICENTINOPOLIS</option>
+                            <option value="52800">VILA BOA</option>
+                            <option value="151900">VILA PROPICIO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Expedição</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <label class="form-label mt-2 mb-3 fw-bold">Carteira de Motorista</label>
+                <div class="row g-3 bg-dark bg-opacity-10 border rounded">
+                    <div class="col-md-3">
+                        <label class="form-label">CNH</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Categoria</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1 mb-2">
+                        <label class="form-label">UF</label>
+                        <select class="form-select form-select-sm">
+                            <option value=""> </option>
+                            <option value="AC">AC</option>
+                            <option value="AL">AL</option>
+                            <option value="AM">AM</option>
+                            <option value="AP">AP</option>
+                            <option value="BA">BA</option>
+                            <option value="CE">CE</option>
+                            <option value="DF">DF</option>
+                            <option value="ES">ES</option>
+                            <option value="EX">EX</option>
+                            <option value="GO">GO</option>
+                            <option value="MA">MA</option>
+                            <option value="MG">MG</option>
+                            <option value="MS">MS</option>
+                            <option value="MT">MT</option>
+                            <option value="PA">PA</option>
+                            <option value="PB">PB</option>
+                            <option value="PE">PE</option>
+                            <option value="PI">PI</option>
+                            <option value="PR">PR</option>
+                            <option value="RJ">RJ</option>
+                            <option value="RN">RN</option>
+                            <option value="RO">RO</option>
+                            <option value="RR">RR</option>
+                            <option value="RS">RS</option>
+                            <option value="SC">SC</option>
+                            <option value="SE">SE</option>
+                            <option value="SP">SP</option>
+                            <option value="TO">TO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Expedição</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Validade</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <label class="form-label mt-2 mb-3 fw-bold">Certidão de Nascimento</label>
+                <div class="row g-3 bg-secondary bg-opacity-25 border rounded">
+                    <div class="col-md-3">
+                        <label class="form-label">Nome Cartório</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">País</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">UF</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Município</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Matrícula</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Número da certidão</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Número Folha</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Número Livro</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Data de Emissão</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <label class="form-label mt-2 mb-3 fw-bold">Certidão de Casamento</label>
+                <div class="row g-3 bg-dark bg-opacity-10 border rounded">
+                    <div class="col-md-3">
+                        <label class="form-label">Nome Cartório</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">País</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">UF</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Município</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Matrícula</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Número da certidão</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Número Folha</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Número Livro</label>
+                        <input type="text" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Data de Emissão</label>
+                        <input type="date" class="form-control form-control-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Certidões -->
+            <div class="tab-pane fade" id="certidoes" role="tabpanel">
+                <div class="row g-3 bg-light bg-opacity-1 border rounded">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Federal 1ª Região - CRIMINAL</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Federal 1ª Região - CIVIL</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Estadual Todas as comarcas - CRIMINAL</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Estadual Todas as comarcas - CIVIL</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Economia SEFAZ</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Tribunal de Contas Municipal</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Tribunal de Contas do Estado</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text fw-bold">Tribunal Superior Eleitoral</span>
+                        <input type="file" class="form-control">
+                        <div class="input-group-text">
+                            <input type="checkbox" class="form-check-input mt-0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Declarações -->
+            <div class="tab-pane fade" id="declaracoes" role="tabpanel">
+                
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+{% endblock %}

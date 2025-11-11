@@ -1,0 +1,85 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports de terceiros
+import logging
+import traceback
+import os
+from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+
+# Imports locais
+from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.config.requests import requests_session
+from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
+from app.config.db import db
+from app.services.sistema_de_inclusao.sistema_de_inclusao import buscar_dados_pessoais
+
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
+
+sistema_de_contratos_blueprint = Blueprint('sistema_de_contratos', __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+@sistema_de_contratos_blueprint.route('/')
+@login_requerido()
+@acesso_requerido('Sistema de Contratos', descricao_nivel_minimo="Usuário")
+def home_page():
+    """
+    Página inicial do sistema de contratos.
+    """
+
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de Contratos")
+
+    return render_template("sistema_de_contratos/home/home.html", nivel_acesso=nivel_acesso, hide_btn_voltar=True)
+
+@sistema_de_contratos_blueprint.route('/controle_vagas')
+@login_requerido()
+@acesso_requerido('Sistema de Contratos', descricao_nivel_minimo="Usuário")
+def controle_vagas_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+    
+    # Busca os dados da página
+    page = request.args.get("page", 1, int)
+    query = request.args.get("query")
+
+    # Dados de desenvolvimento
+    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+    from app.models.base.Cargo import Cargo
+    from sqlalchemy import or_
+    quantitativos = QuantitativoCargo.query\
+        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
+        .order_by(QuantitativoCargo.cargo_id)
+    
+    # Filtra de acordo com a query do usuário
+    if query:
+        quantitativos = quantitativos.filter(or_(Cargo.id.ilike(f"%{query}%"),Cargo.descricao.ilike(f"%{query}%")))
+
+    # Busca e serializa os dados
+    quantitativos = quantitativos.paginate(page=page, per_page=15)
+    quantitativos_serializable = [{
+            **quantitativo.to_dict(), 
+            "cargo": {
+                **quantitativo.cargo.to_dict(),
+                "cargo_grupo": {**quantitativo.cargo.cargo_grupo.to_dict()}
+            }
+        } for quantitativo in quantitativos]
+
+
+    return render_template("sistema_de_contratos/controle_vagas/controle_vagas.html", voltar_href=url_for('sistema_de_inclusao.home_page'), 
+                           quantitativos=quantitativos_serializable,
+                           page=page,
+                           pages=quantitativos.pages,
+                           query=query)

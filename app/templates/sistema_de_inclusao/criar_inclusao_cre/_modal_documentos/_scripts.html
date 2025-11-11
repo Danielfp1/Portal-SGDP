@@ -1,3 +1,197 @@
 <script>
+    document.getElementById("modalDocumentacao").addEventListener("shown.bs.modal", function (){
+        // Busca os elementos que será preenchido
+        const select = document.getElementById("tipo_ensino");
+        
+        // Limpa o elemento e cria uma opção nula
+        select.innerHTML = ""
+        select.add(new Option('Selecione', ''))
+
+        // Busca os valores na API 
+        const valores = ['Ensino Fundamental', 'Pós Graduação', 'Doutorado', 'Tecnólogo', 'Técnico', 'Mestrado'];
+
+        // Preenche o campo select com as opções vinda da API
+        valores.forEach(opcao =>{
+            const option = document.createElement("option");
+            option.value = opcao;
+            option.textContent = opcao
+            select.appendChild(option)
+        });
+    });
+
+    document.getElementById("curso").addEventListener("input", function (){
+        const curso = this.value.trim();
+        const resultado = ["ANÁLISE E DESENVOLVIMENTO DE SISTEMAS", "PSICOLOGIA", "ADMINISTRAÇÃO", "DIREITO", "MEDICINA"]
+
+        if (curso.length >= 3){    
+
+            // Pega o elemento de resultados
+            const resultadoDiv = document.getElementById('resultado-cursos');
+
+            // Limpa o elemento de resultados
+            resultadoDiv.innerHTML = '';
+
+            if(resultado.length > 0){
+                resultado.forEach(curso => {
+                    const item = document.createElement('a');
+                    item.href = '#'
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = curso;
+                    item.addEventListener("click", () => {
+                        document.getElementById('curso').value = curso;
+                        resultadoDiv.style.display = 'none';
+                    });
+                    resultadoDiv.appendChild(item);
+                });
+
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'block';
+            }else{
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    });
+
+    document.getElementById("instituicao-ensino").addEventListener("input", function (){
+        const instituicao = this.value.trim();
+        const resultado = ["FACULDADE DE CIÊNCIAS CONTÁBEIS DE ARAGUAÍNA - ITPAC", "FACULDADE DOM ORIONE - FACTO", "FACULDADE DE PEDAGOGIA E FORMAÇÃO DE NORMALISTAS DE ARAGUAÍNA - ITPAC"]
+
+        if (instituicao.length >= 3){
+
+            // Pega o elemento de resultados
+            const resultadoDiv = document.getElementById('resultado-instituicoes');
+
+            // Limpa o elemento de resultados
+            resultadoDiv.innerHTML = '';
+
+            if(resultado.length > 0){
+                resultado.forEach(instituicao => {
+                    const item = document.createElement('a');
+                    item.href = '#'
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = instituicao;
+                    item.addEventListener("click", () => {
+                        document.getElementById('instituicao-ensino').value = instituicao;
+                        resultadoDiv.style.display = 'none';
+                    });
+                    resultadoDiv.appendChild(item);
+                });
+
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'block';
+            }else{
+                // Exibe o elemento de resultados
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    });
+
+    document.addEventListener("click", function (e){
+        // Pega o campo de cursos e o dropdown de resultados
+        const cursosInput = document.getElementById("curso");
+        const resultadoDivCursos = document.getElementById('resultado-cursos');
+        const instituicoesInput = document.getElementById("instituicao-ensino");
+        const resultadoDivInstituicoes = document.getElementById('resultado-instituicoes');
+
+        // Verifica se o clique foi fora do campo de curso e do dropdown de resultados
+        if (!cursosInput.contains(e.target) && !resultadoDivCursos.contains(e.target)) {
+            // Esconde o dropdown de resultados
+            resultadoDivCursos.style.display = 'none';
+        }
+        
+        if (!instituicoesInput.contains(e.target) && !resultadoDivInstituicoes.contains(e.target)){
+            // Esconde o dropdown de resultados
+            resultadoDivInstituicoes.style.display = 'none';   
+        }
+    });
+
+    document.getElementById("CPF").addEventListener("input", function() {
+       // Pega o valor do campo CPF
+       var cpf = document.getElementById("CPF").value;
+   
+       // Remove todos os caracteres não numéricos
+       cpf = cpf.replace(/\D/g, '');
+   
+       // Limita o tamanho do CPF
+       if (cpf.length > 11) 
+       {
+           cpf = cpf.slice(0, 11);
+       }
+   
+       // Formata o CPF no formato 000.000.000-00
+       if (cpf.length > 3 && cpf.length <= 6) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+       } 
+       else if (cpf.length > 6 && cpf.length <= 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+       } 
+       else if (cpf.length > 9) 
+       {
+           cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+       }
+   
+       // Atualiza o campo CPF
+       document.getElementById("CPF").value = cpf;
+    });
+
+    document.getElementById("CPF").addEventListener("blur", async function() {
+        // Pega o valor do campo CPF
+        var cpf = document.getElementById("CPF").value;
+        //limpaCampos()
+
+        // Verifica se o CPF é válido
+        if (cpf.length === 14) 
+        {
+            // Faz a requisição para buscar os dados do servidor
+            let response = await fetch(`/sistema_de_inclusao/criar_inclusao_buscar_dados_pessoais`, {
+                method:"POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ cpf: cpf })
+            });
+            
+            // Verifica se a requisição foi bem sucedida
+            if(!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // Pega os dados da resposta
+            const data = await response.json();
+
+            // Verifica o status da resposta
+            if(data['status'] === 'success') {
     
+                // Verifica se o servidor já possui cadastro conosco
+                if(data['message'] === "Servidor não encontrado."){
+                    alert("Servidor não encontrado. Por favor, preencha todos os dados.")
+                    return
+                }
+
+                // Preenche os campos com os dados do servidor
+                document.getElementById("nome").value = data['data']['nome'];
+                document.getElementById("cpf").value = data['data']['cpf'];
+                document.getElementById("sexo").value = data['data']['sexo'];
+                document.getElementById("rg").value = data['data']['rg'];
+                document.getElementById("data_nascimento").value = data['data']['data_nascimento'];
+                //document.getElementById("logradouro").value = data['data']['endereco']['logradouro'];
+                //document.getElementById("numero").value = data['data']['endereco']['numero'];
+                //document.getElementById("bairro").value = data['data']['endereco']['bairro'];
+                //document.getElementById("cidade").value = data['data']['endereco']['cidade'];
+                //document.getElementById("estado").value = data['data']['endereco']['estado'];
+                document.getElementById("contatos").value = data['data']['contatos'];
+
+            } else {
+                alert(data['message']);
+                //limpaCampos()
+            }
+        }else if(cpf.length === 0) {
+        }else {
+            alert("CPF inválido");
+            //limpaCampos()
+        }
+    });
 </script>
