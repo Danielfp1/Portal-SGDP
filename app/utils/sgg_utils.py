@@ -285,11 +285,19 @@ def alocar_setor(driver: webdriver, servidor: dict):
             send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
 
             # Checa se o cargo apareceu na tabela
-            trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
-            for tr in trs:
-                if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
-                    tr.click()
-                    break
+            encontrado = False
+            while not encontrado:
+                try:
+                    trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+                    for tr in trs:
+                        if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
+                            tr.click()
+                            encontrado = True
+                            break
+                    click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"))
+                    time.sleep(3)
+                except:
+                    pass
 
             # Salva as alterações
             click(driver, (By.ID, "id_adiciona_salvar"))
