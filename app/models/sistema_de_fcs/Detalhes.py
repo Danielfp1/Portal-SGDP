@@ -12,6 +12,7 @@ from datetime import datetime, date
 
 if TYPE_CHECKING:
     from app.models.base.Ocorrencia import Ocorrencia
+    from app.models.base.Referencia import Referencia
 
 class Detalhes(db.Model):
     # Define o nome da tabela no banco de dados
@@ -28,6 +29,7 @@ class Detalhes(db.Model):
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now(), onupdate=datetime.now()) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now()) # Data e hora da criação do registro.
     referencia:                Mapped[Optional[int]] = mapped_column(nullable=True)
+    referencia_id:              Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
 
 
 # =================================================================================================================================================================
@@ -35,3 +37,4 @@ class Detalhes(db.Model):
 # =================================================================================================================================================================
 
     ocorrencia:         Mapped["Ocorrencia"] = db.relationship("Ocorrencia")
+    referencia:         Mapped["Referencia"] = db.relationship("Referencia")
