@@ -4,7 +4,7 @@
 
 # Imports padrões
 import os
-
+from datetime import date
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 from sqlalchemy import create_engine
@@ -92,3 +92,26 @@ def gerenciar_fcs_route(simbolo=None):
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
     return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso,categorias=categorias)
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def analise_de_afastamento_route():
+    referencia = date.month+2
+    
+    response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
+            params={
+                "referencia_buscada": referencia
+            },
+            headers={"Content-Type": "application/json"}
+        )
+    
+    data = response.json()
+    servidores = data.get("servidores", []) 
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    return render_template('sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',nivel_acesso=nivel_acesso, servidores=servidores)
+

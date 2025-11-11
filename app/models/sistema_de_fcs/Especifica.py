@@ -47,6 +47,6 @@ class Especifica(db.Model):
 # Relacionamentos
 # =================================================================================================================================================================
 
-    geral: Mapped["Geral"] = relationship("Geral", back_populates="especificas")
+    geral: Mapped["Geral"] = relationship("Geral")
     ramificadas: Mapped[List["Ramificada"]] = relationship("Ramificada", back_populates="especifica")
     vagas: Mapped[List["Vagas"]] = relationship("Vagas", back_populates="especifica")
