@@ -367,10 +367,11 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
-    from app.models.sistema_de_contratos.ControleVaga import ControleVaga
-    from app.models.sistema_de_contratos.QuantitativoCargo import QuantitativoCargo
-    from app.models.sistema_de_contratos.Vaga import Vaga
+    from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
+    from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+    from app.models.sistema_de_contratos.VagaContrato import VagaContrato
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
+    from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
 
 def configure_db(app) -> None:
     """

@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from app.models.base.Unidade import Unidade
     from app.models.base.Funcao import Funcao
     from app.models.base.Referencia import Referencia
-    from app.models.sistema_de_contratos.ControleVaga import ControleVaga
+    from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
     from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
 
 # =================================================================================================================================================================
@@ -95,6 +95,6 @@ class Contrato(db.Model):
     funcao:                         Mapped["Funcao"] = db.relationship("Funcao", back_populates='contratos')
     cargo:                          Mapped["Cargo"] = db.relationship("Cargo", back_populates='contratos')
     referencia:                     Mapped["Referencia"] = db.relationship("Referencia", back_populates='contratos')
-    controle_vaga:                  Mapped["ControleVaga"] = db.relationship("ControleVaga", back_populates="contrato")
+    controle_vaga:                  Mapped["ControleVagaContrato"] = db.relationship("ControleVagaContrato", back_populates="contrato")
     status:                         Mapped["ContratoStatus"] = db.relationship("ContratoStatus", back_populates='contratos')
 
