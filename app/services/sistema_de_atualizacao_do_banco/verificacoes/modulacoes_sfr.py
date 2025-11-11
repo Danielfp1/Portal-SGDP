@@ -167,7 +167,7 @@ def _verificar_dados(diff: pd.DataFrame):
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
         pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, or_(PendenciaSFR.status=="Pendente", PendenciaSFR.status=="Ocultado")).first()
         pendencia_de_afin = True if pendencia_existente and pendencia_existente.usuario_id else False
-        if pendencia_existente and not pendencia_de_afin and pendencia_existente.tipo == tipo:
+        if pendencia_existente and not pendencia_de_afin:
 
             # Ignora se a pendência já foi atualizada hoje
             if pendencia_existente.atualizado_em.date() == datetime.now().date():
