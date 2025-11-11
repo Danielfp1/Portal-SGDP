@@ -31,35 +31,6 @@ if TYPE_CHECKING:
 # Classe de tipo personalizado de JSON 
 # =================================================================================================================================================================
 
-class JSONText(TypeDecorator):
-    """
-    Armazena o valor como texto
-    E ao consultar transforma o texto JSON em Dict
-    """
-
-    impl = UnicodeText # O verdadeiro tipo de valor que será armazenado no SQL Server
-    cache_ok = True # Obrigatório em tipos customizados para evitar warnings(avisos)
-
-    def process_bind_param(self, value, dialect):
-        """
-        Executado antes de salvar ao banco
-        Converte Dict -> texto JSON
-        """
-        if not value:
-            return None
-        
-        return json.dumps(value, ensure_ascii=False)
-    
-    def process_result_value(self, value, dialect):
-        """
-        Executado ao ler valores do banco
-        Converte texto JSON -> Dict
-        """
-        if not value:
-            return None
-        
-        return json.loads(value)
-
 # =================================================================================================================================================================
 # Model de ControleVaga
 # =================================================================================================================================================================
@@ -75,7 +46,7 @@ class Contrato(db.Model):
     unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Chave que guarda a unidade de destino
     vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave que referência o vinculo do contrato
     data_inicio:                    Mapped[datetime] = mapped_column() # Guarda a data de início do contrato
-    anexos:                         Mapped[dict] = mapped_column(JSONText) # Guarda um json com o caminho temporário de cada documento que será anexado ao sei
+    anexos:                         Mapped[dict] = mapped_column(db.JSON) # Guarda um json com o caminho temporário de cada documento que será anexado ao sei
     referencia_id:                  Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # Chave que guarda a referência de inclusão em folha
     status_id:                      Mapped[str] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATO_STATUS.id')) # Guarda o status em que se encontra a contratação do servidor
     funcao_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id')) # Guarda a função
