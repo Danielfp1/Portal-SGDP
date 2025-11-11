@@ -9,7 +9,6 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_fcs.Especifica import Especifica
     from app.models.sistema_de_fcs.Tipada import Tipada
 
 # =================================================================================================================================================================
@@ -38,5 +37,4 @@ class Geral(db.Model):
 # Relacionamentos
 # =================================================================================================================================================================
     
-    especificas: Mapped[List["Especifica"]] = relationship("Especifica", back_populates="geral")
     tipadas: Mapped[List["Tipada"]] = relationship("Tipada", back_populates="geral")
