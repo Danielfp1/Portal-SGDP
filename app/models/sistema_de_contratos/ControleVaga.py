@@ -45,4 +45,4 @@ class ControleVaga(db.Model):
 # =================================================================================================================================================================
 
     vaga:           Mapped["Vaga"] = db.relationship("Vaga", back_populates="controle_vaga")
-    contrato:       Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates="controle_vaga")
+    contrato:      Mapped["Contrato"] = db.relationship("Contrato", back_populates="controle_vaga")
