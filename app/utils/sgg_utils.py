@@ -267,40 +267,47 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0 \
     or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Cargo']}']")) == 0:
-        
-        # Remove o cargo genérico, se existir
-        table_data = get_table_data(driver, (By.ID, 'tab_cargo'))
-        adicionar_cargo = True
-        for row in table_data[1:]:
-            if 'ADICIONAR CARGOS/PESSOAS' in row[0]:
-                click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
-            elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
-                adicionar_cargo = False
-                break
 
-        # Adiciona o cargo, se necessário
-        if adicionar_cargo:
+        # Checa se o cargo apareceu na tabela
+        encontrado = False
+        while not encontrado:
+
+            # Verifica se o cargo já existe na tabela
+            table_data = get_table_data(driver, (By.ID, 'tab_cargo'))
+            for row in table_data[1:]:
+                if 'ADICIONAR CARGOS/PESSOAS' in row[0]: # Remove o cargo genérico, se existir
+                    click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
+                elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
+                    encontrado = True
+                    break
+            
+            if encontrado:
+                break
 
             # Envia o CBO do cargo
             send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
+            reload_checker = driver.find_elements(By.XPATH, '//*[@id="aux_auto_completa_cargo_add[]_0"]/div')
+            if reload_checker:
+                while True:
 
-            # Checa se o cargo apareceu na tabela
-            encontrado = False
-            while not encontrado:
-                try:
+                    # Checa se o cargo apareceu na tabela
                     trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
                     for tr in trs:
                         if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
                             tr.click()
                             encontrado = True
                             break
-                    click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"))
-                    time.sleep(3)
-                except:
-                    pass
 
-            # Salva as alterações
-            click(driver, (By.ID, "id_adiciona_salvar"))
+                    if encontrado:
+                        break
+
+                    # Muda de página se não encontrou o cargo
+                    click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"), retries=1, exception=False, verbose=False)
+                    WebDriverWait(driver, 3).until(EC.staleness_of(reload_checker[0]))
+                    time.sleep(1)   
+
+        # Salva as alterações
+        click(driver, (By.ID, "id_adiciona_salvar"))
 
     # Retorna para o frame principal
     driver.switch_to.default_content()

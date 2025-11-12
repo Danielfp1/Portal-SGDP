@@ -171,8 +171,8 @@ def alocar_setores_service(mudancas: list) -> bool:
         except Exception as e:
 
             # Manda a mensagem via socket
-            logging.error(f"Erro ao alocar setor para o servidor {mudanca['Código RH']}: {str(e)}")
-            socketio.emit('setor_alocado', {"status": "error", "mensagem": str(e), "Código RH": mudanca["Código RH"]})
+            logging.error(f"Erro ao alocar setor para o servidor {mudanca}: {str(e)}")
+            socketio.emit('setor_alocado', {"status": "error", "mensagem": str(e), "Código RH": mudanca})
 
     return mudancas
 
