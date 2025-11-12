@@ -78,7 +78,7 @@ def configure_flask(app) -> None:
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
-    app.config['Sistema de Frequência'] = '3.1.1'
+    app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.5'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
@@ -90,7 +90,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
-    app.config['Sistema de Gestão de Riscos'] = '1.0.0'
+    app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
 
