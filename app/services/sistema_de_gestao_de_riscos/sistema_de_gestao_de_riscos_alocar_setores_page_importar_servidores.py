@@ -47,7 +47,11 @@ def importar_servidores_service(codigo_estabelecimento: str) -> list:
         login_sgg(driver)
         sessao_sgg = True
     else:
-        driver.get("https://app.sgg.net.br/index.php")
+        try:
+            driver.get("https://app.sgg.net.br/index.php")
+        except:
+            driver = iniciar_chrome()
+            login_sgg(driver)
 
     # Extrai os dados da tabela de funcionários
     servidores = extrair_dados_tabela_funcionarios_sgg(driver, codigo_estabelecimento)
