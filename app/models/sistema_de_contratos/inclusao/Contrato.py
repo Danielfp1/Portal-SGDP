@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
     from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
+    from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
 
 # =================================================================================================================================================================
 # Model de ControleVaga
@@ -65,5 +66,6 @@ class Contrato(db.Model):
     referencia:                     Mapped["Referencia"] = db.relationship("Referencia", back_populates='contratos')
     controle_vaga:                  Mapped["ControleVagaContrato"] = db.relationship("ControleVagaContrato", back_populates="contrato")
     status:                         Mapped["ContratoStatus"] = db.relationship("ContratoStatus", back_populates='contratos')
-    # automacoes:                     Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="contrato")
+    automacoes:                     Mapped[List["AutomacaoLog"]] = db.relationship("AutomacaoLog", back_populates="contrato")
+    dados_pessoais:                 Mapped["DadoPessoal"] = db.relationship("DadoPessoal", back_populates="contrato")
 
