@@ -33,11 +33,11 @@ class AutomacaoLog(db.Model):
     __tablename__ = 'SGDP_SISTEMA_CONTRATOS_INCLUSAO_AUTOMACOES_LOG'
 
     id:                     Mapped[int] = mapped_column(primary_key=True) # Chave de identificação
-    contrato_id:            Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATOS')) # Chave que idetifica qual contrato a automação se refere
+    contrato_id:            Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATOS.id')) # Chave que idetifica qual contrato a automação se refere
     automacao:              Mapped[str] = mapped_column(String(50)) # Refere a qual automacao ex: "Inclusão folha rhnet", "Alteração dos dados no rhnet"
     status:                 Mapped[str] = mapped_column(String(10)) # Guarda qual o status da automação. Ex: "SUCESSO" ou "ERROR"
     reposta_automacao:      Mapped[str] = mapped_column(String(255)) # Guarda a resposta provinda do site em que foi realizado a automação
-    usuario_id:             Mapped[int] = mapped_column(db.ForeignKey('SGDP_USUARIO')) # Guarda o usuário que executou a automação
+    usuario_id:             Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id')) # Guarda o usuário que executou a automação
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:              Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

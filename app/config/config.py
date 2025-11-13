@@ -372,6 +372,8 @@ def initialize_models():
     from app.models.sistema_de_contratos.VagaContrato import VagaContrato
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
     from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
+    from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
+    from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
 
 def configure_db(app) -> None:
     """

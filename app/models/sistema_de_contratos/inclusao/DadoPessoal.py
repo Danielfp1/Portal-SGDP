@@ -33,7 +33,7 @@ class DadoPessoal(db.Model):
     __tablename__ = 'SGDP_SISTEMA_CONTRATOS_INCLUSAO_DADOS_PESSOAIS'
 
     id:                     Mapped[int] = mapped_column(primary_key=True) # Chave de identificação
-    contrato_id:            Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATOS')) # Chave que idetifica qual contrato os dados se referem
+    contrato_id:            Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATOS.id')) # Chave que idetifica qual contrato os dados se referem
     dados_json:             Mapped[str] = mapped_column(db.JSON) # Guarda todos dados pessoais que são armazenados para criar ou atualizar cadastro no rhnet
     status:                 Mapped[str] = mapped_column(String(10)) # Para manter o controle da inserção dos dados
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
