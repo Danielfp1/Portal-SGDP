@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_servidores_service, importar_setores_service, importar_funcoes_servidores_service, alocar_setores_service, diferenciar_cargos
+from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -80,6 +80,52 @@ def alocar_setores_page_alocar_setores():
 
         # Busca os servidores do sistema SGG
         resultado = alocar_setores_service(mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+    
+
+
+@sistema_de_gestao_de_riscos_blueprint.route("/limpar_setores_page")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def limpar_setores_page():
+    """
+    Rota para a página de limpar setores.
+    """
+
+    # Busca os parâmetros da página
+    codigo_estabelecimento = request.args.get('query')
+
+    # Busca os servidores do sistema SGG
+    setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+
+    # Renderiza a página
+    return render_template("sistema_de_gestao_de_riscos/limpar_setores/limpar_setores.html",
+                            hide_btn_voltar=False, 
+                            query=codigo_estabelecimento, 
+                            setores=setores)
+
+
+@sistema_de_gestao_de_riscos_blueprint.route("/limpar_setores_page/limpar_setores", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def limpar_setores_page_limpar_setores():
+    """
+    Rota para a página de limpar setores.
+    """
+
+    try:
+
+        # Busca os parâmetros da página
+        setores = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
+
+        # Limpa os funcionários e cargos dos setores do estabelecimento
+        resultado = limpar_setores_service(setores, codigo_estabelecimento)
 
         # Retorna o resultado
         return resultado, 200

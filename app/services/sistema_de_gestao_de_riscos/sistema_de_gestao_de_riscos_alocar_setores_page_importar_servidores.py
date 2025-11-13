@@ -62,11 +62,13 @@ def importar_setores_service(codigo_estabelecimento: str) -> list:
     """Importa os setores do sistema SGG."""
 
     global driver
+    global sessao_sgg
 
     # Inicia o driver se ele não estiver iniciado
-    if not driver:
+    if not sessao_sgg:
         driver = iniciar_chrome()
         login_sgg(driver)
+        sessao_sgg = True
 
     # Extrai os dados da tabela de funcionários
     setores = acessar_primeiro_servidor_e_extrair_setores(driver, codigo_estabelecimento)
@@ -211,3 +213,58 @@ def diferenciar_cargos(mudancas: list, codigo_estabelecimento: str) -> None:
             raise Exception(f"Erro ao inserir diferenciação do cargo {diferenciacao['cargo']} no setor {diferenciacao['setor']}: {resposta_do_sistema}")
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
         json = response.json()
+
+
+def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:
+    """Limpa os setores dos servidores no sistema SGG."""
+
+    global driver
+    global sessao_sgg
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_sgg:
+        driver = iniciar_chrome()
+        login_sgg(driver)
+        sessao_sgg = True
+    else:
+        driver.get("https://app.sgg.net.br/index.php")
+
+    # Realiza as mudanças
+    if setores:
+
+        for setor in setores:
+
+            # Filtra os servidores do estabelecimento e setor
+            navegar_para_a_lista_de_funcionarios_sgg(driver, codigo_estabelecimento, setor['Setor'])
+
+            # Limpa os setores dos servidores
+            while driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']"):
+                click(driver, (By.ID, "btn_emitir0_0"))
+                click(driver, (By.XPATH, "//td[text()='Profissiografia']"))
+                click(driver, (By.XPATH, f"//input[@value='{setor['Setor']}']/../../../td[7]/input"))
+                driver.switch_to.alert.accept()
+                click(driver, (By.ID, "id_adiciona_salvar"))
+                click(driver, (By.NAME, "pesquisar"))
+
+            # Remove os cargos do setor
+            click(driver, (By.XPATH, "//*[contains(text(),'Quadro Funcional')]"))
+            tab = driver.find_element(By.XPATH, f"//*[contains(text(),'{setor['Setor']}')]/../../table[2]")
+            while tab.find_elements(By.TAG_NAME, "tr")[1:]:
+                click(driver, (By.XPATH, f"//*[contains(text(),'{setor['Setor']}')]/../../table[2]/tbody/tr[2]/td[5]/input"))
+            click(driver, (By.XPATH, "//*[text()='Salvar']"))
+
+            # Busca a mensagem de sucesso
+            time.sleep(1)
+            while driver.find_element(By.ID, "espaco_mensagens").text == "":
+                time.sleep(1)
+            resultado = driver.find_element(By.ID, "espaco_mensagens").text
+
+            # Verifica se houve erro
+            if "sucesso" not in resultado.lower():
+                raise Exception(f"Erro ao limpar setor {setor['Setor']}: {resultado}")
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/limpar_diferenciacoes_setor", json={"setor": setor['Setor'], "codigo_estabelecimento": codigo_estabelecimento})
+            json = response.json()
+            if json["status"] != "success":
+                raise Exception(json["message"])    
+
+        return {"status": "success", "message": resultado}

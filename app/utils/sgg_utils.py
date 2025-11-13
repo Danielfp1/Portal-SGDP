@@ -50,7 +50,7 @@ def login_sgg(driver: webdriver, exception: bool = True, socket: bool = True) ->
 
 
 
-def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelecimento: str):
+def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelecimento: str, setor: str = None):
     """Navega para a lista de funcionários no sistema SGG."""
 
     # Navega para a página
@@ -95,6 +95,22 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
     inputNomeFuncionario = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='nome_funcionario']")
     if inputNomeFuncionario.is_selected():
         inputNomeFuncionario.click()
+    time.sleep(1)
+
+    # Marca o filtro de setor, se fornecido
+    if setor:
+        inputSetor = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='setor_nome']")
+        if not inputSetor.is_selected():
+            inputSetor.click()
+        send_keys(driver, (By.ID, "setor_filtro_listagem"), setor)
+        click(driver, (By.XPATH, f"//td[text()='{setor}']"))
+        time.sleep(1)
+
+    # Marca o filtro de ativo, se fornecido
+    inputAtivo = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='situacao_funcionario']")
+    if not inputAtivo.is_selected():
+        inputAtivo.click()
+    select_option(driver, (By.ID, "situacao_funcionariotext"), "Ativo")
     time.sleep(1)
 
     # Pesquisa
