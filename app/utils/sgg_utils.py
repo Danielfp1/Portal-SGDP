@@ -334,13 +334,11 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Seleciona o cargo
     send_keys(driver, (By.NAME, "cargo"), servidor['Cargo'])
-    try:
-        xpath = (f"//tr[td[normalize-space()='{servidor['Cargo']}']]"
-            f"/td[normalize-space()='{servidor['CBO']}']")
-        element = WebDriverWait(driver, 3).until(EC.element_to_be_clickable((By.XPATH, xpath)))
-        element.click()
-    except:
-        pass
+    trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+    for tr in trs:
+        if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
+            tr.click()
+            break
 
     # Desmarca a mudança de risco
     click(driver, (By.XPATH, '//*[@id="mudanca_de_risco"]'))
