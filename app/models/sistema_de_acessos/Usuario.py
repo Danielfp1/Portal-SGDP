@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
+    from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -55,6 +56,7 @@ class Usuario(db.Model, UserMixin):
     acesso_dashboard:   Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='usuario')
     pendencias_sfr:     Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
     registros_lp:       Mapped[List["RegistrosCalculoLp"]] = db.relationship('RegistrosCalculoLp', back_populates='usuario')
+    automacoes:         Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
 
 # =================================================================================================================================================================
 # Métodos da classe

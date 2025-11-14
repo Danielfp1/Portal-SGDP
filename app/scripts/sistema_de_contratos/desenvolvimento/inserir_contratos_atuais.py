@@ -24,9 +24,9 @@ from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Cargo import Cargo
-from app.models.sistema_de_inclusao.Vaga import Vaga
-from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
-from app.models.sistema_de_inclusao.Inclusao import Inclusao
+from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
 from app.models.base.Modulacao import Modulacao
 
 # =================================================================================================================================================================
@@ -51,8 +51,8 @@ if __name__ == "__main__":
         for vinculo in vinculos:
 
             # Verifica se já existe
-            inclusao = Inclusao.query.filter(vinculo.id == Inclusao.vinculo_id).first()
-            if inclusao:
+            contrato = Contrato.query.filter(vinculo.id == Contrato.vinculo_id).first()
+            if contrato:
                 logging.info(f"Inclusão já encontrada para {vinculo.servidor.nome} - {vinculo.vinculo}")
                 continue
 
@@ -62,13 +62,13 @@ if __name__ == "__main__":
 
             # Busca as chaves estrangeiras
             cargo = vinculo.cargo
-            vaga = Vaga.vagas_disponiveis(cargo_id=cargo.id).first() # TODO: Filtrar também pela unidade.
+            vaga = VagaContrato.vagas_disponiveis(cargo_id=cargo.id).first() # TODO: Filtrar também pela unidade.
             modulacoes_ativas = vinculo.modulacoes_ativas
             if vinculo.modulacoes:
                 modulacao = modulacoes_ativas[0] if modulacoes_ativas else vinculo.modulacoes[-1]
     
             # Cria o registro
-            inclusao = Inclusao(
+            contrato = Contrato(
                         cpf=vinculo.servidor.cpf,
                         nome=vinculo.servidor.nome,
                         vaga_id=vaga.id,
@@ -76,10 +76,12 @@ if __name__ == "__main__":
                         unidade_id=modulacao.unidade.id if vinculo.modulacoes else None,
                         vinculo_id=vinculo.id,
                         ch_horas=modulacao.carga_horaria if vinculo.modulacoes else None,
-                        tipo_inclusao=vinculo.situacao_vinculo,
+                        tipo_contrato=vinculo.situacao_vinculo,
                         data_inicio=vinculo.data_inicio,
                         data_fim=vinculo.data_fim)
-            db.session.add(inclusao)
+            
+            
+            db.session.add(contrato)
 
             # Envia as alterações para o banco
             db.session.commit()
