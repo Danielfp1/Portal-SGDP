@@ -34,8 +34,8 @@ class ControleVagaContrato(db.Model):
     id:                         Mapped[int] = mapped_column(primary_key=True) # Chave de identificação da tabela 
     vaga_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_VAGAS.id')) # Chave estrangeira que corresponde a vaga ocupada
     contrato_id:                Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATOS.id')) # Chave estrangeira que corresponde ao contrato que ocupa
-    data_inicio:                Mapped[datetime] = mapped_column() # Data referente ao inicio da ocupação da vaga
-    data_fim:                   Mapped[Optional[datetime]] = mapped_column() # Data referente ao fim da ocupação da vaga
+    data_inicio:                Mapped[date] = mapped_column() # Data referente ao inicio da ocupação da vaga
+    data_fim:                   Mapped[Optional[date]] = mapped_column() # Data referente ao fim da ocupação da vaga
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

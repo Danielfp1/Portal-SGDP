@@ -123,4 +123,4 @@ class Vinculo(db.Model):
     
     @staticmethod
     def vinculos_ativos():
-        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now.date()))
+        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))
