@@ -199,7 +199,11 @@ def acessar_primeiro_servidor_e_extrair_setores(driver: webdriver, codigo_estabe
     # Acessa o primeiro servidor
     click(driver, (By.XPATH, '//*[@id="btn_emitir0_0"]'))
     click(driver, (By.XPATH, "//*[text()='Transferir']"))
-    click(driver, (By.NAME, "setor"))
+    while not driver.find_elements(By.CLASS_NAME, "trTabelaListagemTroca"):
+
+        # Abre os setores   
+        click(driver, (By.NAME, "setor"))
+        time.sleep(1)
 
     # Percorre a lista de setores
     setores_estabelecimento = []

@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
+    from app.models.sistema_de_gestao_de_riscos.Alocacao import Alocacao
 
 # =================================================================================================================================================================
 # Model de Funcao
@@ -49,3 +50,4 @@ class Funcao(db.Model):
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')
     historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='funcao')
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='funcao')
+    alocacoes:                  Mapped[List["Alocacao"]] = db.relationship("Alocacao", back_populates='funcao')

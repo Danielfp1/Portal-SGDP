@@ -342,6 +342,7 @@ def initialize_models():
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
     from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
     from app.models.sistema_de_gestao_de_riscos.DiferenciacaoEstabelecimento import DiferenciacaoEstabelecimento
+    from app.models.sistema_de_gestao_de_riscos.Alocacao import Alocacao
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
@@ -374,6 +375,7 @@ def initialize_models():
     from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
+
 
 def configure_db(app) -> None:
     """

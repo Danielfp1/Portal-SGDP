@@ -107,4 +107,55 @@
             linha.classList.add('table-danger');
         }
     });
+
+    // Função para análise automática
+    async function analiseAutomatica() {
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Verifica pelas credenciais do SGG e do MDL
+            if (!await getCredentials('SGG'))
+            {
+                return;
+            }
+
+            // Envia a requisição para o servidor iniciar a análise automática
+            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_analise_automatica") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ codigoEstabelecimento: '{{ query }}' }),
+            });
+            const result = await response.json();
+
+            // Verifica se houve erro na resposta
+            if (response.status !== 200) {
+                modalAviso('danger', 'Erro', result.message || 'Ocorreu um erro ao iniciar a análise automática.');
+            }
+            else {
+                modalAviso('success', 'Sucesso', 'Análise automática iniciada.');
+            }
+
+            // Altera os selects para os setores sugeridos
+            result.sugestoes.forEach(sugestao => {
+                const linha = Array.from(todosOsSelects).find(select => {
+                    const tr = select.closest('tr');
+                    return tr.cells[0].textContent.trim() === sugestao['Código RH'];
+                });
+                if (linha) {
+                    linha.value = sugestao['Setor Sugerido'];
+                    // Dispara o evento de change para registrar a mudança
+                    const event = new Event('change');
+                    linha.dispatchEvent(event);
+                }
+            });
+
+        }
+        finally {
+            destravarPagina();
+        }
+    }
 </script>

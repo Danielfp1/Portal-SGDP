@@ -34,7 +34,7 @@ def home_page():
     return render_template("sistema_de_gestao_de_riscos/home/home.html", hide_btn_voltar=True)
 
 
-@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores")
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def alocar_setores_page():
@@ -59,9 +59,9 @@ def alocar_setores_page():
                             query=codigo_estabelecimento, 
                             servidores=servidores, 
                             setores=setores)
+    
 
-
-@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores", methods=["POST"])
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/alocar_setores", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def alocar_setores_page_alocar_setores():
@@ -88,6 +88,32 @@ def alocar_setores_page_alocar_setores():
         return {"status": "error", "message": str(e)}, 500
     
 
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/analise_automatica", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def alocar_setores_page_analise_automatica():
+    """
+    Rota para a alocação de setores pelo Selenium.
+    """
+
+    try:
+
+        # Busca os parâmetros da página
+        mudancas = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
+
+        # Diferencia os cargos
+        diferenciar_cargos(mudancas, codigo_estabelecimento)
+
+        # Busca os servidores do sistema SGG
+        resultado = alocar_setores_service(mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+    
 
 @sistema_de_gestao_de_riscos_blueprint.route("/limpar_setores_page")
 @login_requerido()
