@@ -98,20 +98,54 @@ def gerenciar_fcs_route(simbolo=None):
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def analise_de_afastamento_route():
-    referencia = date.month+2
     
-    response = requests_session.get(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
-            params={
-                "referencia_buscada": referencia
-            },
-            headers={"Content-Type": "application/json"}
-        )
-    
-    data = response.json()
-    servidores = data.get("servidores", []) 
+    # Os usuario vai escolher e aqui nos vamos pegar os filtros!
+    mes = request.args.get("mes", type=int)
+    ano = request.args.get("ano", type=int)
+    page = request.args.get('page', default=1, type=int)
+    pages = request.args.get("pages", None)
+    nome_servidor = request.args.get("query", "")
+    tipo_ocorrencia = request.args.get("tipo_ocorrencia", "")
+    tipo_gratificacao = request.args.get("tipo_gratificacao", "")
 
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
-    return render_template('sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',nivel_acesso=nivel_acesso, servidores=servidores)
+    servidores = []
+    gratificacoes = []
+
+    if mes and ano:
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
+            json={
+                "mes": mes,
+                "ano": ano,
+                "nome_servidor": nome_servidor,
+                "tipo_ocorrencia": tipo_ocorrencia, 
+                "tipo_gratificacao": tipo_gratificacao,
+                "page": page,
+                "page_size": 15
+            },
+            headers={"Content-Type": "application/json"}
+        )
+        data = response.json()
+        servidores = data.get("servidores", [])
+        gratificacoes = data.get("gratificacoes", [])
+        pages = data.get("paginas_total")
+        
+    return render_template(
+        'sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',
+        nivel_acesso=nivel_acesso,
+        servidores=servidores,
+        gratificacoes=gratificacoes,
+        mes=mes,
+        ano=ano,
+        query=nome_servidor,
+        tipo_ocorrencia=tipo_ocorrencia,
+        tipo_gratificacao=tipo_gratificacao,
+        current_year=date.today().year,
+        page=page,
+        pages=pages
+    )
+    
+
 

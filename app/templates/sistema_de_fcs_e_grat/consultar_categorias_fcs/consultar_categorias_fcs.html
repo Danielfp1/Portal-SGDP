@@ -7,7 +7,7 @@
    {# Barra de pesquisa #}
    
   <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start ps-3" name="status">
+        <select class="btn border p-2 text-start rounded-0 ps-3" name="status">
             <option value="Todas" {% if request.args.get('status') == 'Todas' %}selected{% endif %}>Categorias do sistema de fcs - Todas</option>
             <option value="Ativas" {% if request.args.get('status') == 'Ativas' %}selected{% endif %}>Categorias do sistema de fcs - Ativas</option>
             <option value="Inativas" {% if request.args.get('status') == 'Inativas' %}selected{% endif %}>Categorias do sistema de fcs - Inativas</option>
