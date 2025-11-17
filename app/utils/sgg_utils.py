@@ -343,7 +343,7 @@ def alocar_setor(driver: webdriver, servidor: dict):
     send_keys(driver, (By.NAME, "cargo"), servidor['Cargo'])
     trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
     for tr in trs:
-        if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
+        if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text:
             tr.click()
             break
 
