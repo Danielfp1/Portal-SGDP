@@ -16,12 +16,9 @@
 
     {% if servidores %}
 
-        {# Botão de análise automática #}
-        <button type="button" class="btn btn-success ms-auto" style="width: 200px;" onclick="analiseAutomatica()"><img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/pc.svg') }}" alt="Deletar" class="me-2">Análise automática</button>
-
         {# Tabela de inclusões #}
         <div class="table-responsive mt-3 mb-5" style="height: 600px; overflow-y: auto; border: 1px solid #ccc;">
-            <table class="table table-striped table-bordered table-hover">
+            <table class="table table-bordered table-hover">
                 <thead class="container">
                     <tr class="row-cols-auto">
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vínculo</th>
@@ -30,28 +27,25 @@
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">Função</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Funções</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor atual</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor sugerido</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    <tr>
-                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
-                    </tr>
                     {% for servidor in servidores %}
-                            <tr>
+                            <tr class="{% if servidor["Setor a ser alocado"] != servidor.Setor and servidor["Funções"] %}table-danger{% endif %}">
                                 <td class="text-center align-middle text-nowrap py-0">{{ servidor["Código RH"] }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor.CPF }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase d-none">{{ servidor.CBO }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Cargo }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase d-none">{{ servidor["Função"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["Funções"] }}</td>
-                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor.Setor }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{% if servidor.Setor %}{{ servidor.Setor }}{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <select class="form-select form-select-sm mb-1" aria-label="Setor" style="min-width: 200px;">
                                         {% for setor in setores %}
-                                            <option value="{{ setor.setor }}" {% if setor.setor == servidor.Setor %}selected{% endif %}>{{ setor.setor }}</option>
+                                            <option value="{{ setor.setor }}" {% if setor.setor == servidor["Setor a ser alocado"] %}selected{% endif %}>{{ setor.setor }}</option>
                                         {% endfor %}
                                     </select>
                                 </td>

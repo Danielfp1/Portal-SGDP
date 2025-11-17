@@ -45,21 +45,33 @@ def alocar_setores_page():
     # Busca os parâmetros da página
     codigo_estabelecimento = request.args.get('query')
 
-    # Busca os servidores do sistema SGG
-    servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
-    setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+    try:
 
-    # Insere as funções dos servidores
-    if servidores:
-        servidores = importar_funcoes_servidores_service(servidores)
+        # Busca os servidores do sistema SGG
+        servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+        setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
 
-    # Renderiza a página
-    return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
-                            hide_btn_voltar=False, 
-                            query=codigo_estabelecimento, 
-                            servidores=servidores, 
-                            setores=setores)
+        # Insere as funções dos servidores
+        if servidores:
+            servidores = importar_funcoes_servidores_service(servidores, setores)
+
+        # Renderiza a página
+        return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
+                                hide_btn_voltar=False, 
+                                query=codigo_estabelecimento, 
+                                servidores=servidores, 
+                                setores=setores,
+                                setor_padrao=setores[0]["setor"] if setores else None)
     
+    except Exception as e:
+        flash(str(e), "error")
+        return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
+                                hide_btn_voltar=False, 
+                                query=codigo_estabelecimento, 
+                                servidores=None, 
+                                setores=None,
+                                setor_padrao=None)
+
 
 @sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/alocar_setores", methods=["POST"])
 @login_requerido()

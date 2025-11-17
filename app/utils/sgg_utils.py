@@ -396,6 +396,7 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
 
         # Acessa o setor
         driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a").click()
+        time.sleep(1)
 
         # Abre o modal para adicionar o novo cargo
         click(driver, (By.XPATH, "//*[@data-title='Cadastrar novo cargo']"))
@@ -404,9 +405,11 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         # Adiciona o novo cargo
         send_keys(driver, (By.NAME, "cargo"), diferenciacao["cargo"], retries=1)
         send_keys(driver, (By.NAME, "CBO"), diferenciacao["cbo"])
+        time.sleep(1)
         click(driver, (By.ID, "check_atividade"))
         send_keys(driver, (By.NAME, "atividade"), diferenciacao["subtitulo"])
         send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', ''))
+        time.sleep(1)
         click(driver, (By.XPATH, "//*[@data-title='Salvar']"))
 
         # Retorna para o frame principal
