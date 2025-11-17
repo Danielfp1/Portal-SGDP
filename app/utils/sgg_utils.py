@@ -223,6 +223,9 @@ def acessar_primeiro_servidor_e_extrair_setores(driver: webdriver, codigo_estabe
         click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"))
         time.sleep(1)
 
+    # Remove o setor padrão
+    setores_estabelecimento = setores_estabelecimento[1:]
+
     return setores_estabelecimento
 
 
@@ -421,16 +424,29 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
 
         # Verifica se o cargo foi adicionado na tabela de cargos
         if len(driver.find_element(By.ID, "tab_cargo").find_elements(By.XPATH, f"//*[text()='{diferenciacao['cargo']}']")) == 0:
-            
-            # Envia o CBO do cargo
-            send_keys(driver, (By.ID, "cargo_add"), diferenciacao['cbo'])
 
-            # Checa se o cargo apareceu na tabela
-            trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
-            for tr in trs:
-                if diferenciacao['cargo'] in tr.text and diferenciacao['subtitulo'] in tr.text:
-                    tr.click()
-                    break
+            # Envia o CBO do cargo
+            encontrado = False
+            send_keys(driver, (By.ID, "cargo_add"), diferenciacao['cbo'])
+            reload_checker = driver.find_elements(By.XPATH, '//*[@id="aux_auto_completa_cargo_add[]_0"]/div')
+            if reload_checker:
+                while True:
+
+                    # Checa se o cargo apareceu na tabela
+                    trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+                    for tr in trs:
+                        if diferenciacao['cargo'].lower() in tr.text.lower() and diferenciacao['cbo'].lower() in tr.text.lower() and diferenciacao['subtitulo'].lower() in tr.text.lower():
+                            tr.click()
+                            encontrado = True
+                            break
+
+                    if encontrado:
+                        break
+
+                    # Muda de página se não encontrou o cargo
+                    click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"), retries=1, exception=False, verbose=False)
+                    WebDriverWait(driver, 3).until(EC.staleness_of(reload_checker[0]))
+                    time.sleep(1) 
 
         # Salva as alterações
         click(driver, (By.XPATH, "//*[text()='Editar Cadastro']"))
