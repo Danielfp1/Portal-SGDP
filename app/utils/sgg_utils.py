@@ -406,13 +406,15 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
 
         # Adiciona o novo cargo
+        reload_checker = driver.find_element(By.NAME, "descricao_das_atividades")
         send_keys(driver, (By.NAME, "cargo"), diferenciacao["cargo"], retries=1)
         send_keys(driver, (By.NAME, "CBO"), diferenciacao["cbo"])
-        time.sleep(1)
         click(driver, (By.ID, "check_atividade"))
         send_keys(driver, (By.NAME, "atividade"), diferenciacao["subtitulo"])
+        time.sleep(2)
         send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', ''))
         time.sleep(1)
+        send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', '')) # Por algum motivo, às vezes o campo volta para o valor original depois de um breve recarregamento
         click(driver, (By.XPATH, "//*[@data-title='Salvar']"))
 
         # Retorna para o frame principal
