@@ -1,53 +1,107 @@
 {% extends 'base/template/template.html' %}
+
 {% block content %}
+<h1 class="text-center fw-bold my-3">ANÁLISE DE AFASTAMENTO DO SERVIDOR</h1>
 
-{# Título dO Sitema de FCs #}
-  <h1 class="text-center my-3">ANALISE DE AFASTAMENTO DO SERVIDOR</h1>
+<div class="row">
+    <div class="mb-3 d-flex align-items-center gap-2">
+        <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route') }}" method="GET">
+            <!-- O usuario irá selecionar o Mês -->
 
-   {# Barra de pesquisa #}
-   
-    {# Tabela de inclusões #}
-    <div class="table-responsive my-3">
-        <!-- <table class="table table-striped table-bordered">
-            <thead class="container">
-                <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">NOME</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">TABELA REFERENTE</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">QUANTIDADE DE VAGAS ESPERADA</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">VALOR TOTAL ESPERADO</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">STATUS</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">AÇÕES</th>
+                <select name="mes" class="btn border text-start" style="width: 150px;">
+                    <option value="" disabled selected hidden>Mês</option>
+                    {% for m in range(1, 13) %}
+                    <option value="{{ m }}" {% if mes == m %}selected{% endif %}>{{ m }}</option>
+                    {% endfor %}
+                </select>
+                
+                <!-- O Usuario irá selecionar o Ano -->
+                <select name="ano" class="btn border text-start" style="width: 180px;">
+                    <option value="" disabled selected hidden>Ano</option>
+                    {% for a in range(current_year-5, current_year+1) %}
+                    <option value="{{ a }}" {% if ano == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+                
+                <!-- O usuario irá sleecionar o Tipo de gratificação -->
+                <select name="tipo_gratificacao" class="btn border text-start" style="width: 200px;">
+                    <option value="" disabled selected hidden>Gratificação (opcional)</option>
+                    {% for grat in gratificacoes %}
+                    <option value="{{ grat }}" {% if tipo_gratificacao == tipo_gratificacao %}selected{% endif %}>{{ grat }}</option>
+                    {% endfor %}
+                </select>
+
+            <!-- O usuario irá selecionar o Tipo de ocorrência -->
+            <input type="text" class="form-control" placeholder="Tipo de ocorrência (opcional)" name="tipo_ocorrencia" value="{{ tipo_ocorrencia or '' }}">
+            
+            <!-- O usuario pode escrever o nome do servidor Nome do servidor -->
+            <input type="text" class="form-control" placeholder="Nome do servidor (opcional)" name="query" value="{{ query or '' }}">
+            
+            <!--O usuario clica em procurar para procurar o servidor-->
+            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+        </form>
+    </div>
+</div>
+    
+    <!--Aqui é a nossa tabela onde colocamos o CPF, NOME,TIPO e OCORRENCIA-->
+    <div class="my-3">
+        <style>.container {max-width: 80%;}</style>
+
+        <table class="table table-striped table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th width="180px" >CPF</th>
+                    <th>Nome do Servidor</th>
+                    <th>Tipo de Gratificação</th>
+                    <!-- <th>Ocorrência</th> -->
                 </tr>
             </thead>
-
             <tbody>
-                {% if servidores|length == 0 %}
-                    <tr>
-                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
-                    </tr>
+                {% if servidores %}
+                {% for s in servidores %}
+                <tr>
+                    <td>{{ s.cpf }}</td>
+                    <td>{{ s.nome }}</td>
+                    <td>{{ s.tipo_grat }}</td>
+                    <!-- <td>
+                        <ul>
+                            {% for o in s.ocorrencias_com_problema %}
+                            <li>{{ o.tipo_de_ocorrencia }} | {{ o.grupo_de_ocorrencia }} | Início: {{ o.data_de_inicio }} | Fim: {{ o.data_de_termino or "Em aberto" }}</li>
+                            {% endfor %}
+                        </ul>
+                    </td> -->
+                </tr>
+                {% endfor %}
                 {% else %}
-                    {% for servidor in servidores %}
-                            <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ servidor.id }}</td>
-                                <td class="text-start align-middle text-nowrap py-0">{{ servidor.nome }}</td>
-                                <td class="text-start align-middle text-nowrap py-0 text-uppercase">{{ servidor.tabela_referente }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor.qtde_esperada_vagas }}</td>
-                                <td class="text-start align-middle text-nowrap py-0 text-uppercase">R$ {{ servidor.valor_total_esperado | int | format }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if servidor.status_inativa else "Ativa" }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
-                                    </button>
-                                </td>
-                            </tr>
-                    {% endfor %}
-                {% endif %}
+                <tr>
+                    <td colspan="4" class="text-center">Nenhum servidor encontrado para os filtros aplicados.</td>
+                </tr>
+                
+                <!-- <script>
+                        console.log("Categorias recebidas:", servidores);
+                    </script>--->
+                    {% endif %}
             </tbody>
-        </table> -->
+        </table>
+        {# Paginação #}
+        {% if pages == 0 %}
+            {% set pages = 1 %}
+        {% endif %}
+        <nav aria-label="Page navigation example">
+            <ul class="pagination justify-content-center m-0">
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route', mes=mes, ano=ano, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                </li>
+                <li class="page-item {% if page == pages %}disabled{% endif %}">
+                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route', mes=mes, ano=ano, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+        <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     </div>
-    <script>
-      console.log("Categorias recebidas:", servidores);
-    </script>
+        
+        
+{% endblock %}
+
    
-{% endblock %} 
+

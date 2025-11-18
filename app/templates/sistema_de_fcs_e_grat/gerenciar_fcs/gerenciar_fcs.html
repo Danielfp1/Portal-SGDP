@@ -11,7 +11,7 @@
             action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', **request.args) }}" 
             method="GET">
 
-        <select class="btn border p-2 text-start ps-3" name="status">
+        <select class="btn border p-2 text-start rounded-0 ps-3" name="status">
             <option value="Todas" {% if request.args.get('status') == 'Todas' %}selected{% endif %}>Todas</option>
             <option value="Ativas" {% if request.args.get('status') == 'Ativas' %}selected{% endif %}>Ativas</option>
             <option value="Inativas" {% if request.args.get('status') == 'Inativas' %}selected{% endif %}>Inativas</option>
