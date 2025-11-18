@@ -50,6 +50,7 @@ from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import s
 from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
+from app.routes.sistema_de_contratos.sistema_de_inclusao import sistema_de_contratos_inclusao_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -125,6 +126,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    app.register_blueprint(sistema_de_contratos_inclusao_blueprint, url_prefix="/sistema_de_contratos_inclusao")
     
 
 def configure_dotenv() -> dict:

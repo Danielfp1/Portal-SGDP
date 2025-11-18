@@ -83,3 +83,20 @@ def controle_vagas_page():
                            page=page,
                            pages=quantitativos.pages,
                            query=query)
+
+@sistema_de_contratos_blueprint.route('/inclusao_contratos')
+@login_requerido()
+@acesso_requerido('Sistema de Contratos', descricao_nivel_minimo="Usuário")
+def inclusao_page():
+    """
+    Rota para a página inicial do sistema de inclusão.
+
+    - / (GET) - Rota para a página inicial do sistema de inclusão.
+
+    Returns:
+        render_template: Template HTML da página inicial do sistema de inclusão.
+    """
+    
+
+
+    return render_template("sistema_de_contratos/controle_vagas/controle_vagas.html", voltar_href=url_for('sistema_de_contratos.home_page'))

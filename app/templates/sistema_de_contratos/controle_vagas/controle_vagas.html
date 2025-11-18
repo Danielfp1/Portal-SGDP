@@ -1,0 +1,43 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1>Controle de Vagas</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_inclusao.alterar_vagas_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar inclusão" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Tabela de inclusões #}
+    <div class="table-responsive my-3">
+        <table class="table table-striped table-bordered table-hover">
+            <thead class="container">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cód. Cargo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% if quantitativos|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                    </tr>
+                {% else %}
+                    {% for quantitativo in quantitativos %}
+                        <tr role="button" data-bs-toggle="modal" data-bs-target="#modalDetalhesCargo" onclick="consultarCargo('{{ quantitativo.cargo.id }}')">
+                            <td class="text-center align-middle text-nowrap py-0">{{ quantitativo.cargo.id }}</td>
+                            <td class="align-middle text-nowrap py-0">{{ quantitativo.cargo.descricao }}</td>
+                            <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ quantitativo.cargo.cargo_grupo.tipo }}</td>
+                        </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+{% endblock %}
