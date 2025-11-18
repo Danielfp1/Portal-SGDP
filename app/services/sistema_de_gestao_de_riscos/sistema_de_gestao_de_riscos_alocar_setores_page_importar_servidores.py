@@ -153,11 +153,26 @@ def diferenciar_cargos(mudancas: list, codigo_estabelecimento: str) -> None:
     # Insere as novas diferenciações no banco
     diferenciacoes = json["data"]
     for diferenciacao in diferenciacoes:
-        resposta_do_sistema = inserir_diferenciacao(driver, diferenciacao)
-        if not "sucesso" in resposta_do_sistema.lower():
-            raise Exception(f"Erro ao inserir diferenciação do cargo {diferenciacao['cargo']} no setor {diferenciacao['setor']}: {resposta_do_sistema}")
-        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
-        json = response.json()
+        
+        while True:
+        
+            # Insere a diferenciação no SGG
+            resposta_do_sistema = inserir_diferenciacao(driver, diferenciacao)
+            
+            # Verifica por erro
+            if "no such element: Unable to locate element" in resposta_do_sistema.lower():
+                continue
+            
+            if "unexpected alert open" in resposta_do_sistema.lower():
+                continue
+            
+            if not "sucesso" in resposta_do_sistema.lower():
+                raise Exception(f"Erro ao inserir diferenciação do cargo {diferenciacao['cargo']} no setor {diferenciacao['setor']}: {resposta_do_sistema}")
+            
+            # Insere a diferenciação no banco
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
+            json = response.json()
+            break
 
 
 def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:

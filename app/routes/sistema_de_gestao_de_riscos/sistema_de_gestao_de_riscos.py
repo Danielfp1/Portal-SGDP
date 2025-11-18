@@ -140,6 +140,8 @@ def limpar_setores_page():
 
     # Busca os servidores do sistema SGG
     setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+    if setores:
+        setores = setores[1:]  # Remove o setor padrão
 
     # Renderiza a página
     return render_template("sistema_de_gestao_de_riscos/limpar_setores/limpar_setores.html",
