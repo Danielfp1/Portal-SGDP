@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script para buscar informações sobre contratos emergenciais reprovados no PSS para o MP."""
 
 # =================================================================================================================================================================
 # Imports
@@ -25,6 +25,8 @@ from app.config.config import create_context
 from app.config.db import db
 from app.utils.mdl_utils import *
 from app.utils.selenium_utils import *
+from app.utils.formatacoes_utils import *
+from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
 
 # =================================================================================================================================================================
 # Script
@@ -385,39 +387,70 @@ if __name__ == "__main__":
     app = create_context()
     with app.app_context():
 
-        # # Lê os dados com o Pandas
-        # df = pd.read_sql("""
-        #                 SELECT 
-        #                 cr.nome AS coordenacao_regional,
-        #                 u.nome_folha AS lotacao,
-        #                 c.descricao AS cargo,
-        #                 s.cpf,
-        #                 s.nome,
-        #                 v.vinculo,
-        #                 v.data_inicio,
-        #                 v.data_fim
-        #                 FROM SGDP_SERVIDORES s
-        #                 INNER JOIN SGDP_VINCULOS v ON s.id = v.servidor_id
-        #                 INNER JOIN SGDP_UNIDADES u ON v.unidade_id = u.id
-        #                 INNER JOIN SGDP_COORDENACOES_REGIONAIS cr ON u.coordenacao_regional_id = cr.id
-        #                 INNER JOIN SGDP_CARGOS c ON v.cargo_id = c.id
-        #                 INNER JOIN SGDP_CARGOS_GRUPOS cg ON c.cargos_grupos_id = cg.id
-        #                 WHERE cg.tipo = 'Contrato Temporario'
-        #                 AND c.descricao = 'C. Temporário - Professor Nível Superior - Dec. 9.853 - SEDUC'
-        #                 AND YEAR(v.data_inicio) = 2025 AND MONTH(v.data_inicio) > 7
-        #                 AND NOT EXISTS (SELECT 1 
-        #                                 FROM SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES i 
-        #                                 WHERE i.cpf = s.cpf AND i.situacao = 'Habilitado(a)')
-        #                 """, db.engine, dtype={'vinculo': str})
+        # Exporta os contratos emergenciais para um DataFrame
+        df = pd.read_sql("""
+                        SELECT 
+                        cr.nome AS coordenacao_regional,
+                        u.nome_folha AS lotacao,
+                        c.descricao AS cargo,
+                        s.cpf,
+                        s.nome,
+                        v.vinculo,
+                        v.data_inicio,
+                        v.data_fim,
+                        i.inscricao AS numero_inscricao,   
+                        i.situacao AS situacao_pss                     
+                        FROM SGDP_SERVIDORES s
+                        INNER JOIN SGDP_VINCULOS v ON s.id = v.servidor_id
+                        INNER JOIN SGDP_UNIDADES u ON v.unidade_id = u.id
+                        INNER JOIN SGDP_COORDENACOES_REGIONAIS cr ON u.coordenacao_regional_id = cr.id
+                        INNER JOIN SGDP_CARGOS c ON v.cargo_id = c.id
+                        INNER JOIN SGDP_CARGOS_GRUPOS cg ON c.cargos_grupos_id = cg.id
+                        LEFT JOIN SGDP_SISTEMA_PROCESSO_SELETIVO_INSCRICOES i ON s.cpf = i.cpf
+                        WHERE cg.tipo = 'Contrato Temporario'
+                        AND c.descricao = 'C. Temporário - Professor Nível Superior - Dec. 9.853 - SEDUC'
+                        AND YEAR(v.data_inicio) = 2025 AND MONTH(v.data_inicio) > 7
+                        """, db.engine, dtype={'vinculo': 'Int64', 'numero_inscricao': 'Int64'})
+        
+        # Verifica se já foram reprovados no PSS
+        for i in df.index:
             
-        # # Exporta para Excel
-        # df.to_excel("relatorio.xlsx", index=False)
-            
+            # Consulta a situação no PSS
+            if df.at[i, 'numero_inscricao'] is not None:
+                
+                # Busca a inscrição no banco de dados
+                situacao = None
+                numero_inscricao = df.at[i, 'numero_inscricao'].item() if not pd.isna(df.at[i, 'numero_inscricao']) else None
+                inscricao = Inscricao.query.filter(Inscricao.inscricao == numero_inscricao).first()
+                ultima_convocacao = inscricao.convocacoes[-1] if inscricao and inscricao.convocacoes else None
+                
+                # Define a situação conforme a inscrição e convocações
+                if inscricao and inscricao.situacao == 'Habilitado(a)':
+                    situacao = inscricao.convocacoes[-1].status.status if inscricao.convocacoes else 'Habilitado(a) sem convocações'
+                elif inscricao and inscricao.situacao != 'Habilitado(a)':
+                    situacao = inscricao.situacao if inscricao.situacao else 'Não habilitado(a)'
+                else:
+                    situacao = 'Não inscrito(a) no PSS'
+                
+                # Atualiza a situação no DataFrame
+                if situacao == 'Aprovado na entrevista':
+                    df.drop(i, inplace=True)
+                else:
+                    df.at[i, 'situacao_pss'] = situacao
+                
+            else:
+                
+                # Não inscrito no PSS
+                df.at[i, 'situacao_pss'] = 'Não inscrito(a) no PSS'
+
+        # Exporta para Excel
+        df.to_excel("relatorio.xlsx", index=False)
+                    
         # Completa a informação da disciplina na planilha
-        wb = xw.Book(r"C:\Users\02379883130\Desktop\Portal-SGDP\relatorio.xlsx")
-        sheet = wb.sheets['Sheet1'] 
+        book = xw.Book("relatorio.xlsx")
+        sheet = book.sheets[0]
         i = 1
-        sheet.range(f'I{i}').value = 'Disciplina'
+        sheet.range(f'K{i}').value = 'disciplina_modulado'
         driver = iniciar_chrome()
         realizar_login(driver)
         while True:
@@ -428,13 +461,13 @@ if __name__ == "__main__":
                 break
 
             # Ignora linhas já preenchidas
-            if sheet.range(f'I{i}').value:
+            if sheet.range(f'K{i}').value:
                 continue
 
             try:
                 
                 # Busca a lotação
-                modulacoes = consultar_modulacao_servidor(driver, sheet.range(f'D{i}').value, sheet.range(f'F{i}').value)
+                modulacoes = consultar_modulacao_servidor(driver, sheet.range(f'D{i}').value, int(sheet.range(f'F{i}').value))
             
                 # Soma as cargas horárias por disciplina
                 disciplinas = {}
@@ -457,4 +490,5 @@ if __name__ == "__main__":
                 disciplina = str(e)
             
             # Preenche a célula
-            sheet.range(f'I{i}').value = disciplina if disciplina else 'Não encontrada' 
+            sheet.range(f'K{i}').value = disciplina if disciplina else 'Não encontrada' 
+            sheet.range(f'L{i}').value = mascarar_cpf(sheet.range(f'D{i}').value)

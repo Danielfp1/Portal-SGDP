@@ -59,6 +59,26 @@ def formatar_cpf(cpf: str) -> str:
     return cpf
 
 
+def mascarar_cpf(cpf: str) -> str:
+    """
+    Mascarar o CPF, deixando visíveis apenas os três últimos dígitos.
+
+    Args:
+        cpf (str): CPF a ser mascarado.
+    Returns:
+        str: CPF mascarado.
+    """
+    
+    # Formata o CPF corretamente
+    cpf_formatado = formatar_cpf(cpf)
+    
+    # Mascara o CPF
+    cpf_mascarado = f'{cpf_formatado[:3]}.***.***-{cpf_formatado[-2:]}'
+    
+    # Retorna o CPF mascarado
+    return cpf_mascarado
+
+
 def formatar_cpf_como_numero(cpf: str) -> int:
     """
     Formata o CPF para o padrão numérico 99999999999.
