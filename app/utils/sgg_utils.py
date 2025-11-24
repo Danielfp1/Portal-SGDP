@@ -437,9 +437,10 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         click(driver, (By.ID, "check_atividade"))
         send_keys(driver, (By.NAME, "atividade"), diferenciacao["subtitulo"])
         time.sleep(2)
-        send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', ''))
-        time.sleep(1)
-        send_keys(driver, (By.NAME, "descricao_das_atividades"), diferenciacao["descricao"].replace('\r', '')) # Por algum motivo, às vezes o campo volta para o valor original depois de um breve recarregamento
+        descricao = diferenciacao["descricao"].replace('\r', '')
+        while reload_checker.get_attribute("value") != descricao:
+            send_keys(driver, (By.NAME, "descricao_das_atividades"), descricao)
+            time.sleep(1)
         click(driver, (By.XPATH, "//*[@data-title='Salvar']"))
 
         # Retorna para o frame principal
