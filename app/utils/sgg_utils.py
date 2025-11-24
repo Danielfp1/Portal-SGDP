@@ -426,6 +426,11 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a").click()
         time.sleep(1)
 
+        # Verifica pelo cargo genérico 'ADICIONAR CARGOS/PESSOAS'
+        if len(driver.find_elements(By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]")) > 0:
+            click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
+            time.sleep(1)
+
         # Abre o modal para adicionar o novo cargo
         click(driver, (By.XPATH, "//*[@data-title='Cadastrar novo cargo']"))
         switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
