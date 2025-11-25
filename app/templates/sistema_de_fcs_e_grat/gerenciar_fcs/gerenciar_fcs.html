@@ -9,27 +9,15 @@
     <form class="input-group my-3"
         action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route') }}" method="GET">
 
-        <select class="btn border p-2 text-start rounded-0 ps-3" name="status">
-            <option value="Todas" {% if request.args.get('status')=='Todas' or not request.args.get('status') %}selected{% endif %}>Todas</option>
-            <option value="Ativas" {% if request.args.get('status')=='Ativas' %}selected{% endif %}>Ativas</option>
-            <option value="Inativas" {% if request.args.get('status')=='Inativas' %}selected{% endif %}>Inativas</option>
+        <select class="btn border p-2 text-start rounded-0 ps-3" name="status_inativa">
+            <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Todas</option>
+            <option value="Ativas" {% if request.args.get('status_inativa')=='Ativas' %}selected{% endif %}>Ativas</option>
+            <option value="Inativas" {% if request.args.get('status_inativa')=='Inativas' %}selected{% endif %}>Inativas</option>
         </select>
 
         <input type="text" class="form-control" placeholder="Procurar símbolo" aria-label="Procurar símbolo"
             name="simbolo" value="{{ request.args.get('simbolo', '') }}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Consultar</button>
-
-
-        <!-- <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start rounded-0 ps-3" name="status">
-            <option value="Todas" {% if request.args.get('status') == 'Todas' %}selected{% endif %}>Categorias do sistema de fcs - Todas</option>
-            <option value="Ativas" {% if request.args.get('status') == 'Ativas' %}selected{% endif %}>Categorias do sistema de fcs - Ativas</option>
-            <option value="Inativas" {% if request.args.get('status') == 'Inativas' %}selected{% endif %}>Categorias do sistema de fcs - Inativas</option>
-        </select>
-         Barra de pesquisa -->
-        <!-- <input type="text" class="form-control w-50" placeholder="Procurar inclusão" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Consultar</button>
-    </form> -->
     </form>
 </div>
 
@@ -39,70 +27,48 @@
         <thead>
             <tr>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>DESCRIÇÃO</div>
+                    <div class="w-100">DESCRIÇÃO</div>
                 </th>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>SIMBOLO</div>
+                    <div class="w-100">SIMBOLO</div>
                 </th>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>VAGAS ESPERADAS</div>
+                    <div class="w-100">VAGAS ESPERADAS</div>
                 </th>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>VALOR TOTAL ESPERADO</div>
+                    <div class="w-100">VALOR TOTAL ESPERADO</div>
                 </th>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>INCLUSÃO CALCULO</div>
+                    <div class="w-100">INCLUSÃO CALCULO</div>
                 </th>
-                
-                {# STATUS com dropdown #}
+                <th scope="col" class="text-center align-middle text-nowrap">
+                    <div class="w-100">STATUS</div>
+                </th>
                 <th scope="col" class="bg-light fw-semibold text-center align-middle col-1 text-nowrap">
-                    <div class="dropdown">
-                        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" id="statusDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            STATUS
-                        </button>
-                        <ul class="dropdown-menu" aria-labelledby="statusDropdown">
-                            <li>
-                                <a class="dropdown-item {% if request.args.get('status')=='Todas' or not request.args.get('status') %}active{% endif %}" 
-                                   href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', status='Todas', simbolo=request.args.get('simbolo', '')) }}">Todas</a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item {% if request.args.get('status')=='Ativas' %}active{% endif %}" 
-                                   href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', status='Ativas', simbolo=request.args.get('simbolo', '')) }}">Ativas</a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item {% if request.args.get('status')=='Inativas' %}active{% endif %}" 
-                                   href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', status='Inativas', simbolo=request.args.get('simbolo', '')) }}">Inativas</a>
-                            </li>
-                        </ul>
-                    </div>
-                </th>
-
-                <th scope="col" class="bg-light fw-semibold text-center align-middle col-1 text-nowrap">
-                    <div class="btn btn-secondary btn-sm w-100" disabled>ATIVAR/INATIVAR
-                    <input type="checkbox" id="select-all" class="form-check-input ms-2">
+                    <div class="w-100">ATIVAR/INATIVAR</div>
                 </th>
             </tr>
         </thead>
 
         <tbody>
-            {% if categorias|length == 0 %}
+            {% if FCs|length == 0 %}
             <tr>
                 <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
             </tr>
             {% else %}
-            {% for categoria in categorias %}
+            {% for FC in FCs %}
             <tr>
-                <td class="text-start align-middle text-nowrap py-0">{{ categoria.descricao }}</td>
+                <td class="text-start align-middle text-nowrap py-0">{{ FC.descricao }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase"
-                    title="{{ categoria.tipo_ocorrencia }}">{{ categoria.simbolo }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ categoria.qtde_vagas }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ categoria.valor_total | int | format }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ categoria.inclusao_calculo }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if categoria.status_inativa else "Ativa" }}</td>
+                    title="{{ FC.tipo_ocorrencia }}">{{ FC.simbolo }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ FC.valor_total | float | format }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.inclusao_calculo }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if FC.status_inativa else "Ativa" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
                     <div class="form-check d-flex align-items-center justify-content-center">
-                        {% if categoria.status_inativa %}
+                        {% if FC.status_inativa %}
                         <input class="form-check-input row-checkbox" type="checkbox" name="status">
                         <label class="form-check-label ms-2 text-success">Ativar</label>
                         {% else %}
