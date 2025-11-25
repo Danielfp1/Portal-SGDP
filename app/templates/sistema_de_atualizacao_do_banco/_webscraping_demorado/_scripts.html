@@ -1,17 +1,16 @@
 <script>
-    /*
-    * Adiciona o evento de click no botão atualizar.
-    *
-    * Quando o botão é clicado, ele faz uma requisição para o servidor para verificar o que há de novo em relação ao banco de dados.
-    */
+    // Adiciona o evento de click no botão
     document.getElementById('btn-atualizar-{{ row.id }}').addEventListener('click', async function() {
         try 
         {
-
-            debugger;
-
             // Trava a página para evitar cliques múltiplos
             travarPagina();
+
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('{{ row.sistema }}'))
+            {
+                return;
+            }
 
             // Atualiza o botão
             this.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
@@ -42,24 +41,14 @@
                 throw new Error(data.error);
             }
 
+            // Atualiza o botão
+            this.innerHTML = 'Buscar';
+            this.disabled = false;
+            this.classList.remove('btn-danger')
+            this.classList.add('btn-success');
+
             // Atualiza o conteúdo da tabela
             document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
-
-            // Substitui o botão atualizar pelo botão verificar
-            this.classList.add('d-none');
-            let btnVerificacao = document.getElementById('btn-verificar-{{ row.id }}')
-            btnVerificacao.classList.remove('d-none');
-
-            // Verifica se há alguma verificação pendente
-            if (data.verificacoes) 
-            {
-                // Adiciona indicador de verificação pendente
-                btnVerificacao.classList.add('btn-warning');
-            }
-            
-            // Atualiza a tabela do modal com os dados retornados
-            let modalBody = document.getElementById('modal-body-{{ row.id }}');
-            modalBody.innerHTML = data.html;
         }
         catch (error) 
         {
