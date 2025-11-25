@@ -25,9 +25,10 @@
                 
                 <!-- O usuario irá sleecionar o Tipo de gratificação -->
                 <select name="tipo_gratificacao" class="btn border text-start" style="width: 200px;">
-                    <option value="" disabled selected hidden>Gratificação (opcional)</option>
+                    <option value="" selected >Gratificação (opcional)</option>
                     {% for grat in gratificacoes %}
-                    <option value="{{ grat }}" {% if tipo_gratificacao == tipo_gratificacao %}selected{% endif %}>{{ grat }}</option>
+                    <option value="{{ grat }}" {% if grat == tipo_gratificacao %}selected{% endif %}>{{ grat }}</option>
+
                     {% endfor %}
                 </select>
 
@@ -35,7 +36,7 @@
             <input type="text" class="form-control" placeholder="Tipo de ocorrência (opcional)" name="tipo_ocorrencia" value="{{ tipo_ocorrencia or '' }}">
             
             <!-- O usuario pode escrever o nome do servidor Nome do servidor -->
-            <input type="text" class="form-control" placeholder="Nome do servidor (opcional)" name="query" value="{{ query or '' }}">
+            <input type="text" class="form-control" placeholder="Nome do servidor (opcional)" name="nome_servidor" value="{{ nome_servidor or '' }}">
             
             <!--O usuario clica em procurar para procurar o servidor-->
             <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
@@ -60,9 +61,25 @@
                 {% if servidores %}
                 {% for s in servidores %}
                 <tr>
-                    <td>{{ s.cpf }}</td>
-                    <td>{{ s.nome }}</td>
-                    <td>{{ s.tipo_grat }}</td>
+                    <td role="botton"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalDetalhesServidor"
+                    data-servidor='{{ s | tojson | safe}}'>
+                    {{ s.cpf }}
+                </td>
+                <td role="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalDetalhesServidor"
+                    data-servidor='{{ s | tojson | safe}}'>
+                    {{ s.nome }}
+                </td>
+                <td role="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalDetalhesServidor"
+                    data-servidor='{{ s | tojson | safe}}'>
+                    {{ s.tipo_grat }}
+                </td>
+                </tr>
                     <!-- <td>
                         <ul>
                             {% for o in s.ocorrencias_com_problema %}
@@ -81,8 +98,56 @@
                         console.log("Categorias recebidas:", servidores);
                     </script>--->
                     {% endif %}
+                    <script>
+                        function abrirModalServidor(servidor) {
+                            const tbody = document.querySelector('#tabela_ocorrencias_modal tbody');
+                            tbody.innerHTML = '';
+                            servidor.ocorrencias_com_problema.forEach(o => {
+                                const tr = document.createElement('tr');
+                                tr.innerHTML = `
+                                    <td>${o.tipo_de_ocorrencia}</td>
+                                    <td>${o.grupo_de_ocorrencia}</td>
+                                    <td>${o.data_de_inicio}</td>
+                                    <td>${ o.data_de_termino ? o.data_de_termino : "-"}</td>
+                                `;
+                                tbody.appendChild(tr);
+                            });
+
+                            document.getElementById('modal_nome_servidor').innerText = servidor.nome;
+                            document.getElementById('modal_tipo_grat').innerText = servidor.tipo_grat;
+                        }
+
+                        // Adiciona evento para cada td[data-servidor]
+                        document.querySelectorAll('[data-servidor]').forEach(td => {
+                            td.addEventListener('click', function() {
+                                const servidor = JSON.parse(this.dataset.servidor);
+                                abrirModalServidor(servidor);
+                            });
+                        });
+                    </script>
             </tbody>
         </table>
+         <form method="GET" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route') }}" class="d-flex justify-content-center align-items-center gap-2 my-2">
+
+            <input type="hidden" name="mes" value="{{ mes }}">
+            <input type="hidden" name="ano" value="{{ ano }}">
+            <input type="hidden" name="query" value="{{ query }}">
+            <input type="hidden" name="tipo_gratificacao" value="{{ tipo_gratificacao }}">
+            <input type="hidden" name="tipo_ocorrencia" value="{{ tipo_ocorrencia }}">
+
+            <input 
+                type="number" 
+                name="page" 
+                min="1" 
+                max="{{ pages }}" 
+                class="form-control" 
+                placeholder="Ir para página" 
+                style="width: 120px;"
+                required
+            >
+
+            <button class="btn btn-primary bg-custom-green-1 border-0">Ir</button>
+        </form>
         {# Paginação #}
         {% if pages == 0 %}
             {% set pages = 1 %}
@@ -99,7 +164,9 @@
         </nav>
         <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     </div>
-        
+
+    {% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_modal_detalhes_cargo.html' %}
+    {% include 'sistema_de_fcs_e_grat/analise_de_afastamento/modal_detalhes_servidor/modal_detalhes_servidor.html' %}
         
 {% endblock %}
 

@@ -1,0 +1,43 @@
+<div class="modal fade" id="modalDetalhesServidor" tabindex="-1" aria-labelledby="modalDetalhesServidorLabel" aria-hidden="true">
+  <div class="modal-dialog" style="max-width: 75%;">  <!-- Aqui deixamos o modal extra largo -->
+    <div class="modal-content">
+      
+      <div class="modal-header bg-custom-green-1 text-white">
+        <h5 class="modal-title" id="modalDetalhesServidorLabel">Ocorrências do Servidor</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      
+      <div class="modal-body">
+        <h1 class="fs-5 mb-3">Ocorreências do Servidor</h1>
+        <!-- Dados do servidor -->
+        <div class="card mb-4">
+          <div class="card-body">
+            <p><strong>NOME:</strong> <span id="modal_nome_servidor"></span></p>
+            <p><strong>GRATIFICAÇÃO:</strong> <span id="modal_tipo_grat"></span></p>
+          </div>
+        </div>
+        <table class="table table-bordered table-striped" id="tabela_ocorrencias_modal">
+          <thead>
+          <tr>
+              <th>Tipo de Ocorrência</th>
+              <th style="width: 300px;">Grupo de Ocorrência</th>
+              <th style="width: 150px;">Data de Início</th>
+              <th style="width: 150px;">Data de Término</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+          </tbody>
+        </table>
+      </div>
+        
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_scripts.html' %}
