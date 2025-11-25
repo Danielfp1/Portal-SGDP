@@ -48,6 +48,9 @@ def login_sgg(driver: webdriver, exception: bool = True, socket: bool = True) ->
     while not driver.find_elements(By.ID, "toolbar"):
         time.sleep(1)
 
+    # Verifica se há um aviso
+    if driver.find_elements(By.CLASS_NAME, "x-tool-close"):
+        click(driver, (By.CLASS_NAME, "x-tool-close"))
 
 
 def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelecimento: str, setor: str = None):
