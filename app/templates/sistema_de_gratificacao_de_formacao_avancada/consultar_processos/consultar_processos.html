@@ -81,7 +81,7 @@
                                     {% else %}
                                         <td class="align-middle text-truncate py-0 text-uppercase">{{ processo['status'] }}</td>
                                     {% endif %}
-                                    <td class="text-truncate align-middle text-nowrap py-0">
+                                    <td class="align-middle py-0 text-break" style="max-width: 200px;">
                                         {% if processo['anotacoes'] and processo['anotacoes'] != 'None' %}
                                             {{ processo['anotacoes'] }}
                                         {% endif %}
