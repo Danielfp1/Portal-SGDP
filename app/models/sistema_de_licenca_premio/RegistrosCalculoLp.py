@@ -21,6 +21,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
     from app.models.base.Vinculo import Vinculo  
+    from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+
 
 # =================================================================================================================================================================
 # Model de Registro de Cálculo (LP)
@@ -40,6 +42,8 @@ class RegistrosCalculoLp(db.Model):
     usuario:                     Mapped["Usuario"]                       = db.relationship("Usuario", back_populates='registros_lp')
     quinquenios:                 Mapped[List["Quinquenios"]]             = db.relationship("Quinquenios", back_populates='registro')
     vinculo_id_calculo:          Mapped["Vinculo"]                       = db.relationship("Vinculo", back_populates='registros_lp')
+    ranking_lp:                  Mapped["RankingLP"]                     = db.relationship("RankingLP", back_populates='registros')
+
 
 
     def __repr__(self) -> str:
