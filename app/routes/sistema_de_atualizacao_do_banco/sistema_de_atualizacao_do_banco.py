@@ -144,7 +144,7 @@ def update_all():
         jsonify: Retorna a resposta da função executada.
     """
 
-    processamentos = [
+    webscraping = [
         {'btn': 'buscar_referencias', 'text': 'Buscar', 'eval': 'buscar_referencias()'},
         {'btn': 'buscar_escola_estrutura', 'text': 'Buscar', 'eval': 'buscar_escola_estrutura()'},
         {'btn': 'buscar_folha', 'text': 'Buscar', 'eval': 'buscar_folha()'},
@@ -153,11 +153,11 @@ def update_all():
         {'btn': 'buscar_rubricas', 'text': 'Buscar', 'eval': 'buscar_rubricas()'},
         {'btn': 'buscar_analitico', 'text': 'Buscar', 'eval': 'buscar_analitico()'},
         {'btn': 'buscar_unidades', 'text': 'Buscar', 'eval': 'buscar_unidades()'},
-        {'btn': 'preprocessar_analitico', 'text': 'Processar', 'eval': 'preprocessar_analitico()'},
-        {'btn': 'preprocessar_folha', 'text': 'Processar', 'eval': 'preprocessar_folha()'},
     ]
 
     atualizacoes = [
+        {'btn': 'preprocessar_analitico', 'text': 'Processar', 'eval': 'preprocessar_analitico()'},
+        {'btn': 'preprocessar_folha', 'text': 'Processar', 'eval': 'preprocessar_folha()'},
         {'btn': 'atualizar-atualizar_funcoes', 'text': 'Atualizar', 'eval': 'atualizar_funcoes()'},
         {'btn': 'atualizar-atualizar_cargos_grupos', 'text': 'Atualizar', 'eval': 'atualizar_cargos_grupos()'},
         {'btn': 'atualizar-atualizar_cargos', 'text': 'Atualizar', 'eval': 'atualizar_cargos()'},
@@ -177,34 +177,50 @@ def update_all():
         {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
         {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
         {'btn': 'atualizar-verificar_modulacoes_sfr', 'text': 'Atualizar', 'eval': 'verificar_modulacoes_sfr()'},
-        # {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+        {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',},
+    ]
+
+    webscraping_demorado = [
         {'btn': 'atualizar-buscar_processos_sei', 'text': 'Atualizar', 'eval': 'buscar_processos_sei()',},
         {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
         {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}
     ]
 
     @copy_current_request_context
-    def wrapper(atualizacoes=atualizacoes, processamentos=processamentos):
+    def wrapper(atualizacoes=atualizacoes, webscraping=webscraping, webscraping_demorado=webscraping_demorado):
 
         try:
 
-            # Tenta realizar os processamentos
-            while processamentos:
+            # Tenta realizar os webscrapings
+            while webscraping:
 
-                # Insiste nos processamentos
+                # Insiste nos webscrapings
                 while True:
                     try:
-                        eval(processamentos[0]['eval'])
+                        eval(webscraping[0]['eval'])
                         break
                     except:
                         pass
-                socketio.emit('update', {'btn': processamentos[0]['btn'], 'text': processamentos[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
-                processamentos.pop(0)
+                socketio.emit('update', {'btn': webscraping[0]['btn'], 'text': webscraping[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+                webscraping.pop(0)
 
             # Tenta realizar as atualizações
             for atualizacao in atualizacoes:
                 eval(atualizacao['eval'])
                 socketio.emit('update', {'btn': atualizacao['btn'], 'text': atualizacao['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+
+            # Tenta realizar os webscraping demorado
+            while webscraping_demorado:
+
+                # Insiste nos webscraping demorado
+                while True:
+                    try:
+                        eval(webscraping_demorado[0]['eval'])
+                        break
+                    except:
+                        pass
+                socketio.emit('update', {'btn': webscraping_demorado[0]['btn'], 'text': webscraping_demorado[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+                webscraping_demorado.pop(0)
 
         except Exception as e:
 

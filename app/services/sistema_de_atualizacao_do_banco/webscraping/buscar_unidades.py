@@ -112,10 +112,13 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
     # Preenche o código do órgão
     send_keys(driver, (By.NAME, "orrhCodg"), "309")
 
+    # Clica em Pesquisar
+    click(driver, (By.NAME, "pesquisar"))
+
     # Itera sobre as unidades
     for unidade in unidades:
 
-        logging.info(f"Extraindo detalhes da unidade: {unidade['mdl']} - {unidade['nome_folha']}")
+        # logging.info(f"Extraindo detalhes da unidade: {unidade['mdl']} - {unidade['nome_folha']}")
 
         # Inicializa flag de sucesso
         sucesso = False
@@ -124,40 +127,8 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
 
             try:
 
-                # Limpa o filtro de pesquisa
-                clear(driver, (By.NAME, "descPesquisa"))
-
-                # Procura unidade pelo nome
-                send_keys(driver, (By.NAME, "descPesquisa"), unidade['nome_folha'])
-
-                # Clica em Pesquisar
-                click(driver, (By.NAME, "pesquisar"))
-
-                try:
-
-                    # Aguarda a tabela ser atualizada
-                    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
-
-                    # Busca unidade
-                    click(driver, (By.XPATH, f'//*[text()="{unidade['mdl']}"]/preceding-sibling::td/input'), verbose=False)
-
-                except (exceptions.UnexpectedAlertPresentException, exceptions.NoSuchElementException):
-
-                    # Fecha alerta de erro
-                    if alert_is_present(driver):
-                        driver.switch_to.alert.accept()
-
-                    # Limpa o filtro
-                    clear(driver, (By.NAME, "descPesquisa"))
-
-                    # Confirma pesquisa sem filtro
-                    click(driver, (By.NAME, "pesquisar"))
-
-                    # Aguarda a tabela ser atualizada
-                    wait_for_staleness_or_timeout(driver, (By.XPATH, "/html/body/form/div/div[2]/div/div[2]/table/tbody"))
-
-                    # Busca unidade
-                    click(driver, (By.XPATH, f'//*[text()="{unidade['mdl']}"]/preceding-sibling::td/input'))
+                # Seleciona a unidade
+                click(driver, (By.XPATH, f'//*[text()="{unidade['mdl']}"]/preceding-sibling::td/input'), delay=1, verbose=False)
 
                 # Clica em Consultar
                 click(driver, (By.XPATH, '//*[@value="Consultar"]'), verbose=False)
@@ -178,22 +149,10 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
                 # Clica em OK
                 click(driver, (By.XPATH, '//*[@value="OK"]'))
 
-            except:
+            except Exception as e:
 
-                # Loga erro inesperado
-                logging.info(f"Erro ao extrair detalhes da unidade: {unidade['mdl']}. Tentando novamente.")
-
-                # Fecha o driver
-                driver.quit()
-
-                # Iniciando o driver
-                driver = iniciar_chrome()
-
-                # Realiza login no Expresso
-                realizar_login(driver, os.getenv("EXPRESSO_USERNAME"), os.getenv("EXPRESSO_PASSWORD"))
-
-                # Acessa o RHNet
-                click(driver, (By.XPATH, '//*[text()="RHNet"]'))
+                # Reacessa o RHNet
+                acessar_rhnet(driver)
 
                 # Entra no frame principal
                 driver.switch_to.frame(driver.find_element(By.NAME, "principal"))
@@ -203,6 +162,9 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
 
                 # Preenche o código do órgão
                 send_keys(driver, (By.NAME, "orrhCodg"), "309")
+
+                # Clica em Pesquisar
+                click(driver, (By.NAME, "pesquisar"))
 
     # Fecha o driver
     driver.quit()
@@ -230,7 +192,7 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 5, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
+    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 6, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
     
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)
