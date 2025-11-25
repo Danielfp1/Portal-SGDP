@@ -21,7 +21,7 @@ from babel.numbers import format_currency
 # Imports locais
 from app.utils.file_utils import select_file
 from app.utils.selenium_utils import *
-from app.utils.expresso_utils import realizar_login_with_credentials
+from app.utils.expresso_utils import *
 
 # =================================================================================================================================================================
 # Script
@@ -39,7 +39,7 @@ def buscar_empenhos(sequencial: str):
 
     # Inicia o driver do Chrome e realiza o login no SIOFI
     driver = iniciar_chrome()
-    realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+    realizar_login(driver)
     click(driver, (By.XPATH, '//*[text()="SIOFI"]'))
     click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
     click(driver, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))

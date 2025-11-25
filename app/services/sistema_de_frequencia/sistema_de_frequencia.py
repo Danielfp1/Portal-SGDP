@@ -123,7 +123,7 @@ def incluir_service(driver: webdriver, pendencia: dict) -> None:
     except:
         raise ValueError("Preencha todos os dados.")
     
-    if not maquinas_de_ponto or maquinas_de_ponto == ['']:
+    if (not maquinas_de_ponto or maquinas_de_ponto == ['']) and dispensa_de_ponto:
         raise ValueError("Selecione ao menos uma máquina de ponto.")
 
     # Inclui o servidor no SFR

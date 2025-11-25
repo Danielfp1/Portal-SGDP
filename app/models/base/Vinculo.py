@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
     from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
+    from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -88,6 +89,7 @@ class Vinculo(db.Model):
     afastamentos_lp:              Mapped[List["AfastamentosLp"]] = db.relationship("AfastamentosLp", back_populates='vinculo')
     quinquenios_lp:               Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
     registros_lp:                 Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
+    ranking_lp:                   Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
 
 # =================================================================================================================================================================
 # Métodos da classe
