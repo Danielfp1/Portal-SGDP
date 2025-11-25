@@ -70,28 +70,18 @@ def consultar_categoria_fcs(status_inativa=False):
 def gerenciar_fcs_route(simbolo=None):
 
     simbolo = request.args.get("simbolo")  
-    status = request.args.get("status", "Todas", str)
-    
-    status_inativa = (status == "Inativas")
-    filtrar_status = (status != "Todas")
-
-    # Define flag para status inativa
-    status_inativa = False
-    if status == "Inativas":
-        status_inativa = True
+    status_inativa = request.args.get("status_inativa")
 
     # Faz requisição à API interna
-    # response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs',json={"simbolo": simbolo,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs',params={ "simbolo": simbolo,"filtrar_status": filtrar_status,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
-
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs', json={"simbolo": simbolo,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
 
     # Extrai os dados retornados
     data = response.json()
-    categorias = data.get("categorias", []) 
+    FCs = data.get("FCs", [])
 
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
-    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso,categorias=categorias)
+    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso,FCs=FCs,simbolo=simbolo,status_inativa=status_inativa)
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
