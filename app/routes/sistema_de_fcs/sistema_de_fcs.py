@@ -67,8 +67,6 @@ def consultar_categoria_fcs():
     return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
 
 
-
-
 @sistema_de_fcs_e_grat_blueprint.route("/adicionar_categoria_fcs", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
@@ -102,17 +100,18 @@ def gerenciar_fcs_route(simbolo=None):
 
     simbolo = request.args.get("simbolo")  
     status_inativa = request.args.get("status_inativa")
+    page = int(request.args.get("page", 1))
+    page_size = 20
 
-    # Faz requisição à API interna
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs', json={"simbolo": simbolo,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs', json={"page": page, "page_size":page_size, "simbolo": simbolo,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
 
-    # Extrai os dados retornados
     data = response.json()
-    FCs = data.get("FCs", [])
+    FCs = data.get("FCs_paginadas", [])
+    pages = data.get("total_paginas", 1)
 
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
-    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso,FCs=FCs,simbolo=simbolo,status_inativa=status_inativa)
+    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo,status_inativa=status_inativa, page=page, pages=pages)
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
