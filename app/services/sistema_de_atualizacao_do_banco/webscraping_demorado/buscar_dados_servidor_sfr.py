@@ -64,17 +64,17 @@ def buscar_registros_db():
                 SELECT
                     servidor.id,
                     servidor.cpf
-                FROM 
-                    SGDP_SERVIDORES servidor
-                LEFT JOIN 
-                    SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR dados_servidor ON dados_servidor.servidor_id = servidor.id
-                LEFT JOIN
-                    SGDP_VINCULOS vinculo ON vinculo.servidor_id = servidor.id
+                FROM SGDP_SERVIDORES servidor
+                LEFT JOIN SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR dados_servidor ON dados_servidor.servidor_id = servidor.id
+                INNER JOIN SGDP_VINCULOS vinculo ON vinculo.servidor_id = servidor.id
                 WHERE
-                    ((vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) OR dados_servidor.situacao_funcional = 'Ativo')
+                    (
+                        (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) 
+                        OR dados_servidor.situacao_funcional = 'Ativo'
+                    )
                     AND vinculo.situacao_vinculo <> 'SEM VÍNCULO SEGPLAN'
-                ORDER BY 
-                    dados_servidor.atualizado_em ASC
+                    AND CAST(dados_servidor.atualizado_em AS DATE) <> CAST(GETDATE() AS DATE)
+                ORDER BY dados_servidor.atualizado_em ASC
                 """)).fetchall()
 
         # Transforma em uma estrutura de dados que pode ser enviada entre processos

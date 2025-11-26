@@ -3,7 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-from datetime import datetime
+from datetime import datetime, date
 
 # Imports de terceiros
 
@@ -15,7 +15,7 @@ from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
 # Funções auxiliares
 # =================================================================================================================================================================
 
-def get_ultima_atualizacao(tabela: str) -> str:
+def get_ultima_atualizacao_datetime(tabela: str) -> str:
     """
     Retorna a última atualização de uma tabela.
 
@@ -38,6 +38,28 @@ def get_ultima_atualizacao(tabela: str) -> str:
 
     # Retorna a última atualização
     return data_ultima_atualizacao
+
+
+def get_ultima_atualizacao_date(tabela: str) -> date:
+    """
+    Retorna a última atualização de uma tabela.
+
+    Args:
+        tabela (str): Nome da tabela a ser pesquisada.
+
+    Returns:
+        str: Data da última atualização.
+    """
+
+    # Busca a atualização
+    atualizacao = Atualizacao.query.filter(Atualizacao.tabela == tabela).first()
+
+    # Verifica se a atualização foi encontrada
+    if not atualizacao:
+        return None
+
+    # Retorna a última atualização
+    return atualizacao.atualizado_em.date()
 
 
 def set_ultima_atualizacao(tabela: str) -> None:

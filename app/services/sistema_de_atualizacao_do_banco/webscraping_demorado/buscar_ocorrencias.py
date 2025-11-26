@@ -21,8 +21,6 @@ try:
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
@@ -34,8 +32,6 @@ except ImportError:
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
@@ -76,8 +72,10 @@ def buscar_registros_db():
                 LEFT JOIN 
                     SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
                 WHERE
-                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
-                GROUP BY 
+                    vinculo.vinculo IS NOT NULL 
+                    AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+                    AND CAST(ocorrencia.atualizado_em AS DATE) <> CAST(GETDATE() AS DATE) -- Filtra os vínculos que já foram atualizados hoje
+                GROUP BY
                     vinculo.id, 
                     vinculo.vinculo, 
                     servidor.cpf
@@ -274,14 +272,24 @@ def buscar_ocorrencias():
     writer_process.start()
     
     logging.info("Iniciando busca de ocorrências.")
-    processes = []
-    for chunk in chunks:
-        p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
-        processes.append(p)
-        p.start()
+    not_finished = True
+    while not_finished:
+        processes = []
+        for chunk in chunks:
+            p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
+            processes.append(p)
+            p.start()
 
-    for p in processes:
-        p.join()
+        for p in processes:
+            p.join(timeout=8 * 3600)  # 8 hours in seconds
+
+        not_finished = False
+        for p in processes:
+            if p.is_alive():
+                not_finished = True
+                p.terminate()
+                p.join()
+                time.sleep(5)
         
     logging.info("Atualização de ocorrências finalizada.")
     writer_process.join()
