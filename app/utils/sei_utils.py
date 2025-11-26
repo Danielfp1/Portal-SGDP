@@ -23,7 +23,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window, get_table_data, remove_implicit_wait_for
+from app.utils.selenium_utils import *
 from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
 
 # Relaiza o login no SEI 
@@ -394,6 +394,9 @@ def verificar_por_aviso(driver: webdriver, fechar_aviso: bool = True):
 
     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Fechar janela (ESC)']")) != 0:
         if fechar_aviso:
+            switch_to_frame(driver, (By.NAME, "modal-frame"))
+            click_on_invisible_element(driver, (By.NAME, "chkNovidade"))
+            driver.switch_to.default_content()
             click(driver, (By.CSS_SELECTOR, "[title='Fechar janela (ESC)']"))
         return True
     

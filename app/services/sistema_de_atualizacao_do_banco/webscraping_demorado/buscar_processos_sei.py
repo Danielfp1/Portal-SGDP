@@ -16,7 +16,7 @@ import pandas as pd
 try:
     from app.config.requests import requests_session
     from app.utils.selenium_utils import *
-    from app.utils.sei_utils import realizar_login_with_credentials, get_unidades_usuario, trocar_unidade, buscar_processos_abertos_unidade
+    from app.utils.sei_utils import *
     from app.utils.db_utils import set_ultima_atualizacao
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.config.db import db
@@ -25,7 +25,7 @@ except ImportError:
     from app.config.config import create_context
     from app.config.requests import requests_session
     from app.utils.selenium_utils import *
-    from app.utils.sei_utils import realizar_login_with_credentials, get_unidades_usuario, trocar_unidade, buscar_processos_abertos_unidade
+    from app.utils.sei_utils import *
     from app.utils.db_utils import set_ultima_atualizacao
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.config.db import db
@@ -47,7 +47,11 @@ def buscar_processos_sei():
     realizar_login_with_credentials(driver, os.getenv('USUARIO_SEI_SUPERINTENDENTE_SGDP'), os.getenv('SENHA_SEI_SUPERINTENDENTE_SGDP'))
 
     # Verifica as unidades habilitadas para o usuário
-    unidades = get_unidades_usuario(driver)
+    try:
+        unidades = get_unidades_usuario(driver)
+    except Exception as e:
+        verificar_por_aviso(driver)
+        unidades = get_unidades_usuario(driver)
 
     # Inicia a extração dos processos abertos nas unidades habilitadas para o usuário
     start_time = time.time()
