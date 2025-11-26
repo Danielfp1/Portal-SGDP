@@ -7,6 +7,8 @@
     --custom-green-5: #00897b;
     --custom-blue-1: #003366;
     --custom-blue-2: #155f9b;
+    --custom-turquesa-1: #09c4cd;
+    --custom-turquesa-2: #09767c;
 }
 
 .bg-custom-green-1 {
@@ -39,4 +41,16 @@
 
 .bg-custom-blue-2 {
     background-color: var(--custom-blue-2) !important;
+}
+
+.bg-custom-blue-1 {
+    background-color: var(--custom-blue-1) !important;
+}
+
+.bg-custom-turquesa-1 {
+    background-color: var(--custom-turquesa-1) !important;
+}
+
+.bg-custom-turquesa-2 {
+    background-color: var(--custom-turquesa-2) !important;
 }

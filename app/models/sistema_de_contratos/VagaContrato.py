@@ -52,3 +52,11 @@ class VagaContrato(db.Model):
     coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
     quantitativo:               Mapped["QuantitativoCargoContrato"] = db.relationship("QuantitativoCargoContrato", back_populates='vagas')
     controle_vaga:              Mapped[List["ControleVagaContrato"]] = db.relationship("ControleVagaContrato", back_populates="vaga")
+
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+
+    @staticmethod
+    def vagas():
+        pass

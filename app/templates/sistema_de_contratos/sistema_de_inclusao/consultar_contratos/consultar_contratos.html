@@ -1,0 +1,153 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Script #}
+    
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">CONSULTAR CONTRATOS ADM EMERGENCIAIS</h1>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            <form class="bg-light opacity-5 p-2 rounded shadow-sm mt-4"
+                action="{{ url_for('sistema_de_contratos_inclusao.consultar_contratos_page', **request.args) }}"
+                method="GET">
+
+                <div class="row g-2 align-items-end">
+
+                    <!-- Tipo de Contrato -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small mb-1">Tipo de Contrato</label>
+                        <select class="form-select form-select-sm" name="status">
+                            <option value="">Todos os Tipos</option>
+                            <option value="Professor" {% if status == 'Professor' %}selected{% endif %}>Professor</option>
+                            <option value="ADM" {% if status == 'ADM' %}selected{% endif %}>ADM</option>
+                        </select>
+                    </div>
+
+                    <!-- Mês -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small mb-1">Mês de Referência</label>
+                        <select class="form-select form-select-sm" name="mes_referencia">
+                            <option value="">Todos os Meses</option>
+                            {% for mes in meses %}
+                            <option value="{{ mes }}" {% if mes_referencia == mes %}selected{% endif %}>{{ mes }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Método -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small mb-1">Método</label>
+                        <select class="form-select form-select-sm" name="metodo">
+                            <option value="">Todos</option>
+                            <option value="Emergencial" {% if metodo == 'Emergencial' %}selected{% endif %}>Emergencial</option>
+                            <option value="PSS" {% if metodo == 'PSS' %}selected{% endif %}>PSS</option>
+                        </select>
+                    </div>
+
+                    <!-- Campo de busca -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small mb-1">Buscar</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control form-control-sm"
+                                placeholder="Processo, Nome ou CPF"
+                                name="query" value="{{ query or '' }}">
+                            <button class="btn btn-sm bg-custom-green-1 text-white" type="submit">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="text-end mt-2">
+                    <a href="{{ url_for('sistema_de_contratos_inclusao.consultar_contratos_page') }}"
+                    class="btn btn-outline-secondary btn-sm">
+                    Limpar Filtros
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    
+    {# Tabela de inscrições do processo #}
+    <div class="my-3">
+        <div class="row">
+            <div class="table-responsive my-3">
+                {# Especificamente para essa página, o container deve possuir essa largura #}
+                <style>.container {max-width: 90%;}</style>
+
+                <table class="col-md-7 table table-striped table-bordered ">
+                    <thead class="container">
+                        <tr class="row-cols">
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Processo</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Função</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Unidade</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Obs</th>
+                            <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {# Verifica se existe algum processo #}
+                        {% if processos|length == 0 %}
+                            <tr>
+                                <td colspan="6" class="text-center">Nenhum processo encontrado.</td>
+                            </tr>
+                        {% else %}
+                            {# Loop para exibir todos os processos #}
+                            {% for processo in processos %}
+                                <tr id="processoId-{{ processo['id'] }}">
+                                    <td class="text-center align-middle text-nowrap py-2">{{ processo['processo'] }}</td>
+                                    <td class="text-truncate align-middle text-nowrap py-0" style="max-width: 400px;">{{ processo['nome'] }}</td>
+                                    <td class="text-center align-middle text-nowrap py-0">{{ processo['cpf'] }}</td>
+                                    <td id="badges-area-{{ processo.id }}"></td>
+                                    <td class="text-truncate align-middle text-nowrap py-0">
+                                    </td>
+                                    <td class="align-middle text-nowrap py-0 text-center px-3">
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_contratos_inclusao.consultar_contratos_page', status=status, mes_referencia=mes_referencia, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_contratos_inclusao.consultar_contratos_page', status=status, mes_referencia=mes_referencia, query=query, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_contratos_inclusao.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
+
+{% endblock %}

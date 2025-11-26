@@ -7,8 +7,14 @@
     {
         "label": "Contrato ADM Emergencial",
         "nivel_acesso": [5, 9, 10],
-        "url": url_for('sistema_de_contratos.controle_vagas_page', **request.args),
+        "url": url_for('sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page', **request.args),
         "icone": "contrato_emergencial.svg"
+    },
+    {
+        "label": "Consultar Contratos",
+        "nivel_acesso": [5, 9, 10],
+        "url": url_for('sistema_de_contratos_inclusao.consultar_contratos_page', **request.args),
+        "icone": "consultar_dados.svg"
     }
 ] %}
 
@@ -31,7 +37,7 @@
     </div>
 
     {# Botão de voltar #}
-    <a href="{{ url_for('home_page.home') }}"
+    <a href="{{ url_for('sistema_de_contratos.home_page') }}"
     class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
         <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
         <span>Voltar</span>

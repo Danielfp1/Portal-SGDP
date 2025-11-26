@@ -1,0 +1,44 @@
+<script>
+
+    document.getElementById("selectMunicipio").addEventListener('change', async function(){
+        const municipio_id = this.value;
+
+        // Verifica se a variável possui valor
+        if(municipio_id){
+            // Define o elemento 
+            const selectUnidade = document.getElementById("selectUnidade");
+
+            // Faz a requisição pra buscar os dados
+            let response = await fetch("{{ url_for('sistema_de_contratos_inclusao.buscar_unidades_por_municipio') }}",
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({      
+                        'municipio_id': municipio_id
+                    })
+                }
+            );
+            
+            // Guarda os valores da requsição
+            const dados = await response.json();
+
+            if (dados.status === 'error') {
+                selectUnidade.innerHTML = '<option value="" selected>Não foi possivel buscar as unidades desse município</option>';
+                return;
+            }
+            
+            // Atualiza o campo de lotação com as escolas da regional
+            selectUnidade.innerHTML = '<option value="" selected>Selecione a unidade</option>';
+            dados.data.forEach(function (unidade) {
+                const option = document.createElement("option");
+                option.value = unidade.mdl;
+                option.textContent = unidade.nome_analitico;
+                selectUnidade.appendChild(option);
+            });
+
+            return;
+        }
+    })
+</script>

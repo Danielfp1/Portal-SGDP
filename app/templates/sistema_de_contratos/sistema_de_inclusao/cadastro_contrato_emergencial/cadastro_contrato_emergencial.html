@@ -1,0 +1,89 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<div class="form-container mt-5">
+    <div class="card shadow-lg p-4 p-md-5 rounded-4 border-0">
+
+        <h3 class="card-title text-center mb-4 fw-bold">
+            Solicitar Contrato Emergencial
+        </h3>
+
+        <form class="needs-validation" action="{{ url_for('sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page') }}" method="POST", id="cadastrarContratoEmergencial">
+
+            <div class="row g-3 bg-light border rounded p-3 mb-4">
+                <div class="col-md-12">
+                    <label class="form-label fw-bold" for="selectMunicipio">Município</label>
+                    <select class="form-select" id="selectMunicipio" required>
+                        <option value="" selected>Selecione um município...</option>
+                        {% for municipio in municipios %}
+                            <option value="{{municipio.id}}">{{ municipio.nome}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-bold" for="inputMdl">Unidade</label>
+                    <input type="text" class="form-control" id="inputMdl" name="inputMdl" placeholder="Mdl" required>
+                </div>
+
+                <div class="col-md-10">
+                    <label class="form-label fw-bold invisible" for="selectUnidade">Unidade</label>
+                    <select class="form-select" id="selectUnidade" name="selectUnidade" required>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-bold" for="inputCodCargo">Cargo</label>
+                    <input type="text" class="form-control" id="inputCodCargo" name="inputCodCargo" placeholder="Cod. Cargo" required>
+                </div>
+
+                <div class="col-md-10">
+                    <label class="form-label fw-bold invisible" for="selectCargo">Cargo</label>
+                    <select class="form-select" id="selectCargo" name="selectCargo" required>
+                        <option value="" selected>Selecione um cargo...</option>
+                        {% for cargo in cargos %}
+                            <option value="{{cargo.id}}">{{ cargo.descricao}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-bold" for="inputCodFuncao">Função</label>
+                    <input type="text" class="form-control" id="inputCodFuncao" name="inputCodFuncao" placeholder="Cod. Função" required>
+                </div>
+
+                <div class="col-md-10">
+                    <label class="form-label fw-bold invisible" for="selectFuncao">Função</label>
+                    <select class="form-select" id="selectFuncao" required>
+                        <option value="" selected>Selecione uma função...</option>
+                        {% for funcao in funcoes %}
+                            <option value="{{funcao.id}}">{{ funcao.descricao}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label fw-bold mb-1" for="textareaObs">Observações</label>
+                    <textarea class="form-control rounded-3" id="textareaObs" name="txtareaObs" style="height:120px; resize:none;"></textarea>
+                </div>
+            </div>
+
+            <div class="row g-3 justify-content-center">
+                <div class="col-md-3 d-grid">
+                    <a href="/sistema_de_contratos_inclusao/" type="button" class="btn btn-danger fw-semibold"><i class="bi bi-x-circle me-1"></i> Cancelar</a>
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button class="btn btn-success fw-semibold" type="submit">
+                        <i class="bi bi-check2-circle me-1"></i> Cadastrar
+                    </button>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+{% include 'sistema_de_contratos/sistema_de_inclusao/cadastro_contrato_emergencial/_scripts.html' %}
+
+{% endblock %}
+

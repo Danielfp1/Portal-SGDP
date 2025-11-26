@@ -46,3 +46,7 @@ class ControleVagaContrato(db.Model):
 
     vaga:          Mapped["VagaContrato"] = db.relationship("VagaContrato", back_populates="controle_vaga")
     contrato:      Mapped["Contrato"] = db.relationship("Contrato", back_populates="controle_vaga")
+
+    @staticmethod
+    def vagas_disponiveis():
+        """Retorna as vagas que estão disponiveis de um cargo"""

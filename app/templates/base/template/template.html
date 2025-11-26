@@ -29,7 +29,9 @@
 
     {# Inclui a navbar #}
     {% include 'base/template/_navbar/_navbar.html' %}
-    
+
+    {% set rota_atual = request.endpoint %}
+
     {# Container principal da página #}
     <main class="container-fluid p-0 d-flex flex-column flex-grow-1">
         <div class="container p-0 d-flex flex-column flex-grow-1">
@@ -42,7 +44,7 @@
     </main>
     
     {# Footer #}
-    <footer class="bg-custom-green-1 fw-bold text-white text-center text-nowrap mt-auto" id="ancora-final">
+    <footer class="fw-bold text-white text-center text-nowrap mt-auto {% if 'sistema_de_contratos_inclusao' in rota_atual %} bg-custom-blue-2 {% else %} bg-custom-green-1 {% endif %}" id="ancora-final">
         {% block footer %}
             {% if session.sistema_atual != 'Portal SGDP' %}
                 {{ session.sistema_atual.nome }} - {{ session.sistema_atual.versao }}

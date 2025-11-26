@@ -1,5 +1,7 @@
+{% set rota_atual = request.endpoint %}
+
 {# Bootstrap Navbar #}
-<nav class="navbar navbar-expand-lg bg-custom-green-1" id="ancora-inicio">
+<nav class="{% if 'sistema_de_contratos_inclusao' in rota_atual %} bg-custom-blue-2 {% else %} bg-custom-green-1 {% endif %} navbar navbar-expand-lg " id="ancora-inicio">
     <div class="container-fluid">
   
       {# Logo e nome do sistema #}
@@ -41,7 +43,7 @@
           <div class="dropdown d-none d-lg-block">
             <button class="btn m-2 d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <span class="fw-bold text-white me-2 text-nowrap">{{ session['servidor']['nome'] }}</span>
-              <img src="{{ url_for('static', filename='base/template/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block bg-custom-green-2 rounded-circle p-1">
+              <img src="{{ url_for('static', filename='base/template/_navbar/usuario.svg') }}" alt="" height="60" class="d-inline-block rounded-circle p-1 {% if 'sistema_de_contratos_inclusao' in rota_atual %} bg-custom-blue-1 {% else %} bg-custom-green-2 {% endif %}">
             </button>
     
             {# Menu dropdown do usuário #}
