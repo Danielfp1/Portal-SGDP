@@ -41,7 +41,7 @@
                 <th scope="col" class="text-center align-middle text-nowrap">
                     <div class="w-100">STATUS</div>
                 </th>
-                <th scope="col" class="bg-light fw-semibold text-center align-middle col-1 text-nowrap">
+                <th scope="col" class="text-center align-middle text-nowrap">
                     <div class="w-100">AÇÕES</div>
                 </th>
             </tr>
@@ -99,6 +99,34 @@
         </tbody>
     </table>
 </div>
+{# Paginação #}
+{% if pages == 0 %}
+    {% set pages = 1 %}
+{% endif %}
+
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center m-0">
+
+        <!-- Página anterior -->
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+            <a class="page-link"
+                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', simbolo=simbolo, status_inativa=status_inativa, page=page-1) }}">
+                &laquo; Página anterior
+            </a>
+        </li>
+
+        <!-- Próxima página -->
+        <li class="page-item {% if page == pages %}disabled{% endif %}">
+            <a class="page-link"
+                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', simbolo=simbolo, status_inativa=status_inativa, page=page+1) }}">
+                Próxima página &raquo;
+            </a>
+        </li>
+
+    </ul>
+</nav>
+
+<p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
 <script>
     // Selecionar / desmarcar todos os checkboxes da coluna
