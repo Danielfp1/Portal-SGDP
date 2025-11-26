@@ -39,13 +39,10 @@
                     <div class="w-100">VALOR TOTAL ESPERADO</div>
                 </th>
                 <th scope="col" class="text-center align-middle text-nowrap">
-                    <div class="w-100">INCLUSÃO CALCULO</div>
-                </th>
-                <th scope="col" class="text-center align-middle text-nowrap">
                     <div class="w-100">STATUS</div>
                 </th>
                 <th scope="col" class="bg-light fw-semibold text-center align-middle col-1 text-nowrap">
-                    <div class="w-100">ATIVAR/INATIVAR</div>
+                    <div class="w-100">AÇÕES</div>
                 </th>
             </tr>
         </thead>
@@ -61,21 +58,40 @@
                 <td class="text-start align-middle text-nowrap py-0">{{ FC.descricao }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase"
                     title="{{ FC.tipo_ocorrencia }}">{{ FC.simbolo }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas if FC.qtde_vagas!=None else "-" }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ FC.valor_total | float | format }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.inclusao_calculo }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if FC.status_inativa else "Ativa" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
-                    <div class="form-check d-flex align-items-center justify-content-center">
-                        {% if FC.status_inativa %}
-                        <input class="form-check-input row-checkbox" type="checkbox" name="status">
-                        <label class="form-check-label ms-2 text-success">Ativar</label>
-                        {% else %}
-                        <input class="form-check-input row-checkbox" type="checkbox" name="status">
-                        <label class="form-check-label ms-2 text-danger">Inativar</label>
-                        {% endif %}
-                    </div>
+                    <!-- Botão editar -->
+                    <button 
+                        class="btn btn-primary btn-sm px-2 py-0"
+                        data-bs-toggle="modal" 
+                        data-bs-target="#modalEditarFC"
+                        onclick="editarFC('{{ FC.id }}')"
+                        title="Editar"
+                    >
+                        <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                    </button>
+
+                    <!-- Botão ativar/inativar -->
+                    {% if FC.status_inativa %}
+                        <button 
+                            class="btn btn-success btn-sm px-2 py-0"
+                            onclick="ativarFC('{{ FC.id }}')"
+                            title="Ativar"
+                        >
+                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/info.svg') }}" alt="Ativar" style="width: 16px; height: 16px;">
+                        </button>
+                    {% else %}
+                        <button 
+                            class="btn btn-danger btn-sm px-2 py-0"
+                            onclick="inativarFC('{{ FC.id }}')"
+                            title="Inativar"
+                        >
+                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/cancel.svg') }}" alt="Inativar" style="width: 16px; height: 16px;">
+                        </button>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}

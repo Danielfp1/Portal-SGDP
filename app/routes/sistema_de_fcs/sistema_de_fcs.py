@@ -45,22 +45,53 @@ def menu():
 @sistema_de_fcs_e_grat_blueprint.route("/consultar_categoria")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def consultar_categoria_fcs(status_inativa=False):
-    print(">>> Rota /consultar_categoria foi chamada!")
+def consultar_categoria_fcs():
+
+    status_inativa = request.args.get("status_inativa")
+    nome_buscado = request.args.get("nome_buscado")
+    page = int(request.args.get("page", 1))
+    page_size = 15
     
-    status = request.args.get("status", "Todas", str)
-  
-    if status == "Inativas":
-        status_inativa = True
     
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"status_inativa": status_inativa}, headers={"Content-Type": "application/json"})
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"page": page, "page_size":page_size, "nome_buscado":nome_buscado, "status_inativa": status_inativa})
+    
     data = response.json()
-    categorias = data.get("gerais", [])
+    categorias = data.get("categorias_paginadas", [])
+    pages = data.get("total_paginas", 1)
+    
+
     
      # Busca o nivel de acesso do usuário
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
     
-    return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias)
+    return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
+
+
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/adicionar_categoria_fcs", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def adicionar_categoria_fcs():
+    
+    #Cria um corpo json com o que o usuario digitou pra ser enviado para a rota da API
+    corpo_json = {
+        "nome": request.form.get("nome"),
+        "qtde_esperada_vagas": int(request.form.get("qtde_esperada_vagas")),
+        "valor_total_esperado": float(request.form.get("valor_total_esperado")),
+        "status_inativa": True if request.form.get("status_inativa") == "1" else False
+    }
+
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/criar_geral',
+        json=corpo_json,
+        headers={"Content-Type": "application/json"}
+    )
+
+    if response.status_code != 200:
+        flash("Erro ao adicionar FC.", "danger")
+
+    return redirect(url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs'))
 
 
 
@@ -133,24 +164,6 @@ def analise_de_afastamento_route():
         servidores = data.get("servidores", [])
         gratificacoes = data.get("gratificacoes", [])
         pages = data.get("paginas_total", 1)
-    # if mes and ano:
-    #     response = requests_session.get(
-    #         f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
-    #         json={
-    #             "mes": mes,
-    #             "ano": ano,
-    #             "nome_servidor": nome_servidor,
-    #             "tipo_ocorrencia": tipo_ocorrencia, 
-    #             "tipo_gratificacao": tipo_gratificacao,
-    #             "page": page,
-    #             "page_size": 15
-    #         },
-    #         headers={"Content-Type": "application/json"}
-    #     )
-    #     data = response.json()
-    #     servidores = data.get("servidores", [])
-    #     gratificacoes = data.get("gratificacoes", [])
-    #     pages = data.get("paginas_total", 1)
         
     return render_template(
         'sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',

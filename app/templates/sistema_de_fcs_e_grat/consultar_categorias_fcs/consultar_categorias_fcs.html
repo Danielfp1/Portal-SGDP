@@ -6,37 +6,46 @@
 
    {# Barra de pesquisa #}
    
-  <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start rounded-0 ps-3" name="status">
-            <option value="Todas" {% if request.args.get('status') == 'Todas' %}selected{% endif %}>Categorias do sistema de fcs - Todas</option>
-            <option value="Ativas" {% if request.args.get('status') == 'Ativas' %}selected{% endif %}>Categorias do sistema de fcs - Ativas</option>
-            <option value="Inativas" {% if request.args.get('status') == 'Inativas' %}selected{% endif %}>Categorias do sistema de fcs - Inativas</option>
+    <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs') }}" method="GET">
+        <select class="btn border p-2 me-2 text-start rounded-0 ps-3" name="status_inativa">
+            <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Categorias de fcs - Todas</option>
+            <option value="Ativas" {% if request.args.get('status_inativa') == 'Ativas' %}selected{% endif %}>Categorias de fcs - Ativas</option>
+            <option value="Inativas" {% if request.args.get('status_inativa') == 'Inativas' %}selected{% endif %}>Categorias de fcs - Inativas</option>
         </select>
         <!-- Barra de pesquisa -->
-        <input type="text" class="form-control w-50" placeholder="Procurar inclusão" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Consultar</button>
-        
+        <input type="text" class="form-control w-50" placeholder="Procurar categoria" aria-label="Procurar" name="nome_buscado" value="{{ request.args.get('nome_buscado', '') }}">
+        <button class="btn btn-primary bg-custom-green-1 border-0 rounded" type="submit">Buscar</button>
     </form>
+    
+    <button class="btn btn-primary bg-custom-green-1 ms-2 border-0 rounded btn-sm"type="button"data-bs-toggle="modal"data-bs-target="#modalAdicionarFCS"><i class="bi bi-plus-lg me-1"></i> Adicionar categoria</button>
+    
     {# Tabela de inclusões #}
     <div class="table-responsive my-5">
         <table class="table table-striped table-bordered w-250">
-            <thead class="container">
-                <tr class="row-cols-auto">
-                    <!-- <t scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ID</th> -->
+            <thead>
+                <tr>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>NOME</th>
-                    <!-- <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>TABELA REFERENTE</th> -->
+                        <div class="w-100">NOME</div>
+                    </th>
+
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>QUANTIDADE DE VAGAS ESPERADA</th>
+                        <div class="w-100">QUANTIDADE DE VAGAS ESPERADA</div>
+                    </th>
+
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>VALOR TOTAL ESPERADO</th>
+                        <div class="w-100">VALOR TOTAL ESPERADO</div>
+                    </th>
+
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>STATUS</th>
+                        <div class="w-100">STATUS</div>
+                    </th>
+
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="btn btn-secondary btn-sm w-100" disabled>AÇÕES</th>
+                        <div class="w-100">AÇÕES</div>
+                    </th>
                 </tr>
             </thead>
+
 
             <tbody>
                 {% if categorias|length == 0 %}
@@ -53,6 +62,27 @@
                                 <td class="text-start align-middle text-nowrap py-0 text-uppercase">R$ {{ categoria.valor_total_esperado | int | format }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if categoria.status_inativa else "Ativa" }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
+
+                                    {% if not categoria.status_inativa %}
+                                        <!-- Se estiver ATIVA → mostra INATIVAR -->
+                                        <form action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', id=categoria.id) }}" 
+                                            method="POST" class="d-inline">
+                                            <button class="btn btn-dark btn-sm w-100 py-1">
+                                                <i class="bi bi-x-circle"></i> Inativar
+                                            </button>
+                                        </form>
+
+                                    {% else %}
+                                        <!-- Se estiver INATIVA → mostra ATIVAR -->
+                                        <form action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', id=categoria.id) }}" 
+                                            method="POST" class="d-inline">
+                                            <button class="btn btn-success btn-sm w-100 py-1">
+                                                <i class="bi bi-check-circle"></i> Ativar
+                                            </button>
+                                        </form>
+
+                                    {% endif %}
+                                </td>
                                     <button href="#" class="text-decoration-none btn px-3 py-0">
                                         <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
                                     </button>
@@ -63,9 +93,26 @@
             </tbody>
         </table>
     </div>
+    {# Paginação #}
+        {% if pages == 0 %}
+            {% set pages = 1 %}
+        {% endif %}
+        <nav aria-label="Page navigation example">
+            <ul class="pagination justify-content-center m-0">
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link" 
+                        href="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', status_inativa=status_inativa, nome_buscado=nome_buscado, page=page-1) }}">&laquo; Página anterior</a>
+                </li>
+                <li class="page-item {% if page == pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', status_inativa=status_inativa, nome_buscado=nome_buscado, page=page+1) }}">Próxima página &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+        <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     <!-- <script>
       const categorias = {{ categorias|tojson }};
       console.log("Categorias recebidas:", categorias);
     </script> -->
-   
+    
+    {% include 'sistema_de_fcs_e_grat/consultar_categorias_fcs/modal_adicionar_categorias_fcs/modal_adicionar_categorias_fcs.html' %}
 {% endblock %}
