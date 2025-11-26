@@ -2,7 +2,7 @@
 # Imports
 # =========================================================================================================
 
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import Integer, Float, String, CHAR
 
@@ -22,21 +22,21 @@ if TYPE_CHECKING:
 class RankingLP(db.Model):
     __tablename__ = 'SGDP_SISTEMA_LP_RANKING'
 
-    id:               Mapped[int]   = mapped_column(primary_key=True)
+    id:               Mapped[int]             = mapped_column(primary_key=True)
 
-    vinculo_id:       Mapped[int]   = mapped_column(
+    vinculo_id:       Mapped[int]             = mapped_column(
         db.ForeignKey('SGDP_VINCULOS.id'),
         nullable=False
     )
 
-    meses_adquiridos: Mapped[int]   = mapped_column(Integer, nullable=False, default=0)
-    meses_usufruidos: Mapped[int]   = mapped_column(Integer, nullable=False, default=0)
-    tempo_de_cargo:   Mapped[float] = mapped_column(Float, nullable=False)
+    meses_adquiridos: Mapped[int]             = mapped_column(Integer, nullable=False, default=0)
+    meses_usufruidos: Mapped[int]             = mapped_column(Integer, nullable=False, default=0)
+    tempo_de_cargo:   Mapped[float]           = mapped_column(Float, nullable=False)
 
-    aposentadoria:    Mapped[str]   = mapped_column(String(25), nullable=False)  # Sim | Não | Processo em andamento
-    tipo_cargo:       Mapped[str]   = mapped_column(String(5), nullable=False)  # Admin | Prof
+    aposentadoria:    Mapped[Optional[str]]   = mapped_column(String(25), nullable=True)  # Sim | Não | Processo em andamento
+    tipo_cargo:       Mapped[str]             = mapped_column(String(5), nullable=False)  # Admin | Prof
 
-    registro_id:      Mapped[int]   = mapped_column(
+    registro_id:      Mapped[int]             = mapped_column(
         db.ForeignKey('SGDP_SISTEMA_LP_REGISTROS_CALCULO.id'),
         nullable=False
     )
