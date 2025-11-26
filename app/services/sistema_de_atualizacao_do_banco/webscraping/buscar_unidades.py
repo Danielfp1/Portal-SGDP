@@ -9,9 +9,7 @@ from datetime import datetime
 import time
 
 # Imports de terceiros
-from flask import session
 from selenium.webdriver.common.by import By
-from selenium.common import exceptions
 
 # Imports locais
 from app.utils.pandas_utils import exportar_para_excel
@@ -19,6 +17,7 @@ from app.utils.selenium_utils import iniciar_chrome, click, send_keys, clear, cl
 from app.utils.expresso_utils import realizar_login, realizar_login_with_credentials
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_UNIDADES
 from app.utils.multiprocessing_utils import criar_processos, criar_threads
+from app.utils.rhnet_utils import acessar_rhnet
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -192,7 +191,7 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_threads(_extrair_detalhes_unidades, unidades, 6, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
+    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 6, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
     
     logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades, PATH_UNIDADES)

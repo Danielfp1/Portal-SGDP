@@ -111,7 +111,7 @@ def criar_threads(func, list, num_threads, args={}) -> list:
     return list
 
 
-def criar_processos(func: callable, lista: list, num_processos: int, args: dict = {}) -> list:
+def criar_processos(func: callable, list: list, num_processos: int, args: dict = {}) -> list:
     """
     Divide a lista em grupos e executa a função em paralelo em cada grupo usando processos.
 
@@ -126,22 +126,29 @@ def criar_processos(func: callable, lista: list, num_processos: int, args: dict 
     """
 
     # Divide a lista em grupos a serem processados por cada processo
-    grupos = _split_list_into_chunks(lista, num_processos)
+    grupos = _split_list_into_chunks(list, num_processos)
 
     # Define a função parcial com os parâmetros fixos para facilitar o mapeamento de processos
     func = partial(func, **args)
 
-    # Cria um pool de processos
-    with multiprocessing.Pool(processes=num_processos) as pool:
-        resultados = pool.map(func, grupos)
+    # Cria os processos
+    processos = []
+    for grupo in grupos:
+        p = multiprocessing.Process(target=func, args=(grupo,))
+        processos.append(p)
+        p.start()
 
-    # Junta os grupos processados
-    lista_processada = []
-    for resultado in resultados:
-        lista_processada.extend(resultado)
+    # Espera os processos terminarem
+    for p in processos:
+        p.join()
+
+    # Junta os grupos
+    list = []
+    for grupo in grupos:
+        list.extend(grupo)
 
     # Retorna a lista processada
-    return lista_processada
+    return list
 
 
 def kill_process_tree(pid):
