@@ -35,7 +35,7 @@ except ImportError:
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-    from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
 
 # ==================================================================================================================================================================
@@ -47,7 +47,7 @@ num_processos = 10
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
-
+    
 
 def buscar_registros_db():
     """
@@ -147,7 +147,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
 
     # Inicia a variável do driver
     driver = None
-
+    
     # Percorre a lista de servidores
     for row in rows:
 
@@ -179,7 +179,10 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                 except:
                     driver = finalizar_driver()
 
-
+    # Finaliza o driver ao terminar o processamento
+    driver = finalizar_driver()
+    
+    
 def atualizar_db(result):
     """
     Atualiza os registros no banco de dados.
@@ -274,22 +277,24 @@ def buscar_ocorrencias():
     logging.info("Iniciando busca de ocorrências.")
     not_finished = True
     while not_finished:
+        
+        # Inicia os processos para buscar os afastamentos
         processes = []
         for chunk in chunks:
             p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
             processes.append(p)
             p.start()
 
+        # Aguarda os processos finalizarem ou o tempo limite
         for p in processes:
-            p.join(timeout=8 * 3600)  # 8 hours in seconds
-
+            p.join(timeout=6 * 3600)  # 6 hours in seconds 
+    
+        # Limpa os recursos dos processos que não finalizaram
         not_finished = False
         for p in processes:
             if p.is_alive():
                 not_finished = True
-                p.terminate()
-                p.join()
-                time.sleep(5)
+                kill_process_tree(p.pid)
         
     logging.info("Atualização de ocorrências finalizada.")
     writer_process.join()

@@ -6,6 +6,7 @@
 import multiprocessing
 import threading
 from functools import partial
+import psutil
 
 # Imports de terceiros
 
@@ -141,3 +142,20 @@ def criar_processos(func: callable, lista: list, num_processos: int, args: dict 
 
     # Retorna a lista processada
     return lista_processada
+
+
+def kill_process_tree(pid):
+    """
+    Mata o processo e todos os seus processos filhos.
+    Args:
+        pid (int): ID do processo a ser morto.
+    Returns:
+        None
+    """
+    try:
+        parent = psutil.Process(pid)
+        for child in parent.children(recursive=True):
+            child.kill()
+        parent.kill()
+    except psutil.NoSuchProcess:
+        pass
