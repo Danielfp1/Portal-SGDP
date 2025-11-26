@@ -54,11 +54,12 @@ class Sistema(db.Model):
 # Métodos da classe
 # =================================================================================================================================================================
 
+    @property
     def avisos_ativos(self) -> List['Aviso']:
         """Retorna a lista de avisos ativos para o sistema."""
         agora = datetime.now()
-        return [aviso for aviso in self.avisos if aviso.data_fim > agora]
+        return [aviso.to_dict() for aviso in self.avisos if aviso.data_fim > agora]
     
     def to_dict(self) -> dict:
         """Método to_dict personalizado para a classe."""
-        return {'id': self.id, 'nome': self.nome, 'versao': self.versao, 'desktop': self.desktop, 'web': self.web, 'desenvolvimento': self.desenvolvimento, 'bloqueado': self.bloqueado, 'atualizado_em': self.atualizado_em, 'criado_em': self.criado_em, 'avisos': [aviso.to_dict() for aviso in self.avisos]}
+        return {'id': self.id, 'nome': self.nome, 'versao': self.versao, 'desktop': self.desktop, 'web': self.web, 'desenvolvimento': self.desenvolvimento, 'bloqueado': self.bloqueado, 'atualizado_em': self.atualizado_em, 'criado_em': self.criado_em, 'avisos': self.avisos_ativos}

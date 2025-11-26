@@ -111,6 +111,12 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
 
                     # Verifica se o sistema do usuário está atualizado
                     atualizar_sistema()
+                    
+                    # Verifica se há avisos e marca como lidos durante a sessão
+                    for aviso in acesso["sistema"]["avisos"]:
+                        if not aviso.get("lido"):
+                            flash(aviso["mensagem"], "info")
+                            aviso["lido"] = True
 
                     # Retorna a função decorada
                     return f(*args, **kwargs)
