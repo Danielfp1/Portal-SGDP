@@ -17,6 +17,9 @@ if TYPE_CHECKING:
     from app.models.sistema_de_progressao_horizontal.ProgressaoHorizontal import ProgressaoHorizontal
 
 class DetalhesProgressaoHorizontal(db.Model):
+    # Define o nome da tabela no banco de dados
+    __tablename__ = 'SGDP_SISTEMA_PROGRESSAO_HORIZONTAL_DETALHES'
+
     id:                         Mapped[int] = mapped_column(primary_key=True)
     ph_id:                      Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_PROGRESSAO_HORIZONTAL.id")) # Id referente a
     vinculo_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
