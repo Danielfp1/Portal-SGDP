@@ -87,43 +87,43 @@ def acesso_requerido(sistema: str, descricao_nivel_minimo: str):
                 flash("Verifique seu acesso à pasta Z.", "error")
                 return redirect(url_for('home_page.home'))
 
-            # Busca o nível de acesso mínimo no banco de dados
             try:
-                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/nivel_acesso_by_descricao', json={"descricao": descricao_nivel_minimo})
-                nivel = response.json()["data"]
+                
+                # Busca o nível de acesso mínimo no banco de dados
+                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_acessos/verificar_acesso', json={"usuario_id": session["usuario"]["id"], "sistema": sistema, "nivel_acesso_minimo": descricao_nivel_minimo})
+                json = response.json()
+                data = json.get("data")
+                
+                if json["status"] != "success":
+                    flash(json.get("message"), "error")
+                    return redirect(url_for('home_page.home'))
+
+                # Verifica se o sistema está bloqueado para novos acessos
+                if data["sistema"]["bloqueado"]:
+                    flash(f"O sistema {sistema} está temporariamente bloqueado para novos acessos.", "warning")
+                    return redirect(url_for('home_page.home'))
+
+                # Verifica se há avisos e marca como lidos durante a sessão
+                session["avisos_lidos"] = session.get("avisos_lidos", {})
+                for aviso in data["sistema"]["avisos"]:
+                    if not session["avisos_lidos"].get(str(aviso["id"])):
+                        flash(aviso["mensagem"], "info")
+                        session["avisos_lidos"][str(aviso["id"])] = True
+
+                # Seta o sistema que o usuário está acessando na sessão
+                session["sistema_atual"] = data["sistema"]
+                session["nivel_acesso_atual"] = data["nivel_acesso"]
+
+                # Verifica se o sistema do usuário está atualizado
+                atualizar_sistema()
+
+                # Retorna a função decorada
+                return f(*args, **kwargs)
+            
             except Exception as e:
                 logging.error(f"Erro ao buscar nível de acesso: {e}")
                 flash("Erro ao buscar nível de acesso.", "error")
                 return redirect(url_for('home_page.home'))
-
-            # Verifica se o nível de acesso mínimo foi encontrado
-            if not nivel:
-                flash(f"Nível de acesso não encontrado: {descricao_nivel_minimo}.", "error")
-                return redirect(url_for('home_page.home'))
-
-            # Verifica se o usuário possui permissões suficientes para acessar o sistema e atualiza as variáveis de sessão
-            for acesso in session["acessos"]:
-                if acesso["sistema"]["nome"] == sistema and acesso["nivel_acesso_id"] >= nivel["id"]:
-
-                    # Seta o sistema que o usuário está acessando na sessão
-                    session["sistema_atual"] = acesso["sistema"]
-                    session["nivel_acesso_atual"] = acesso["nivel_acesso"]
-
-                    # Verifica se o sistema do usuário está atualizado
-                    atualizar_sistema()
-                    
-                    # Verifica se há avisos e marca como lidos durante a sessão
-                    for aviso in acesso["sistema"]["avisos"]:
-                        if not aviso.get("lido"):
-                            flash(aviso["mensagem"], "info")
-                            aviso["lido"] = True
-
-                    # Retorna a função decorada
-                    return f(*args, **kwargs)
-
-            # Mensagem de erro
-            flash(f"Usuário não possui os acessos necessários para acessar o sistema: {sistema} - {nivel["descricao"]}.", "error")
-            return redirect(url_for('home_page.home'))
 
         return decorated_function
     
