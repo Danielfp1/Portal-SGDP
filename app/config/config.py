@@ -377,7 +377,7 @@ def initialize_models():
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
-
+    from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
 
 
 def configure_db(app) -> None:
