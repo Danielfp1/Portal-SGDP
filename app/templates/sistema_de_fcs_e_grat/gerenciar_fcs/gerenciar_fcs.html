@@ -62,7 +62,7 @@
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase"
                     title="{{ FC.tipo_ocorrencia }}">{{ FC.simbolo }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas if FC.qtde_vagas!=None else "-" }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ FC.valor_total | float | format }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "%.2f"|format(FC.valor_total) }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if FC.status_inativa else "Ativa" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
@@ -74,7 +74,7 @@
                         onclick="editarFC('{{ FC.id }}')"
                         title="Editar"
                     >
-                        <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
+                        <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                     </button>
 
                     <!-- Botão ativar/inativar -->
@@ -84,7 +84,7 @@
                             onclick="ativarFC('{{ FC.id }}')"
                             title="Ativar"
                         >
-                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/info.svg') }}" alt="Ativar" style="width: 16px; height: 16px;">
+                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/info.svg') }}" alt="Ativar" style="width: 16px; height: 16px;">
                         </button>
                     {% else %}
                         <button 
@@ -92,7 +92,7 @@
                             onclick="inativarFC('{{ FC.id }}')"
                             title="Inativar"
                         >
-                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/gerenciar_fcs/cancel.svg') }}" alt="Inativar" style="width: 16px; height: 16px;">
+                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/cancel.svg') }}" alt="Inativar" style="width: 16px; height: 16px;">
                         </button>
                     {% endif %}
                 </td>
