@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import multiprocessing
 import os
 import logging
 from datetime import datetime
@@ -80,7 +81,7 @@ def _extrair_unidades() -> list:
         return unidades
 
 
-def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> list:
+def _extrair_detalhes_unidades(unidades: list, username: str, password: str, result_queue: multiprocessing.Queue) -> list:
     """
     Extrai detalhes das unidades administrativas.
 
@@ -142,7 +143,8 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
                         time.sleep(1)
                         unidade['unidade_superior'] = driver.find_element(By.NAME, 'codUnidadeAdmSuperior').get_attribute('value')
 
-                # Clica em OK
+                # Adiciona na fila
+                result_queue.put(unidade)
                 sucesso = True
 
                 # Clica em OK
@@ -168,9 +170,6 @@ def _extrair_detalhes_unidades(unidades: list, username: str, password: str) -> 
     # Fecha o driver
     driver.quit()
 
-    # Retorna lista de unidades
-    return unidades
-
 
 # ==================================================================================================================================================================
 # Função principal
@@ -191,10 +190,14 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    unidades = criar_processos(_extrair_detalhes_unidades, unidades, 6, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso")})
+    result_queue = multiprocessing.Queue()
+    criar_processos(_extrair_detalhes_unidades, unidades, 5, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso"), "result_queue": result_queue})
+    unidades_detalhadas = []
+    while not result_queue.empty():
+        unidades_detalhadas.append(result_queue.get())
     
     logging.info("Exportando unidades para Excel.")
-    exportar_para_excel(unidades, PATH_UNIDADES)
+    exportar_para_excel(unidades_detalhadas, PATH_UNIDADES)
 
     logging.info("Unidades extraídas com sucesso.")
     return {"message": "Unidades extraídas com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
