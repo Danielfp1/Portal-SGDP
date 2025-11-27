@@ -20,6 +20,8 @@ try:
     from app.utils.db_utils import set_ultima_atualizacao
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.config.db import db
+    from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_PROCESSOS_SEI
+    from app.utils.pandas_utils import exportar_para_excel
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
     from app.config.config import create_context
@@ -29,6 +31,8 @@ except ImportError:
     from app.utils.db_utils import set_ultima_atualizacao
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.config.db import db
+    from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_PROCESSOS_SEI
+    from app.utils.pandas_utils import exportar_para_excel
 
 # ==================================================================================================================================================================
 # Variáveis globais
@@ -40,7 +44,7 @@ except ImportError:
 # ==================================================================================================================================================================
 
 
-def buscar_processos_sei():
+def _extrair_processos_sei():
 
     # Inicia o SEI
     driver = iniciar_chrome(implicit_wait=10)
@@ -76,45 +80,24 @@ def buscar_processos_sei():
         df_temp = pd.DataFrame(processos)
         df_temp['unidade'] = unidade
         df_processos = pd.concat([df_processos, df_temp], ignore_index=True)
-
-    # Envia para a base de dados
-    for i in df_processos.index:
-        processo = ProcessosSEI(data=datetime.now().date(),
-                                unidade=df_processos.at[i, 'unidade'],
-                                processo=df_processos.at[i, 'processo'],
-                                atribuicao=df_processos.at[i, 'atribuicao'],
-                                anotacao=df_processos.at[i, 'anotacao'],
-                                tipo=df_processos.at[i, 'tipo'],
-                                especificacao=df_processos.at[i, 'especificacao'],
-                                prioridade=df_processos.at[i, 'prioridade'],
-                                interessados=df_processos.at[i, 'interessados'],
-                                observacao=df_processos.at[i, 'observacao'],
-                                controle_de_prazo=df_processos.at[i, 'controle_de_prazo'],
-                                para_devolver=df_processos.at[i, 'para_devolver'],
-                                aguardando_retorno=df_processos.at[i, 'aguardando_retorno'],
-                                ultima_movimentacao=int(df_processos.at[i, 'ultima_movimentacao']),
-                                marcadores=df_processos.at[i, 'marcadores'])
-        db.session.add(processo)
-    db.session.commit()
-    df_processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
-    set_ultima_atualizacao("SGDP_PROCESSOS_SEI")
-    return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+    
+    return df_processos
 
 
-# =================================================================================================================================================================
-# Script
-# =================================================================================================================================================================
+def buscar_processos_sei() -> dict:
+    """
+    Inicia o webscraping, extrai as referencias do sistema RHNet e exporta para um arquivo Excel.
 
+    Returns:
+        dict: Mensagem de sucesso ou erro.
+    """
 
-if __name__ == "__main__":
+    logging.info("Extraindo referencias.")
+    processos = _extrair_processos_sei()
 
-    # Configura o ambiente
-    app = create_context()
-    with app.app_context():
+    logging.info("Exportando processos para Excel.")
+    processos.to_excel(PATH_PROCESSOS_SEI, index=False)
+    processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
 
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao', json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"), "password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")}, headers={"Content-Type": "application/json"})
-        data = response.json()
-        requests_session.headers.update({"Authorization": f'Bearer {data["jwt"]}'})
-
-        # Executa a função
-        buscar_processos_sei()
+    logging.info("Processos extraídos com sucesso.")
+    return {"message": "Processos extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
