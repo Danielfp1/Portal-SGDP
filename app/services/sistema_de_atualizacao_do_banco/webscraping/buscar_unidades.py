@@ -190,13 +190,13 @@ def buscar_unidades() -> dict:
     unidades = _extrair_unidades()
 
     logging.info("Extraindo detalhes das unidades administrativas.")
-    result_queue = multiprocessing.Queue()
+    result_queue = multiprocessing.Manager().Queue()
     criar_processos(_extrair_detalhes_unidades, unidades, 5, args={"username": os.getenv("usuario_Expresso"), "password": os.getenv("senha_Expresso"), "result_queue": result_queue})
+    
+    logging.info("Exportando unidades para Excel.")
     unidades_detalhadas = []
     while not result_queue.empty():
         unidades_detalhadas.append(result_queue.get())
-    
-    logging.info("Exportando unidades para Excel.")
     exportar_para_excel(unidades_detalhadas, PATH_UNIDADES)
 
     logging.info("Unidades extraídas com sucesso.")
