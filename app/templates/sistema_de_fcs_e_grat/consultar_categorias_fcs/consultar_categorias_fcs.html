@@ -8,7 +8,7 @@
    <div class="d-flex align-items-center my-3">
     
         <!-- FORM da busca -->
-        <form class="input-group me-2" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs') }}" method="GET">
+        <form class="input-group" action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs') }}" method="GET">
             <select class="btn border p-2 me-2 text-start rounded-0 ps-3" name="status_inativa">
                 <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Categorias de fcs - Todas</option>
                 <option value="Ativas" {% if request.args.get('status_inativa') == 'Ativas' %}selected{% endif %}>Categorias de fcs - Ativas</option>
@@ -18,13 +18,13 @@
             <input type="text" class="form-control w-50" placeholder="Procurar categoria"
                 aria-label="Procurar" name="nome_buscado"
                 value="{{ request.args.get('nome_buscado', '') }}">
-            <button class="btn btn-primary bg-custom-green-1 border-0 rounded" type="submit">
+            <button class="btn btn-primary bg-custom-green-1 border-0 rounded px-4 py-2" type="submit">
                 Buscar
             </button>
         </form>
 
         <!-- BOTÃO FORA DO FORM, MAS AO LADO -->
-        <button class="btn btn-primary btn-sm ms-0 bg-custom-green-1 border-0 rounded py-0 px-2"type="button"data-bs-toggle="modal"data-bs-target="#modalAdicionarFCS">+ Adicionar</button>
+        <button class="btn btn-primary bg-custom-green-1 border-0 rounded ms-2 px-4 py-2" type="button"data-bs-toggle="modal"data-bs-target="#modalAdicionarFCS">Adicionar</button>
 
     </div>
     {# Tabela de inclusões #}
@@ -33,7 +33,7 @@
             <thead>
                 <tr>
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
-                        <div class="w-100">NOME</div>
+                        <div class="w-100">NOME DA CATEGORIA</div>
                     </th>
 
                     <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">
@@ -63,37 +63,40 @@
                 {% else %}
                     {% for categoria in categorias %}
                             <tr>
-                                <!-- <td class="text-center align-middle text-nowrap py-0">{{ categoria.id }}</td> -->
                                 <td class="text-start align-middle text-nowrap py-0">{{ categoria.nome }}</td>
-                                <!-- <td class="text-start align-middle text-nowrap py-0 text-uppercase">{{ categoria.tabela_referente }}</td> -->
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ categoria.qtde_esperada_vagas }}</td>
-                                <td class="text-start align-middle text-nowrap py-0 text-uppercase">R$ {{ categoria.valor_total_esperado | int | format }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "%.2f"|format(categoria.valor_total_esperado) }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if categoria.status_inativa else "Ativa" }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-
-                                    {% if not categoria.status_inativa %}
-                                        <!-- Se estiver ATIVA → mostra INATIVAR -->
-                                        <form action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', id=categoria.id) }}" 
-                                            method="POST" class="d-inline">
-                                            <button class="btn btn-dark btn-sm w-100 py-1">
-                                                <i class="bi bi-x-circle"></i> Inativar
-                                            </button>
-                                        </form>
-
-                                    {% else %}
-                                        <!-- Se estiver INATIVA → mostra ATIVAR -->
-                                        <form action="{{ url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', id=categoria.id) }}" 
-                                            method="POST" class="d-inline">
-                                            <button class="btn btn-success btn-sm w-100 py-1">
-                                                <i class="bi bi-check-circle"></i> Ativar
-                                            </button>
-                                        </form>
-
-                                    {% endif %}
-                                </td>
-                                    <button href="#" class="text-decoration-none btn px-3 py-0">
-                                        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    <!-- Botão editar -->
+                                    <button 
+                                        class="btn btn-primary btn-sm px-2 py-0"
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#modalEditarFC"
+                                        onclick="editarFC('{{ categoria.id }}')"
+                                        title="Editar"
+                                    >
+                                        <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                                     </button>
+
+                                    <!-- Botão ativar/inativar -->
+                                    {% if categoria.status_inativa %}
+                                        <button 
+                                            class="btn btn-success btn-sm px-2 py-0"
+                                            onclick="ativarFC('{{ categoria.id }}')"
+                                            title="Ativar"
+                                        >
+                                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/info.svg') }}" alt="Ativar" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% else %}
+                                        <button 
+                                            class="btn btn-danger btn-sm px-2 py-0"
+                                            onclick="inativarFC('{{ categoria.id }}')"
+                                            title="Inativar"
+                                        >
+                                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/cancel.svg') }}" alt="Inativar" style="width: 16px; height: 16px;">
+                                        </button>
+                                    {% endif %}
                                 </td>
                             </tr>
                     {% endfor %}
