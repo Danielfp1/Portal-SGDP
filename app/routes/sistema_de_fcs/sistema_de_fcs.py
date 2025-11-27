@@ -7,14 +7,11 @@ import os
 from datetime import date
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
-from sqlalchemy import create_engine
 
 # Imports locais
-from app.utils.formatacoes_utils import formatar_cpf
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
-from app.utils.log_utils import registrar_log
-from app.services.sistema_de_acessos.sistema_de_acessos import (get_acessos_paginated)
+
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 ################################################################################################################################################################################################
 # Blueprint
@@ -52,16 +49,12 @@ def consultar_categoria_fcs():
     page = int(request.args.get("page", 1))
     page_size = 15
     
-    
     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"page": page, "page_size":page_size, "nome_buscado":nome_buscado, "status_inativa": status_inativa})
     
     data = response.json()
     categorias = data.get("categorias_paginadas", [])
     pages = data.get("total_paginas", 1)
     
-
-    
-     # Busca o nivel de acesso do usuário
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
     
     return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
@@ -72,7 +65,6 @@ def consultar_categoria_fcs():
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def adicionar_categoria_fcs():
     
-    #Cria um corpo json com o que o usuario digitou pra ser enviado para a rota da API
     corpo_json = {
         "nome": request.form.get("nome"),
         "qtde_esperada_vagas": int(request.form.get("qtde_esperada_vagas")),
