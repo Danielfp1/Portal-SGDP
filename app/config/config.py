@@ -48,6 +48,7 @@ from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pg
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
 from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
+from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema_de_aposentadoria_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 
@@ -93,6 +94,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
+    app.config['Sistema de Aposentadoria'] = '0.0.1'
 
 
 def configure_blueprints(app) -> None:
@@ -123,6 +125,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
+    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     
