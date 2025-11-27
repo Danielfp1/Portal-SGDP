@@ -13,7 +13,7 @@ import pandas as pd
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS
 from app.models.base.Cargo import Cargo
-from app.utils.db_utils import set_ultima_atualizacao
+from app.utils.db_utils import set_ultima_atualizacao, get_ultima_atualizacao_date, get_ultima_atualizacao_datetime
 from app.utils.pandas_utils import return_updates, update_to_html
 
 # =================================================================================================================================================================
