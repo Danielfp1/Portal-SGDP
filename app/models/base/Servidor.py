@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
+    from app.models.sistema_de_aposentadoria.Analista import Analista
 
 # =================================================================================================================================================================
 # Model de Servidor
@@ -60,6 +61,7 @@ class Servidor(db.Model, UserMixin):
     processos:         Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='servidor')
     dados_servidor:    Mapped["DadosServidor"] = db.relationship("DadosServidor", back_populates='servidor')
     pendencias_sfr:    Mapped[List["PendenciaSFR"]] = db.relationship("PendenciaSFR", back_populates='servidor')
+    analistas:         Mapped[List["Analista"]] = db.relationship("Analista", back_populates='servidor')
 
 # =================================================================================================================================================================
 # Métodos da classe
