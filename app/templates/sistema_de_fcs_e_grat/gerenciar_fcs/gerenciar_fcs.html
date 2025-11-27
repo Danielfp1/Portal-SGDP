@@ -5,20 +5,23 @@
 <h1 class="text-center my-3">GERENCIAR FCs</h1>
 
 {# Barra de pesquisa #}
-<div class="d-flex justify-content-center">
-    <form class="input-group my-3"
+<div class="d-flex align-items-center my-3">
+
+    <form class="input-group"
         action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route') }}" method="GET">
 
-        <select class="btn border p-2 text-start rounded-0 ps-3" name="status_inativa">
+        <select class="btn border me-2 text-start rounded-0 ps-3" name="status_inativa">
             <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Todas</option>
             <option value="Ativas" {% if request.args.get('status_inativa')=='Ativas' %}selected{% endif %}>Ativas</option>
             <option value="Inativas" {% if request.args.get('status_inativa')=='Inativas' %}selected{% endif %}>Inativas</option>
         </select>
 
-        <input type="text" class="form-control" placeholder="Procurar símbolo" aria-label="Procurar símbolo"
+        <input type="text" class="form-control" placeholder="Procurar símbolo" 
+            aria-label="Procurar símbolo"
             name="simbolo" value="{{ request.args.get('simbolo', '') }}">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Consultar</button>
+        <button class="btn btn-primary bg-custom-green-1 border-0 px-4 py-2" type="submit">Consultar</button>
     </form>
+    <button class="btn btn-primary bg-custom-green-1 border-0 rounded ms-2 px-4 py-2" type="button" data-bs-toggle="modal" data-bs-target="#modalCadastrarFCs">Cadastrar</button>
 </div>
 
 {# Tabela de inclusões #}
@@ -128,12 +131,21 @@
 
 <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
-<script>
-    // Selecionar / desmarcar todos os checkboxes da coluna
-    document.getElementById('select-all').addEventListener('change', function() {
-        let checkboxes = document.querySelectorAll('.row-checkbox');
-        checkboxes.forEach(cb => cb.checked = this.checked);
-    });
-</script>
+{# Botões do final da página. Substitui o botão de voltar original #}
+<div class="position-relative mt-auto mb-3">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('btn-voltar').remove()
+        })
+    </script>
+
+    <a href="{{ url_for('sistema_de_fcs_e_grat.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+</div>
+
+{# Modais #}
+{% include 'sistema_de_fcs_e_grat/gerenciar_fcs/_modal_cadastrar_fcs/_modal_cadastrar_fcs.html' %}
 
 {% endblock %}
