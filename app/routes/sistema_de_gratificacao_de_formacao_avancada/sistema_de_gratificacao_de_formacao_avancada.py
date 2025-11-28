@@ -20,7 +20,7 @@ from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_parecer_via_A
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_concessao_via_API import gerar_concessao
 from app.services.sistema_de_gratificacao_de_formacao_avancada.rhnet_inserir_gratificacao import incluir_rhnet
 from app.services.sistema_de_gratificacao_de_formacao_avancada.sei_despacho_final_via_API import gerar_despacho_sei
-from app.utils.sei_API_utils import requisicao_consultar_processo, requisicao_consultar_documento, requisicao_enviar_processo
+from app.utils.sei_API_utils import requisicao_concluir_processo, requisicao_consultar_processo, requisicao_consultar_documento, requisicao_enviar_processo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -62,6 +62,11 @@ def consultar_processos_page():
         response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_processos', json={"status": status, "mes_referencia": mes_referencia, "query": query, "page": page, "page_size": 10}, headers={"Content-Type": "application/json"})
         data = response.json()
         
+        if data['status'] == "error":
+            flash(data['message'], data['status'])
+            logging.error(f"{data['message']} - traceback: {data['traceback']}")
+            return redirect(url_for('sistema_de_gratificacao_de_formacao_avancada.menu', **request.args))
+
         return render_template("sistema_de_gratificacao_de_formacao_avancada/consultar_processos/consultar_processos.html", 
                                processos=data['processos'],
                                status=status,
@@ -70,6 +75,7 @@ def consultar_processos_page():
                                page=page,
                                pages=data['paginas_total'],
                                meses_referencia=data['meses_referencia'],
+                               total_processos=data['total_processos']
                             )
     
     except Exception as e:
@@ -323,7 +329,7 @@ def analisar_processos_page():
     data = response.json()
 
     if data['status'] == "error":
-        flash(data['messege'], 'error')
+        flash(data['message'], 'error')
         return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/analisar_processos/analisar_processos.html", processos=data['processos'])
@@ -339,7 +345,8 @@ def automatizar_gevan_page():
     data = response.json()
     
     if data['status'] == "error":
-        flash(data['messege'], 'error')
+        flash(data['message'], 'error')
+        logging.error(f"{data['message']} - Traceback: {data['traceback']}")
         return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.menu", **request.args))
 
     return render_template("sistema_de_gratificacao_de_formacao_avancada/automatizar_gevan/automatizar_gevan.html", processos=data['processos'])
@@ -429,7 +436,7 @@ def analisar_processo():
     """
     id = request.form.get("inputIdProcessoAnalisar")
     processo = request.form.get("inputProcessoAnalisar")
-    resposta = request.form.get("txtResposta")
+    resposta = request.form.get("txtResposta", "")
     acao = request.form.get("inputAcao")
 
     try:
@@ -485,6 +492,11 @@ def assinar_processo():
         response_enviar_data = response_enviar.json()
         if response_enviar_data['status'] == 'error':
             raise Exception(f"Não foi possível enviar processo para as unidades necessárias.")
+        
+        response_concluir_processo = requisicao_concluir_processo('23073', processo)
+        response_enviar_data = response_concluir_processo.json()
+        if response_enviar_data['status'] == 'error':
+            raise Exception(f"Não foi possível concluir o processo na unidade CEAT.")
         
         # chama o service pra fazer a requisição para a API
         data = assinar_processo_service(id, decisao)   

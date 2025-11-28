@@ -111,6 +111,15 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
     )
     return response
 
+def requisicao_concluir_processo(idUnidade, protocoloProcedimento):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/concluir_processo',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": protocoloProcedimento
+        },
+    )
+    return response
 
 def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
     response = requests_session.post(

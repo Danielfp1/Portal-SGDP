@@ -5,7 +5,7 @@
                 <h1 class="text-center fw-bold my-3">EDITAR PROCESSO</h1>
             </div>
             <div class="modal-body">
-                <form class="mt-2 mb-2 px-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.editar_processo') }}" method="POST">
+                <form class="mt-2 mb-2 px-3" action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.editar_processo', **request.args) }}" method="POST">
                     <h4 class="form-label mt-2">Dados Processo</h4>
                     <div class="row g-3 mt-2 gap-3">
                         <div class="col-2">
