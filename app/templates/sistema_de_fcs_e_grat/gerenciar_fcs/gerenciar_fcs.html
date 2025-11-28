@@ -8,7 +8,7 @@
 <div class="d-flex align-items-center my-3">
 
     <form class="input-group"
-        action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route') }}" method="GET">
+        action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs') }}" method="GET">
 
         <select class="btn border me-2 text-start rounded-0 ps-3" name="status_inativa">
             <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Todas</option>
@@ -62,7 +62,7 @@
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase"
                     title="{{ FC.tipo_ocorrencia }}">{{ FC.simbolo }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas if FC.qtde_vagas!=None else "-" }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "%.2f"|format(FC.valor_total) }}</td>
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "{:,.2f}".format(FC.valor_total).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if FC.status_inativa else "Ativa" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
@@ -113,7 +113,7 @@
         <!-- Página anterior -->
         <li class="page-item {% if page == 1 %}disabled{% endif %}">
             <a class="page-link"
-                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', simbolo=simbolo, status_inativa=status_inativa, page=page-1) }}">
+                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs', simbolo=simbolo, status_inativa=status_inativa, page=page-1) }}">
                 &laquo; Página anterior
             </a>
         </li>
@@ -121,7 +121,7 @@
         <!-- Próxima página -->
         <li class="page-item {% if page == pages %}disabled{% endif %}">
             <a class="page-link"
-                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs_route', simbolo=simbolo, status_inativa=status_inativa, page=page+1) }}">
+                href="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs', simbolo=simbolo, status_inativa=status_inativa, page=page+1) }}">
                 Próxima página &raquo;
             </a>
         </li>

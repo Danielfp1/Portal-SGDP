@@ -60,6 +60,19 @@ def consultar_categoria_fcs():
     return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
 
 
+@sistema_de_fcs_e_grat_blueprint.route("/get_lista_gerais")
+@login_requerido()
+def get_lista_gerais():
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lista_gerais')
+    data = response.json()
+    if data.get("status") != "success":
+        return ["Erro ao buscar categorias de FCs."]
+    else:
+        categorias = data.get("categorias", [])
+
+    return categorias
+
+
 @sistema_de_fcs_e_grat_blueprint.route("/adicionar_categoria_fcs", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
@@ -88,7 +101,7 @@ def adicionar_categoria_fcs():
 @sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def gerenciar_fcs_route(simbolo=None):
+def gerenciar_fcs(simbolo=None):
 
     simbolo = request.args.get("simbolo")  
     status_inativa = request.args.get("status_inativa")
@@ -104,6 +117,35 @@ def gerenciar_fcs_route(simbolo=None):
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
     return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo,status_inativa=status_inativa, page=page, pages=pages)
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/cadastrar_nova_fc", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def cadastrar_nova_fc():
+    dados_json = {
+        "id_geral": request.form.get("id_geral"),
+        "tipo_ocorrencia": request.form.get("tipo_ocorrencia"),
+        "descricao": request.form.get("descricao"),
+        "simbolo": request.form.get("simbolo"),
+        "cod_fc": request.form.get("cod_fc"),
+        "valor_total": request.form.get("valor_total"),
+        "qtde_vagas": request.form.get("qtde_vagas"),
+        "obs": request.form.get("obs"),
+
+        "possui_variavel": "possui_variavel" in request.form,
+        "inclusao_calculo": "inclusao_calculo" in request.form,
+        "status_inativa": "status_inativa" in request.form
+    }
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/cadastrar_nova_fc', json=dados_json, headers={"Content-Type": "application/json"})
+    data = response.json()
+    if data.get("status") != "success":
+        flash("Erro ao cadastrar nova FC.")
+    else:
+        flash("FC cadastrada com sucesso!", "success")
+    
+    return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_fcs'))
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")

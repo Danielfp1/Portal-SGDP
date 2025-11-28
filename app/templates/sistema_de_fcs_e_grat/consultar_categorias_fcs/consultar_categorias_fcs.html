@@ -65,7 +65,7 @@
                             <tr>
                                 <td class="text-start align-middle text-nowrap py-0">{{ categoria.nome }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ categoria.qtde_esperada_vagas }}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "%.2f"|format(categoria.valor_total_esperado) }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "{:,.2f}".format(categoria.valor_total_esperado).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if categoria.status_inativa else "Ativa" }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
                                     <!-- Botão editar -->
