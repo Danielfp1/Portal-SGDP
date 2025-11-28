@@ -41,6 +41,7 @@ PATH_MODULACOES_SEM_VINCULO_ANALITICO = RELATIVE_PATH + r"\analitico_modulacoes_
 PATH_AULAS_ANALITICO = RELATIVE_PATH + r"\analitico_aulas.xlsx"
 PATH_INSTITUICOES_ENSINO = RELATIVE_PATH + r"\rhnet_instituicoes_ensino.xlsx"
 PATH_CURSOS = RELATIVE_PATH + r"\rhnet_cursos.xlsx"
+PATH_PROCESSOS_SEI = RELATIVE_PATH + r"\sei_processos_abertos.xlsx"
 
 
 WEBSCRAPING_INFO = [
@@ -52,6 +53,7 @@ WEBSCRAPING_INFO = [
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas()", "path": PATH_RUBRICAS, "sistema": "Expresso",},
     {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico()", "path": PATH_ANALITICO, "sistema": "Goias360",},
     {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades()", "path": PATH_UNIDADES, "sistema": "Expresso",},
+    {"nome": "Processos SEI", "descricao": "Busca os processos abertos no SEI.", "id": "buscar_processos_sei", "action": "buscar_processos_sei()", "path": PATH_PROCESSOS_SEI, "sistema": "SEI"},
 ]
 
 
@@ -79,13 +81,16 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS (sem vínculos)", "id": "atualizar_rubricas_sem_vinculo", "action": "atualizar_rubricas_sem_vinculo()", "sistema": "Banco"},
     # {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"}
+    {"nome": "Processos SEI", "descricao": "Atualiza a tabela SGDP_PROCESSOS_SEI com os processos abertos do SEI.", "tabela": "SGDP_PROCESSOS_SEI", "id": "atualizar_processos_sei", "action": "atualizar_processos_sei()", "sistema": "Banco"},
 ]
+
 
 ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS = [
     {"nome": "Processo Seletivo", "descricao": "Verifica pela inclusão de um vínculo relacionado a uma convocação do processo seletivo.", "id": "verificar_processo_seletivo", "action": "verificar_processo_seletivo()", "tabela": "SGDP_SISTEMA_PROCESSO_SELETIVO_CONVOCACOES", "sistema": "Expresso"},
     {"nome": "Declarações", "descricao": "Verifica se as declarações de tempo de serviço foram assinadas pela Tânia.", "id": "verificar_declaracoes", "action": "verificar_declaracoes()", "tabela": "SGDP_SISTEMA_DECLARACOES_SUPONTO_DECLARACOES", "sistema": "Expresso"},
     {"nome": "Sistema de Frequência", "descricao": "Verifica as alterações diárias na modulação para refletir no ponto eletrônico.", "id": "verificar_modulacoes_sfr", "action": "verificar_modulacoes_sfr()", "tabela": "SGDP_SISTEMA_FREQUENCIA_PENDENCIAS_SFR", "sistema": "Modulacao"},
 ]
+
 
 WEBSCRAPING_DEMORADO = [
     {"nome": "Processos SEI", "descricao": "Busca os processos abertos no SEI.", "id": "buscar_processos_sei", "action": "buscar_processos_sei()", "tabela": "SGDP_PROCESSOS_SEI", "sistema": "SEI"},
