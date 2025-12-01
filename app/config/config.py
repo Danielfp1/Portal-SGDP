@@ -333,8 +333,6 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
     from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.sistema_de_aposentadoria.Analista import Analista
-    from app.models.sistema_de_aposentadoria.ProcessosDeAposentadoria import ProcessosDeAposentadoria
-    from app.models.sistema_de_aposentadoria.DocumentosDeAposentadoria import DocumentosDeAposentadoria
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
