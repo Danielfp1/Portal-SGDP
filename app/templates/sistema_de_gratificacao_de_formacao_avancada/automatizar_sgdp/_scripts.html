@@ -28,6 +28,22 @@
             return; // Interompe a execução
         }
         
+        // Verifica se as credenciais estão preenchidas
+        if (documento == "rhnet"){
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('Expresso'))
+            {
+                return;
+            }
+        } else {
+            // Para a execução se as credenciais não estiverem setadas
+            if (!await getCredentials('SEI'))
+            {
+                return;
+            }
+        }
+
+
         let data; // Variavel que guardará os dados da requisção
 
         try{
