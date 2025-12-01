@@ -18,7 +18,7 @@ from app.config.requests import requests_session
 
 
 def requisicao_login(usuario, senha):
-    response = requests.post(
+    response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
         json={
             "username": usuario,
@@ -83,7 +83,7 @@ def requisicao_gerar_processo(
     }.items() if v is not None and v != ""}
 
 
-    response = requests.post(
+    response = requests_session.post(
         'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
         json=payload,
         headers={'Authorization': f'Bearer {get_token()}'}
@@ -374,3 +374,20 @@ def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpo
     return response
 
 
+def requisicao_atribuir_processo(idUnidade, processo, idUsuario):
+    """
+    Atribui um processo a um usuário específico.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+        idUsuario (int): ID do usuário ao qual o processo será atribuído.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/atribuir_processo', json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": processo,
+            "IdUsuario": idUsuario},)
+    json = response.json()
+    return json
