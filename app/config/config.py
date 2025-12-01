@@ -306,6 +306,7 @@ def initialize_models():
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
     from app.models.base.Log import Log
+    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema

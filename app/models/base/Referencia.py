@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.models.base.RubricaVinculo import RubricaVinculo
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
+    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
 
 # =================================================================================================================================================================
 # Model de Referencia
@@ -51,3 +52,4 @@ class Referencia(db.Model):
     rubricas_vinculos:          Mapped[List["RubricaVinculo"]] = db.relationship("RubricaVinculo", back_populates='referencia')
     convocacoes:                Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='referencia')
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates="referencia")
+    cargas_horarias_referencias:Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='referencia')
