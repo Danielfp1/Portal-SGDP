@@ -30,7 +30,7 @@
             }
             
             // Atualiza o campo de lotação com as escolas da regional
-            selectUnidade.innerHTML = '<option value="" selected>Selecione a unidade</option>';
+            selectUnidade.innerHTML = '<option value="" selected>Selecione a unidade...</option>';
             dados.data.forEach(function (unidade) {
                 const option = document.createElement("option");
                 option.value = unidade.mdl;
@@ -40,5 +40,23 @@
 
             return;
         }
+    })
+
+    // Preenche o campo select com o valor digitado no input
+    document.querySelectorAll(".sync-input").forEach(input => {
+        input.addEventListener("change", () => {
+            const grupo = input.dataset.sync; // Busca o data-sync do elemento
+            const select = document.querySelector(`.sync-select[data-sync="${grupo}"]`); // Busca o select com base no valor do data sync e classe
+            select.value = input.value || "Não encontrado" 
+        })
+    })
+
+    // Preenche o campo input com o valor selecionado
+    document.querySelectorAll(".sync-select").forEach(select => {
+        select.addEventListener("change", () => {
+            const grupo = select.dataset.sync; // Busca o data-sync do elemento
+            const input = document.querySelector(`.sync-input[data-sync="${grupo}"]`); // Busca o input com base no valor do data sync e classe
+            input.value = select.value || ""
+        })
     })
 </script>

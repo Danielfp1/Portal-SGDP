@@ -11,15 +11,11 @@ from flask import Blueprint, flash, redirect, request, send_from_directory, sess
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
-from sqlalchemy import or_
-from app.config.db import db
-from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
-from app.models.sistema_de_contratos.VagaContrato import VagaContrato
-from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
-from app.models.base.Cargo import Cargo
-from app.models.base.Funcao import Funcao
-from app.models.base.Municipio import Municipio
-from app.services.sistema_de_contratos.sistema_de_inclusao.sistema_de_inclusao import buscar_unidades_por_municipio_service
+from app.services.sistema_de_contratos.sistema_de_inclusao.sistema_de_inclusao import (
+    buscar_unidades_por_municipio_service, 
+    carregar_dados_contrato_emergencial_page,
+    criar_solicitacao_contrato_emergencial
+) 
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -85,56 +81,38 @@ def cadastrar_contrato_emergencial_page():
     """
     if request.method == "GET":
         try:
-            # Busca a coordenação regional id
-            coordenacao_regional_id = session["modulacao"]['unidade']['coordenacao_regional_id']
-            coordenacao_regional_id = 4
+            # Carrega os dados exibidos na página
+            dados = carregar_dados_contrato_emergencial_page()
 
-            # Busca os cargos, municipios e funções da página
-            municipios = db.session.query(Municipio.id, Municipio.nome).filter(Municipio.coordenacao_regional_id == coordenacao_regional_id).all()
-            
-            cargos = db.session.query(Cargo.id, Cargo.descricao)\
-                .join(QuantitativoCargoContrato, QuantitativoCargoContrato.cargo_id == Cargo.id)\
-                .join(VagaContrato, VagaContrato.quantitativo_id == QuantitativoCargoContrato.id)\
-                .outerjoin(ControleVagaContrato, (ControleVagaContrato.vaga_id == VagaContrato.id) & (ControleVagaContrato.data_fim.is_(None)))\
-                .filter(
-                    ControleVagaContrato.id.is_(None),
-                    or_(QuantitativoCargoContrato.observacao.contains('%CRE%'), QuantitativoCargoContrato.observacao.contains(r'%ESCOLA%')),
-                ).group_by(Cargo.id, Cargo.descricao).all()
-                # ~Cargo.descricao.contains('Professor')
-            
-            funcoes = db.session.query(Funcao.id, Funcao.descricao).filter(Funcao.classificacao == 'Administrativo').all()
-                
+            # Verifica se a requisição foi bem sucedida
+            if dados['status'] == "error":
+                flash(dados['message'], 'error')
+                logging.error(f"Não foi possível carregar os dados da página de contrato emergencial - traceback: {str(e)}")
+
             # Renderiza a página de cadastro
-            return render_template("sistema_de_contratos/sistema_de_inclusao/cadastro_contrato_emergencial/cadastro_contrato_emergencial.html", hide_btn_voltar=True, municipios=municipios, cargos=cargos, funcoes=funcoes)
+            return render_template("sistema_de_contratos/sistema_de_inclusao/cadastro_contrato_emergencial/cadastro_contrato_emergencial.html", hide_btn_voltar=True, dados=dados)
         
         except Exception as e:
-            flash(str(e), 'error')
+            flash(f'Erro na rota de contrato emergencial page - traceback: {str(e)}', 'error')
             redirect(url_for('sistema_de_contratos_inclusao.home_page'))
     try:
         # Busca os valores que foram inseridos nos inputs
         unidade_id = request.form.get("inputMdl")
         funcao_id = request.form.get("inputCodFuncao")
         cargo_id = request.form.get("inputCodCargo")
+        ch_mensal = request.form.get("selectChMensal")
         observacao = request.form.get("textareaObs")
 
-        # Faz a requisição para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_contratos_inclusao/incluir_contrato_emergencial', headers={"Content-Type": "application/json"}, json={
-            "unidade_id": unidade_id,
-            "funcao_id": funcao_id,
-            "cargo_id": cargo_id,
-            "observacao": observacao
-        })
-
-        # Armazena o json dentro de uma variável
-        data = response.json()
+        # Executa o serviço de criar um registro de contrato
+        resposta = criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_mensal, observacao)
 
         # Verifica se deu erro
-        if data['status'] == 'error':
-            flash(data['message'], data['status']) # Manda um mensagem de feedback
+        if resposta['status'] == 'error':
+            flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
 
             return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
         
-        flash(data['message'], data['status']) # Manda um mensagem de feedback
+        flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
 
         return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
     
