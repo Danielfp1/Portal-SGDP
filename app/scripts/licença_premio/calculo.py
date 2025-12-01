@@ -3,7 +3,7 @@ import os
 import time
 import math
 import pandas as pd
-from itertools import batched
+from itertools import batched, groupby
 from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from requests import RequestException, Timeout
@@ -57,6 +57,20 @@ df = pd.read_sql_query(
     engine
 )
 
+df_TODOS = pd.read_sql_query(
+    """
+    SELECT 
+        ss.cpf, 
+        sv.*, 
+        sc.descricao AS cargo
+    FROM SGDP_VINCULOS sv
+        JOIN SGDP_CARGOS sc 
+            ON sv.cargo_id = sc.id 
+        JOIN SGDP_SERVIDORES ss 
+            ON ss.id = sv.servidor_id 
+    """,
+    engine
+)
 
 def calcular_status(licencas):
     status = "" 
@@ -65,7 +79,6 @@ def calcular_status(licencas):
         "LAC" : 30,
         "LMB" : 60,
         "LMA" : 90,
-        "MAND" : 0,
         "DISP" : 30, 
         "VERIFICAR": 30 
     }
@@ -100,7 +113,6 @@ def batched(iterable, n):
 def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     """
     Retorna a quantidade TOTAL de meses completos
-    considerando meses reais (não dias fixos).
     """
 
     response = requests_session.post(
@@ -114,10 +126,8 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     itens = sorted(itens, key=lambda x: x["data_de_inicio"])
 
     total_meses = 0
-    marco_atual = None
 
     for item in itens:
-
         inicio = item["data_de_inicio"]
         if isinstance(inicio, str):
             inicio = datetime.strptime(inicio, "%Y-%m-%d").date()
@@ -126,24 +136,89 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
         if isinstance(fim, str):
             fim = datetime.strptime(fim, "%Y-%m-%d").date()
 
-        if marco_atual is None:
-            marco_atual = inicio
+        marco = inicio
 
-        # Se houver um "buraco" entre os períodos, reinicia a contagem dali
-        if inicio > marco_atual:
-            marco_atual = inicio
-
-        # Conta mês por mês
         while True:
-            proximo_mes = marco_atual + relativedelta(months=1)
+            proximo_mes = marco + relativedelta(months=1)
 
             if proximo_mes <= fim:
                 total_meses += 1
-                marco_atual = proximo_mes
+                marco = proximo_mes
             else:
                 break
 
     return total_meses
+def normalizar_afastamentos(lista_afastamentos):
+    """
+    - Remove afastamentos sujeito_confirmacao=True que se sobrepõem a algum False.
+    - Mescla intervalos sobrepostos quando ambos são sujeito_confirmacao=False.
+    """
+    def parse(a):
+        a = dict(a)  # cópia para não alterar o original
+        a["_inicio"] = datetime.strptime(a["data_de_inicio"], "%Y-%m-%d").date()
+        a["_fim"]    = datetime.strptime(a["data_de_termino"], "%Y-%m-%d").date()
+        return a
+
+    def overlap(a, b):
+        # a e b já com _inicio e _fim em date
+        return a["_inicio"] <= b["_fim"] and b["_inicio"] <= a["_fim"]
+
+    # Converte datas
+    itens = [parse(a) for a in lista_afastamentos]
+
+    # Ordena por tipo, início, fim
+    itens.sort(key=lambda x: (x["tipo_afastamento"], x["_inicio"], x["_fim"]))
+
+    resultado_final = []
+
+    # Trata separado por tipo de afastamento (já que você soma por tipo em 'licencas')
+    for tipo, grupo in groupby(itens, key=lambda x: x["tipo_afastamento"]):
+        grupo = list(grupo)
+
+        falsos      = [g for g in grupo if not g.get("sujeito_confirmacao", False)]
+        verdadeiros = [g for g in grupo if g.get("sujeito_confirmacao", False)]
+
+        # 1) Joga fora os True que se sobrepõem a algum False
+        verdadeiros_filtrados = []
+        for v in verdadeiros:
+            if any(overlap(v, f) for f in falsos):
+                # há um False com intervalo sobreposto -> ignora esse True
+                continue
+            verdadeiros_filtrados.append(v)
+
+        grupo_filtrado = falsos + verdadeiros_filtrados
+        grupo_filtrado.sort(key=lambda x: x["_inicio"])
+
+        # 2) Mescla sobreposições entre False/False
+        merged = []
+        for item in grupo_filtrado:
+            if not merged:
+                merged.append(item)
+                continue
+
+            last = merged[-1]
+
+            # Só mescla se os dois forem sujeito_confirmacao=False e tiver sobreposição
+            if (not last.get("sujeito_confirmacao", False)
+                and not item.get("sujeito_confirmacao", False)
+                and item["_inicio"] <= last["_fim"]):
+                
+                # Mescla ajustando o fim
+                if item["_fim"] > last["_fim"]:
+                    last["_fim"] = item["_fim"]
+                    last["data_de_termino"] = last["_fim"].strftime("%Y-%m-%d")
+            else:
+                merged.append(item)
+
+        resultado_final.extend(merged)
+
+    # Ordena geral por data de início e remove campos auxiliares
+    resultado_final.sort(key=lambda x: x["_inicio"])
+    for r in resultado_final:
+        r.pop("_inicio", None)
+        r.pop("_fim", None)
+
+    return resultado_final
 
 def calcular_quinquenios(df,usuario_id):
     try:
@@ -192,14 +267,14 @@ def calcular_quinquenios(df,usuario_id):
                     "LAC" : 0,
                     "LMB" : 0,
                     "LMA" : 0,
-                    "MAND" : 0,
                     "DISP" : 0,
                     "VERIFICAR" :0
                 }
                 
                 if len(resposta['data']) > 0:
                     afast_cont=0
-                    for afastamento in resposta['data']:
+                    afastamentos = normalizar_afastamentos(resposta["data"])
+                    for afastamento in afastamentos:
                         afast_cont+=1
                         #print(afastamento)
 
@@ -253,6 +328,7 @@ def calcular_quinquenios(df,usuario_id):
                 fim += relativedelta(years=5) 
 
                 lista_quinquenios.append(nova_linha)
+                justificativa = ''
 
             #Monta string da descrição
             partes_descricao = [
@@ -264,7 +340,8 @@ def calcular_quinquenios(df,usuario_id):
             #Conta a quantidade de meses usufruídos da Licença Prêmio
             
             meses_lp_usufruidos = checar_lp_meses([vinculo_id])
-            meses_adquiridos = len(lista_quinquenios)*3
+            meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in quinquenio['status_q']]
+            meses_adquiridos = len(meses_adquiridos)*3
             diferenca = relativedelta(date.today(), inicio_de_cargo)
             tempo_de_cargo = diferenca.years + (diferenca.months / 12)
 
@@ -353,19 +430,154 @@ if __name__ == "__main__":
 #     with app.app_context():
 
 
-    vinculo = 239494 #243838 #23082
-    lista_vinculos = [254592,239494,243838]
+    #vinculo = 232399 #243838 #23082
+    #lista_vinculos = [254592,239494,243838]
+
+    lista_vinculos = [230662
+        ,230823
+        ,240658
+        ,216745
+        ,226256
+        ,234361
+        ,224623
+        ,233627
+        ,547064
+        ,226406
+        ,249196
+        ,240072
+        ,234240
+        ,254661
+        ,233604
+        ,242736
+        ,254879
+        ,226489
+        ,252859
+        ,225558
+        ,172835
+        ,226484
+        ,243805
+        ,222790
+        ,254752
+        ,239605
+        ,225666
+        ,236962
+        ,238645
+        ,241046
+        ,254735
+        ,227138
+        ,226718
+        ,178140
+        ,229068
+        ,240715
+        ,239442
+        ,226457
+        ,222831
+        ,216309
+        ,233360
+        ,226239
+        ,248547
+        ,236251
+        ,234880
+        ,241717
+        ,245382
+        ,235736
+        ,241640
+        ,235709
+        ,226178
+        ,247554
+        ,233575
+        ,224480
+        ,233546
+        ,235163
+        ,232665
+        ,232935
+        ,235352
+        ,226309
+        ,97968
+        ,232977
+        ,232696
+        ,239577
+        ,225954
+        ,241058
+        ,230364
+        ,235637
+        ,231696
+        ,226671
+        ,254902
+        ,232998
+        ,237941
+        ,244797
+        ,234346
+        ,247657
+        ,291841
+        ,236876
+        ,236619
+        ,226603
+        ,245897
+        ,252658
+        ,230179
+        ,246141
+        ,238398
+        ,242370
+        ,234555
+        ,229914
+        ,248364
+        ,232569
+        ,232764
+        ,246234
+        ,224280
+        ,226782
+        ,228659
+        ,230644
+        ,254584
+        ,252927
+        ,224615
+        ,234652
+        ,225499
+        ,247532
+        ,235281
+        ,221773
+        ,239254
+        ,254630
+        ,242771
+        ,229430
+        ,225744
+        ,166967
+        ,248757
+        ,242186
+        ,224625
+        ,226916
+        ,225433
+        ,232399
+        ,231566
+        ,238892
+        ,232783
+        ,153715
+        ,216889
+        ,228024
+        ,225919
+        ,224407
+        ,223388
+        ,216743
+        ,239955
+        ,229542
+        ,218634
+        ,231811
+        ,222994
+        ,251156]
+
+    #lista_vinculos = [225744]
     
     #Filtra o dataframe
 
-    #df=df[df['vinculo'].isin(lista_vinculos)]
+    df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
     #df=df[df['vinculo'] == vinculo]
 
     usuario_id = 124  #UserID placeholder
     #Envia pacotes de 100 em 100
     tamanho_do_lote = 100
 
-    enviar_em_lotes(df, usuario_id, tamanho_do_lote, requests_session)
+    enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
 
 
 
