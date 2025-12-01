@@ -319,7 +319,7 @@ def excluir_processo():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processos")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista 2")
 def analisar_processos_page():
     """
     Renderiza a página onde faz a análise dos processos cadastrados pela GEVAN
@@ -428,7 +428,7 @@ def enviar_processo_analise_manual():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/analisar_processo", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista 2")
 def analisar_processo():
     """
     Encaminha a resposta da análise para a API, devolvendo o processos para o analista
@@ -479,7 +479,7 @@ def assinar_processo():
         # Envia o processo para as unidades necessárias            
         unidades_destino = []
         if decisao == "favoravel":
-            unidades_destino = ['15916']  #SGDP
+            unidades_destino = ['11159']  #GEFOP
         else:
             unidades_destino = get_unidades_destino_service(id)
             if unidades_destino is None:
@@ -572,7 +572,7 @@ def automatizar_gevan():
     
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista 2")
 def automatizar_sgdp_page():
     """
     Renderiza a página de automação dos usuários da SGDP
@@ -589,7 +589,7 @@ def automatizar_sgdp_page():
 
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_sgdp", methods=['POST'])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Administrador")
+@acesso_requerido(sistema="Sistema de Gratificação de Formação Avançada", descricao_nivel_minimo="Analista 2")
 def automatizar_sgdp():
     """
     Realiza as automações referentes a SGDP
@@ -598,7 +598,7 @@ def automatizar_sgdp():
     dados = request.json # Busca os dados da requisição
 
     try:
-        # A requisição para a API    
+        # A requisição para a API
         response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/dados_automatizar', headers={"Content-Type": "application/json"}, json={
             "ids": dados['ids']
         })

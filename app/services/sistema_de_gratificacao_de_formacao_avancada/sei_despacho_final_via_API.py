@@ -58,7 +58,7 @@ def gerar_despacho_sei(data):
     with iniciar_chrome() as driver:
         
         # Realiza o login no sei
-        realizar_login_with_credentials(driver, os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+        realizar_login_with_credentials(driver, os.getenv("usuario_SEI"), os.getenv("senha_SEI"))
 
         # Aguarda um momento
         time.sleep(1)
@@ -250,9 +250,9 @@ def gerar_despacho_sei(data):
                 
                 # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')
-                unidades.append('SEDUC/GEFOP-11159')
+                # unidades.append('SEDUC/GEFOP-11159') Retirado pq já está na unidade
                 
-                enviar_processo(driver, unidades)
+                enviar_processo(driver, unidades, manter_processo_aberto=True)
 
                 # Atualiza o registro com o status de sucesso
                 continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")

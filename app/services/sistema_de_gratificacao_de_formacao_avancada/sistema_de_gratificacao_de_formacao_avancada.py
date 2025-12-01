@@ -148,5 +148,6 @@ def assinar_processo_service(id, decisao):
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Ocorreu um erro na requisição: {str(e)}"
+            "message": f"Ocorreu um erro na requisição: {str(e)}",
+            "traceback": str(e)
         }
