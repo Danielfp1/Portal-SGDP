@@ -17,6 +17,22 @@ from flask import session
 from app.config.requests import requests_session
 
 
+def requisicao_set_authentication_token():
+    
+    # Requisição de login
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
+        json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"),"password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")},)
+    json = response.json()
+    
+    # Obtém o token JWT
+    token = json.get("jwt")
+    requests_session.headers.update({'Authorization': f'Bearer {token}'})   
+    
+    # Retorna o token JWT
+    return token 
+    
+    
 def requisicao_login(usuario, senha):
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
@@ -380,5 +396,39 @@ def requisicao_atribuir_processo(idUnidade, processo, idUsuario):
             "IdUnidade": idUnidade,
             "ProtocoloProcedimento": processo,
             "IdUsuario": idUsuario},)
+    json = response.json()
+    return json
+
+
+def requisicao_listar_processos_unidade(idUnidade):
+    """
+    Lista os processos de uma unidade específica.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/listar_processos', json={
+            "IdUnidade": idUnidade,
+            "DataFinal": datetime.now().strftime("%d/%m/%Y")},)
+    json = response.json()
+    return json
+
+
+def requisicao_listar_documentos_processo(idUnidade, processo):
+    """
+    Lista os documentos de um processo específico.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/listar_documentos', json={
+            "IdUnidade": idUnidade,
+            "ProtocoloFormatado": processo,
+    })
     json = response.json()
     return json
