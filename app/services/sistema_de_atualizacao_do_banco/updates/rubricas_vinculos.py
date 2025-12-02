@@ -164,9 +164,12 @@ def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
     """
 
     # Busca as chaves estrangeiras
-    referencia = Referencia.query.filter(Referencia.mes == row.mes and Referencia.ano == row.ano).first()
+    referencia = Referencia.query.filter(Referencia.mes == row.mes, Referencia.ano == row.ano).first()
+    if not referencia:
+        referencia = Referencia(mes=row.mes, ano=row.ano)
+        referencia.save()
+            
     vinculo = Vinculo.query.filter(Vinculo.vinculo == row.vinculo).first()
-
     if not vinculo:
         raise ValueError(f"Vínculo {row.vinculo} não encontrado no banco de dados.")
 
@@ -175,8 +178,7 @@ def _adicionar_novo_registro(row: pd.Series) -> RubricaVinculo:
         referencia_id=referencia.id,
         vinculo_id=vinculo.id,
         rubrica_id=row.rubrica_id,
-        valor=row.valor_folha
-    )
+        valor=row.valor_folha)
 
 
 def _atualizar_registro(row: pd.Series) -> None:
