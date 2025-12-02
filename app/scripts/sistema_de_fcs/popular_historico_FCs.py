@@ -282,8 +282,8 @@ def gerar_historico_basico():
         tipadas = db.session.query(Tipada).all()
 
         # organizar pelos jeitos que vao ser buscadas
-        tipadas_por_cod = {}          # para casos padrão → lookup por cod_fc
-        tipadas_por_obs = []          # para casos GE/SECAF → busca por OBS substring
+        tipadas_por_cod = {}          # para casos padrão → lookup pelo cod_fc
+        tipadas_por_obs = []          # para casos GE/SECAF → busca pela obs 
 
         for t in tipadas:
             # index send o cod_fc pra achar normal
@@ -301,15 +301,18 @@ def gerar_historico_basico():
             variaveis_cache.setdefault(v.id_tipada, []).append(v)
 
         
-        # agora sim carrega os detalhes em stream pra processar
+        # agora sim carrega os detalhes pra processar
         detalhes_query = (
             db.session.query(Detalhes)
             .options(
                 joinedload(Detalhes.ocorrencia).load_only(Ocorrencia.vinculo_id),
                 joinedload(Detalhes.modulacao).load_only(Modulacao.unidade_id),
             )
+            .order_by(Detalhes.id)
+            .all()
+            # .yield_per(2000) usa streaming se for mto grande mas já aviso vai dar problema pq vai ficar um cursor em aberto no banco KKJKKKKK
         )
-        buffer = []  # pra nois fazer um bulk insert maneiro no final
+        buffer = []  # pra fazer um bulk insert maneiro no final
 
         criados = 0
         duplicados = 0
@@ -492,6 +495,7 @@ def gerar_historico_basico():
                 criado_em=datetime.now(),
                 atualizado_em=datetime.now(),
             )
+            criados += 1
 
             log(f"[{i}] Criando histórico:", {
                 "id_detalhes": det.id,
@@ -503,11 +507,17 @@ def gerar_historico_basico():
             buffer.append(historico)
 
             if len(buffer) >= 2000:
+                log("----------------------------------------------------------------")
+                log(f"Inserindo batch de {len(buffer)} históricos ")
+                log("----------------------------------------------------------------")
                 db.session.bulk_save_objects(buffer)
                 buffer.clear()
 
         if buffer:
             db.session.bulk_save_objects(buffer)
+            log("----------------------------------------------------------------")
+            log(f"Inserindo batch de {len(buffer)} históricos ")
+            log("----------------------------------------------------------------")
 
         # ========================
         # RESUMO
@@ -518,7 +528,7 @@ def gerar_historico_basico():
         log(f"Sem Tipada correspondente: {sem_tipada}")
         log(f"Sem Rubrica correspondente: {sem_rubrica}")
         log(f"Sem Base correspondente (casos especiais): {sem_base}")
-        log(f"Históricos prontos para inserção: {criados}")
+        log(f"Registros inseridos: {criados}")
         log("==================\n")
 
         if casos_sem_tipada:
