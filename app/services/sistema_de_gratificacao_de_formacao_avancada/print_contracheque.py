@@ -35,7 +35,7 @@ def tirar_print(data: list):
         
         try:
             # Acessar o sistema Expresso
-            realizar_login_with_credentials(driver, os.getenv("USUARIO_RHNET_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_RHNET_SUPERINTENDENTE_SGDP"))
+            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
 
             # Acessar o sistema RHNet
             acessar_rhnet(driver) 

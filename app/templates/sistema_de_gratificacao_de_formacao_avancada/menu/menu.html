@@ -6,7 +6,7 @@
 {% set options = [
     {
         "label": "Consultar Processos",
-        "nivel_acesso": [5, 9, 10],
+        "nivel_acesso": [5, 6, 9, 10],
         "url": url_for('sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page', **request.args),
     },
     {
@@ -16,7 +16,7 @@
     },
     {
         "label": "Gerar Despachos",
-        "nivel_acesso": [5, 10],
+        "nivel_acesso": [5, 6, 10],
         "url": url_for('sistema_de_gratificacao_de_formacao_avancada.automatizar_gevan_page', **request.args),
     },
     {
