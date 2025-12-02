@@ -205,7 +205,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     # Verifica se a troca foi bem sucedida
     while True:
         try:
-            
+            time.sleep(2)
             if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
                 return True
             else:
@@ -805,7 +805,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
             time.sleep(.5)
         if manter_processo_aberto:
             # Mantém o processo aberto
-            click(driver, (By.ID, "chkSinManterAberto"))
+            click(driver, (By.CSS_SELECTOR, "label[for='chkSinManterAberto']"))
         # Envia o processo
         driver.find_element(By.NAME, "sbmEnviar").click()
     except Exception as e:
