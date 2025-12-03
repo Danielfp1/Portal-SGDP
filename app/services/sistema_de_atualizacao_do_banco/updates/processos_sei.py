@@ -52,6 +52,11 @@ def _formatar_dados(df):
 
 def _atualizar_dados(df):
     """Atualiza os dados no banco de dados."""
+
+    # Define a data de hoje
+    data = datetime.now().date()
+
+    # Percorre os dados
     for i in df.index:
         
         # Reatribuição de processos da GEVAN
@@ -73,9 +78,9 @@ def _atualizar_dados(df):
                         logging.info(f"Reatribuído o processo {df.at[i, 'processo']} para o analista {analista.usuario_sei}.")
         
         # Verifica se o processo já existe no banco de dados
-        processo = ProcessosSEI.query.filter(ProcessosSEI.processo==df.at[i, 'processo'], ProcessosSEI.data==datetime.now().date()).first()
+        processo = ProcessosSEI.query.filter(ProcessosSEI.processo==df.at[i, 'processo'], ProcessosSEI.data==data).first()
         if not processo:
-            processo = ProcessosSEI(data=datetime.now().date(),
+            processo = ProcessosSEI(data=data,
                                     unidade=df.at[i, 'unidade'],
                                     processo=df.at[i, 'processo'],
                                     atribuicao=df.at[i, 'atribuicao'],
