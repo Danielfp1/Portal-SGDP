@@ -518,7 +518,7 @@ def assinar_processo():
     except Exception as e:
         flash("Erro ao assinar processo.", "error")
         logging.error('Erro ao assinar processo: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.analisar_processos_page", **request.args))
+        return redirect(url_for("sistema_de_gratificacao_de_formacao_avancada.consultar_processos_page", **request.args))
     
 @sistema_de_gratificacao_de_formacao_avancada_blueprint.route("/automatizar_gevan", methods=['POST'])
 @login_requerido()

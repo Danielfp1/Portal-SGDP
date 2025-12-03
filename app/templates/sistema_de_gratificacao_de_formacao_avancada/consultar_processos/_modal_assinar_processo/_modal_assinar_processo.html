@@ -5,7 +5,7 @@
           <h5 class="modal-title" id="labelProcessoAssinar"></h5>
         </div>
         <div class="modal-footer">
-          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.assinar_processo') }}" method="POST">
+          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.assinar_processo', **request.args) }}" method="POST">
             <input type="text" class="form-control" id="inputProcessoAssinar" name="inputProcessoAssinar" hidden>
             <input type="text" class="form-control" id="inputIdProcessoAssinar" name="inputIdProcessoAssinar" hidden>
             <input type="hidden" name="inputProcessoDecisao" id="inputProcessoDecisao">

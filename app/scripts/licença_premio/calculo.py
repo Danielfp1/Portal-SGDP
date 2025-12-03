@@ -148,7 +148,7 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
                 break
 
     return total_meses
-def normalizar_afastamentos(lista_afastamentos):
+def normalizar_intervalos(lista):
     """
     - Remove afastamentos sujeito_confirmacao=True que se sobrepõem a algum False.
     - Mescla intervalos sobrepostos quando ambos são sujeito_confirmacao=False.
@@ -164,14 +164,14 @@ def normalizar_afastamentos(lista_afastamentos):
         return a["_inicio"] <= b["_fim"] and b["_inicio"] <= a["_fim"]
 
     # Converte datas
-    itens = [parse(a) for a in lista_afastamentos]
+    itens = [parse(a) for a in lista]
 
     # Ordena por tipo, início, fim
     itens.sort(key=lambda x: (x["tipo_afastamento"], x["_inicio"], x["_fim"]))
 
     resultado_final = []
 
-    # Trata separado por tipo de afastamento (já que você soma por tipo em 'licencas')
+    # Trata separado por tipo de afastamento
     for tipo, grupo in groupby(itens, key=lambda x: x["tipo_afastamento"]):
         grupo = list(grupo)
 
@@ -236,6 +236,12 @@ def calcular_quinquenios(df,usuario_id):
             inicio = row['data_inicio']
             vinculo_id = row['id']
             
+                
+            #AVERBAÇÃO
+            dias_de_averbacao = 0
+            data_marco_original = None
+
+
             lista_quinquenios=[]
             resultado = pd.DataFrame(columns=['vinculo_id','ordem_quinquenio','inicio','fim','status_q','justificativa'])
             justificativa = ''
@@ -260,7 +266,7 @@ def calcular_quinquenios(df,usuario_id):
 
                 #Verificação da resposta
                 if not resposta['status']=='success':
-                    print("Não foi!", resposta['traceback'])
+                    print("Erro!", resposta['traceback'])
 
                 licencas={
                     "LIP" : 0,
@@ -270,10 +276,10 @@ def calcular_quinquenios(df,usuario_id):
                     "DISP" : 0,
                     "VERIFICAR" :0
                 }
-                
+
                 if len(resposta['data']) > 0:
                     afast_cont=0
-                    afastamentos = normalizar_afastamentos(resposta["data"])
+                    afastamentos = normalizar_intervalos(resposta["data"])
                     for afastamento in afastamentos:
                         afast_cont+=1
                         #print(afastamento)
@@ -324,11 +330,11 @@ def calcular_quinquenios(df,usuario_id):
                     'tipo_cargo':tipo_cargo
                 }
                 resultado = pd.concat([resultado, pd.DataFrame([nova_linha])], ignore_index=True)
+                lista_quinquenios.append(nova_linha)
+
+                justificativa = ''
                 inicio = fim + relativedelta(days=1)
                 fim += relativedelta(years=5) 
-
-                lista_quinquenios.append(nova_linha)
-                justificativa = ''
 
             #Monta string da descrição
             partes_descricao = [
@@ -375,7 +381,7 @@ def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
     # calcular_quinquenios devolve um generator → não consuma tudo de uma vez
     dados = calcular_quinquenios(df, usuario_id)
 
-    # como você percorre o df linha a linha, o total de registros é len(df)
+    
     total_registros = len(df)
     total_lotes = math.ceil(total_registros / batch_size)
 
@@ -564,7 +570,8 @@ if __name__ == "__main__":
         ,218634
         ,231811
         ,222994
-        ,251156]
+        ,251156
+    ]
 
     #lista_vinculos = [225744]
     
