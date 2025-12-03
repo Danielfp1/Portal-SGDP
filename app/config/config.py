@@ -51,6 +51,7 @@ from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_
 from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema_de_aposentadoria_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
+from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -128,6 +129,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     
 
 def configure_dotenv() -> dict:

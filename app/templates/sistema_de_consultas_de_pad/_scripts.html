@@ -1,0 +1,101 @@
+<script>
+    // Bloqueia a página ao enviar o formulário
+    document.querySelector('#search-form').addEventListener('submit', async function(event) {
+
+        // Impede o envio do formulário
+        event.preventDefault();
+
+        // Verifica pelas credenciais do SGG e do MDL
+        if (!await getCredentials('SGG'))
+        {
+            return;
+        }
+
+        // Trava a página
+        travarPagina();
+
+        // Envia o formulário
+        this.submit();
+    });
+
+    // Guarda as mudanças de setor em um array
+    const todosOsSelects = document.querySelectorAll('tbody .form-select');
+    const mudancasSetores = [];
+    todosOsSelects.forEach(select => {
+        select.addEventListener('change', (event) => {
+
+            // Pega o elemento <select> que foi alterado.
+            const selectElement = event.target;
+            
+            // Se for igual ao setor atual, remove table-danger, se não, adiciona.
+            const trElement = selectElement.closest('tr');
+            const setorAtual = trElement.cells[6].textContent.trim();
+            const setorSelecionado = selectElement.value;
+            if (setorSelecionado === setorAtual) {
+                trElement.classList.remove('table-danger');
+            } else {
+                trElement.classList.add('table-danger');
+            }
+
+        });
+    });
+
+    // Função para enviar as mudanças para o servidor
+    document.querySelector('#btn-alocar-setores').addEventListener('click', async function() {
+
+        try {
+
+            // Trava a página
+            travarPagina();
+
+            // Organiza os dados das linhas com table-danger
+            const trs = document.querySelectorAll('tbody tr.table-danger');
+            const mudancasSetores = [];
+            trs.forEach(tr => {
+                const dadosLinha = {};
+                dadosLinha['Setor a ser alocado'] = tr.cells[7].querySelector('select').value;
+                dadosLinha['Código RH'] = tr.cells[0].textContent.trim();
+                dadosLinha['CPF'] = tr.cells[1].textContent.trim();
+                dadosLinha['CBO'] = tr.cells[2].textContent.trim();
+                dadosLinha['Cargo'] = tr.cells[3].textContent.trim();
+                dadosLinha['Função'] = tr.cells[4].textContent.trim();
+                dadosLinha['Funções'] = tr.cells[5].textContent.trim();
+                dadosLinha['Setor'] = tr.cells[6].textContent.trim();
+                mudancasSetores.push(dadosLinha);
+            });
+
+            // Se não houver mudanças, avisa o usuário e retorna
+            if (mudancasSetores.length === 0) {
+                alert('Nenhuma mudança de setor foi feita.');
+                return;
+            }
+
+            // Confirma com o usuário
+            if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores?`)) {
+                return;
+            }
+
+            // Envia as mudanças para o servidor via fetch
+            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}' }),
+            });
+            const result = await response.json();
+
+            // Verifica se houve erro na resposta
+            if (response.status !== 200) {
+                modalAviso('danger', 'Erro', result.message || 'Ocorreu um erro ao alocar os setores.');
+            }
+            else {
+                modalAviso('success', 'Sucesso', 'Alocação finalizada.');
+            }
+
+        } finally {
+            destravarPagina();
+        }
+    });
+
+</script>
