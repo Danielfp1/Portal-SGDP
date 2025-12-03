@@ -9,12 +9,14 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import json
 import os
 import sys
 import re
 from datetime import datetime
 from sqlalchemy import text
-from sqlalchemy.orm import joinedload, load_only
+from sqlalchemy.orm import joinedload, load_only, scoped_session, sessionmaker
+
 import unicodedata
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
@@ -32,11 +34,11 @@ from app.models.sistema_de_fcs.Variavel import Variavel
 from app.models.sistema_de_fcs.Base import Base
 from app.models.sistema_de_fcs.Geral import Geral
 
-
 # ================================
-# LOG EM ARQUIVO
+# UTILS
 # ================================
 
+ID_SEM_TIPADA = 213
 LOG_PATH = "historico_log.txt"
 
 def log(*args):
@@ -45,13 +47,6 @@ def log(*args):
     with open(LOG_PATH, "a", encoding="utf-8") as f:
         f.write(texto + "\n")
     print(texto)
-
-
-# ================================
-# UTILS
-# ================================
-
-ID_SEM_TIPADA = 213
 
 def normalize(texto: str):
     if not texto:
@@ -127,159 +122,21 @@ def encontrar_variavel(tipada, nome_tipo_ocorrencia, variaveis_cache):
 # SCRIPTS
 # ================================
 
-def corrigir_rubricas_vinculo():
-    app = create_context()
-    with app.app_context():
-        print("Limpando coluna id_rubrica_vinculo...")
-        db.session.execute(text("UPDATE SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_HISTORICO_FCS SET id_rubrica_vinculo = NULL"))
-        db.session.commit()
-
-        print("Buscando históricos...")
-        historicos = db.session.query(Historico_FCs).all()
-        total = len(historicos)
-        atualizados = 0
-        nao_encontrados = 0
-
-        for i, hist in enumerate(historicos, start=1):
-            det = Detalhes.query.get(hist.id_detalhes)
-            if not det:
-                print(f"[{i}/{total}] ERRO: Detalhes {hist.id_detalhes} não encontrado")
-                nao_encontrados += 1
-                continue
-
-            # Query melhorada
-            rubrica_vinculo = (
-                db.session.query(RubricaVinculo)
-                .filter(
-                    RubricaVinculo.rubrica_id == det.detalhe_cod_rubrica,
-                    RubricaVinculo.referencia_id == det.referencia_id,
-                    RubricaVinculo.vinculo_id == det.ocorrencia.vinculo_id,
-                )
-                .first()
-            )
-
-            if not rubrica_vinculo:
-                print(f"[{i}/{total}] Rubrica correta não encontrada para Detalhes {det.id}")
-                nao_encontrados += 1
-                continue
-
-            hist.id_rubrica_vinculo = rubrica_vinculo.id
-            atualizados += 1
-
-            if i % 500 == 0:
-                db.session.commit()
-                print(f"--- Commit parcial ({i}/{total}) ---")
-
-        db.session.commit()
-    print("\n===== RESUMO =====")
-    print(f"Total processados: {total}")
-    print(f"Atualizados corretamente: {atualizados}")
-    print(f"Não encontrados: {nao_encontrados}")
-    print("====================\n")
-
-
-def corrigir_variaveis():
-    app = create_context()
-    with app.app_context():
-
-        print("Limpando coluna id_variavel...")
-        db.session.execute(
-            text("UPDATE SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_HISTORICO_FCS SET id_variavel = NULL")
-        )
-        db.session.commit()
-
-        print("Buscando históricos...")
-        historicos = db.session.query(Historico_FCs).all()
-        total = len(historicos)
-        atualizados = 0
-        ignorados = 0
-        sem_tipada = 0
-        sem_variavel = 0
-
-        for i, hist in enumerate(historicos, start=1):
-
-            det = Detalhes.query.get(hist.id_detalhes)
-            if not det:
-                print(f"[{i}/{total}] ERRO: Detalhes {hist.id_detalhes} não encontrado")
-                ignorados += 1
-                continue
-
-            nome = det.detalhe_nome_tipo_ocorrencia.lower()
-
-            # Só processa se tiver "variável"
-            if "variável" not in nome and "variavel" not in nome:
-                continue
-
-            # Extrair o número da variável
-            match = re.search(r"vari[aá]vel\s*(\d+)", nome)
-            if not match:
-                print(f"[{i}/{total}] Não consegui extrair número da variável para Detalhes {det.id}")
-                ignorados += 1
-                continue
-
-            numero_variavel = match.group(1)
-            variacao = f"VAR {numero_variavel}"
-
-            # Buscar Tipada já associada no histórico
-            tipada = Tipada.query.get(hist.id_tipada)
-            if not tipada:
-                print(f"[{i}/{total}] Tipada não encontrada para histórico {hist.id}")
-                sem_tipada += 1
-                continue
-
-            # Buscar a Variável associada à Tipada
-            variavel = (
-                db.session.query(Variavel)
-                .filter(
-                    Variavel.id_tipada == tipada.id,
-                    Variavel.variacao == variacao
-                )
-                .first()
-            )
-
-            if not variavel:
-                print(
-                    f"[{i}/{total}] Variável {numero_variavel} não encontrada "
-                    f"para Tipada {tipada.id} (hist {hist.id})"
-                )
-                sem_variavel += 1
-                continue
-            else:
-                print(
-                    f"Inserindo variável {variavel.id} para "
-                    f"Tipada {tipada.id} (hist {hist.id})"
-                )
-
-            # Atualiza
-            hist.id_variavel = variavel.id
-            atualizados += 1
-
-            # Commit parcial pra evitar travar
-            if i % 500 == 0:
-                db.session.commit()
-                print(f"--- Commit parcial ({i}/{total}) ---")
-
-        db.session.commit()
-
-    print("\n===== RESUMO =====")
-    print(f"Total processados: {total}")
-    print(f"Atualizados com sucesso: {atualizados}")
-    print(f"Ignorados (sem ocorrência variável): {ignorados}")
-    print(f"Sem Tipada: {sem_tipada}")
-    print(f"Variável não encontrada: {sem_variavel}")
-    print("====================\n")
-
-
 def gerar_historico_basico():
     app = create_context()
     with app.app_context():
+        
+        # session pra streaming de Detalhes
+        streaming_session = db.session  
+        check_session = db.scoped_session(sessionmaker(bind=db.engine))
+        write_session = db.scoped_session(sessionmaker(bind=db.engine))
 
         # acrescenta no log anterior
         open(LOG_PATH, "a").close()
         log("=== INICIANDO EXECUÇÃO ===\n")
         
         # Nois carrega todas tipadas primeiro
-        tipadas = db.session.query(Tipada).all()
+        tipadas = streaming_session.query(Tipada).all()
 
         # organizar pelos jeitos que vao ser buscadas
         tipadas_por_cod = {}          # para casos padrão → lookup pelo cod_fc
@@ -294,7 +151,7 @@ def gerar_historico_basico():
                 tipadas_por_obs.append(t)
 
         # carrega todas as variaveis e indexa pelo id da tipada correspondente
-        variaveis = db.session.query(Variavel).all()
+        variaveis = streaming_session.query(Variavel).all()
         variaveis_cache = {}
 
         for v in variaveis:
@@ -303,14 +160,14 @@ def gerar_historico_basico():
         
         # agora sim carrega os detalhes pra processar
         detalhes_query = (
-            db.session.query(Detalhes)
+            streaming_session.query(Detalhes)
             .options(
                 joinedload(Detalhes.ocorrencia).load_only(Ocorrencia.vinculo_id),
                 joinedload(Detalhes.modulacao).load_only(Modulacao.unidade_id),
             )
             .order_by(Detalhes.id)
-            .all()
-            # .yield_per(2000) usa streaming se for mto grande mas já aviso vai dar problema pq vai ficar um cursor em aberto no banco KKJKKKKK
+            # .all() # se nao for muita coisa mete all mesmo
+            .yield_per(2000)
         )
         buffer = []  # pra fazer um bulk insert maneiro no final
 
@@ -330,27 +187,27 @@ def gerar_historico_basico():
             nome_fc = normalize(det.detalhe_nome_fc)
             nome_tipo_ocorrencia = normalize(det.detalhe_nome_tipo_ocorrencia)
 
-            # ========================
+            # -------------------
             # EVITAR DUPLICAÇÃO
-            # ========================
+            # -------------------
 
             historico_existente = (
-                db.session.query(Historico_FCs)
+                check_session.query(Historico_FCs)
                 .filter_by(id_detalhes=det.id)
                 .first()
             )
 
             if historico_existente:
                 duplicados += 1
-                log(f"[{i}] Duplicado: {det.id}")
+                print(f"[{i}] - {det.id} duplicado")
                 continue
 
-            # ========================
+            # -------------------
             # 2) RUBRICA_VINCULO
-            # ========================
+            # -------------------
 
             rubrica_vinculo = (
-                db.session.query(RubricaVinculo)
+                check_session.query(RubricaVinculo)
                 .filter_by(
                     rubrica_id=det.detalhe_cod_rubrica,
                     referencia_id=det.referencia_id,
@@ -370,10 +227,11 @@ def gerar_historico_basico():
                     "rubrica": det.detalhe_cod_rubrica,
                     "tipo_ocorrencia": nome_tipo_ocorrencia,
                 })
+                log(f"--------------------------- [{i}] sem rubrica_vinculo ---------------------------")
 
-            # ========================
+            # -------------------
             # 3) TIPADA (com todos os casos especiais)
-            # ========================
+            # -------------------
             id_geral = None
             id_tipada = None
             id_variavel = None
@@ -382,7 +240,7 @@ def gerar_historico_basico():
             # --- CASO SECAFs e GEs ---
             if ("SECRETARIO ESCOLAR E COORDENADOR ADMINISTRATIVO FINANCEIRO" in nome_tipo_ocorrencia or "GESTOR ESCOLAR" in nome_tipo_ocorrencia):
                 base_encontrada = (
-                    db.session.query(Base)
+                    check_session.query(Base)
                     .join(Modulacao, Base.modulacao_id == Modulacao.id)
                     .filter(
                         Base.referencia_id == det.referencia_id,
@@ -394,10 +252,10 @@ def gerar_historico_basico():
                 if not base_encontrada:
                     # tenta achar outra pessoa na mesma unidade e referencia
                     base_encontrada = (
-                        db.session.query(Base)
+                        check_session.query(Base)
                         .join(Modulacao)
                         .filter(
-                            Base.referencia == det.referencia,
+                            Base.referencia_id == det.referencia_id,
                             Modulacao.unidade_id == det.modulacao.unidade_id,
                         )
                         .first()
@@ -413,6 +271,7 @@ def gerar_historico_basico():
                         "tipo_ocorrencia": nome_tipo_ocorrencia,
                         "nivel_fc": det.detalhe_nivel_fc
                     })
+                    log(f"--------------------------- [{i}] sem base encontrada ---------------------------")
                 else:
                     tipologia = base_encontrada.tipologia
                     if tipologia:
@@ -451,6 +310,7 @@ def gerar_historico_basico():
                             "tipo_ocorrencia": nome_tipo_ocorrencia
                         })
                         id_variavel = None
+                        log(f"--------------------------- [{i}] GE/SECAF sem variável ---------------------------")
                         
 
             # --- CASO FCCRE ---
@@ -478,6 +338,7 @@ def gerar_historico_basico():
                     "rubrica": det.detalhe_cod_rubrica,
                     "tipo_ocorrencia": nome_tipo_ocorrencia,
                 })
+                log(f"--------------------------- [{i}] sem tipada ---------------------------")
             
             id_tipada = tipada.id if tipada else ID_SEM_TIPADA
             id_geral = tipada.id_geral if tipada else encontrar_geral(det)
@@ -495,30 +356,37 @@ def gerar_historico_basico():
                 criado_em=datetime.now(),
                 atualizado_em=datetime.now(),
             )
+            buffer.append(historico)
             criados += 1
 
             log(f"[{i}] Criando histórico:", {
                 "id_detalhes": det.id,
                 "id_rubrica_vinculo": id_rubrica_vinculo,
-                "nome_geral": tipada.geral.nome if tipada else f"sem nome_geral, id_geral: {id_geral}",
-                "nome_tipada": tipada.descricao if tipada else f"sem nome_tipada, id_tipada: {id_tipada}",
+                "nome_tipada": tipada.descricao if tipada else f"sem nome_tipada, id_tipada: {id_tipada}"
             })
-
-            buffer.append(historico)
 
             if len(buffer) >= 2000:
                 log("----------------------------------------------------------------")
                 log(f"Inserindo batch de {len(buffer)} históricos ")
                 log("----------------------------------------------------------------")
-                db.session.bulk_save_objects(buffer)
+                
+                write_session.bulk_save_objects(buffer)
+                write_session.commit()
                 buffer.clear()
 
         if buffer:
-            db.session.bulk_save_objects(buffer)
             log("----------------------------------------------------------------")
             log(f"Inserindo batch de {len(buffer)} históricos ")
             log("----------------------------------------------------------------")
-
+            write_session.bulk_save_objects(buffer)
+            write_session.commit()
+            buffer.clear()
+        
+        # fecha as sessions 
+        streaming_session.close()
+        check_session.close()
+        write_session.close()
+        
         # ========================
         # RESUMO
         # ========================
@@ -558,6 +426,4 @@ def gerar_historico_basico():
 
 if __name__ == "__main__":
     log("Populano fiote pera ai")
-    #corrigir_rubricas_vinculo()
-    #corrigir_variaveis()
     gerar_historico_basico()
