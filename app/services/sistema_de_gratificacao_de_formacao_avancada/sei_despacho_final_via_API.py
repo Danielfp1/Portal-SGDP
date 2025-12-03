@@ -52,7 +52,7 @@ def gerar_despacho_sei(data):
     mes = calendar.month_name[mes]
     
     # Define a unidade responsável pela inserção do documento
-    idUnidade = "15916"
+    idUnidade = "11159"
     
     # Inicia a instânia do driver (usa depois pra assinar e baixar)
     with iniciar_chrome() as driver:
@@ -67,8 +67,8 @@ def gerar_despacho_sei(data):
         verificar_por_aviso(driver)
 
         # Verifica a unidade e se necessário faz a troca
-        if not driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == "SEDUC/SGDP-15916":
-            trocar_unidade(driver, "SEDUC/SGDP-15916")
+        if not driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == "SEDUC/GEFOP-11159":
+            trocar_unidade(driver, "SEDUC/GEFOP-11159")
 
         for processo in data["data"]:
             
@@ -252,7 +252,12 @@ def gerar_despacho_sei(data):
                 unidades.append('SEDUC/SUCA-06627')
                 # unidades.append('SEDUC/GEFOP-11159') Retirado pq já está na unidade
                 
-                enviar_processo(driver, unidades, manter_processo_aberto=True)
+                # Faz o encaminhamento do processo para as unidades respectivas
+                try:
+                    enviar_processo(driver, unidades, manter_processo_aberto=True)
+                except Exception as e:
+                    atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao encaminhar no processo SEI")
+                    continue
 
                 # Atualiza o registro com o status de sucesso
                 continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")

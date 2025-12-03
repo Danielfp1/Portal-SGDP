@@ -5,7 +5,7 @@
           <h5 class="modal-title" id="labelProcessoIniciar"></h5>
         </div>
         <div class="modal-footer">
-          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.iniciar_processo') }}" method="POST">
+          <form action="{{ url_for('sistema_de_gratificacao_de_formacao_avancada.iniciar_processo', **request.args) }}" method="POST">
             <input type="text" class="form-control" id="inputProcessoIniciar" name="inputProcessoIniciar" hidden>
             <input type="text" class="form-control" id="inputIdProcessoIniciar" name="inputIdProcessoIniciar" hidden>
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCELAR</button>

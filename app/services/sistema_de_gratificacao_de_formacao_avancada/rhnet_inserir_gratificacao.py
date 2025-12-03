@@ -29,7 +29,7 @@ def incluir_rhnet (data):
 
         try:
             # Acessar o sistema Expresso
-            realizar_login_with_credentials(os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
+            realizar_login_with_credentials(driver, os.getenv("usuario_Expresso"), os.getenv("senha_Expresso"))
 
             # Acessar o sistema RHNet
             acessar_rhnet(driver)
