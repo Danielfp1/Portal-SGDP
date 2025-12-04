@@ -82,7 +82,10 @@ def _verificar_dados(diff: pd.DataFrame):
     driver = iniciar_chrome()
     realizar_login(driver)
 
-    # Percorre as diferenças
+    # =================================================================================================
+    # Percorre as diferenças encontradas de ontem para hoje
+    # =================================================================================================
+    
     for i in diff.index:
 
         # Checa se o index ainda existe (pode ter sido removido)
@@ -157,7 +160,7 @@ def _verificar_dados(diff: pd.DataFrame):
             aposentadoria = True if any("Aposent" in ocorrencia["ocorrencia"] for ocorrencia in modulacoes[numero_vinculo]["ocorrencias"]) else False
         
         status = "Pendente"
-        if (tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria) or not sugestao.get("modulado"):
+        if (tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria) and not sugestao.get("modulado"):
             status = "Ocultado"
 
         # Prepara o diff em HTML
@@ -190,56 +193,63 @@ def _verificar_dados(diff: pd.DataFrame):
             status=status,
             usuario_id=None)
         pendencia.save()
-
+        
+    # =================================================================================================
     # Checa os registros ocultados
+    # =================================================================================================
+
     pendencias_ocultadas = PendenciaSFR.query.filter(PendenciaSFR.status=="Ocultado", cast(PendenciaSFR.atualizado_em, Date) != datetime.now().date()).all()
     for pendencia in pendencias_ocultadas:
 
-        # Verifica se o vínculo da pendência de exclusão ainda está ativo
-        if pendencia.tipo == "Exclusão":
+        # Verifica se o vínculo foi informado
+        if pendencia.dados.get("vinculo"):
+            vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
 
-            # Verifica se o vínculo foi informado
-            if pendencia.dados.get("vinculo"):
-                vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
-                if not vinculo.esta_ativo:
-                    pendencia.status = "Pendente"
-                    pendencia.save()
-
-            # Caso contrário busca o vínculo do SFR
-            else:
-                sfr = DadosServidor.query.filter(DadosServidor.servidor_id == pendencia.servidor_id).first()
-                if sfr and sfr.ultimo_cargo:
-                    vinculo_sfr = sfr.ultimo_cargo.split("(")[1].split("-")[0].strip() if sfr.ultimo_cargo else None
-                    if vinculo_sfr:
-                        vinculo = Vinculo.query.filter(Vinculo.vinculo == vinculo_sfr).first()
-                        if vinculo and not vinculo.esta_ativo:
-                            pendencia.status = "Pendente"
-                            pendencia.save()
-                    else:
-                        pendencia.status = "Pendente"
-                        pendencia.save()
-
-        # Busca as modulações atuais do servidor
+        # Busca o vínculo vinculado no SFR
         else:
-
-            # Percorre os vínculos ativos do servidor
-            modulacoes = {}
-            modulado = False
-            for vinculo in pendencia.servidor.vinculos_ativos:
-                dados_mdl = consultar_modulacao_servidor(driver, pendencia.servidor.cpf, vinculo.vinculo)
-                modulacoes[vinculo.vinculo] = dados_mdl
-                
-                # Verifica se o servidor está modulado
-                if any(dados_mdl['funcoes_adm_mag'] + dados_mdl['funcoes_regencia'] + dados_mdl['funcoes_programas']):
-                    modulado = True
-                    break
-
-            # Verifica se o servidor voltou a ser modulado
-            if modulado:
-                pendencia.dados["modulacoes"] = modulacoes
-                flag_modified(pendencia, "dados")
+            
+            # Separa o número do vínculo do cargo do SFR
+            sfr = DadosServidor.query.filter(DadosServidor.servidor_id == pendencia.servidor_id).first()
+            vinculo = None
+            if sfr and sfr.ultimo_cargo:
+                vinculo_sfr = sfr.ultimo_cargo.split("(")[1].split("-")[0].strip() if sfr.ultimo_cargo else None
+                vinculo = Vinculo.query.filter(Vinculo.vinculo == vinculo_sfr).first() if vinculo_sfr else None
+            
+            # Se não encontrar o vínculo, reabre a pendência, mesmo que cause erro, para evitar que ela fique oculta indefinidamente
+            if not vinculo:
                 pendencia.status = "Pendente"
                 pendencia.save()
+                continue
+
+        # Verifica se o vínculo já foi inativado
+        if not vinculo.esta_ativo:
+            pendencia.tipo = "Exclusão"
+            pendencia.status = "Pendente"
+            pendencia.save()
+            continue
+        
+        # Verificação de contingência de erros que passaram
+        vinculos = pendencia.servidor.vinculos_com_modulacoes_ativas
+        if vinculos:
+            modulacoes = {}
+            for vinculo in vinculos:
+
+                # Consulta a modulação atual do servidor
+                dados_mdl = consultar_modulacao_servidor(driver, pendencia.servidor.cpf, vinculo.vinculo)
+                dados_mdl["vinculo"] = vinculo.vinculo
+                modulacoes[vinculo.vinculo] = dados_mdl
+
+            # Sugere os dados para inserção no SFR
+            sugestao = sugerir_dados_para_insercao_no_sfr(modulacoes=modulacoes)
+            if sugestao["modulado"]:
+                
+                # Atualiza o registro na base de dados
+                flag_modified(pendencia, "dados")
+                pendencia.dados["modulacoes"] = modulacoes
+                pendencia.tipo = "Inclusão"
+                pendencia.status = "Pendente"
+                pendencia.save()
+                continue
 
     # Encerra o navegador
     driver.quit()

@@ -147,35 +147,35 @@ if __name__ == "__main__":
     with app.app_context():
 
         filepaths = [
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012025.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012024.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012025.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012024.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052023.txt",
@@ -183,78 +183,78 @@ if __name__ == "__main__":
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022023.txt",
             r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012022.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012021.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012020.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012019.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012018.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022017.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012017.txt"
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012022.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012021.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012020.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012019.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012018.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022017.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012017.txt"
         ]
         
         for filepath in filepaths:
@@ -263,13 +263,23 @@ if __name__ == "__main__":
             logging.info(f"Lendo arquivo: {filepath}.")
             df = formatar_arquivo(filepath)
 
+            # Busca a referência na base de dados
+            referencia = df.at[0, 'referencia']
+            ano = int(referencia[2:])
+            mes = int(referencia[:2])
+            referencia_db = Referencia.query.filter(Referencia.mes == mes, Referencia.ano == ano).first()
+            if not referencia_db:
+                referencia_db = Referencia(mes=mes, ano=ano, comparativos_de_diferencas ='15', comparativos='15', bloqueios='15', entrega_tesouro='15', fechamento_real=f'{ano}-{mes:02d}-15', fechamento_frequencia=f'{ano}-{mes:02d}-05')
+                db.session.add(referencia_db)
+                db.session.commit()
+                logging.info(f"Referência {referencia_db.mes}/{referencia_db.ano} criada na base de dados.")
+
             # Itera sobre as linhas da planilha
             for i in df.index:
 
                 try:
                     
                     # Pega os dados da linha
-                    referencia = df.at[i, 'referencia']
                     vinculo = df.at[i, 'vinculo']
                     cargo = df.at[i, 'cargo']
                     ch = df.at[i, 'ch']
@@ -288,15 +298,6 @@ if __name__ == "__main__":
                     if "ACERTO" in cargo.upper() or "84" in cargo:
                         continue
                     
-                    # Busca a referência na base de dados
-                    ano = int(referencia[2:])
-                    mes = int(referencia[:2])
-                    referencia_db = Referencia.query.filter(Referencia.mes == mes, Referencia.ano == ano).first()
-                    if not referencia_db:
-                        referencia_db = Referencia(mes=mes, ano=ano, comparativos_de_diferencas ='15', comparativos='15', bloqueios='15', entrega_tesouro='15', fechamento_real=f'{ano}-{mes:02d}-15', fechamento_frequencia=f'{ano}-{mes:02d}-05')
-                        db.session.add(referencia_db)
-                        db.session.commit()
-                        
                     # Busca o cargo
                     cargo_db = Cargo.query.filter(Cargo.descricao == cargo).first()
                     if not cargo_db:
@@ -308,6 +309,7 @@ if __name__ == "__main__":
                         servidor_db = Servidor(cpf=cpf, nome=nome, data_nascimento=data_nascimento, sexo=sexo, rg=rg, nome_mae=nome_mae, escolaridade=escolaridade)
                         db.session.add(servidor_db)
                         db.session.commit()
+                        logging.info(f"Servidor {cpf} - {nome} criado na base de dados.")
                         
                     # Busca o vínculo na base de dados
                     vinculo_db = Vinculo.query.filter(Vinculo.vinculo == vinculo).first()
@@ -315,6 +317,7 @@ if __name__ == "__main__":
                         vinculo_db = Vinculo(vinculo=vinculo, servidor_id=servidor_db.id, cargo_id=cargo_db.id, situacao_vinculo=situacao_vinculo, data_inicio=data_inicio, data_fim=data_fim, fora_da_folha_pagamento=True)
                         db.session.add(vinculo_db)
                         db.session.commit()
+                        logging.info(f"Vínculo {vinculo} criado na base de dados.")
                     
                     # Cria o registro de carga horária, se não existir
                     ch_db = CargaHorariaReferencia.query.filter(CargaHorariaReferencia.vinculo_id == vinculo_db.id, CargaHorariaReferencia.referencia_id == referencia_db.id).first()
@@ -322,7 +325,7 @@ if __name__ == "__main__":
                         ch_db = CargaHorariaReferencia(vinculo_id=vinculo_db.id, referencia_id=referencia_db.id, ch=ch)
                         db.session.add(ch_db)
                         db.session.commit()
-                        logging.info(f"{ano};{mes};{vinculo};{ch}.")
+                        logging.info(f"Carga horária do vínculo {vinculo} para a referência {referencia_db.mes}/{referencia_db.ano} criada na base de dados.")
 
                 except Exception as e:
 

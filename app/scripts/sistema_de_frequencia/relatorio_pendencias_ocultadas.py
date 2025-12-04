@@ -54,38 +54,23 @@ if __name__ == "__main__":
         # Verifica o porquê de cada pendência ter sido ocultada
         motivos = []
         for pendencia in pendencias:
-            
-            # Verifica de acordo com o tipo de pendência
-            motivo = ""
-            match pendencia.tipo:
 
-                case "Exclusão":
-
-                    # Verifica se o vínculo está ativo
-                    vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
-                    if vinculo and vinculo.esta_ativo:
-                        motivo = "Vínculo ainda ativo."
-
-                case "Inclusão":
-
-                    # Verifica se está modulado
-                    sugestao = sugerir_dados_para_insercao_no_sfr(pendencia.dados["modulacoes"])
-                    if not sugestao["modulado"]:
-                        motivo = "Não modulado."
-
-                    # Verifica se já há dados no SFR
-                    if not pendencia.servidor.dados_servidor:
-                        motivo = "Sem dados no SFR."
-
-                case "Alteração de carga horária":
-
-                    # Verifica se está modulado
-                    sugestao = sugerir_dados_para_insercao_no_sfr(pendencia.dados["modulacoes"])
-                    if not sugestao["modulado"]:
-                        motivo = "Não modulado."
-
-                case "Escala dos vigias":
-                    pass
+            # Verifica se o vínculo está ativo
+            if pendencia.servidor.vinculos_com_modulacoes_ativas:
+                motivo = "MODULADO"
+                continue
+                
+            vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+            if vinculo and not vinculo.esta_ativo:
+                motivo = "INATIVO"
+                continue
+                
+            if not pendencia.servidor.dados_servidor:
+                motivo = "SEM DADOS DO SFR"
+                continue
+                
+            if not pendencia.servidor.vinculos_com_modulacoes_ativas:
+                motivo = "NÃO MODULADO"
 
             # Adiciona o motivo à lista
             motivos.append({"ID": pendencia.id,
