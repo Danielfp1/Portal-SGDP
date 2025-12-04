@@ -38,4 +38,4 @@ def sistema_de_consultas_de_pad_page():
         resultados = consultar_sei(query)
 
     # Renderiza a página
-    return render_template("sistema_de_consultas_de_pad/sistema_de_consultas_de_pad.html", hide_btn_voltar=True, resultados=resultados if query else None, query=query)
+    return render_template("sistema_de_consultas_de_pad/sistema_de_consultas_de_pad.html", resultados=resultados if query else None, query=query)
