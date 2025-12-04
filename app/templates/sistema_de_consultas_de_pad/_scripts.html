@@ -5,8 +5,8 @@
         // Impede o envio do formulário
         event.preventDefault();
 
-        // Verifica pelas credenciais do SGG e do MDL
-        if (!await getCredentials('SGG'))
+        // Verifica pelas credenciais
+        if (!await getCredentials('SEI'))
         {
             return;
         }
