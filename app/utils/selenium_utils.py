@@ -45,7 +45,10 @@ def iniciar_chrome(download_path: str = None, headless: bool = False, implicit_w
     # Configura as opções do WebDriver
     options = webdriver.ChromeOptions()
     options.add_argument("--start-maximized") # Inicia o navegador maximizado
-
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-gpu')
+    
     # Configura o WebDriver para iniciar em modo headless
     if headless:
         options.add_argument("--headless")
