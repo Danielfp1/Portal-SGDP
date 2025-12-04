@@ -426,7 +426,7 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         navegar_para_a_lista_de_setores_sgg(driver, diferenciacao["codigo_estabelecimento"])
 
         # Acessa o setor
-        driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a").click()
+        driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a"))
         time.sleep(1)
 
         # Verifica pelo cargo genérico 'ADICIONAR CARGOS/PESSOAS'

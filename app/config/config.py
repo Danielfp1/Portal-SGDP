@@ -51,6 +51,7 @@ from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_
 from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema_de_aposentadoria_blueprint
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
+from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -128,6 +129,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     
 
 def configure_dotenv() -> dict:
@@ -179,21 +181,24 @@ def configure_logging():
     if not os.path.exists('tmp'):
         os.makedirs('tmp')
 
-    # Configura o RotatingFileHandler para limitar o tamanho do log
-    file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
-    file_handler.setLevel(logging.INFO)
-    file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-    
-    # Configura o StreamHandler para log no console
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+    # Verifica se o logger já está configurado
+    if not logging.getLogger().hasHandlers():
+        
+        # Configura o RotatingFileHandler para limitar o tamanho do log
+        file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
+        file_handler.setLevel(logging.INFO)
+        file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+        
+        # Configura o StreamHandler para log no console
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
 
-    # Obtém o logger padrão do Python e adiciona os handlers
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-    logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
+        # Obtém o logger padrão do Python e adiciona os handlers
+        logger = logging.getLogger()
+        logger.setLevel(logging.INFO)
+        logger.addHandler(file_handler)
+        logger.addHandler(console_handler)
 
 
 def configure_socketio(app) -> None:
