@@ -42,7 +42,7 @@ except ImportError:
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 10
+num_processos = 3
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -82,6 +82,32 @@ def buscar_registros_db():
                 ORDER BY 
                     atualizado_em ASC
                 """)).fetchall()
+        
+        # # Traz os dados do banco para uma função específica
+        # rows = db.session.execute(text("""
+        #         SELECT 
+        #             vinculo.id, 
+        #             vinculo.vinculo, 
+        #             servidor.cpf, 
+        #             MAX(ocorrencia.atualizado_em) AS atualizado_em
+        #         FROM SGDP_VINCULOS vinculo
+        #         JOIN SGDP_SERVIDORES servidor ON servidor.id = vinculo.servidor_id
+        #         LEFT JOIN SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
+        #         LEFT JOIN SGDP_MODULACOES modulacao ON modulacao.vinculo_id = vinculo.id
+        #         INNER JOIN SGDP_FUNCOES funcao ON funcao.id = modulacao.funcao_id
+        #         WHERE
+        #             vinculo.vinculo IS NOT NULL 
+        #             AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+        #             AND modulacao.data_retirada IS NULL
+        #             AND funcao.descricao LIKE '%Vigia%'
+        #             AND ocorrencia.atualizado_em < '2025-12-04 14:00:00' -- Filtra os vínculos que já foram atualizados hoje
+        #         GROUP BY
+        #             vinculo.id, 
+        #             vinculo.vinculo, 
+        #             servidor.cpf
+        #         ORDER BY 
+        #             atualizado_em ASC
+        #         """)).fetchall()
 
         # Transforma em uma estrutura de dados que pode ser enviada entre processos
         list = []

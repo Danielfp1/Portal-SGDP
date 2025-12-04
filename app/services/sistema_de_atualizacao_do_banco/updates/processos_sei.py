@@ -56,6 +56,11 @@ def _atualizar_dados(df):
     # Define a data de hoje
     data = datetime.now().date()
 
+    # Remove os processos de hoje
+    processos = ProcessosSEI.query.filter(ProcessosSEI.data==data).all()
+    for processo in processos:
+        db.session.delete(processo)
+
     # Percorre os dados
     for i in df.index:
         
@@ -77,26 +82,26 @@ def _atualizar_dados(df):
                         df.at[i, 'atribuicao'] = analista.usuario_sei
                         logging.info(f"Reatribuído o processo {df.at[i, 'processo']} para o analista {analista.usuario_sei}.")
         
-        # Verifica se o processo já existe no banco de dados
-        processo = ProcessosSEI.query.filter(ProcessosSEI.processo==df.at[i, 'processo'], ProcessosSEI.data==data).first()
-        if not processo:
-            processo = ProcessosSEI(data=data,
-                                    unidade=df.at[i, 'unidade'],
-                                    processo=df.at[i, 'processo'],
-                                    atribuicao=df.at[i, 'atribuicao'],
-                                    anotacao=df.at[i, 'anotacao'],
-                                    tipo=df.at[i, 'tipo'],
-                                    especificacao=df.at[i, 'especificacao'],
-                                    prioridade=df.at[i, 'prioridade'],
-                                    interessados=df.at[i, 'interessados'],
-                                    observacao=df.at[i, 'observacao'],
-                                    controle_de_prazo=df.at[i, 'controle_de_prazo'],
-                                    para_devolver=df.at[i, 'para_devolver'],
-                                    aguardando_retorno=df.at[i, 'aguardando_retorno'],
-                                    ultima_movimentacao=int(df.at[i, 'ultima_movimentacao']),
-                                    marcadores=df.at[i, 'marcadores'])
-            db.session.add(processo)
-            db.session.commit()
+        # Adiciona o processo no banco de dados
+        processo = ProcessosSEI(data=data,
+                                unidade=df.at[i, 'unidade'],
+                                processo=df.at[i, 'processo'],
+                                atribuicao=df.at[i, 'atribuicao'],
+                                anotacao=df.at[i, 'anotacao'],
+                                tipo=df.at[i, 'tipo'],
+                                especificacao=df.at[i, 'especificacao'],
+                                prioridade=df.at[i, 'prioridade'],
+                                interessados=df.at[i, 'interessados'],
+                                observacao=df.at[i, 'observacao'],
+                                controle_de_prazo=df.at[i, 'controle_de_prazo'],
+                                para_devolver=df.at[i, 'para_devolver'],
+                                aguardando_retorno=df.at[i, 'aguardando_retorno'],
+                                ultima_movimentacao=int(df.at[i, 'ultima_movimentacao']),
+                                marcadores=df.at[i, 'marcadores'])
+        db.session.add(processo)
+
+    # Confirma as alterações no banco de dados
+    db.session.commit()
 
 
 def atualizar_processos_sei():
