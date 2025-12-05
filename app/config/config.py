@@ -391,6 +391,7 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
     from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
     from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
+    from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
 
 
 def configure_db(app) -> None:
