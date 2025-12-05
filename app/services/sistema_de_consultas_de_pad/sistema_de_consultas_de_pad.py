@@ -24,12 +24,13 @@ def consultar_sei(query: str) -> None:
 
     # Inicia o navegador e realiza o login
     driver = iniciar_chrome()
-    realizar_login(driver)
+    if not realizar_login(driver, exception=False):
+        driver.quit()
+        raise Exception("Login falhou. Verifique suas credenciais.")
     verificar_por_aviso(driver)
     
     # Realiza consultas em várias unidades
     resultados = []
-    # for unidade in ["SEDUC/SEAD-CORSET-20563"]:#["SEDUC/CORREG-15831", "SEDUC/CORSET-16095", "SEDUC/SEAD-CORSET-20563", "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"]:
     for unidade in ["SEDUC/CORREG-15831", "SEDUC/CORSET-16095", "SEDUC/SEAD-CORSET-20563", "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"]:
 
         # Realiza a consulta

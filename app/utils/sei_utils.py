@@ -59,8 +59,9 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 5).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]'))))
+        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
