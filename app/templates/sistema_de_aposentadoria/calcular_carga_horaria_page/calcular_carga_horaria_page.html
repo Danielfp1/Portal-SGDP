@@ -10,7 +10,7 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_aposentadoria.calcular_carga_horaria_page', **request.args) }}" method="GET">
-        <input type="text" class="form-control" placeholder="Informe o vínculo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <input type="text" class="form-control" id="query" placeholder="Informe o vínculo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
@@ -26,8 +26,8 @@
         <table class="table table-striped table-bordered table-hover" id="tabela_carga_horaria">
             <thead>
                 <tr>
-                    <th class="text-center">Carga Horária</th>
-                    {% for mes in ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
+                    <th class="text-center">ANOS</th>
+                    {% for mes in ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'] %}
                         <th class="text-center">{{ mes }}</th>
                     {% endfor %}
                 </tr>
@@ -35,7 +35,7 @@
             <tbody id="corpo_tabela_carga_horaria">
                 {% for ano in anos %}
                     <tr>
-                        <td class="text-center">{{ ano }}</td>
+                        <td class="text-center fw-bold">{{ ano }}</td>
                         {% for carga in resultados[ano] %}
                             <td class="text-center" contenteditable="true">{{ carga }}</td>
                         {% endfor %}
@@ -49,6 +49,17 @@
     {# Scripts #}
     {% include 'sistema_de_aposentadoria/calcular_carga_horaria_page/_scripts.html' %}
 
-    {# Modais #}
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center">
+            <span>Confirmar</span>
+            <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
+        </button>
+    </div>
 
 {% endblock %}

@@ -54,3 +54,6 @@ def calcular_carga_horaria_service(query):
         cargas_horarias_formatadas[ano] = lista_ano_completo
 
     return cargas_horarias_formatadas, anos
+
+def enviar_carga_horaria_sei_service(vinculo: str, tabela: str):
+    pass

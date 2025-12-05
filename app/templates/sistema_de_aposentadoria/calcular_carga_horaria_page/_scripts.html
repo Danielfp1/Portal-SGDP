@@ -31,4 +31,39 @@
         // Redefine a tabela
         tabela.innerHTML = html;
     }
+
+    /**
+    * Captura os dados da tabela e envia para o SEI.
+    */
+    async function confirmar() {
+
+        try:
+
+            travarPagina();
+
+            // Captura os dados da tabela
+            const query = document.getElementById('query').value;
+            const tabela = document.getElementById('tabela_carga_horaria');
+
+            // Envia os dados para o backend
+            const response = await fetch('{{ url_for("sistema_de_aposentadoria.calcular_carga_horaria_page_enviar_sei") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ vinculo: query, tabela: tabela.innerHTML }),
+            });
+            const json = await response.json();
+
+            // Verifica o resultado
+            if (response.status === 200) {
+                modalAviso("success", "Sucesso", "Dados enviados com sucesso para o SEI!");
+            } else {
+                modalAviso("error", "Erro", "Erro ao enviar os dados para o SEI.");
+            }
+
+        finally {
+            destravarPagina();
+        }
+    }
 </script>
