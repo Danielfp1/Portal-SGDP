@@ -4,6 +4,7 @@
 
 # Imports padrões
 import time
+import re
 
 # Imports de terceiros
 
@@ -28,8 +29,9 @@ def consultar_sei(query: str) -> None:
     
     # Realiza consultas em várias unidades
     resultados = []
+    # for unidade in ["SEDUC/SEAD-CORSET-20563"]:#["SEDUC/CORREG-15831", "SEDUC/CORSET-16095", "SEDUC/SEAD-CORSET-20563", "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"]:
     for unidade in ["SEDUC/CORREG-15831", "SEDUC/CORSET-16095", "SEDUC/SEAD-CORSET-20563", "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"]:
-    
+
         # Realiza a consulta
         click(driver, (By.XPATH, '//*[@title="Pesquisa Rápida"]'))
         send_keys(driver, (By.NAME, 'q'), f'"{query}"')
@@ -44,7 +46,7 @@ def consultar_sei(query: str) -> None:
         while driver.find_elements(By.CLASS_NAME, 'pesquisaResultado'):
 
             # Coleta os resultados da página
-            registros_page = extrair_dados_selenium(driver)
+            registros_page = extrair_dados_pagina_pesquisa(driver)
             registros_unidade.extend(registros_page)
             
             # Verifica se há mais páginas de resultados
@@ -55,10 +57,10 @@ def consultar_sei(query: str) -> None:
         
         # Verifica se abriu o processo diretamente
         if not registros_unidade and driver.find_elements(By.XPATH, '//*[@id="ifrConteudoVisualizacao"]'):
-            switch_to_frame(driver, (By.ID, 'ifrConteudoVisualizacao'))
-            switch_to_frame(driver, (By.ID, 'ifrVisualizacao'))
-            registros_unidade = driver.page_source
-            driver.switch_to.default_content()
+            
+            # Extrai os dados do processo aberto diretamente
+            registro_page = extrair_dados_pagina_processo(driver)
+            registros_unidade.extend(registro_page)
                         
         # Organiza os resultados em HTML
         html, numero_resultados = gerar_html(registros_unidade)
@@ -68,8 +70,44 @@ def consultar_sei(query: str) -> None:
 
     return resultados
 
+def extrair_dados_pagina_processo(driver):
+    """Extrai os dados de um processo aberto diretamente. Ocorre quando um único resultado é retornado."""
+    
+    # Muda para o frame do conteúdo para extrair informações
+    switch_to_frame(driver, (By.ID, 'ifrArvore'))
+    processo_element = driver.find_element(By.XPATH, '/html/body/div[1]/div/a[2]/span')
+    processo = processo_element.text
+    processo_id = re.search(r'\d+', processo_element.get_attribute("id")).group()
 
-def extrair_dados_selenium(driver):
+    # Pega o nome e ID do documento aberto
+    documento_element = driver.find_element(By.CLASS_NAME, 'infraArvoreNoSelecionado')
+    nome_documento = documento_element.text
+    numero_documento = re.search(r'\((\d+)\)', documento_element.text).group(1)
+    documento_id = re.search(r'\d+', documento_element.get_attribute("id")).group()
+    
+    # Retorna para o frame padrão
+    driver.switch_to.default_content()
+    
+    # Cria um registro manualmente
+    registro_page = {
+        "processo": {
+            "numero": processo,
+            "id": processo_id,
+            "link": f"http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento={processo_id}"
+        },
+        "documento": {
+            "nome": nome_documento,
+            "numero": numero_documento,
+            "id": documento_id,
+            "link": f"http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento={processo_id}&id_documento={documento_id}"
+        }
+    }
+    
+    # Retorna o registro
+    return [registro_page]
+
+
+def extrair_dados_pagina_pesquisa(driver):
         
     # Buscar a tabela de resultados
     tabela = driver.find_element(By.CLASS_NAME, 'pesquisaResultado')
@@ -79,96 +117,33 @@ def extrair_dados_selenium(driver):
     linhas_titulo = tabela.find_elements(By.CLASS_NAME, "pesquisaTituloRegistro")
     for i in range(0, len(linhas_titulo)):
         
-        # Primeira linha: título
-        linha_titulo = linhas_titulo[i]
-        titulo_esquerda = linha_titulo.find_element(By.CLASS_NAME, "pesquisaTituloEsquerda")
-        titulo_direita = linha_titulo.find_element(By.CLASS_NAME, "pesquisaTituloDireita")
+        # Pega o número do processo
+        processo_element = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[0]
+        processo = processo_element.text
+        processo_id = re.search(r'\d+', processo_element.get_attribute("href")).group()
+
+        # Pega o número do documento
+        documento_element = linhas_titulo[i].find_element(By.XPATH, ".//*[contains(@class, 'pesquisaTituloDireita')]/a")
+        nome_documento = linhas_titulo[i].find_elements(By.CLASS_NAME, "protocoloNormal")[1].text
+        numero_documento = documento_element.text
+        documento_id = re.search(r'\d+', documento_element.get_attribute("href")).group()
         
-        # Extrair ícone
-        icone = titulo_esquerda.find_element(By.TAG_NAME, "img")
-        src_icone = icone.get_attribute("src")
-        alt_icone = icone.get_attribute("alt")
-        title_icone = icone.get_attribute("title")
-        
-        # Extrair links e texto
-        links = titulo_esquerda.find_elements(By.TAG_NAME, "a")
-        spans = titulo_esquerda.find_elements(By.TAG_NAME, "span")
-        tipo_documento = spans[0].text if spans else ""
-        
-        # Número do documento
-        link_numero = links[1] if len(links) > 1 else None
-        numero_documento = link_numero.text if link_numero else ""
-        href_numero = link_numero.get_attribute("href") if link_numero else ""
-        
-        # Documento associado
-        link_documento = links[2] if len(links) > 2 else None
-        documento_associado = link_documento.text if link_documento else ""
-        href_documento = link_documento.get_attribute("href") if link_documento else ""
-        
-        # Número à direita
-        numero_direita = titulo_direita.find_element(By.TAG_NAME, "a").text
-        href_direita = titulo_direita.find_element(By.TAG_NAME, "a").get_attribute("href")
-        
-        # Segunda linha: snippet (próxima linha após a linha de título)
-        linha_snippet = linha_titulo.find_element(By.XPATH, "following-sibling::tr[1]")
-        snippet_texto = linha_snippet.find_element(By.CLASS_NAME, "pesquisaSnippet").text
-        
-        # Terceira linha: metadados
-        linha_metadados = linha_titulo.find_element(By.XPATH, "following-sibling::tr[2]")
-        celulas_metadados = linha_metadados.find_elements(By.CLASS_NAME, "pesquisaMetatag")
-        
-        unidade = celulas_metadados[0].text.replace("Unidade: ", "")
-        usuario = celulas_metadados[1].text.replace("Usuário: ", "")
-        inclusao = celulas_metadados[2].text.replace("Inclusão: ", "")
-        
-        # Extrair links de unidade e usuário
-        link_unidade = celulas_metadados[0].find_element(By.TAG_NAME, "a")
-        link_usuario = celulas_metadados[1].find_element(By.TAG_NAME, "a")
-        
-        href_unidade = link_unidade.get_attribute("href")
-        alt_unidade = link_unidade.get_attribute("alt")
-        title_unidade = link_unidade.get_attribute("title")
-        
-        href_usuario = link_usuario.get_attribute("href")
-        alt_usuario = link_usuario.get_attribute("alt")
-        title_usuario = link_usuario.get_attribute("title")
-        
-        # Criar dicionário com os dados
+        # Cria um registro manualmente
         registro = {
-            "icone": {
-                "src": src_icone,
-                "alt": alt_icone,
-                "title": title_icone
+            "processo": {
+                "numero": processo,
+                "id": processo_id,
+                "link": f"http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento={processo_id}"
             },
-            "tipo_documento": tipo_documento,
-            "numero_documento": {
-                "texto": numero_documento,
-                "href": href_numero
-            },
-            "documento_associado": {
-                "texto": documento_associado,
-                "href": href_documento
-            },
-            "numero_direita": {
-                "texto": numero_direita,
-                "href": href_direita
-            },
-            "snippet": snippet_texto,
-            "unidade": {
-                "texto": unidade,
-                "href": href_unidade,
-                "alt": alt_unidade,
-                "title": title_unidade
-            },
-            "usuario": {
-                "texto": usuario,
-                "href": href_usuario,
-                "alt": alt_usuario,
-                "title": title_usuario
-            },
-            "inclusao": inclusao
+            "documento": {
+                "nome": nome_documento,
+                "numero": numero_documento,
+                "id": documento_id,
+                "link": f"http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento={processo_id}&id_documento={documento_id}"
+            }
         }
         
+        # Adiciona o registro à lista
         registros.append(registro)
         
     return registros
@@ -177,158 +152,126 @@ def extrair_dados_selenium(driver):
 def gerar_html(registros):
     """Gerar HTML com estilo semelhante à página original"""
     
-    if type(registros) is str:
-        return registros, 1
-    
     if len(registros) == 0:
         return "<p>Nenhum registro encontrado.</p>", 0
     
-    html = """<!DOCTYPE html>
+    html = f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resultados da Pesquisa</title>
     <style>
-        body {
+        body {{
             font-family: Arial, sans-serif;
             margin: 20px;
             background-color: #f5f5f5;
-        }
+        }}
         
-        .pesquisaResultado {
+        .pesquisaResultado {{
             width: 100%;
             border-collapse: collapse;
             background-color: white;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
+        }}
         
-        .pesquisaTituloRegistro {
+        .pesquisaTituloRegistro {{
             background-color: #f0f0f0;
             border-top: 1px solid #ddd;
             border-bottom: 1px solid #ddd;
-        }
+        }}
         
-        .pesquisaTituloEsquerda {
+        .pesquisaTituloEsquerda {{
             padding: 8px;
             text-align: left;
             vertical-align: middle;
-        }
+        }}
         
-        .pesquisaTituloDireita {
+        .pesquisaTituloDireita {{
             padding: 8px;
             text-align: right;
             vertical-align: middle;
-        }
+        }}
         
-        .pesquisaSnippet {
+        .pesquisaSnippet {{
             padding: 8px;
             background-color: white;
             border-bottom: 1px solid #eee;
-        }
+        }}
         
-        .pesquisaMetatag {
+        .pesquisaMetatag {{
             padding: 8px;
             background-color: #f9f9f9;
             border-bottom: 1px solid #ddd;
-        }
+        }}
         
-        .arvore {
+        .arvore {{
             vertical-align: middle;
             margin-right: 5px;
-        }
+        }}
         
-        .protocoloNormal {
+        .protocoloNormal {{
             color: #0066cc;
             text-decoration: none;
-        }
+        }}
         
-        .protocoloNormal:hover {
+        .protocoloNormal:hover {{
             text-decoration: underline;
-        }
+        }}
         
-        .ancoraSigla {
+        .ancoraSigla {{
             color: #0066cc;
             text-decoration: none;
-        }
+        }}
         
-        .ancoraSigla:hover {
+        .ancoraSigla:hover {{
             text-decoration: underline;
-        }
+        }}
         
-        b {
+        b {{
             font-weight: bold;
-        }
+        }}
         
-        td {
+        td {{
             font-size: 14px;
-        }
+        }}
         
-        .container {
+        .container {{
             max-width: 1200px;
             margin: 0 auto;
-        }
+        }}
         
-        h1 {
+        h1 {{
             color: #333;
             margin-bottom: 20px;
-        }
+        }}
     </style>
 </head>
 <body>
     <div class="container">
         <table border="0" class="pesquisaResultado">
             <tbody>"""
-    
     for registro in registros:
         html += f"""
-                <tr class="pesquisaTituloRegistro">
-                    <td colspan="2" class="pesquisaTituloEsquerda">
-                        <a href="{registro['icone']['src']}" target="_blank" class="arvore">
-                            <img border="0" src="{registro['icone']['src']}" alt="{registro['icone']['alt']}" title="{registro['icone']['title']}" class="arvore">
-                        </a>
-                        <span>{registro['tipo_documento']}</span>
-                        <a target="_blank" class="protocoloNormal" href="{registro['numero_documento']['href']}" title="{registro['tipo_documento']}">
-                            {registro['numero_documento']['texto']}
-                        </a>
-                        (<a target="_blank" class="protocoloNormal" href="{registro['documento_associado']['href']}" title="{registro['documento_associado']['texto']}">
-                            {registro['documento_associado']['texto']}
-                        </a>)
-                    </td>
-                    <td class="pesquisaTituloDireita">
-                        <a target="_blank" class="protocoloNormal" href="{registro['numero_direita']['href']}" title="{registro['documento_associado']['texto']}">
-                            {registro['numero_direita']['texto']}
-                        </a>
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="3" class="pesquisaSnippet">
-                        {registro['snippet']}
-                    </td>
-                </tr>
-                <tr>
-                    <td width="33%" class="pesquisaMetatag">
-                        <b>Unidade:</b>
-                        <a alt="{registro['unidade']['alt']}" title="{registro['unidade']['title']}" class="ancoraSigla" href="{registro['unidade']['href']}">
-                            {registro['unidade']['texto']}
-                        </a>
-                    </td>
-                    <td width="33%" class="pesquisaMetatag">
-                        <b>Usuário:</b>
-                        <a alt="{registro['usuario']['alt']}" title="{registro['usuario']['title']}" class="ancoraSigla" href="{registro['usuario']['href']}">
-                            {registro['usuario']['texto']}
-                        </a>
-                    </td>
-                    <td width="33%" class="pesquisaMetatag">
-                        <b>Inclusão:</b> {registro['inclusao']}
-                    </td>
-                </tr>"""
-    
-    html += """
-            </tbody>
-        </table>
-    </div>
-</body>
-</html>"""
+                        <tr class="pesquisaTituloRegistro">
+                            <td colspan="2" class="pesquisaTituloEsquerda">
+                                <a href="https://sei.go.gov.br/sei/svg/arvore.svg?25" target="_blank" class="arvore">
+                                    <img border="0" src="https://sei.go.gov.br/sei/svg/arvore.svg?25" alt="" title="" class="arvore">
+                                </a>
+                                <span>{registro['documento']['nome']} {registro['processo']['numero']}</span>
+                            </td>
+                            <td class="pesquisaTituloDireita">
+                                <a target="_blank" class="protocoloNormal" href="{registro['documento']['link']}" title="">
+                                    {registro['documento']['numero']}
+                                </a>
+                            </td>
+                        </tr>
+                """
+    html += f"""
+                    </tbody>
+                </table>
+            </div>
+        </body>
+        </html>"""
     
     return html, len(registros)
