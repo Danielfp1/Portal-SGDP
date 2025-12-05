@@ -11,6 +11,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, get_nivel_acesso_usuario, login_requerido
 from app.config.requests import requests_session
+from app.services.sistema_de_aposentadoria.sistema_de_aposentadoria import calcular_carga_horaria_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -47,9 +48,11 @@ def calcular_carga_horaria_page():
     """
 
     # Pega os parâmetros da URL
-    page = request.args.get("page", 1, type=int)
-    query = request.args.get("query", "", type=str)
-    status = request.args.get("status", "Pendente")
+    query = request.args.get("query", type=str)
+    
+    # Calcula a carga horária com base na query
+    if query:
+        resultados, anos = calcular_carga_horaria_service(query)
     
     # Renderiza a página
-    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, page=page, query=query)
+    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, query=query, resultados=resultados if query else None, anos=anos if query else None)
