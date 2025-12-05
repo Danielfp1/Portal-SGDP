@@ -23,7 +23,7 @@
                 <div class="accordion-item">
 
                     <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false" aria-controls="collapse-{{ loop.index }}">
+                        <button class="accordion-button collapsed {% if resultado.numero_resultados > 0 %}bg-warning-subtle{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false" aria-controls="collapse-{{ loop.index }}">
                             {{ resultado.unidade }} {% if resultado.numero_resultados > 0 %} - {{ resultado.numero_resultados }} resultado(s){% else %} - Nenhum resultado encontrado{% endif %}
                         </button>
                     </h2>
