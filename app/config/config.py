@@ -96,6 +96,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Consultas de PAD'] = '1'
 
 
 def configure_blueprints(app) -> None:
