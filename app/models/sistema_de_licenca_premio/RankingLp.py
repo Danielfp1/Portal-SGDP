@@ -4,7 +4,7 @@
 
 from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import Integer, Float, String, CHAR
+from sqlalchemy import Integer, Float, String
 
 from app.config.db import db
 
@@ -34,7 +34,10 @@ class RankingLP(db.Model):
     tempo_de_cargo:   Mapped[float]           = mapped_column(Float, nullable=False)
 
     aposentadoria:    Mapped[Optional[str]]   = mapped_column(String(25), nullable=True)  # Sim | Não | Processo em andamento
-    tipo_cargo:       Mapped[str]             = mapped_column(String(5), nullable=False)  # Admin | Prof
+    tipo_cargo:       Mapped[str]             = mapped_column(String(5), nullable=False)   # Admin | Prof
+
+    # 🔹 Nova coluna
+    idade_meses:      Mapped[Optional[int]]   = mapped_column(Integer, nullable=True)
 
     registro_id:      Mapped[int]             = mapped_column(
         db.ForeignKey('SGDP_SISTEMA_LP_REGISTROS_CALCULO.id'),
@@ -56,4 +59,4 @@ class RankingLP(db.Model):
     )
 
     def __repr__(self):
-        return f"<RankingLP vinculo={self.vinculo_id} meses={self.meses_adquiridos}>"
+        return f"<RankingLP vinculo={self.vinculo_id} meses={self.meses_adquiridos} idade_meses={self.idade_meses}>"
