@@ -18,8 +18,12 @@
     {% if resultados %}
 
         <h2 class="text-center fw-bold my-3">CARGAS HORÁRIAS POR REFERÊNCIA</h2>
+        <div class="d-flex justify-content-end gap-3">
+            <button type="button" class="btn btn-success mb-4" id="adicionar_periodo_declaracao_anterior" style="width: 300px;" onclick="adicionarPeriodo(this)">Adicionar período anterior</button>
+            <button type="button" class="btn btn-primary mb-4" id="adicionar_periodo_declaracao_posterior" style="width: 300px;" onclick="adicionarPeriodo(this)">Adicionar período posterior</button>
+        </div>
 
-        <table class="table table-striped table-bordered table-hover">
+        <table class="table table-striped table-bordered table-hover" id="tabela_carga_horaria">
             <thead>
                 <tr>
                     <th class="text-center">Carga Horária</th>
@@ -28,12 +32,12 @@
                     {% endfor %}
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="corpo_tabela_carga_horaria">
                 {% for ano in anos %}
                     <tr>
                         <td class="text-center">{{ ano }}</td>
                         {% for carga in resultados[ano] %}
-                            <td class="text-center">{{ carga }}</td>
+                            <td class="text-center" contenteditable="true">{{ carga }}</td>
                         {% endfor %}
                     </tr>
                 {% endfor %}

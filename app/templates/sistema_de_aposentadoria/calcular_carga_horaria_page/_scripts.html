@@ -1,3 +1,34 @@
 <script>
+    /**
+    * Adiciona um novo período de trabalho ao formulário.
+    */
+    function adicionarPeriodo(btn) {
 
+        // Cria o novo período conforme o botão clicado
+        const tabela = document.getElementById('corpo_tabela_carga_horaria');
+        if (btn.id === 'adicionar_periodo_declaracao_anterior') {
+            const primeiroAno = parseInt(tabela.firstElementChild.firstElementChild.innerText);
+            var html = `
+                <tr>
+                    <td class="text-center">${primeiroAno - 1}</td>
+                    {% for i in range(12) %}
+                        <td class="text-center" contenteditable="true">-</td>
+                    {% endfor %}
+                </tr>
+            ` + tabela.innerHTML;
+        } else if (btn.id === 'adicionar_periodo_declaracao_posterior') {
+            const ultimoAno = parseInt(tabela.lastElementChild.firstElementChild.innerText);
+            var html = tabela.innerHTML + `
+                <tr>
+                    <td class="text-center">${ultimoAno + 1}</td>
+                    {% for i in range(12) %}
+                        <td class="text-center" contenteditable="true">-</td>
+                    {% endfor %}
+                </tr>
+            `;
+        }
+
+        // Redefine a tabela
+        tabela.innerHTML = html;
+    }
 </script>

@@ -48,7 +48,7 @@ def calcular_carga_horaria_service(query):
         # Gera uma lista completando com 0 os meses que não possuem dados
         lista_ano_completo = []
         for mes in range(1, 13):
-            lista_ano_completo.append(dados_meses.get(mes, 0))
+            lista_ano_completo.append(dados_meses.get(mes, "-"))
         
         # Adiciona a lista formatada ao dicionário final
         cargas_horarias_formatadas[ano] = lista_ano_completo
