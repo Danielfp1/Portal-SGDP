@@ -31,13 +31,12 @@ class RankingLP(db.Model):
 
     meses_adquiridos: Mapped[int]             = mapped_column(Integer, nullable=False, default=0)
     meses_usufruidos: Mapped[int]             = mapped_column(Integer, nullable=False, default=0)
-    tempo_de_cargo:   Mapped[float]           = mapped_column(Float, nullable=False)
+    tempo_de_servico: Mapped[float]           = mapped_column(Float, nullable=False)
 
     aposentadoria:    Mapped[Optional[str]]   = mapped_column(String(25), nullable=True)  # Sim | Não | Processo em andamento
     tipo_cargo:       Mapped[str]             = mapped_column(String(5), nullable=False)   # Admin | Prof
 
-    # 🔹 Nova coluna
-    idade_meses:      Mapped[Optional[int]]   = mapped_column(Integer, nullable=True)
+    idade_dias:      Mapped[Optional[int]]   = mapped_column(Integer, nullable=True)
 
     registro_id:      Mapped[int]             = mapped_column(
         db.ForeignKey('SGDP_SISTEMA_LP_REGISTROS_CALCULO.id'),
@@ -59,4 +58,4 @@ class RankingLP(db.Model):
     )
 
     def __repr__(self):
-        return f"<RankingLP vinculo={self.vinculo_id} meses={self.meses_adquiridos} idade_meses={self.idade_meses}>"
+        return f"<RankingLP vinculo={self.vinculo_id} meses={self.meses_adquiridos} idade_dias={self.idade_dias}>"
