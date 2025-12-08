@@ -1,0 +1,265 @@
+<div class="modal fade" id="modalCriarDocumento" tabindex="-1" aria-labelledby="modalCriarDocumentoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            
+            <!-- ESTILOS PERSONALIZADOS -->
+            <style>
+                .rich-text-blue {
+                    border: 1px solid #0d6efd !important;
+                    color: #0d6efd !important;
+                    background-color: #f8f9fa;
+                }
+                .rich-text-blue:focus {
+                    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+                    background-color: #fff;
+                }
+                .label-blue {
+                    color: #0d6efd !important;
+                    font-weight: bold;
+                }
+                .label-dark {
+                    color: #212529 !important; /* Cor escura padrão do Bootstrap */
+                    font-weight: bold;
+                }
+                /* Estilo para o spinner */
+                .spinner-border-sm {
+                    width: 1rem;
+                    height: 1rem;
+                    border-width: 0.15em;
+                }
+            </style>
+
+            <form action="{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_documento', **request.args) }}" method="POST" id="modalCriarDocumentoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalCriarDocumentoLabel">Gerar Documento</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+
+                    <input type="hidden" id="id_unidade_processo" name="id_unidade_processo">
+                    
+                    <!-- SELEÇÃO DO TIPO DE DOCUMENTO -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="numero_processo_doc" class="form-label">Número do Processo</label>
+                            <input type="text" class="form-control mb-3 bg-light" id="numero_processo_doc" name="numero_processo_doc">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="tipo_documento_selecao" class="form-label fw-bold">Tipo de Documento</label>
+                            <select class="form-select mb-4" id="tipo_documento_selecao" name="tipo_documento_selecao" required>
+                                <option value="" selected>Selecione o tipo de documento...</option>
+                                <option value="diligencia">Diligência</option>
+                                <option value="diligencia_corset">Diligência/CORSET</option>
+                                <option value="corset">Certidão/CORSET</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- ÁREA COMPARTILHADA: DADOS DO INTERESSADO -->
+                    <div id="area_dados_interessado" class="d-none p-4 border rounded bg-light mb-3">
+                        <h5 class="fw-bold mb-3 text-custom-green-1" id="titulo_dados_interessado">Dados do Interessado</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-2">
+                                <label for="cpf_interessado_doc" class="form-label">CPF do Interessado</label>
+                                <input type="text" class="form-control" id="cpf_interessado_doc" name="cpf_interessado_doc" placeholder="000.000.000-00" maxlength="14">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="vinculo_interessado" class="form-label">Vínculo do Interessado</label>
+                                <select class="form-select" id="vinculo_interessado" name="vinculo_interessado">
+                                    <option value="" selected>Preencha o CPF para buscar os vínculos</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="cre_interessado_doc" class="form-label">Unidade Superior do Interessado</label>
+                                <input type="text" class="form-control" id="cre_interessado_doc" name="cre_interessado_doc" placeholder="Unidade Superior do Interessado">
+                            
+                            </div>
+                            <div class="col-md-12">
+                                <label for="lotacao_interessado_doc" class="form-label">Lotação do Interessado</label>
+                                <input type="text" class="form-control" id="lotacao_interessado_doc" name="lotacao_interessado_doc" placeholder="Lotação do Interessado">
+                            </div>
+                    </div>
+
+                    <!-- ÁREA ESPECÍFICA: DILIGÊNCIA -->
+                    <div id="form_diligencia_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-custom-green-1">Detalhes da Diligência</h5>
+                        
+                        <!-- Tipo de Aposentadoria -->
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-custom-green-1">Tipo de Aposentadoria</label>
+                                <select class="form-select" id="tipo_aposentadoria" name="tipo_aposentadoria">
+                                    <option value="" selected disabled>Selecione o tipo...</option>
+                                    <option value="texto_aposentadoria_voluntaria">Voluntária</option>
+                                    <option value="texto_aposentadoria_invalidez">Invalidez</option>
+                                    <option value="texto_aposentadoria_incapacidade">Incapacidade</option>
+                                    <option value="texto_aposentadoria_pcd">PcD</option>
+                                    <option value="texto_aposentadoria_compulsoria">Compulsória</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Licença Prêmio -->
+                        <div id="area_licenca_premio" class="d-none mb-3 p-3 border border-warning rounded bg-white">
+                            <label class="form-label small fw-bold text-warning">O servidor está usufruindo de Licença Prêmio?</label>
+                            <div class="mb-2">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="radio_licenca_premio" id="lp_nao" value="nao" checked>
+                                    <label class="form-check-label" for="lp_nao">Não</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="radio_licenca_premio" id="lp_sim" value="sim">
+                                    <label class="form-check-label" for="lp_sim">Sim</label>
+                                </div>
+                            </div>
+                            <div id="campos_licenca_premio" class="d-none mt-2">
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="small fw-bold">Data Início</label>
+                                        <input type="date" class="form-control form-control-sm" name="lp_data_inicio" id="lp_data_inicio">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small fw-bold">Data Fim</label>
+                                        <input type="date" class="form-control form-control-sm" name="lp_data_fim" id="lp_data_fim">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="small fw-bold">Processo nº</label>
+                                        <input type="text" class="form-control form-control-sm" name="lp_processo" id="lp_processo">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Texto Introdutório -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')" title="Negrito"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoIntro()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="div_texto_introdutorio_display" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_introdutorio_display')"></div>
+                            <textarea class="d-none" id="texto_introdutorio_display" name="texto_introdutorio_final"></textarea>
+                        </div>
+
+                        <hr class="text-muted">
+
+                        <!-- Declarações -->
+                        <label class="form-label fw-bold mt-2">Adicionar Requisições</label>
+                        <div id="container_declaracoes"></div>
+                        <button type="button" class="btn btn-outline-success w-100 mb-4 border-dashed" onclick="adicionarLinhaDeclaracao()">
+                            <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Requisição
+                        </button>
+                    </div>
+
+                    <!-- ÁREA ESPECÍFICA: CORSET -->
+                    <div id="form_corset_container" class="d-none p-4 border rounded bg-light">
+
+                        <!-- SEÇÃO DE CONSULTA PAD/CORSET (SEI) -->
+                        <div id="container_consulta_sei" class="mb-4 p-3 border rounded bg-white">
+                            <h6 class="fw-bold mb-3 text-dark">Consulta de PAD/CORSET (SEI)</h6>
+                            <p class="small text-muted">Utilize o CPF do interessado para buscar registros no SEI. Os resultados aparecerão abaixo.</p>
+                            <div class="d-flex gap-2 mb-3">
+                                <button type="button" class="btn btn-primary" id="btn_consultar_sei">
+                                    <span id="spinner_consultar_sei" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                                    Consultar SEI
+                                </button>
+                            </div>
+                            <div id="pad_corset_results_container" class="mt-3">
+                                <!-- Resultados da consulta SEI serão injetados aqui -->
+                            </div>
+                        </div>
+
+                        <h5 id="titulo_dados_corset" class="fw-bold mb-3 text-dark">Dados Certidão</h5>
+                        
+                        <!-- TIPO -->
+                        <div class="row mb-2">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-dark" id="label_tipo_corset_sub">Tipo de Certidão</label>
+                                <select class="form-select" id="tipo_corset_sub" name="tipo_corset_sub" onchange="atualizarCorsetIntro()">
+                                    <option value="" disabled>Selecione o tipo...</option>
+                                    <option value="aposentadoria">Certidão de Aposentadoria</option>
+                                    <option value="lp">Certidão de Licença Prêmio</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+
+                        <!-- Texto Introdutório -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')" title="Negrito"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('intro')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="div_texto_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_corset_intro')"></div>
+                            <textarea class="d-none" id="texto_corset_intro" name="texto_corset_intro"></textarea>
+                        </div>
+
+                        <!-- SITUAÇÃO -->
+                        <div id="area_situacoes_corset">
+                            <hr class="border-primary border-opacity-25">
+
+                            <!-- SITUAÇÃO -->
+                            <label class="form-label fw-bold text-dark mt-2">Situação do Registro (CONSTA / NADA CONSTA)</label>
+                            
+                            <div id="container_situacoes_corset">
+                                <!-- As caixas serão adicionadas aqui via JS -->
+                            </div>
+
+                            <button type="button" class="btn btn-outline-primary w-100 mb-4 border-dashed" onclick="adicionarSituacaoCorset()">
+                                <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Situação
+                            </button>
+                        </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btn_submit_geral" class="btn btn-primary bg-custom-green-1 border-0 d-none">
+                        Gerar Documento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Edição de HTML -->
+<div class="modal fade" id="modalEditarTemplate" tabindex="-1" aria-labelledby="modalEditarTemplateLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalEditarTemplateLabel">Editar Conteúdo HTML</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit_template_key">
+                <input type="hidden" id="edit_row_id">
+                <div class="mb-3">
+                    <label for="edit_template_text" class="form-label">Conteúdo HTML</label>
+                    <textarea class="form-control" id="edit_template_text" rows="15"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="salvarTemplatePersonalizado()">Salvar Alterações</button>
+            </div>
+        </div>
+    </div>
+</div>

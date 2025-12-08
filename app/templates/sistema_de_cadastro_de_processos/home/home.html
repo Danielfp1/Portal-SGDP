@@ -2,6 +2,21 @@
 
 {% block content %}
 
+    {# --- ESTILOS CSS PERSONALIZADOS --- #}
+    <style>
+        /* Define a fonte Calibri e tamanho 15px para toda a tabela */
+        .tabela-customizada {
+            font-family: 'Calibri', sans-serif !important;
+            font-size: 15px !important;
+        }
+        
+        /* Garante que o cabeçalho também siga a regra */
+        .tabela-customizada th, .tabela-customizada td {
+            font-family: 'Calibri', sans-serif !important;
+            font-size: 15px !important;
+        }
+    </style>
+
     {# Título da coordenação regional #}
     <h1 class="text-center fw-bold my-3">SISTEMA DE CADASTRO DE PROCESSOS</h1>
 
@@ -9,42 +24,69 @@
     <form class="input-group my-3" action="{{ url_for('sistema_de_cadastro_de_processos.home_page', **request.args) }}" method="GET">
         <input type="text" class="form-control" placeholder="Pesquisar por processo ou servidor" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+        {# BOTÃO PARA CRIAR DOCUMENTO MANUALMENTE #}
+        {% if exibir_botao_corset %}
+        <button type="button" class="btn btn-outline-primary btn-sm"
+                onclick="abrirModalDocumentoManual()"
+                data-bs-toggle="modal"
+                data-bs-target="#modalCriarDocumento"
+                data-bs-toggle="tooltip"
+                title="Criar Documento">
+            <i class="bi bi-plus-circle-fill me-1"></i>
+        </button>
+        {% endif %}
     </form>
+
+
 
     {# Tabela de processos #}
     <div class="table-responsive my-3">
-        <table class="table table-striped table-bordered">
+        {# ADICIONADA A CLASSE 'tabela-customizada' AQUI #}
+        <table class="table table-striped table-bordered tabela-customizada">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Autuação/Recebimento</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Interessados</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Marcadores</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
                 </tr>
             </thead>    
 
             <tbody>
-                {# Verifica se existem processos #}
                 {% if processos|length == 0 %}
                     <tr>
-                        <td colspan="7" class="text-center">Nenhum processo encontrado.</td>
+                        <td colspan="8" class="text-center">Nenhum processo encontrado.</td>
                     </tr>
                 {% else %}
-                    {# Loop para exibir todos os processos #}
                     {% for processo in processos %}
                             <tr>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ processo.descricao }}</td>
+                                {# --- MUDANÇA 1: Removido 'text-nowrap' de Interessados --- #}
+                                <td class="align-middle py-1" style="min-width: 100px;">{{ processo.descricao }}</td>
+
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
-                                <td class="text-center align-middle text-nowrap py-0">{{ processo.cpf_servidor }}</td>
-                                <td class="align-middle text-nowrap py-0">{{ processo.observacao }}</td>
+                                
+                                {# --- MUDANÇA 2: Removido 'text-nowrap' de Interessados --- #}
+                                <td class="align-middle py-1" style="min-width: 200px;">{{ processo.interessados }}</td>
+                                
+                                {# --- MUDANÇA 3: Removido 'text-nowrap' de Marcadores --- #}
+                                <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
+                                
+                                <td class="align-middle py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    <button href="#" class="text-decoration-none btn px-3 py-0 btn-danger" onclick="setDeleteItem('{{ processo.processo_id }}')" title="Remover processo" data-bs-toggle="modal" data-bs-target="#modalRemoverProcesso">
-                                        <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;">
+                                    
+                                    {# Botão Criar Documento #}
+                                    <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
+                                        onclick="setDocumentoItem('{{ processo.numero_processo }}', '{{ processo.interessados }}', '{{ processo.sub_unidade }}')" 
+                                        title="Criar Documento" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#modalCriarDocumento">
+                                        <i class="bi bi-file-earmark-text" style="font-size: 16px; color: white;"></i>
                                     </button>
                                 </td>
                             </tr>
@@ -54,23 +96,23 @@
         </table>
     </div>
 
-    {# Paginação #}
+    {# --- PAGINAÇÃO --- #}
     {% if pages == 0 %}
         {% set pages = 1 %}
     {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
-    {# Botões do final da página. Substitui o botão de voltar original #}
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
     <div class="position-relative mt-auto mb-3">
         <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
             <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
@@ -85,11 +127,11 @@
 
     {# Scripts #}
     {% include 'sistema_de_cadastro_de_processos/home/_scripts.html' %}
-
-    {# Modal para criar um novo processo #}
+    
+    {# Modais #}
     {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_modal_novo_processo.html' %}
     {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_scripts.html' %}
-
-    {# Modal para remover um processo #}
-    {% include 'sistema_de_cadastro_de_processos/home/_modal_remover_processo/_modal_remover_processo.html' %}
+    {% include 'sistema_de_cadastro_de_processos/home/_modal_criar_documento/_modal_criar_documento.html' %}
+    {% include 'sistema_de_cadastro_de_processos/home/_modal_criar_documento/_scripts.html' %}
+    
 {% endblock %}
