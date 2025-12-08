@@ -74,7 +74,7 @@ def gerar_informativo_convocacao_emergencial(disciplina: str, municipio: str, pr
         link = f"https://goias.gov.br/educacao/cre-palmeiras-de-goias"
 
     # Caminho para o texto do documento
-    caminho_corpo = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\informativo_convocacao_emergencial.html"
+    caminho_corpo = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\informativo_convocacao_emergencial.html"
 
     # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
     with open(caminho_corpo, "r", encoding="utf-8") as f:

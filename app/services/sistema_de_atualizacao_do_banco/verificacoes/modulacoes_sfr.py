@@ -63,7 +63,7 @@ def _calcular_diferencas(df_atual, df_antigo):
 def _obter_dados():
 
     # Ordena os arquivos da modulação pela data de modificação mais recente
-    directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\Analítico"
+    directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Frequência\Analítico"
     files = [os.path.join(directory_path, name) for name in os.listdir(directory_path)]
     files.sort(key=os.path.getctime)
 

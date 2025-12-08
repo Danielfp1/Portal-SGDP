@@ -94,4 +94,4 @@ pyinstaller --noconfirm --onedir --windowed `
 
 3. Pelo programa `Inno Setup`, execute o script `installer.iss` para gerar o instalador em `Output`.
 
-4. Substitua os instaladores antigos em `Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup.exe` e `Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe`.
+4. Substitua os instaladores antigos em `Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL\Portal-SGDP-Setup.exe`, `Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL\Portal-SGDP-Setup.exe` e `Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR`.

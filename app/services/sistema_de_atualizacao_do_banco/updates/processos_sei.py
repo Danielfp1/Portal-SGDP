@@ -35,7 +35,7 @@ from app.models.sistema_de_aposentadoria.Analista import Analista
 
 def _obter_dados_datasource():
     """Obtém os dados extraídos das fontes de dados."""
-    df = pd.read_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), dtype=str)
+    df = pd.read_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), dtype=str)
     return df
 
 

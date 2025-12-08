@@ -423,13 +423,13 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         
         # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
         if carga_horaria:
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL_COM_CARGA_HORARIA.html", "r", encoding="utf-8") as f:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\EMERGENCIAL_COM_CARGA_HORARIA.html", "r", encoding="utf-8") as f:
                 html_content = f.read()
             html_content = html_content.replace("@carga_horaria_aulas@", str(carga_horaria))
             html_content = html_content.replace("@carga_horaria@", str(int(carga_horaria / 0.8)))
             html_content = html_content.replace("@turno@", turno)
         else:
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
                 html_content = f.read()
 
         html_content = html_content.replace("@regional@", regional)

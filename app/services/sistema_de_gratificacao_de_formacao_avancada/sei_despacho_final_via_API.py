@@ -181,7 +181,7 @@ def gerar_despacho_sei(data):
                             raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
                         
                 # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-                with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
+                with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
                     corpoTexto = f.read()
                     
                 # Tira as quebras de linha (\n) da string

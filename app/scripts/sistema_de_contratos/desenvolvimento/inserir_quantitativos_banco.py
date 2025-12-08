@@ -45,7 +45,7 @@ if __name__ == "__main__":
 # =================================================================================================================================================================
 
         # Lê os dados com o Pandas
-        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\scripts\Sistema de Contratos\VAGAS.xlsx", sheet_name="Planilha1")
+        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\scripts\Sistema de Contratos\VAGAS.xlsx", sheet_name="Planilha1")
 
         # Popula os dados do quantitativo
         for index, row in df.iterrows():

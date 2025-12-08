@@ -97,7 +97,7 @@ def buscar_processos_sei() -> dict:
 
     logging.info("Exportando processos para Excel.")
     processos.to_excel(PATH_PROCESSOS_SEI, index=False)
-    processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
+    processos.to_excel(os.path.join(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Processos\Processos Abertos", f'Processos {datetime.now().strftime("%d-%m-%Y")}.xlsx'), index=False)
 
     logging.info("Processos extraídos com sucesso.")
     return {"message": "Processos extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

@@ -34,7 +34,7 @@ def update():
     try: 
 
         # Define o diretório base com base nas condições da sessão
-        base_dir = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\PORTAL" if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] == "CENTRALIZADA" else r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL"
+        base_dir = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR" if session["modulacao"]["unidade"]["coordenacao_regional"]["nome"] == "CENTRALIZADA" else r"Z:\SUPGDP\PSS_REGIONAIS\SISTEMA\PORTAL"
         files = glob.glob(os.path.join(base_dir, "Portal*.exe"))
 
         # Inicia o último instalador

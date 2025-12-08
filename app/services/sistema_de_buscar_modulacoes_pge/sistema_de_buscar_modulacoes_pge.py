@@ -659,7 +659,7 @@ def inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos):
     """
 
     # Abre o layout base da declaração
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\declaracao-de-tempo-de-servico.html", 'r', encoding="utf-8") as file:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\declaracao-de-tempo-de-servico.html", 'r', encoding="utf-8") as file:
         corpo_texto =  file.read()
 
     # Substitui os dados pessoais da pessoa em questão
