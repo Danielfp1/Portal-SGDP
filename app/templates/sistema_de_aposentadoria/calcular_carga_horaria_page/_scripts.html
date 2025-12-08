@@ -37,7 +37,7 @@
     */
     async function confirmar() {
 
-        try:
+        try {
 
             travarPagina();
 
@@ -62,6 +62,7 @@
                 modalAviso("error", "Erro", "Erro ao enviar os dados para o SEI.");
             }
 
+        }
         finally {
             destravarPagina();
         }
