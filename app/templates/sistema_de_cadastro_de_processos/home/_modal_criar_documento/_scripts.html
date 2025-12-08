@@ -1,0 +1,972 @@
+<script>
+    // VARIÁVEIS GLOBAIS MANTIDAS
+    if (typeof GLOBAL_TEMPLATES === 'undefined') { var GLOBAL_TEMPLATES = {}; }
+    if (typeof DADOS_CACHE === 'undefined') { var DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_mascarado: "{CPF_MASCARADO}" }; }
+    var CURRENT_INTRO_KEY = "";
+    var CURRENT_CORSET_INTRO_KEY = "";
+
+    const DOC_CONFIG = {
+        'diligencia': { needs_servidor_data: true, container_id: 'form_diligencia_container' },
+        'diligencia_corset': { needs_servidor_data: true, container_id: 'form_corset_container' },
+        'corset': { needs_servidor_data: true, container_id: 'form_corset_container' }
+    };
+
+    // Opções de Declaração
+    const OPCOES_DECLARACAO = {
+        'texto_aposentadoria_voluntaria': [
+            { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria' },
+            { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
+            { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
+            { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
+            { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
+            { value: 'diligencia_comprovante_enderco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_contra_cheque', label: 'Requisição Contra-Cheque'},
+            { value: 'diligencia_carga_horaria', label: 'Requisição Carga Horária'},
+            { value: 'diligencia_documento_natureza_vinculo', label: 'Requisição '},
+            { value: 'diligencia_cadastro_nacional', label: 'Requisição Cadastro Nacional'},
+            { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
+            { value: 'diligencia_portaria', label: 'Requisição Portaria'},
+            { value: 'diligencia_declaracao_municipio', label: 'Requisição Declaração do Município'},
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+        ],
+        'texto_aposentadoria_invalidez': [
+            { value: '', label: ""}
+        ],
+        'texto_aposentadoria_incapacidade': [
+            { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
+            { value: 'diligencia_laudo_cid_data', label: "Laudo médico especificando o CID e data da incapacidade"},
+            { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
+            { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
+            { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+            { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
+            { value: 'diligencia_comprovante_enderco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
+            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+        ],
+        'texto_aposentadoria_pcd': [
+            { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria' },
+            { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
+            { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
+            { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+
+        ],
+        'texto_aposentadoria_compulsoria': [
+            { value: '', label: ""}
+        ]
+
+    };
+    // OPCOES_SITUACAO_CORSET MANTIDO
+    const OPCOES_SITUACAO_CORSET = [
+        { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-success fw-bold' },
+        { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-danger fw-bold' },
+        { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-success fw-bold' },
+        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-danger fw-bold' }
+    ];
+
+    // LISTENERS E INIT
+    document.addEventListener("DOMContentLoaded", async function() {
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_templates_declaracao') }}");
+            if (response.ok) GLOBAL_TEMPLATES = await response.json();
+        } catch (error) { console.error(error); }
+        // ... (resto dos listeners) ...
+        const idsMonitorados = ['tipo_aposentadoria', 'lp_sim', 'lp_nao', 'lp_data_inicio', 'lp_data_fim', 'lp_processo'];
+        idsMonitorados.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                if (id === 'tipo_aposentadoria') {
+                    el.addEventListener('change', function() {
+                        atualizarLogicaAposentadoria();
+                        resetarDeclaracoes();
+                    });
+                } else {
+                    el.addEventListener('change', atualizarLogicaAposentadoria);
+                    el.addEventListener('input', atualizarLogicaAposentadoria);
+                }
+            }
+        });
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) selectDoc.addEventListener('change', function() { configurarVisibilidade(this.value); });
+        inicializarListenerCPF();
+
+        // Listener para o botão de consulta SEI
+        const btnConsultarSei = document.getElementById('btn_consultar_sei');
+        if (btnConsultarSei) {
+            btnConsultarSei.addEventListener('click', consultarPadCorset);
+        }
+    });
+
+    function filtrarOpcoesDocumento(modo) {
+        const select = document.getElementById('tipo_documento_selecao');
+        if (!select) return;
+
+        // 1. Salva o HTML original na primeira vez
+        if (!select.dataset.originalHtml) {
+            select.dataset.originalHtml = select.innerHTML;
+        }
+
+        // 2. Restaura SEMPRE o HTML original
+        select.innerHTML = select.dataset.originalHtml;
+
+        // 3. Remove opções baseado no modo
+        if (modo === 'manual') {
+            // CORSET: Remove Diligência, mantém CORSET
+            const options = select.querySelectorAll('option');
+            options.forEach(opt => {
+                if (opt.value === 'diligencia' || opt.value === 'diligencia_corset') {
+                    opt.remove();
+                }
+            });
+        } else if (modo === 'tabela') {
+            // AÇÕES: Remove CORSET, mantém Diligência
+            const options = select.querySelectorAll('option');
+            options.forEach(opt => {
+                if (opt.value === 'corset') {
+                    opt.remove();
+                }
+            });
+        }
+
+        // 4. Limpa seleção
+        select.value = "";
+        configurarVisibilidade("");
+    }
+
+    function abrirModalDocumentoManual() {
+        // 1. Filtra opções (remove Diligência)
+        filtrarOpcoesDocumento('manual');
+
+        // 2. Limpa os campos
+        const campoProcesso = document.getElementById('numero_processo_doc');
+        const campoIdUnidade = document.getElementById('id_unidade_processo');
+        
+        if (campoIdUnidade) {
+            campoIdUnidade.value = "16095";
+        }
+        
+        if (campoProcesso) {
+            campoProcesso.value = "";
+            campoProcesso.readOnly = false;
+            campoProcesso.classList.remove('bg-light');
+        }
+
+        // 3. Limpa CPF e vínculo
+        const campoCpf = document.getElementById('cpf_interessado_doc');
+        if (campoCpf) campoCpf.value = "";
+        
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
+
+        // Limpa CRE e Lotação
+        const campoCreDoc = document.getElementById('cre_interessado_doc');
+        if (campoCreDoc) campoCreDoc.value = "";
+
+        const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
+        if (campoLotacaoDoc) campoLotacaoDoc.value = "";
+
+        // 4. Reseta textos
+        resetarSituacoesCorset();
+        resetarAposentadoria();
+        resetarDeclaracoes();
+        
+        // 5. Seleciona CORSET e desabilita
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) {
+            selectDoc.value = 'corset';
+            selectDoc.dispatchEvent(new Event('change'));
+        }
+    }
+
+    function setDocumentoItem(numeroProcesso, interessados, unidadeRaw) {
+        // 1. Filtra opções (remove CORSET)
+        filtrarOpcoesDocumento('tabela');
+
+        // 2. Preenche campos
+        const campoProcesso = document.getElementById('numero_processo_doc');
+        if (campoProcesso) {
+            campoProcesso.value = numeroProcesso;
+            campoProcesso.readOnly = true;
+            campoProcesso.classList.add('bg-light');
+        }
+        
+        const campoIdUnidade = document.getElementById('id_unidade_processo');
+        if (campoIdUnidade && unidadeRaw) {
+            const partes = unidadeRaw.toString().split('-');
+            if (partes.length > 1) campoIdUnidade.value = partes[partes.length - 1].trim();
+            else campoIdUnidade.value = unidadeRaw.toString().replace(/\D/g, '');
+        }
+
+        // 3. Limpa CPF e vínculo
+        const campoCpf = document.getElementById('cpf_interessado_doc');
+        if (campoCpf) campoCpf.value = "";
+        
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
+
+        const tituloInteressado = document.getElementById("titulo_dados_interessado");
+        if (tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado";
+
+        // 4. Reseta CORSET
+        const selectCorset = document.getElementById('tipo_corset_sub');
+        if(selectCorset) selectCorset.value = "";
+
+        // NOVO: Limpa CRE e Lotação
+        const campoCreDoc = document.getElementById('cre_interessado_doc');
+        if (campoCreDoc) campoCreDoc.value = "";
+
+        const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
+        if (campoLotacaoDoc) campoLotacaoDoc.value = "";
+
+        
+        // 5. Reseta textos
+        resetarSituacoesCorset();
+        resetarAposentadoria();
+        resetarDeclaracoes();
+        
+        // 6. Reabilita select e deixa em branco (placeholder)
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) {
+            selectDoc.value = "";  // ← Deixa em branco (placeholder)
+            configurarVisibilidade("");  // ← Esconde formulários
+        }
+    }
+
+    // ... (FUNÇÕES RICH TEXT E VISIBILIDADE MANTIDAS) ...
+    function execCmd(command) { document.execCommand(command, false, null); }
+    function decodeHtmlEntities(str) { if (!str) return ""; var txt = document.createElement("textarea"); txt.innerHTML = str; return txt.value; }
+    function setRichText(baseId, htmlContent) {
+        const div = document.getElementById('div_' + baseId);
+        const textarea = document.getElementById(baseId);
+        if (div && textarea) {
+            let content = htmlContent || "";
+            if (content.includes('&lt;') && !content.includes('&lt;')) content = decodeHtmlEntities(content);
+            if (!content.includes('<p>') && !content.includes('<br>') && !content.includes('<div>')) content = content.replace(/\n/g, '<br>');
+            div.innerHTML = content;
+            textarea.value = content;
+        }
+    }
+    function syncRichText(baseId) {
+        const div = document.getElementById('div_' + baseId);
+        const textarea = document.getElementById(baseId);
+        if (div && textarea) textarea.value = div.innerHTML;
+    }
+
+    function configurarVisibilidade(tipoSelecionado) {
+        const btn = document.getElementById('btn_submit_geral');
+        const areaDados = document.getElementById('area_dados_interessado');
+        const areaDiligencia = document.getElementById('form_diligencia_container');
+        const areaCorset = document.getElementById('form_corset_container');
+        
+        // Referência à caixa de consulta SEI
+        const boxConsultaSei = document.getElementById('container_consulta_sei');
+
+        const tituloCorset = document.getElementById('titulo_dados_corset');
+        const areaSituacoes = document.getElementById('area_situacoes_corset');
+
+        // 1. Esconde tudo por padrão
+        if (btn) btn.classList.add('d-none');
+        if (areaDados) areaDados.classList.add('d-none');
+        if (areaDiligencia) areaDiligencia.classList.add('d-none');
+        if (areaCorset) areaCorset.classList.add('d-none');
+        
+        // Esconde a caixa de consulta SEI (ela está dentro do areaCorset, mas garantimos)
+        if (boxConsultaSei) boxConsultaSei.classList.add('d-none');
+
+        // Remove 'required'
+        ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = false; });
+
+        if (!tipoSelecionado) return;
+
+        const config = DOC_CONFIG[tipoSelecionado];
+        if (config) {
+            // Mostra botão e dados do servidor
+            if (btn) btn.classList.remove('d-none');
+            if (config.needs_servidor_data) {
+                if (areaDados) areaDados.classList.remove('d-none');
+                ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = true; });
+            }
+
+            // Mostra o container principal (Diligência ou Corset)
+            const containerEspecifico = document.getElementById(config.container_id);
+            if (containerEspecifico) containerEspecifico.classList.remove('d-none');
+            
+            // Lógica específica por tipo
+            if (tipoSelecionado === 'corset' || tipoSelecionado === 'diligencia_corset') {
+                carregarTextoCorset();
+
+                // --- LÓGICA CONDICIONAL PARA TÍTULO E SITUAÇÕES ---
+                if (tipoSelecionado === 'diligencia_corset') {
+                    // Caso: Diligência/CORSET
+                    if (tituloCorset) tituloCorset.innerText = "Dados Diligência"; // Muda título
+                    if (areaSituacoes) areaSituacoes.classList.add('d-none');      // Esconde situações
+                    // (Consulta SEI já está escondida pelo padrão lá em cima)
+                } else {
+                    // Caso: Certidão/CORSET
+                    if (tituloCorset) tituloCorset.innerText = "Dados Certidão";   // Restaura título
+                    if (areaSituacoes) areaSituacoes.classList.remove('d-none');   // Mostra situações
+                    if (boxConsultaSei) boxConsultaSei.classList.remove('d-none'); // Mostra Consulta SEI
+                }
+
+            } else if (tipoSelecionado === 'diligencia') {
+                // Lógica específica para diligência
+            }
+        }
+    }
+
+    // CORSET MANTIDO
+    function atualizarCorsetIntro() {
+        const elSubTipo = document.getElementById('tipo_corset_sub');
+        if (!elSubTipo) return;
+        const subTipo = elSubTipo.value;
+        let templateKey = (subTipo === 'aposentadoria') ? 'corset_texto_aposentadoria_fixo' : 'corset_texto_lp_fixo';
+        CURRENT_CORSET_INTRO_KEY = templateKey;
+        let texto = GLOBAL_TEMPLATES[templateKey] || "";
+        texto = texto.replace(/{NOME}/g, DADOS_CACHE.nome);
+        texto = texto.replace(/{CRE}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{CARGO}/g, DADOS_CACHE.cargo);
+        texto = texto.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao);
+        texto = texto.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado);
+        setRichText('texto_corset_intro', texto);
+        const situacoes = document.querySelectorAll('[id^="select_situacao_"]');
+        situacoes.forEach(select => { const idUnico = select.id.replace('select_situacao_', ''); atualizarSituacaoCorset(select, idUnico); });
+    }
+
+    function adicionarSituacaoCorset() {
+        const container = document.getElementById('container_situacoes_corset');
+        if (!container) return;
+
+        const idUnico = Date.now() + Math.floor(Math.random() * 1000);
+        
+        let optionsHtml = '<option value="" selected disabled>Selecione...</option>';
+        OPCOES_SITUACAO_CORSET.forEach(opt => {
+            optionsHtml += `<option value="${opt.value}" class="${opt.class}">${opt.label}</option>`;
+        });
+
+        const html = `
+            <div class="card mb-3 shadow-sm border-primary border-opacity-25" id="box_situacao_${idUnico}">
+                <div class="card-body bg-white rounded p-3">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold text-muted mb-1">Situação</label>
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="select_situacao_${idUnico}" name="tipo_situacao_corset[]" onchange="atualizarSituacaoCorset(this, '${idUnico}')">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 d-flex justify-content-end align-items-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removerSituacaoCorset('${idUnico}')" title="Remover">
+                                <i class="bi bi-trash"></i> Remover
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- NOVO: Campo para Processo PAD/TAC - COMEÇA ESCONDIDO -->
+                    <div class="row g-2 mb-2 d-none" id="row_processo_pad_${idUnico}">
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-muted mb-1">Número do Processo (PAD/TAC)</label>
+                            <input type="text" class="form-control form-control-sm" id="processo_pad_${idUnico}" placeholder="Ex: 0000/2024" onchange="atualizarSituacaoCorset(document.getElementById('select_situacao_${idUnico}'), '${idUnico}')">
+                        </div>
+                    </div>
+                    
+                    <div class="row g-2">
+                        <div class="col-md-12">
+                            <!-- TOOLBAR PADRONIZADA -->
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark mb-0">Texto da Situação</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')" title="Negrito"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    <!-- Botão Editar HTML que abre o modal para esta situação específica -->
+                                    <button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_html_${idUnico}" type="button" onclick="abrirModalEdicaoSituacao('${idUnico}')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- EDITOR AZUL -->
+                            <div id="div_texto_situacao_${idUnico}" class="form-control rich-text-blue" contenteditable="true" style="min-height: 80px; max-height: 200px; overflow-y: auto;" oninput="syncRichText('texto_situacao_${idUnico}')"></div>
+                            <textarea class="d-none" id="texto_situacao_${idUnico}" name="texto_situacao_corset[]"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+
+    function atualizarSituacaoCorset(selectElement, idUnico) {
+        const templateKey = selectElement.value;
+        const btnEditHtml = document.getElementById(`btn_edit_html_${idUnico}`);
+        const elSubTipo = document.getElementById('tipo_corset_sub');
+        const processoPadRow = document.getElementById(`row_processo_pad_${idUnico}`);
+        
+        if (!templateKey) {
+            // Se nenhuma opção selecionada, esconde o campo
+            if (processoPadRow) processoPadRow.classList.add('d-none');
+            return;
+        }
+        
+        if (btnEditHtml) btnEditHtml.classList.remove('d-none');
+
+        // NOVO: Mostra/esconde o campo de Processo PAD baseado na seleção
+        if (processoPadRow) {
+            if (templateKey === 'corset_consta_primeiro' || templateKey === 'corset_nada_consta_primeiro') {
+                // Mostra para CONSTA (PAD) e NADA CONSTA (PAD)
+                processoPadRow.classList.remove('d-none');
+            } else {
+                // Esconde para CONSTA (TAC) e NADA CONSTA (TAC)
+                processoPadRow.classList.add('d-none');
+            }
+        }
+
+        let texto = GLOBAL_TEMPLATES[templateKey] || "";
+
+        // --- LÓGICA CONDICIONAL ---
+        const subTipo = elSubTipo ? elSubTipo.value : 'aposentadoria';
+        let tipoCertidaoTexto = (subTipo === 'aposentadoria') ? "aposentadoria" : "licença-prêmio";
+        let cargoUpper = (DADOS_CACHE.cargo || "").toUpperCase();
+        
+        let isProfessor = cargoUpper.includes("PROFESSOR") || cargoUpper.includes("P-III") || cargoUpper.includes("P-IV") || cargoUpper.includes("PIII") || cargoUpper.includes("PIV");
+        
+        let tipoCargoTexto = isProfessor ? "Professor" : "Administrativo";
+        let numeroEvento = "";
+
+        if (subTipo === 'aposentadoria') {
+            if (isProfessor) numeroEvento = "83246035";
+            else numeroEvento = "83324823";
+        } else { 
+            if (isProfessor) numeroEvento = "83079333";
+            else numeroEvento = "83144310";
+        }
+
+        // --- SUBSTITUIÇÕES ---
+        texto = texto.replace(/{TIPO_DE_CERTIDAO}/g, tipoCertidaoTexto);
+        texto = texto.replace(/{TIPO_DE_CARGO}/g, tipoCargoTexto);
+        texto = texto.replace(/{NUMERO_EVENTO}/g, numeroEvento);
+        
+        texto = texto.replace(/{NOME}/g, DADOS_CACHE.nome);
+        texto = texto.replace(/{CRE}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{CARGO}/g, DADOS_CACHE.cargo);
+        texto = texto.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao);
+        texto = texto.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado);
+
+        // Substitui o processo PAD/TAC
+        const processoPadInput = document.getElementById(`processo_pad_${idUnico}`);
+        const processoPad = processoPadInput ? processoPadInput.value : "";
+        texto = texto.replace(/{processo_pad}/g, processoPad || "[PROCESSO NÃO INFORMADO]");
+
+        setRichText(`texto_situacao_${idUnico}`, texto);
+    }
+    
+    function removerSituacaoCorset(idUnico) { const box = document.getElementById(`box_situacao_${idUnico}`); if (box) box.remove(); }
+    function resetarSituacoesCorset() { const container = document.getElementById('container_situacoes_corset'); if (container) { container.innerHTML = ""; adicionarSituacaoCorset(); } }
+    function carregarTextoCorset() { 
+        const selectCorset = document.getElementById('tipo_corset_sub');
+        if (selectCorset) {
+            selectCorset.value = "";  // ← Reseta para placeholder
+        }
+        setRichText('texto_corset_intro', "");
+        resetarSituacoesCorset(); 
+    }
+    function abrirModalEdicaoCorset(parte) { if (parte === 'intro') { if (!CURRENT_CORSET_INTRO_KEY) return; prepararModal(CURRENT_CORSET_INTRO_KEY, 'texto_corset_intro', true); } }
+    function abrirModalEdicaoSituacao(idUnico) { const select = document.getElementById(`select_situacao_${idUnico}`); const key = select.value; if (!key) return; prepararModal(key, `texto_situacao_${idUnico}`, true); }
+
+    // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA
+    function atualizarLogicaAposentadoria() {
+        const selectTipo = document.getElementById('tipo_aposentadoria');
+        const areaLicenca = document.getElementById('area_licenca_premio');
+        const camposLicenca = document.getElementById('campos_licenca_premio');
+        const radioSim = document.getElementById('lp_sim');
+        if (!selectTipo) return;
+        const tipoValor = selectTipo.value; 
+        if (tipoValor === 'texto_aposentadoria_voluntaria') {
+            areaLicenca.classList.remove('d-none');
+            if (radioSim && radioSim.checked) camposLicenca.classList.remove('d-none'); else camposLicenca.classList.add('d-none');
+        } else { areaLicenca.classList.add('d-none'); camposLicenca.classList.add('d-none'); }
+        let chaveTemplate = tipoValor;
+        if (tipoValor === 'texto_aposentadoria_voluntaria' && radioSim && radioSim.checked) chaveTemplate = 'texto_aposentadoria_voluntaria_lp';
+        CURRENT_INTRO_KEY = chaveTemplate;
+        let textoBase = GLOBAL_TEMPLATES[chaveTemplate] || "";
+        if (textoBase) {
+            textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome);
+            textoBase = textoBase.replace(/{CRE}/g, DADOS_CACHE.cre);
+            textoBase = textoBase.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre);
+            textoBase = textoBase.replace(/{CARGO}/g, DADOS_CACHE.cargo);
+            textoBase = textoBase.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao);
+            textoBase = textoBase.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado);
+            const elDtIni = document.getElementById('lp_data_inicio');
+            const elDtFim = document.getElementById('lp_data_fim');
+            const elProc = document.getElementById('lp_processo');
+            const dtIni = elDtIni ? (elDtIni.value || "{DATA_INICIO}") : "{DATA_INICIO}";
+            const dtFim = elDtFim ? (elDtFim.value || "{DATA_FIM}") : "{DATA_FIM}";
+            const proc = elProc ? (elProc.value || "{NUMERO_PROCESSO}") : "{NUMERO_PROCESSO}";
+            const fmtData = (d) => { if(!d || d.includes('{')) return d; const [ano, mes, dia] = d.split('-'); return `${dia}/${mes}/${ano}`; };
+            textoBase = textoBase.replace(/{DATA_INICIO}/g, fmtData(dtIni));
+            textoBase = textoBase.replace(/{DATA_FIM}/g, fmtData(dtFim));
+            textoBase = textoBase.replace(/{NUMERO_PROCESSO}/g, proc);
+        }
+        setRichText('texto_introdutorio_display', textoBase);
+    }
+
+    // LÓGICA DE DECLARAÇÕES COM FREQUÊNCIA COLETIVA
+    
+    function adicionarLinhaDeclaracao() {
+        const container = document.getElementById('container_declaracoes');
+        if (!container) return;
+        
+        const elTipo = document.getElementById('tipo_aposentadoria');
+        const tipoAposentadoria = elTipo ? elTipo.value : 'default';
+        const opcoes = OPCOES_DECLARACAO[tipoAposentadoria] || OPCOES_DECLARACAO['default'];
+
+        let optionsHtml = '<option value="" selected disabled>Selecione...</option>';
+        opcoes.forEach(opt => {
+            optionsHtml += `<option value="${opt.value}">${opt.label}</option>`;
+        });
+        optionsHtml += '<option value="outros">Outros</option>';
+
+        const idUnico = Date.now() + Math.floor(Math.random() * 1000);
+
+        const html = `
+            <div class="card mb-3 shadow-sm border-primary border-opacity-25" id="box_${idUnico}">
+                <div class="card-body bg-white rounded p-3">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold text-muted mb-1">Tipo de Requisição</label>
+                            <div class="input-group input-group-sm">
+                                <select class="form-select" id="select_${idUnico}" name="tipo_declaracao[]" onchange="atualizarDetalheDeclaracao(this, '${idUnico}')">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4 d-flex justify-content-end align-items-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removerLinhaDeclaracao('${idUnico}')" title="Remover">
+                                <i class="bi bi-trash"></i> Remover
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- ÁREA DE CONTROLE DE FREQUÊNCIA -->
+                    <div id="area_freq_${idUnico}" class="d-none mb-2 p-2 border border-warning bg-light rounded">
+                        <label class="small fw-bold text-warning mb-1">Selecione os Períodos:</label>
+                        <div id="lista_anos_${idUnico}"></div>
+                        <button type="button" class="btn btn-sm btn-outline-warning mt-1" onclick="adicionarAnoFreq('${idUnico}')">
+                            <i class="bi bi-plus"></i> Adicionar Ano
+                        </button>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-md-12">
+                            <!-- TOOLBAR COMPLETA (B/I + EDITAR HTML) -->
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark mb-0">Detalhes da Requisição</label>
+                                <div>
+                                    <!-- Botões B/I -->
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')" title="Negrito"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    <!-- Botão Editar HTML -->
+                                    <button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_${idUnico}" type="button" onclick="abrirModalEdicao('${idUnico}')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- EDITOR RICH TEXT (DIV + TEXTAREA OCULTO) -->
+                            <div id="div_detalhe_${idUnico}" 
+                                 class="form-control rich-text-blue" 
+                                 contenteditable="true" 
+                                 style="min-height: 80px; max-height: 200px; overflow-y: auto;" 
+                                 oninput="syncRichText('detalhe_${idUnico}')"></div>
+                            
+                            <textarea class="d-none" id="detalhe_${idUnico}" name="detalhe_declaracao[]"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+
+    function atualizarDetalheDeclaracao(selectElement, idUnico) {
+        // Agora usamos setRichText para atualizar a DIV e o Textarea
+        const btnEdit = document.getElementById(`btn_edit_${idUnico}`);
+        const areaFreq = document.getElementById(`area_freq_${idUnico}`);
+        
+        const valorSelecionado = selectElement.value;
+
+        // Reset visual
+        if(areaFreq) areaFreq.classList.add('d-none');
+
+        if(btnEdit) {
+            if (valorSelecionado) btnEdit.classList.remove('d-none');
+            else btnEdit.classList.add('d-none');
+        }
+
+        if (valorSelecionado === 'diligencia_frequencia_coletiva') {
+            // Lógica Especial: Frequência Coletiva
+            if(areaFreq) {
+                areaFreq.classList.remove('d-none');
+                const lista = document.getElementById(`lista_anos_${idUnico}`);
+                if(lista && lista.children.length === 0) adicionarAnoFreq(idUnico);
+            }
+            gerarTextoFrequencia(idUnico);
+            
+        } else if (GLOBAL_TEMPLATES.hasOwnProperty(valorSelecionado)) {
+            if(btnEdit) btnEdit.classList.remove('d-none');
+            // USA setRichText PARA ATUALIZAR O EDITOR VISUAL
+            setRichText(`detalhe_${idUnico}`, GLOBAL_TEMPLATES[valorSelecionado]);
+        } else {
+            setRichText(`detalhe_${idUnico}`, ""); 
+            if (valorSelecionado === 'outros') {
+                // Placeholder visual (opcional, pois div não tem placeholder nativo fácil)
+                document.getElementById(`div_detalhe_${idUnico}`).innerText = ""; 
+            }
+        }
+    }
+
+    // FUNÇÕES DE FREQUÊNCIA COLETIVA
+
+    function adicionarAnoFreq(idUnico) {
+        const lista = document.getElementById(`lista_anos_${idUnico}`);
+        if(!lista) return;
+
+        const idAno = Date.now() + Math.floor(Math.random() * 1000);
+        
+        const meses = [
+            { val: '01', nome:'Janeiro'}, { val: '02', nome:'Fevereiro'}, { val: '03', nome:'Março'}, 
+            { val: '04', nome:'Abril'}, { val: '05', nome:'Maio'}, { val: '06', nome:'Junho'}, 
+            { val: '07', nome:'Julho'}, { val: '08', nome:'Agosto'}, { val: '09', nome:'Setembro'}, 
+            { val: '10', nome:'Outubro'}, { val: '11', nome:'Novembro'}, { val: '12', nome:'Dezembro'}
+        ]
+
+        let checkboxesHtml = '<div class="row g-1 mt-2 d-none p-2 border rounded bg-white" id="meses_container_' + idAno + '">';
+        meses.forEach(m => {
+            checkboxesHtml += `
+                <div class="col-3 col-md-2">
+                    <div class="form-check form-check-inline m-0">
+                        <input class="form-check-input" type="checkbox" value="${m.nome}" id="mes_${idAno}_${m.val}" onchange="gerarTextoFrequencia('${idUnico}')">
+                        <label class="form-check-label small" for="mes_${idAno}_${m.val}">${m.nome}</label>
+                    </div>
+                </div>
+            `;
+        });
+        checkboxesHtml += '</div>';
+
+        const html = `
+            <div class="mb-2 border-bottom pb-2" id="linha_ano_${idAno}">
+                <div class="d-flex align-items-center gap-2">
+                    <input type="number" class="form-control form-control-sm" style="width: 80px;" placeholder="Ano" onchange="gerarTextoFrequencia('${idUnico}')">
+                    <select class="form-select form-select-sm" style="width: 160px;" onchange="toggleMesesFreq('${idAno}'); gerarTextoFrequencia('${idUnico}')">
+                        <option value="todos">Todos os meses</option>
+                        <option value="selecionar">Selecionar meses...</option>
+                    </select>
+                    <button type="button" class="btn btn-sm text-danger ms-auto" onclick="this.closest('#linha_ano_${idAno}').remove(); gerarTextoFrequencia('${idUnico}')"><i class="bi bi-trash"></i></button>
+                </div>
+                ${checkboxesHtml}
+            </div>
+        `;
+        lista.insertAdjacentHTML('beforeend', html);
+    }
+
+    function toggleMesesFreq(idAno) {
+        const linha = document.getElementById(`linha_ano_${idAno}`);
+        const select = linha.querySelector('select');
+        const containerMeses = document.getElementById(`meses_container_${idAno}`);
+        
+        if (select.value === 'selecionar') {
+            containerMeses.classList.remove('d-none');
+        } else {
+            containerMeses.classList.add('d-none');
+        }
+    }
+
+    function gerarTextoFrequencia(idUnico) {
+        const lista = document.getElementById(`lista_anos_${idUnico}`);
+        if(!lista) return;
+
+        let partes = [];
+        
+        // Itera sobre as linhas de ano
+        Array.from(lista.children).forEach(linha => {
+            const inputAno = linha.querySelector('input[type="number"]');
+            const select = linha.querySelector('select');
+            const ano = inputAno.value;
+            const tipoMeses = select.value;
+
+            if(ano) {
+                if(tipoMeses === 'todos') {
+                    partes.push(`todos os meses de ${ano}`);
+                } else if(tipoMeses === 'selecionar') {
+                    const checkboxes = linha.querySelectorAll('input[type="checkbox"]:checked');
+                    const mesesSelecionados = Array.from(checkboxes).map(cb => cb.value);
+                    
+                    if (mesesSelecionados.length > 0) {
+                        let textoMeses = "";
+                        if (mesesSelecionados.length === 1) {
+                            textoMeses = mesesSelecionados[0];
+                            partes.push(`o mês de ${textoMeses} de ${ano}`);
+                        } else {
+                            const ultimo = mesesSelecionados.pop();
+                            textoMeses = `${mesesSelecionados.join(", ")} e ${ultimo}`;
+                            partes.push(`os meses de ${textoMeses} de ${ano}`);
+                        }
+                    } else {
+                        partes.push(`(selecione os meses) de ${ano}`);
+                    }
+                }
+            }
+        });
+
+        // 1. Obtém o template original
+        let textoBase = GLOBAL_TEMPLATES['diligencia_frequencia_coletiva'] || "Cópias das frequências coletivas legíveis e sem cortes de {escolha} tendo em vista que não há histórico de Modulação dos referidos períodos no Sistema de Módulos Escolares, desta Pasta;";
+        
+        // 2. CORREÇÃO CRÍTICA: Remove a frase fixa "todos os meses dos anos de" se ela existir antes do {escolha}
+        // Isso resolve o problema de duplicação mesmo se o texto vier do banco com essa frase.
+        textoBase = textoBase.replace("todos os meses dos anos de {escolha}", "{escolha}");
+        textoBase = textoBase.replace("todos os meses dos anos de", ""); // Segurança extra
+
+        // 3. Junta as partes
+        let escolha = partes.length > 0 ? partes.join("; ") : "[SELECIONE OS ANOS]";
+        
+        // 4. Substitui no texto limpo
+        let textoFinal = textoBase.replace(/{escolha}/g, escolha);
+        
+        // 5. Limpeza final de espaços duplos que podem ter sobrado
+        textoFinal = textoFinal.replace(/\s{2,}/g, ' ');
+
+        setRichText(`detalhe_${idUnico}`, textoFinal);
+    }
+
+    // RESTO DAS FUNÇÕES MANTIDAS: abrirModalEdicao, salvarTemplate, etc.
+    function abrirModalEdicao(idUnico) {
+        const select = document.getElementById(`select_${idUnico}`);
+        const tipo = select.value;
+
+        prepararModal(tipo, idUnico, false);
+    }
+
+    function abrirModalEdicaoIntro() { if (!CURRENT_INTRO_KEY) { alert("Selecione um tipo de aposentadoria primeiro."); return; } prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true); }
+    function prepararModal(key, idRef, isIntro) { document.getElementById('edit_template_key').value = key; document.getElementById('edit_row_id').value = idRef; document.getElementById('edit_template_text').value = GLOBAL_TEMPLATES[key] || ""; const modal = new bootstrap.Modal(document.getElementById('modalEditarTemplate')); modal.show(); }
+    async function salvarTemplatePersonalizado() {
+        const key = document.getElementById('edit_template_key').value;
+        const idRef = document.getElementById('edit_row_id').value;
+        const novoTexto = document.getElementById('edit_template_text').value;
+        if (!key || !novoTexto) return;
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.save_template_declaracao') }}", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: key, texto: novoTexto }) });
+            const result = await response.json();
+            if (result.status === 'success') {
+                GLOBAL_TEMPLATES[key] = novoTexto;
+                if (idRef === 'texto_introdutorio_display') atualizarLogicaAposentadoria();
+                else if (idRef === 'texto_corset_intro') atualizarCorsetIntro();
+                else if (idRef.startsWith('texto_situacao_')) setRichText(idRef, novoTexto);
+                else { const inputDetalhe = document.getElementById(`detalhe_${idRef}`); if (inputDetalhe) { inputDetalhe.value = novoTexto; autoResizeTextarea(inputDetalhe); } }
+                const modalEl = document.getElementById('modalEditarTemplate');
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                modalInstance.hide();
+                alert('Texto padrão atualizado com sucesso!');
+            } else { alert('Erro ao salvar: ' + result.message); }
+        } catch (error) { console.error(error); alert('Erro de conexão ao salvar template.'); }
+    }
+    function autoResizeTextarea(element) { if(element && element.style) { element.style.height = 'auto'; element.style.height = element.scrollHeight + 'px'; } }
+    function removerLinhaDeclaracao(id) { const box = document.getElementById(`box_${id}`); if (box) box.remove(); }
+    function resetarDeclaracoes() { const container = document.getElementById('container_declaracoes'); if (container) { container.innerHTML = ""; adicionarLinhaDeclaracao(); } }
+    
+
+    function resetarAposentadoria() {
+        const elTipo = document.getElementById('tipo_aposentadoria');
+        if(elTipo) elTipo.value = "";
+        setRichText('texto_introdutorio_display', "");
+        setRichText('texto_corset_intro', "");
+        DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_mascarado: "{CPF_MASCARADO}" };
+    }
+
+    const vinculoSelect = document.getElementById('vinculo_interessado');
+    if (vinculoSelect) {
+        vinculoSelect.addEventListener('change', async function() {
+            const vinculoId = this.value;
+            if (!vinculoId) return;
+            try {
+                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vinculo_interessado') }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"vinculo_id": vinculoId}) });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    // Atualiza DADOS_CACHE
+                    DADOS_CACHE.nome = data.nome_servidor || "{NOME}";
+                    DADOS_CACHE.cre = data.nome_cre || "{COORDENACAO_REGIONAL}";
+                    DADOS_CACHE.cargo = data.cargo || "{CARGO}";
+                    DADOS_CACHE.lotacao = data.lotacao || "{LOTACAO}";
+                    DADOS_CACHE.cpf_mascarado = data.cpf_mascarado || "{CPF_MASCARADO}";
+
+                    // Preenche CRE
+                    const campoCreDoc = document.getElementById('cre_interessado_doc');
+                    if (campoCreDoc) {
+                        campoCreDoc.value = data.nome_cre || "CRE NÃO IDENTIFICADA";
+                    }
+                    
+                    // Preenche Lotação
+                    const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
+                    if (campoLotacaoDoc) {
+                        campoLotacaoDoc.value = data.lotacao || "LOTAÇÃO NÃO IDENTIFICADA";
+                    }
+
+                    // Atualiza textos dos documentos
+                    const tipoDoc = document.getElementById('tipo_documento_selecao').value;
+                    if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
+                    if (tipoDoc === 'corset') carregarTextoCorset();
+                }
+            } catch (error) { console.error(error); }
+        });
+    }
+
+    function inicializarListenerCPF() {
+        const inputCpfDoc = document.getElementById("cpf_interessado_doc"); 
+        const tituloInteressado = document.getElementById("titulo_dados_interessado");
+        if (inputCpfDoc) {
+            inputCpfDoc.addEventListener("input", async function() {
+                var cpf = this.value.replace(/\D/g, '');
+                if (cpf.length > 11) cpf = cpf.slice(0, 11);
+                if (cpf.length > 3 && cpf.length <= 6) cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+                else if (cpf.length > 6 && cpf.length <= 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+                else if (cpf.length > 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+                this.value = cpf;
+                if (cpf.length < 14 && tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado";
+                if (cpf.length === 14) {
+                    try {
+                        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"cpf": cpf}) });
+                        const data = await response.json();
+                        const vinculoSelect = document.getElementById("vinculo_interessado");
+                        vinculoSelect.innerHTML = "";
+                        if (data.status === 'error' || !data.vinculos || data.vinculos.length === 0) {
+                            vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo encontrado</option>";
+                            if(tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado: <span class='text-danger'>Não encontrado</span>";
+                            return;
+                        }
+                        let nomeInteressado = data.nome_servidor_local || "NOME NÃO IDENTIFICADO";
+                        if (data.nome_servidor_local && data.nome_servidor_local !== "NOME NÃO ENCONTRADO") nomeInteressado = data.nome_servidor_local;
+                        else if (data.vinculos[0]) { if (data.vinculos[0].servidor && data.vinculos[0].servidor.nome) nomeInteressado = data.vinculos[0].servidor.nome; else if (data.vinculos[0].nome) nomeInteressado = data.vinculos[0].nome; }
+                        if (tituloInteressado) tituloInteressado.innerHTML = `Dados do Interessado: <span class="text-danger">${nomeInteressado}</span>`;
+                        DADOS_CACHE.nome = nomeInteressado;
+                        const tipoDoc = document.getElementById('tipo_documento_selecao').value;
+                        if (tipoDoc === 'corset') carregarTextoCorset();
+                        else if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
+                        const defaultOption = document.createElement("option");
+                        defaultOption.value = "";
+                        defaultOption.text = "Selecione um vínculo ativo...";
+                        defaultOption.selected = true;
+                        vinculoSelect.appendChild(defaultOption);
+                        let vinculosAtivosEncontrados = 0;
+                        let ultimoVinculoAdicionado = null;
+                        const hoje = new Date();
+                        hoje.setHours(0, 0, 0, 0); 
+                        data.vinculos.forEach((item) => {
+                            let isAtivo = false;
+                            if (!item.data_fim) isAtivo = true;
+                            else { let dataFimObj; if (item.data_fim.includes('/')) { const partes = item.data_fim.split('/'); dataFimObj = new Date(partes[2], partes[1] - 1, partes[0]); } else dataFimObj = new Date(item.data_fim); if (dataFimObj > hoje) isAtivo = true; }
+                            if (isAtivo) {
+                                const option = document.createElement("option");
+                                option.value = item.id;
+                                if (item.data_fim) option.text = `${item.data_inicio} a ${item.data_fim} - ${item.cargo.descricao} [${item.vinculo}]`;
+                                else option.text = `${item.data_inicio} - ${item.cargo.descricao} [${item.vinculo}]`;
+                                vinculoSelect.appendChild(option);
+                                vinculosAtivosEncontrados++;
+                                ultimoVinculoAdicionado = option;
+                            }
+                        });
+                        if (vinculosAtivosEncontrados === 0) vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo ATIVO encontrado</option>";
+                        else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { ultimoVinculoAdicionado.selected = true; vinculoSelect.dispatchEvent(new Event('change')); }
+                    } catch (error) { console.error("Erro ao buscar vínculos:", error); const vinculoSelect = document.getElementById("vinculo_interessado"); vinculoSelect.innerHTML = "<option value='' selected>Erro ao buscar vínculos</option>"; }
+                } else { const vinculoSelect = document.getElementById("vinculo_interessado"); if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>"; }
+            });
+        }
+    }
+
+    // FUNÇÕES PARA CONSULTA PAD/CORSET (SEI)
+    async function consultarPadCorset() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const cpf = cpfInput ? cpfInput.value.replace(/\D/g, '') : '';
+        const resultsContainer = document.getElementById('pad_corset_results_container');
+        const spinner = document.getElementById('spinner_consultar_sei');
+        const btnConsultar = document.getElementById('btn_consultar_sei');
+
+        if (!cpf || cpf.length !== 11) {
+            alert('Por favor, insira um CPF válido (11 dígitos) para consultar.');
+            return;
+        }
+
+        // Limpa resultados anteriores e mostra spinner
+        if (resultsContainer) resultsContainer.innerHTML = '';
+        if (spinner) spinner.classList.remove('d-none');
+        if (btnConsultar) btnConsultar.disabled = true;
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.api_consultar_pad_corset') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cpf: cpf })
+            });
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                renderizarResultadosPadCorset(data.resultados);
+            } else {
+                alert('Erro na consulta: ' + data.message);
+                if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Erro na consulta: ${data.message}</div>`;
+            }
+        } catch (error) {
+            console.error('Erro ao consultar PAD/CORSET:', error);
+            alert('Erro de conexão ao consultar PAD/CORSET.');
+            if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Erro de conexão ao consultar PAD/CORSET.</div>`;
+        } finally {
+            if (spinner) spinner.classList.add('d-none');
+            if (btnConsultar) btnConsultar.disabled = false;
+        }
+    }
+
+    function renderizarResultadosPadCorset(resultados) {
+        const resultsContainer = document.getElementById('pad_corset_results_container');
+        if (!resultsContainer) return;
+
+        if (!resultados || resultados.length === 0) {
+            resultsContainer.innerHTML = '<div class="alert alert-info" role="alert">Nenhum resultado encontrado para o CPF informado.</div>';
+            return;
+        }
+
+        let htmlContent = `<div class="accordion" id="padCorsetAccordion">`;
+        resultados.forEach((resultado, index) => {
+            const collapseId = `collapse-pad-corset-${index}`;
+            const isWarning = resultado.numero_resultados > 0 ? 'bg-warning-subtle' : '';
+            const iframeHeight = resultado.numero_resultados > 0 ? (100 + resultado.numero_resultados * 25) : 100;
+
+            htmlContent += `
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingPadCorset${index}">
+                        <button class="accordion-button collapsed ${isWarning}" type="button" data-bs-toggle="collapse" data-bs-target="#${collapseId}" aria-expanded="false" aria-controls="${collapseId}">
+                            ${resultado.unidade} - ${resultado.numero_resultados} resultado(s)
+                        </button>
+                    </h2>
+                    <div id="${collapseId}" class="accordion-collapse collapse" aria-labelledby="headingPadCorset${index}" data-bs-parent="#padCorsetAccordion">
+                        <div class="accordion-body">
+                            ${resultado.numero_resultados > 0 ? 
+                                `<iframe class="w-100" style="height: ${iframeHeight}px; border: none;" srcdoc='${resultado.html.replace(/'/g, "&apos;")}' sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>` :
+                                `<p>Nenhum resultado encontrado para esta unidade.</p>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        htmlContent += `</div>`;
+        resultsContainer.innerHTML = htmlContent;
+    }
+
+</script>
