@@ -25,3 +25,11 @@
     </div>
   </div>
 </div>
+
+{# Flag para o Jinja abrir o modal automaticamente após recarregamento da página, quando não é possível utilizar o socket da função realizar_login #}
+{% if abrir_modal_sei %}
+  <script>
+    const modal = new bootstrap.Modal(document.getElementById('modalLoginSEI'));
+    modal.show();
+  </script>
+{% endif %}

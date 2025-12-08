@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
     from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
-    from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.base.Unidade import Unidade
@@ -79,7 +78,6 @@ class Vinculo(db.Model):
     processo_formacao_avancada_vinculo: Mapped["ProcessoVinculo"] = db.relationship("ProcessoVinculo", back_populates='vinculo')
     processos:                    Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
     dados_cessao_vinculo:         Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
-    registro_diario_oficiais:     Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
     ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
     inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")

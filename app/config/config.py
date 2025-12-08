@@ -96,6 +96,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Consultas de PAD'] = '1'
 
 
 def configure_blueprints(app) -> None:
@@ -337,7 +338,6 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
     from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
-    from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
@@ -390,6 +390,7 @@ def initialize_models():
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
     from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
     from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
+    from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
 
 
 def configure_db(app) -> None:

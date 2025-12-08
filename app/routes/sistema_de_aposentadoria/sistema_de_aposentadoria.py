@@ -11,6 +11,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, get_nivel_acesso_usuario, login_requerido
 from app.config.requests import requests_session
+from app.services.sistema_de_aposentadoria.sistema_de_aposentadoria import calcular_carga_horaria_service, enviar_carga_horaria_sei_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -47,9 +48,30 @@ def calcular_carga_horaria_page():
     """
 
     # Pega os parâmetros da URL
-    page = request.args.get("page", 1, type=int)
-    query = request.args.get("query", "", type=str)
-    status = request.args.get("status", "Pendente")
+    query = request.args.get("query", type=str)
+    
+    # Calcula a carga horária com base na query
+    if query:
+        resultados, anos = calcular_carga_horaria_service(query)
     
     # Renderiza a página
-    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, page=page, query=query)
+    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, query=query, resultados=resultados if query else None, anos=anos if query else None)
+
+
+@sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def calcular_carga_horaria_page_enviar_sei():
+    """
+    Rota para enviar os resultados do cálculo de carga horária para o SEI.
+    """
+
+    # Pega os parâmetros da requisição
+    vinculo = request.json.get("vinculo", type=str)
+    tabela = request.json.get("tabela", type=str)
+    
+    # Envia os dados para o SEI
+    resultados = enviar_carga_horaria_sei_service(vinculo, tabela)
+    
+    # Renderiza a página
+    return {}, 200
