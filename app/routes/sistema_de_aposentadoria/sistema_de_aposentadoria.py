@@ -48,14 +48,15 @@ def calcular_carga_horaria_page():
     """
 
     # Pega os parâmetros da URL
-    query = request.args.get("query", type=str)
+    vinculo_query = request.args.get("vinculo_query", type=str)
     
     # Calcula a carga horária com base na query
-    if query:
-        resultados, anos = calcular_carga_horaria_service(query)
-    
+    if vinculo_query:
+        cargas_horarias, anos, vinculo = calcular_carga_horaria_service(vinculo_query)
+        return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=cargas_horarias, anos=anos, vinculo=vinculo)
+
     # Renderiza a página
-    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, query=query, resultados=resultados if query else None, anos=anos if query else None)
+    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=None, anos=None, vinculo=None)
 
 
 @sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])

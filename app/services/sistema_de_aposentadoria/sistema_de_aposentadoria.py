@@ -14,49 +14,25 @@ from app.utils.sei_API_utils import *
 # Services
 ################################################################################################################################################################################################
 
-def calcular_carga_horaria_service(query):
+
+def calcular_carga_horaria_service(vinculo: str):
     """Faz a requisição para a API calcular a carga horária com base no vínculo informado."""
     
-    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
-    from app.models.base.Vinculo import Vinculo
-    from app.models.base.Referencia import Referencia
+    # Busca os dados na API
+    response = requests_session.post(url=f"{os.getenv('API_BASE_URL')}/api/sistema_de_aposentadoria/calcular_carga_horaria", json={"vinculo": vinculo})
+    json = response.json()
     
-    # Busca as cargas horárias relacionadas ao vínculo informado
-    cargas_horarias = CargaHorariaReferencia.query\
-        .join(Vinculo, CargaHorariaReferencia.vinculo_id == Vinculo.id)\
-        .join(Referencia, Referencia.id == CargaHorariaReferencia.referencia_id)\
-        .filter(Vinculo.vinculo == query)\
-        .order_by(Referencia.ano.asc(), Referencia.mes.asc())\
-        .all()
-    anos = sorted(list(set([carga_horaria.referencia.ano for carga_horaria in cargas_horarias])))
-    
-    # TODO:  Regras de cálculo da carga horária
-    
-    
-    # Formatação dos dados
-    cargas_horarias_formatadas = {}
-    for ano in anos:
+    # Formata a carga horária com dois dígitos decimais
+    for ano in json['cargas_horarias']:
+        json['cargas_horarias'][ano] = [f"{ch:.2f}" if isinstance(ch, (int, float)) else ch for ch in json['cargas_horarias'][ano]]
         
-        # Busca as cargas horárias do ano atual
-        cargas_horarias_ano_atual = CargaHorariaReferencia.query\
-            .join(Vinculo, CargaHorariaReferencia.vinculo_id == Vinculo.id)\
-            .join(Referencia, Referencia.id == CargaHorariaReferencia.referencia_id)\
-            .filter(Vinculo.vinculo == query, Referencia.ano == ano)\
-            .order_by(Referencia.ano.asc(), Referencia.mes.asc())\
-            .all()
-
-        # Cria um dicionário com os meses e valores correspondentes
-        dados_meses = {c.referencia.mes: c.ch for c in cargas_horarias_ano_atual}
-
-        # Gera uma lista completando com 0 os meses que não possuem dados
-        lista_ano_completo = []
-        for mes in range(1, 13):
-            lista_ano_completo.append(dados_meses.get(mes, "-"))
-        
-        # Adiciona a lista formatada ao dicionário final
-        cargas_horarias_formatadas[ano] = lista_ano_completo
-
-    return cargas_horarias_formatadas, anos
+    # Salva os dados na sessão
+    session['cargas_horarias'] = json['cargas_horarias']
+    session['anos'] = json['anos']
+    session['vinculo'] = json['vinculo']
+    
+    # Retorna os resultados
+    return json['cargas_horarias'], json['anos'], json['vinculo']
 
 
 def enviar_carga_horaria_sei_service(vinculo: str, cargas_horarias: list, processo: str):
@@ -70,6 +46,9 @@ def enviar_carga_horaria_sei_service(vinculo: str, cargas_horarias: list, proces
         
     # Troca os placeholders do corpo do texto
     template = template.replace("@TABLE@", gerar_tabela(cargas_horarias))
+    template = template.replace("@NOME@", session["vinculo"]["servidor"]["nome"])
+    template = template.replace("@CARGO@", session["vinculo"]["cargo"]["descricao"])
+    template = template.replace("@LETRA@", "")
 
     # Faz a requisição para incluir o cálculo da média da carga horária no SEI
     response = requisicao_incluir_calculo_media_carga_horaria(processo, template)

@@ -42,7 +42,7 @@
             travarPagina();
 
             // Captura os dados da tabela
-            const query = document.getElementById('query').value;
+            const vinculo = document.getElementById('vinculo_query').value;
             const tabela = document.getElementById('tabela_carga_horaria');
 
             // Pergunta o número do processo
@@ -69,7 +69,7 @@
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ vinculo: query, cargas_horarias: anos, processo: processo}),
+                body: JSON.stringify({ vinculo: vinculo, cargas_horarias: anos, processo: processo}),
             });
             const json = await response.json();
 
