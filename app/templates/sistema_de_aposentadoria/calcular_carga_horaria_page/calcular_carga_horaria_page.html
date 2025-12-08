@@ -56,10 +56,12 @@
             <span>Voltar</span>
         </a>
 
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center">
-            <span>Confirmar</span>
-            <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
-        </button>
+        {% if resultados %}
+            <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" onclick="confirmar()">
+                <span>Confirmar</span>
+                <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
+            </button>
+        {% endif %}
     </div>
 
 {% endblock %}

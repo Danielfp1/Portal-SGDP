@@ -45,13 +45,31 @@
             const query = document.getElementById('query').value;
             const tabela = document.getElementById('tabela_carga_horaria');
 
+            // Pergunta o número do processo
+            const processo = prompt("Digite o número do processo SEI para o qual deseja enviar os dados:");
+            if (!processo) {
+                modalAviso("info", "Cancelado", "Envio para o SEI cancelado pelo usuário.");
+                return;
+            }
+
+            // Busca os dados formatados da tabela
+            const anos = [];
+            for (const row of tabela.tBodies[0].rows) {
+                const ano = { ano: parseInt(row.cells[0].innerText), meses: [] };
+                for (let i = 1; i < row.cells.length; i++) {
+                    const cellText = row.cells[i].innerText.trim();
+                    ano.meses.push(cellText);
+                }
+                anos.push(ano);
+            }
+
             // Envia os dados para o backend
             const response = await fetch('{{ url_for("sistema_de_aposentadoria.calcular_carga_horaria_page_enviar_sei") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ vinculo: query, tabela: tabela.innerHTML }),
+                body: JSON.stringify({ vinculo: query, cargas_horarias: anos, processo: processo}),
             });
             const json = await response.json();
 
