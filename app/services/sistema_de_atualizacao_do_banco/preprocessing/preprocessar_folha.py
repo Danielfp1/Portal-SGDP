@@ -21,7 +21,8 @@ from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_FOLHA_SEM_VINCULOS, 
     PATH_CONTRATOS_SEM_VINCULOS_FOLHA,
     PATH_RUBRICAS_SERVIDORES,
-    PATH_RUBRICAS_SEM_VINCULOS
+    PATH_RUBRICAS_SEM_VINCULOS,
+    PATH_CARGAS_HORARIAS_FOLHA
 )
 
 # ==================================================================================================================================================================
@@ -78,6 +79,8 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "UNID ADM DE LOTAÇÃO": "unidade",
         "MUNICÍPIO LOTAÇÃO": "municipio_unidade",
         "CH CÁLCULO": "ch_mensal",
+        "NÍVEL SALARIAL CARGO EFETIVO": "letra",
+        "R100046VENCIMENTO EFETIVO": "vencimento",
     })
 
     df_sem_vinculo = df_sem_vinculo.rename(columns={
@@ -190,7 +193,6 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
                                                        "GERÊNCIA DE EDUCAÇÃO DO CAMPO INDÍGENA E QUILOMBOLA": "GERÊNCIA DE EDUCAÇÃO DO CAMPO, INDÍGENA E QUILOMBOLA",
                                                        "SUPERINTENDÊNCIA DE DESPORTO EDUCACIONAL ARTE E EDUCAÇÃO": "SUPERINTENDÊNCIA DE DESPORTO EDUCACIONAL, ARTE E EDUCAÇÃO"})
     vinculos.loc[(vinculos["unidade"] == "E.E. SANTA TEREZINHA") & (vinculos["municipio_unidade"] == "ITAPACI"), "unidade"] = "CENTRO DE ENSINO EM PERÍODO INTEGRAL SANTA TEREZINHA"
-    # vinculos["unidade"] = np.where((vinculos["unidade"] == "E.E. SANTA TEREZINHA") & (vinculos["municipio_unidade"] == "ITAPACI"), "CENTRO DE ENSINO EM PERÍODO INTEGRAL SANTA TEREZINHA", vinculos["unidade"])
 
     # Pega o MDL da unidade
     vinculos = vinculos.merge(df_unidades[["mdl", "nome_folha", "municipio"]], how="left", left_on=["unidade", "municipio_unidade"], right_on=["nome_folha", "municipio"])
@@ -262,12 +264,13 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
     # Remove as colunas desnecessárias
     rubricas_servidores = rubricas_servidores.drop(columns=["nomes_colunas_servidores", "rubrica"]).rename(columns={"id": "rubrica_id"})
     rubricas_sem_vinculo = rubricas_sem_vinculo.drop(columns=["nomes_colunas_sem_vinculos", "rubrica"]).rename(columns={"id": "rubrica_id"})
-
-    # Quebra a referência de pagamento em mês e ano
-    rubricas_servidores
+    
+    # Extrai as cargas horárias mensais por referência
+    cargas_horarias = df_servidores[["mes", "ano", "vinculo", "ch_mensal", "vencimento", "letra"]].copy()
+    cargas_horarias = cargas_horarias[cargas_horarias["vencimento"] != '0']
     
     # Retorna os DataFrames de servidores e vínculos
-    return servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo
+    return servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo, cargas_horarias
 
 # ==================================================================================================================================================================
 # Função principal
@@ -292,7 +295,7 @@ def preprocessar_folha() -> dict:
     df_servidores, df_sem_vinculo = _renomear_colunas(df_servidores, df_sem_vinculo)
 
     logging.info("Extraindo relatórios.")
-    servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas, df_unidades)
+    servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo, cargas_horarias = _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas, df_unidades)
 
     logging.info("Salvando dados.")
     servidores.to_excel(PATH_SERVIDORES_FOLHA, index=False)
@@ -300,6 +303,7 @@ def preprocessar_folha() -> dict:
     pessoas_sem_vinculo.to_excel(PATH_CONTRATOS_SEM_VINCULOS_FOLHA, index=False)
     rubricas_servidores.to_excel(PATH_RUBRICAS_SERVIDORES, index=False)
     rubricas_sem_vinculo.to_excel(PATH_RUBRICAS_SEM_VINCULOS, index=False)
+    cargas_horarias.to_excel(PATH_CARGAS_HORARIAS_FOLHA, index=False)
     
     logging.info("Pré-processamento concluído.")
     return {"message": "Relatórios extraídos com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
