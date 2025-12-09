@@ -79,7 +79,10 @@ def formatar_arquivo(filepath):
         "DATA EXCLUSÃO CARGO CONTRATO TEMPORÁRIO": "data_exclusao_cargo_contrato_temporario",
         "UNID ADM DE LOTAÇÃO": "unidade",
         "MUNICÍPIO LOTAÇÃO": "municipio_unidade",
-        "CH CÁLCULO": "ch"
+        "CH CÁLCULO": "ch_mensal",
+        "NÍVEL SALARIAL CARGO EFETIVO": "letra",
+        "R100046VENCIMENTO EFETIVO": "vencimento",
+        "COD GRUPO CARGO EFETIVO": "cod_grupo_cargo_efetivo",
     })
 
     # Substitui os valores nulos por None
@@ -96,7 +99,14 @@ def formatar_arquivo(filepath):
     df['data_exclusao_cargo_contrato_temporario'] = df['data_exclusao_cargo_contrato_temporario'].apply(lambda x: datetime.strptime(x, '%d/%m/%Y').strftime('%Y-%m-%d') if x else None)
 
     # Extraindo dados dos servidores
-    df = df[["referencia", "ch", "vinculo", "cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade"]].copy()
+    df = df[["referencia", "ch_mensal", "cod_grupo_cargo_efetivo", "vencimento", "letra", "vinculo", "cpf", "nome",  "data_nascimento", "sexo", "rg", "escolaridade", "nome_mae", "email", "email_2", "telefone", "telefone_2", "tipo_logradouro", "nome_logradouro", "informacao_complementar", "numero_imovel", "quadra", "lote", "bairro", "municipio", "uf", "cep", "situacao_vinculo", "cargo_efetivo", "data_exercicio_cargo_efetivo", "data_exclusao_cargo_efetivo", "cargo_comissionado", "data_exercicio_cargo_comissionado", "data_exclusao_cargo_comissionado", "cargo_contrato_temporario", "data_exercicio_cargo_contrato_temporario", "data_exclusao_cargo_contrato_temporario", "unidade", "municipio_unidade"]].copy()
+    
+    # Filtra apenas os professores
+    df = df[df["cod_grupo_cargo_efetivo"] == "1"]
+    
+    # Formata o vencimento
+    df['vencimento'] = df['vencimento'].str.replace('.', '').str.replace(',', '.')
+    df['vencimento'] = pd.to_numeric(df['vencimento'], errors='raise')
     
     # Cria colunas para consolidar os dados de diferentes tipos de vínculos (efetivos, comissionados e contratos)
     df['data_inicio'] = None
@@ -148,7 +158,7 @@ if __name__ == "__main__":
 
         filepaths = [
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122025.txt",
-            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112025.txt",
+            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112025.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102025.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092025.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082025.txt",
@@ -176,13 +186,13 @@ if __name__ == "__main__":
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102023.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_092023.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_082023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022023.txt",
-            r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_072023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_062023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_052023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_042023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_032023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_022023.txt",
+            # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_012023.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_122022.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_112022.txt",
             # r"Z:\SUPGDP\SISTEMA_SGDP\Base\Diario\Arquivo_Completo\ARQUIVO_COMPLETO_309_102022.txt",
@@ -264,7 +274,7 @@ if __name__ == "__main__":
             df = formatar_arquivo(filepath)
 
             # Busca a referência na base de dados
-            referencia = df.at[0, 'referencia']
+            referencia = df.iloc[0].referencia
             ano = int(referencia[2:])
             mes = int(referencia[:2])
             referencia_db = Referencia.query.filter(Referencia.mes == mes, Referencia.ano == ano).first()
@@ -282,7 +292,7 @@ if __name__ == "__main__":
                     # Pega os dados da linha
                     vinculo = df.at[i, 'vinculo']
                     cargo = df.at[i, 'cargo']
-                    ch = df.at[i, 'ch']
+                    ch = df.at[i, 'ch_mensal']
                     cpf = formatar_cpf(df.at[i, 'cpf'])
                     nome = df.at[i, 'nome']
                     data_nascimento = df.at[i, 'data_nascimento']
@@ -293,6 +303,8 @@ if __name__ == "__main__":
                     situacao_vinculo = df.at[i, 'situacao_vinculo']
                     data_inicio = df.at[i, 'data_inicio']
                     data_fim = df.at[i, 'data_fim']
+                    letra = df.at[i, 'letra']
+                    vencimento = df.at[i, 'vencimento']
                     
                     # Ignora cargos de ACERTO
                     if "ACERTO" in cargo.upper() or "84" in cargo:
@@ -322,7 +334,12 @@ if __name__ == "__main__":
                     # Cria o registro de carga horária, se não existir
                     ch_db = CargaHorariaReferencia.query.filter(CargaHorariaReferencia.vinculo_id == vinculo_db.id, CargaHorariaReferencia.referencia_id == referencia_db.id).first()
                     if not ch_db:
-                        ch_db = CargaHorariaReferencia(vinculo_id=vinculo_db.id, referencia_id=referencia_db.id, ch=ch)
+                        ch_db = CargaHorariaReferencia(vinculo_id=vinculo_db.id, 
+                                                       referencia_id=referencia_db.id, 
+                                                       ch=ch,
+                                                       letra=letra,
+                                                       vencimento=vencimento,
+                                                       cargo_id=cargo_db.id)
                         db.session.add(ch_db)
                         db.session.commit()
                         logging.info(f"Carga horária do vínculo {vinculo} para a referência {referencia_db.mes}/{referencia_db.ano} criada na base de dados.")
