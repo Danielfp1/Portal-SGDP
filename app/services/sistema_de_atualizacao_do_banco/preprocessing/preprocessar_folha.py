@@ -81,6 +81,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "CH CÁLCULO": "ch_mensal",
         "NÍVEL SALARIAL CARGO EFETIVO": "letra",
         "R100046VENCIMENTO EFETIVO": "vencimento",
+        "COD GRUPO CARGO EFETIVO": "cod_grupo_cargo_efetivo",
     })
 
     df_sem_vinculo = df_sem_vinculo.rename(columns={
@@ -266,8 +267,9 @@ def _extraindo_relatorios(df_servidores, df_sem_vinculo, df_cargos, df_rubricas,
     rubricas_sem_vinculo = rubricas_sem_vinculo.drop(columns=["nomes_colunas_sem_vinculos", "rubrica"]).rename(columns={"id": "rubrica_id"})
     
     # Extrai as cargas horárias mensais por referência
-    cargas_horarias = df_servidores[["mes", "ano", "vinculo", "ch_mensal", "vencimento", "letra"]].copy()
-    cargas_horarias = cargas_horarias[cargas_horarias["vencimento"] != '0']
+    cargas_horarias = df_servidores[["mes", "ano", "vinculo", "ch_mensal", "vencimento", "letra", "cargo_efetivo", "cod_grupo_cargo_efetivo"]].copy()
+    cargas_horarias = cargas_horarias[cargas_horarias["cod_grupo_cargo_efetivo"] == "1"]
+    cargas_horarias = cargas_horarias.drop(columns=["cod_grupo_cargo_efetivo"])
     
     # Retorna os DataFrames de servidores e vínculos
     return servidores, vinculos, pessoas_sem_vinculo, rubricas_servidores, rubricas_sem_vinculo, cargas_horarias
