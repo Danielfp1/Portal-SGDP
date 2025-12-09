@@ -31,7 +31,7 @@ from app.config.requests import requests_session
 import traceback
 import re
 
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None):
+def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, id_bloco=None):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -76,18 +76,20 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
         # ==============================================================================
         if tipo_documento == 'certidao_corset':
             if tipo_certidao == 'aposentadoria':
-                id_unidade_sei = "16095"
+                id_unidade_sei = "16095" #CORSET
+                id_bloco = "288443" #CORSET
             else:
-                id_unidade_sei = "12479"
+                id_unidade_sei = "12479" #SUPLIC
                 
             serie_documento = "344" # Certidão
+
 
             # Prepara o texto do Status (Consta/Nada Consta)
             html_status = ""
             if texto_status:
                 html_status = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_status)}</p>"
 
-            # Monta o Corpo do Corset (Intro + Status)
+            # Monta o Corpo do CORSET (Intro + Status)
             # Nota: O modelo 344 geralmente tem apenas "Corpo do Texto" ou seções específicas.
             # Vamos assumir que tudo vai no "Corpo do Texto" se não houver seções quebradas.
             corpo_texto = f"""
@@ -279,16 +281,51 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", 
             json=payload
         )
-        
+
         if response.status_code != 200:
              return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
 
         data_resp = response.json()
         
-        if data_resp.get("status") == "success":
-            return {"status": "success", "message": "Documento criado com sucesso!"}
+        # Verifica se o documento foi criado com sucesso
+        if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
+            
+            # EXTRAÇÃO DO NÚMERO DO DOCUMENTO
+            # O retorno geralmente é direto no JSON ou dentro de 'data'
+            documento_gerado = data_resp.get("DocumentoFormatado")
+            
+            # Fallback: se não estiver na raiz, tenta buscar dentro de 'data' (depende da sua API Wrapper)
+            if not documento_gerado and "data" in data_resp and isinstance(data_resp["data"], dict):
+                documento_gerado = data_resp["data"].get("DocumentoFormatado")
+
+            # ==============================================================================
+            # 5. ENVIAR PROCESSO PARA O BLOCO (SE ID_BLOCO FORNECIDO)
+            # ==============================================================================
+            msg_bloco = ""
+
+            if id_bloco and documento_gerado:
+                try:
+                    payload_bloco = {
+                        "IdUnidade": str(id_unidade_sei), # Usa a mesma unidade onde o doc foi criado
+                        "IdBloco": str(id_bloco),
+                        "ProtocoloDocumento": str(documento_gerado)
+                    }
+
+                    response_bloco = requests_session.post(   
+                        f"https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento_bloco",
+                        json=payload_bloco
+                    )
+                    
+                    if response_bloco.status_code == 200:
+                        msg_bloco = " e incluído no bloco com sucesso."
+                    else:
+                        msg_bloco = f", mas erro ao incluir no bloco: {response_bloco.text}"
+                except Exception as e_bloco:
+                    msg_bloco = f", mas erro ao incluir no bloco: {str(e_bloco)}"
+
+            return {"status": "success", "message": f"Documento {documento_gerado} criado com sucesso{msg_bloco}!"}
         else:
-            return {"status": "error", "message": data_resp.get("message")}
+            return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
 
     except Exception as e:
         print(f"Erro no service: {e}")

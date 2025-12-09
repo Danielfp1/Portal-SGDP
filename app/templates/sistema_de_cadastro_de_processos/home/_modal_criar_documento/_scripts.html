@@ -63,6 +63,8 @@
     const OPCOES_SITUACAO_CORSET = [
         { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-success fw-bold' },
         { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-danger fw-bold' },
+        { value: 'corset_consta_penalidade', label: 'CONSTA Penalidade Disciplinar', class: 'text-success fw-bold' },
+        { value: 'corset_nada_consta_penalidade', label: 'NADA CONSTA Penalidade Disciplinar', class: 'text-danger fw-bold' },
         { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-success fw-bold' },
         { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-danger fw-bold' }
     ];
@@ -397,6 +399,34 @@
     // --- FUNÇÕES PARA CERTIDÃO/CORSET ---
     function atualizarCertidaoCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_certidao_corset_sub');
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+
+        // --- VALIDAÇÃO: CPF PREENCHIDO? ---
+        if (!cpfInput || !cpfInput.value.trim()) {
+            alert("Preencha o CPF do Interessado");
+            
+            // Reseta o select para a opção padrão (disabled)
+            if (elSubTipo) elSubTipo.value = "";
+            
+            // Limpa qualquer texto que possa ter aparecido
+            setRichText('texto_certidao_corset_intro', "");
+            
+            // Foca no campo de CPF para ajudar o usuário
+            setTimeout(() => cpfInput.focus(), 100);
+            return; // Para a execução aqui
+        }
+
+        // --- VALIDAÇÃO OPCIONAL: VÍNCULO SELECIONADO? ---
+        // (Recomendado: pois sem vínculo, o texto ficará com {NOME}, {CARGO} etc.)
+        if (vinculoSelect && !vinculoSelect.value) {
+            alert("Aguarde a busca dos vínculos ou selecione um vínculo ativo.");
+            if (elSubTipo) elSubTipo.value = "";
+            setRichText('texto_certidao_corset_intro', "");
+            return;
+        }
+        // --------------------------------------------------
+
         if (!elSubTipo) return;
         const subTipo = elSubTipo.value;
         
