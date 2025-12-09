@@ -192,13 +192,15 @@ def home_page_criar_documento():
     if tipo_aposentadoria in MAPA_APOSENTADORIA:
         tipo_aposentadoria = MAPA_APOSENTADORIA[tipo_aposentadoria]
 
-    if tipo_documento == "corset":
-        texto_intro = request.form.get("texto_corset_intro")
+    if tipo_documento == "certidao_corset":
+        texto_intro = request.form.get("texto_certidao_corset_intro")
         texto_status_list = request.form.getlist("texto_situacao_corset[]")
+        tipo_certidao = request.form.get("tipo_certidao_corset_sub")
     elif tipo_documento == "diligencia":
         texto_intro = request.form.get("texto_introdutorio_final")
     elif tipo_documento == "diligencia_corset":
-        texto_intro = request.form.get("texto_corset_intro")
+        texto_intro = request.form.get("texto_diligencia_corset_intro")
+        tipo_certidao = request.form.get("tipo_diligencia_corset_sub")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")

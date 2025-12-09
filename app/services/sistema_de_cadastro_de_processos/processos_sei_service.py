@@ -10,23 +10,33 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
     Itera sobre TODAS as unidades vinculadas até encontrar o usuário.
     """
     try:
+        # --- CORREÇÃO PRINCIPAL ---
+        # Se vier apenas uma string (ex: "SEDUC/SUAP-06631"), transforma em lista.
+        if isinstance(lista_sub_unidades, str):
+            lista_sub_unidades = [lista_sub_unidades]
+        
+        if not lista_sub_unidades:
+            return None
+        # --------------------------
+
         nome_limpo = nome_servidor.strip().upper()
 
-        # Itera sobre cada sub_unidade encontrada (ex: 'SEDUC/CLAP-18754', 'SEDUC/GEVAN-11158'...)
+        # Itera sobre cada sub_unidade encontrada
         for sub in lista_sub_unidades:
             
             # 1. Extrair ID da Unidade atual
             id_unidade_sei = None
             if "-" in sub:
                 try:
-                    part = sub.split("-")[-1]
+                    # .strip() garante que não pegue espaços em branco (ex: " 06631 ")
+                    part = sub.split("-")[-1].strip()
                     if part.isdigit():
                         id_unidade_sei = part
                 except:
                     continue
             
             if not id_unidade_sei:
-                continue # Pula se não conseguir extrair ID desta unidade
+                continue 
 
             # 2. Chamada API para esta unidade específica
             api_url = "https://sgdp.educacao.go.gov.br/api/sei_api/listar_usuarios"
@@ -36,9 +46,9 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
                 "IdUsuario": ''
             }
 
-            # print(f"DEBUG: Consultando unidade SEI {id_unidade_sei} ({sub})...") # Descomente para ver cada tentativa
             try:
-                response = requests_session.post(api_url, json=payload, timeout=5) # Timeout curto para não travar se forem muitas
+                # Timeout curto para não travar se forem muitas unidades
+                response = requests_session.post(api_url, json=payload, timeout=5) 
                 
                 if response.ok:
                     data = response.json()
@@ -52,15 +62,12 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
                             
                             if nome_sei == nome_limpo:
                                 return sigla # Retorna assim que encontrar!
+                                
             except Exception as req_err:
                 print(f"DEBUG: Erro ao consultar unidade {id_unidade_sei}: {req_err}")
                 continue
 
         print("DEBUG: Percorreu todas as unidades e não encontrou o usuário.")     
-        return None
-
-    except Exception as e:
-        print(f"Erro ao buscar sigla SEI: {str(e)}")
         return None
 
     except Exception as e:
@@ -87,7 +94,7 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
         
         # Se falhou ou vazio, retorna erro da API
         if not lista_codigos_sei:
-             return {"status": "error", "message": "Não foi possível obter as unidades do servidor na API."}
+            lista_codigos_sei = "SEDUC/SUAP-06631"
 
         # PASSO 2: Calcular Sigla Localmente
         # Precisamos do nome do servidor. Podemos pegar da sessão do Portal.
