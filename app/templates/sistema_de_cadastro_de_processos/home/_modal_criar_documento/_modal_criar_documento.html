@@ -50,7 +50,7 @@
                                 <option value="" selected>Selecione o tipo de documento...</option>
                                 <option value="diligencia">Diligência</option>
                                 <option value="diligencia_corset">Diligência/CORSET</option>
-                                <option value="corset">Certidão/CORSET</option>
+                                <option value="certidao_corset">Certidão/CORSET</option>
                             </select>
                         </div>
                     </div>
@@ -160,8 +160,8 @@
                         </button>
                     </div>
 
-                    <!-- ÁREA ESPECÍFICA: CORSET -->
-                    <div id="form_corset_container" class="d-none p-4 border rounded bg-light">
+                    <!-- ÁREA ESPECÍFICA: CERTIDÃO/CORSET (Completa) -->
+                    <div id="form_certidao_corset_container" class="d-none p-4 border rounded bg-light">
 
                         <!-- SEÇÃO DE CONSULTA PAD/CORSET (SEI) -->
                         <div id="container_consulta_sei" class="mb-4 p-3 border rounded bg-white">
@@ -173,59 +173,91 @@
                                     Consultar SEI
                                 </button>
                             </div>
-                            <div id="pad_corset_results_container" class="mt-3">
-                                <!-- Resultados da consulta SEI serão injetados aqui -->
-                            </div>
+                            <div id="pad_corset_results_container" class="mt-3"></div>
                         </div>
 
-                        <h5 id="titulo_dados_corset" class="fw-bold mb-3 text-dark">Dados Certidão</h5>
+                        <h5 class="fw-bold mb-3 text-dark">Dados Certidão</h5>
                         
-                        <!-- TIPO -->
+                        <!-- TIPO CERTIDÃO -->
                         <div class="row mb-2">
                             <div class="col-md-12">
-                                <label class="form-label small fw-bold text-dark" id="label_tipo_corset_sub">Tipo de Certidão</label>
-                                <select class="form-select" id="tipo_corset_sub" name="tipo_corset_sub" onchange="atualizarCorsetIntro()">
-                                    <option value="" disabled>Selecione o tipo...</option>
+                                <label class="form-label small fw-bold text-dark">Tipo de Certidão</label>
+                                <select class="form-select" id="tipo_certidao_corset_sub" name="tipo_certidao_corset_sub" onchange="atualizarCertidaoCorsetIntro()">
+                                    <option value="" disabled selected>Selecione o tipo...</option>
                                     <option value="aposentadoria">Certidão de Aposentadoria</option>
                                     <option value="lp">Certidão de Licença Prêmio</option>
                                 </select>
                             </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-dark">N° Despacho</label>
+                                <!-- Adicionado oninput para atualizar o texto em tempo real -->
+                                <input type="text" class="form-control" id="num_despacho_certidao" name="num_despacho_certidao" placeholder="Ex: 11111111" oninput="atualizarCertidaoCorsetIntro()">
+                            </div>
                         </div>
-                        
 
-                        <!-- Texto Introdutório -->
+                        <!-- Texto Introdutório CERTIDÃO -->
                         <div class="mb-4">
                             <div class="d-flex justify-content-between align-items-end mb-1">
                                 <label class="form-label small label-dark">Texto Introdutório</label>
                                 <div>
                                     <div class="btn-group btn-group-sm me-2" role="group">
-                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')" title="Negrito"><i class="bi bi-type-bold"></i></button>
-                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
                                     </div>
-                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('intro')">
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('certidao')">
                                         <i class="bi bi-pencil-square"></i> Editar HTML
                                     </button>
                                 </div>
                             </div>
-                            <div id="div_texto_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_corset_intro')"></div>
-                            <textarea class="d-none" id="texto_corset_intro" name="texto_corset_intro"></textarea>
+                            <div id="div_texto_certidao_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_certidao_corset_intro')"></div>
+                            <textarea class="d-none" id="texto_certidao_corset_intro" name="texto_certidao_corset_intro"></textarea>
                         </div>
 
-                        <!-- SITUAÇÃO -->
+                        <!-- SITUAÇÃO (Apenas para Certidão) -->
                         <div id="area_situacoes_corset">
                             <hr class="border-primary border-opacity-25">
-
-                            <!-- SITUAÇÃO -->
                             <label class="form-label fw-bold text-dark mt-2">Situação do Registro (CONSTA / NADA CONSTA)</label>
-                            
-                            <div id="container_situacoes_corset">
-                                <!-- As caixas serão adicionadas aqui via JS -->
-                            </div>
-
+                            <div id="container_situacoes_corset"></div>
                             <button type="button" class="btn btn-outline-primary w-100 mb-4 border-dashed" onclick="adicionarSituacaoCorset()">
                                 <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Situação
                             </button>
                         </div>
+                    </div>
+
+                    <!-- ÁREA ESPECÍFICA: DILIGÊNCIA/CORSET (Simplificada) -->
+                    <div id="form_diligencia_corset_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Diligência</h5>
+                        
+                        <!-- TIPO DILIGÊNCIA -->
+                        <div class="row mb-2">
+                            <div class="col-md-12">
+                                <label class="form-label small fw-bold text-dark">Tipo de Diligência</label>
+                                <select class="form-select" id="tipo_diligencia_corset_sub" name="tipo_diligencia_corset_sub" onchange="atualizarDiligenciaCorsetIntro()">
+                                    <option value="" disabled selected>Selecione o tipo...</option>
+                                    <option value="aposentadoria">Diligência de Aposentadoria</option>
+                                    <option value="lp">Diligência de Licença Prêmio</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Texto Introdutório DILIGÊNCIA -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('diligencia')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="div_texto_diligencia_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_diligencia_corset_intro')"></div>
+                            <textarea class="d-none" id="texto_diligencia_corset_intro" name="texto_diligencia_corset_intro"></textarea>
+                        </div>
+                    </div>
 
                 </div>
 

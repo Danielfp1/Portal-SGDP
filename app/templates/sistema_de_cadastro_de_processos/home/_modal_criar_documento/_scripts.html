@@ -7,8 +7,8 @@
 
     const DOC_CONFIG = {
         'diligencia': { needs_servidor_data: true, container_id: 'form_diligencia_container' },
-        'diligencia_corset': { needs_servidor_data: true, container_id: 'form_corset_container' },
-        'corset': { needs_servidor_data: true, container_id: 'form_corset_container' }
+        'diligencia_corset': { needs_servidor_data: true, container_id: 'form_diligencia_corset_container' },
+        'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' }
     };
 
     // Opções de Declaração
@@ -117,7 +117,8 @@
             // CORSET: Remove Diligência, mantém CORSET
             const options = select.querySelectorAll('option');
             options.forEach(opt => {
-                if (opt.value === 'diligencia' || opt.value === 'diligencia_corset') {
+                // Mantém apenas certidao_corset (antigo corset)
+                if (opt.value !== 'certidao_corset' && opt.value !== '') {
                     opt.remove();
                 }
             });
@@ -125,7 +126,7 @@
             // AÇÕES: Remove CORSET, mantém Diligência
             const options = select.querySelectorAll('option');
             options.forEach(opt => {
-                if (opt.value === 'corset') {
+                if (opt.value === 'certidao_corset') {
                     opt.remove();
                 }
             });
@@ -154,6 +155,22 @@
             campoProcesso.classList.remove('bg-light');
         }
 
+        const modalEl = document.getElementById('modalCriarDocumento');
+        if (modalEl) {
+            const handler = function () {
+                const selectDoc = document.getElementById('tipo_documento_selecao');
+                if (selectDoc) {
+                    // define o valor desejado e dispara change para aplicar a visibilidade
+                    selectDoc.value = 'certidao_corset';
+                    selectDoc.dispatchEvent(new Event('change', { bubbles: true }));
+                    console.debug('tipo_documento_selecao definido como certidao_corset');
+                }
+                // remove o listener para não acumular handlers
+                modalEl.removeEventListener('shown.bs.modal', handler);
+            };
+            modalEl.addEventListener('shown.bs.modal', handler);
+        }
+
         // 3. Limpa CPF e vínculo
         const campoCpf = document.getElementById('cpf_interessado_doc');
         if (campoCpf) campoCpf.value = "";
@@ -173,11 +190,24 @@
         resetarAposentadoria();
         resetarDeclaracoes();
         
-        // 5. Seleciona CORSET e desabilita
+        // 5. SELECIONA AUTOMATICAMENTE "CERTIDÃO/CORSET"
         const selectDoc = document.getElementById('tipo_documento_selecao');
         if (selectDoc) {
-            selectDoc.value = 'corset';
-            selectDoc.dispatchEvent(new Event('change'));
+            // Aumentei o timeout para 100ms para garantir
+            setTimeout(() => {
+                // Verifica se a opção existe antes de selecionar
+                const optionExists = selectDoc.querySelector('option[value="certidao_corset"]');
+                
+                if (optionExists) {
+                    selectDoc.value = 'certidao_corset';
+                    selectDoc.dispatchEvent(new Event('change'));
+                } else {
+                    console.error("ERRO: Opção 'certidao_corset' não encontrada no select. Verifique o HTML.");
+                    // Fallback: Tenta selecionar 'corset' caso o HTML esteja antigo
+                    selectDoc.value = 'corset'; 
+                    selectDoc.dispatchEvent(new Event('change'));
+                }
+            }, 100);
         }
     }
 
@@ -255,68 +285,141 @@
         if (div && textarea) textarea.value = div.innerHTML;
     }
 
+    // --- FUNÇÕES PARA DILIGÊNCIA/CORSET ---
+    function atualizarDiligenciaCorsetIntro() {
+        const elSubTipo = document.getElementById('tipo_diligencia_corset_sub');
+        if (!elSubTipo) return;
+        const subTipo = elSubTipo.value;
+        
+        // MUDANÇA: Mapeamento correto para Diligência
+        let templateKey = "";
+        if (subTipo === 'aposentadoria') {
+            templateKey = 'corset_texto_aposentadoria_fixo'; // Chave solicitada
+        } else if (subTipo === 'lp') {
+            templateKey = 'corset_texto_lp_fixo'; // Chave solicitada
+        }
+        
+        CURRENT_DILIGENCIA_CORSET_INTRO_KEY = templateKey;
+        
+        // Aplica o texto no editor da Diligência
+        aplicarTemplate(templateKey, 'texto_diligencia_corset_intro');
+    }
+
+    function resetarDiligenciaCorset() {
+        const select = document.getElementById('tipo_diligencia_corset_sub');
+        if(select) select.value = "";
+        setRichText('texto_diligencia_corset_intro', "");
+    }
+
+    function resetarCertidaoCorset() {
+        const select = document.getElementById('tipo_certidao_corset_sub');
+        if(select) select.value = "";
+        setRichText('texto_certidao_corset_intro', "");
+        resetarSituacoesCorset();
+    }
+
     function configurarVisibilidade(tipoSelecionado) {
         const btn = document.getElementById('btn_submit_geral');
         const areaDados = document.getElementById('area_dados_interessado');
-        const areaDiligencia = document.getElementById('form_diligencia_container');
-        const areaCorset = document.getElementById('form_corset_container');
         
-        // Referência à caixa de consulta SEI
-        const boxConsultaSei = document.getElementById('container_consulta_sei');
+        // Containers
+        const areaDiligencia = document.getElementById('form_diligencia_container');
+        const areaCertidaoCorset = document.getElementById('form_certidao_corset_container');
+        const areaDiligenciaCorset = document.getElementById('form_diligencia_corset_container');
 
-        const tituloCorset = document.getElementById('titulo_dados_corset');
-        const areaSituacoes = document.getElementById('area_situacoes_corset');
-
-        const labelTipoSub = document.getElementById('label_tipo_corset_sub');
-
-        // 1. Esconde tudo por padrão
+        // 1. Esconde tudo
         if (btn) btn.classList.add('d-none');
         if (areaDados) areaDados.classList.add('d-none');
         if (areaDiligencia) areaDiligencia.classList.add('d-none');
-        if (areaCorset) areaCorset.classList.add('d-none');
-        
-        // Esconde a caixa de consulta SEI (ela está dentro do areaCorset, mas garantimos)
-        if (boxConsultaSei) boxConsultaSei.classList.add('d-none');
+        if (areaCertidaoCorset) areaCertidaoCorset.classList.add('d-none');
+        if (areaDiligenciaCorset) areaDiligenciaCorset.classList.add('d-none');
 
-        // Remove 'required'
         ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = false; });
 
         if (!tipoSelecionado) return;
 
         const config = DOC_CONFIG[tipoSelecionado];
         if (config) {
-            // Mostra botão e dados do servidor
             if (btn) btn.classList.remove('d-none');
             if (config.needs_servidor_data) {
                 if (areaDados) areaDados.classList.remove('d-none');
                 ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = true; });
             }
 
-            // Mostra o container principal (Diligência ou Corset)
             const containerEspecifico = document.getElementById(config.container_id);
             if (containerEspecifico) containerEspecifico.classList.remove('d-none');
             
-            // Lógica específica por tipo
-            if (tipoSelecionado === 'corset' || tipoSelecionado === 'diligencia_corset') {
-                carregarTextoCorset();
-
-                // --- LÓGICA CONDICIONAL PARA TÍTULO E SITUAÇÕES ---
-                if (tipoSelecionado === 'diligencia_corset') {
-                    // Caso: Diligência/CORSET
-                    if (tituloCorset) tituloCorset.innerText = "Dados Diligência"; // Muda título
-                    if (areaSituacoes) areaSituacoes.classList.add('d-none');      // Esconde situações
-                    // (Consulta SEI já está escondida pelo padrão lá em cima)
-                } else {
-                    // Caso: Certidão/CORSET
-                    if (tituloCorset) tituloCorset.innerText = "Dados Certidão";   // Restaura título
-                    if (areaSituacoes) areaSituacoes.classList.remove('d-none');   // Mostra situações
-                    if (boxConsultaSei) boxConsultaSei.classList.remove('d-none'); // Mostra Consulta SEI
-                }
-
-            } else if (tipoSelecionado === 'diligencia') {
-                // Lógica específica para diligência
+            // Inicialização específica
+            if (tipoSelecionado === 'certidao_corset') {
+                resetarCertidaoCorset();
+            } else if (tipoSelecionado === 'diligencia_corset') {
+                resetarDiligenciaCorset();
             }
         }
+    }
+
+    // --- HELPER PARA APLICAR TEMPLATE (MANTIDO, MAS REVISADO) ---
+    function aplicarTemplate(key, targetId) {
+        // Verifica se a chave existe nos templates carregados
+        let texto = "";
+        if (GLOBAL_TEMPLATES && GLOBAL_TEMPLATES[key]) {
+            texto = GLOBAL_TEMPLATES[key];
+        } else {
+            // Se não encontrar, não faz nada ou loga aviso
+            // console.warn(`Template não encontrado para a chave: ${key}`);
+        }
+
+        // --- SUBSTITUIÇÕES PADRÃO ---
+        texto = texto.replace(/{NOME}/g, DADOS_CACHE.nome);
+        texto = texto.replace(/{CRE}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre);
+        texto = texto.replace(/{CARGO}/g, DADOS_CACHE.cargo);
+        texto = texto.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao);
+        texto = texto.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado);
+        
+        // --- SUBSTITUIÇÃO DO DESPACHO (NOVO) ---
+        const elDespacho = document.getElementById('num_despacho_certidao');
+        if (elDespacho) {
+            const valDespacho = elDespacho.value;
+            // Se tiver valor, substitui. Se não, mantém o placeholder ou deixa vazio visualmente
+            // Opção A: Manter placeholder se vazio (ajuda o usuário a ver que falta algo)
+            const replacement = valDespacho ? valDespacho : "{N°_EVENTO_DESPACHO}";
+            
+            // Opção B: Se preferir que fique vazio se não digitado, use: const replacement = valDespacho || "";
+            
+            texto = texto.replace(/{N°_EVENTO_DESPACHO}/g, replacement);
+        }
+
+        // Define o texto no editor visual
+        setRichText(targetId, texto);
+    }
+
+    // --- FUNÇÕES PARA CERTIDÃO/CORSET ---
+    function atualizarCertidaoCorsetIntro() {
+        const elSubTipo = document.getElementById('tipo_certidao_corset_sub');
+        if (!elSubTipo) return;
+        const subTipo = elSubTipo.value;
+        
+        // MUDANÇA: Mapeamento correto para Certidão
+        let templateKey = "";
+        if (subTipo === 'aposentadoria') {
+            templateKey = 'certidao_corset'; // Chave solicitada para Aposentadoria
+        } else if (subTipo === 'lp') {
+            templateKey = 'certidao_corset_lp'; // Chave solicitada para Licença Prêmio
+        }
+        
+        CURRENT_CERTIDAO_INTRO_KEY = templateKey;
+        
+        // Aplica o texto no editor da Certidão
+        aplicarTemplate(templateKey, 'texto_certidao_corset_intro');
+        
+        // Atualiza situações se houver (Lógica mantida)
+        const situacoes = document.querySelectorAll('[id^="select_situacao_"]');
+        situacoes.forEach(select => { 
+            // Passamos o ID do select de subtipo da certidão explicitamente para garantir que a lógica de situações funcione
+            const idUnico = select.id.replace('select_situacao_', ''); 
+            atualizarSituacaoCorset(select, idUnico); 
+        });
     }
 
     // CORSET MANTIDO
@@ -407,7 +510,7 @@
     function atualizarSituacaoCorset(selectElement, idUnico) {
         const templateKey = selectElement.value;
         const btnEditHtml = document.getElementById(`btn_edit_html_${idUnico}`);
-        const elSubTipo = document.getElementById('tipo_corset_sub');
+        const elSubTipo = document.getElementById('tipo_certidao_corset_sub');
         const processoPadRow = document.getElementById(`row_processo_pad_${idUnico}`);
         
         if (!templateKey) {
@@ -477,7 +580,27 @@
         setRichText('texto_corset_intro', "");
         resetarSituacoesCorset(); 
     }
-    function abrirModalEdicaoCorset(parte) { if (parte === 'intro') { if (!CURRENT_CORSET_INTRO_KEY) return; prepararModal(CURRENT_CORSET_INTRO_KEY, 'texto_corset_intro', true); } }
+
+    // --- AJUSTE NO MODAL DE EDIÇÃO ---
+    function abrirModalEdicaoCorset(tipo) { 
+        if (tipo === 'certidao') {
+            if (!CURRENT_CERTIDAO_INTRO_KEY) {
+                alert("Por favor, selecione um 'Tipo de Certidão' primeiro.");
+                return;
+            }
+            // Abre modal para o container de Certidão
+            prepararModal(CURRENT_CERTIDAO_INTRO_KEY, 'texto_certidao_corset_intro', true); 
+        } 
+        else if (tipo === 'diligencia') {
+            if (!CURRENT_DILIGENCIA_CORSET_INTRO_KEY) {
+                alert("Por favor, selecione um 'Tipo de Diligência' primeiro.");
+                return;
+            }
+            // Abre modal para o container de Diligência
+            prepararModal(CURRENT_DILIGENCIA_CORSET_INTRO_KEY, 'texto_diligencia_corset_intro', true); 
+        }
+    }
+
     function abrirModalEdicaoSituacao(idUnico) { const select = document.getElementById(`select_situacao_${idUnico}`); const key = select.value; if (!key) return; prepararModal(key, `texto_situacao_${idUnico}`, true); }
 
     // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA
@@ -757,27 +880,67 @@
 
     function abrirModalEdicaoIntro() { if (!CURRENT_INTRO_KEY) { alert("Selecione um tipo de aposentadoria primeiro."); return; } prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true); }
     function prepararModal(key, idRef, isIntro) { document.getElementById('edit_template_key').value = key; document.getElementById('edit_row_id').value = idRef; document.getElementById('edit_template_text').value = GLOBAL_TEMPLATES[key] || ""; const modal = new bootstrap.Modal(document.getElementById('modalEditarTemplate')); modal.show(); }
+
     async function salvarTemplatePersonalizado() {
         const key = document.getElementById('edit_template_key').value;
         const idRef = document.getElementById('edit_row_id').value;
         const novoTexto = document.getElementById('edit_template_text').value;
+        
         if (!key || !novoTexto) return;
+        
         try {
-            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.save_template_declaracao') }}", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo: key, texto: novoTexto }) });
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.save_template_declaracao') }}", { 
+                method: "POST", 
+                headers: { "Content-Type": "application/json" }, 
+                body: JSON.stringify({ tipo: key, texto: novoTexto }) 
+            });
+            
             const result = await response.json();
+            
             if (result.status === 'success') {
+                // 1. Atualiza o cache local
                 GLOBAL_TEMPLATES[key] = novoTexto;
-                if (idRef === 'texto_introdutorio_display') atualizarLogicaAposentadoria();
-                else if (idRef === 'texto_corset_intro') atualizarCorsetIntro();
-                else if (idRef.startsWith('texto_situacao_')) setRichText(idRef, novoTexto);
-                else { const inputDetalhe = document.getElementById(`detalhe_${idRef}`); if (inputDetalhe) { inputDetalhe.value = novoTexto; autoResizeTextarea(inputDetalhe); } }
+                
+                // 2. Atualiza a interface visual baseada no ID de referência
+                if (idRef === 'texto_introdutorio_display') {
+                    atualizarLogicaAposentadoria(); // Diligência Normal
+                } 
+                else if (idRef === 'texto_certidao_corset_intro') {
+                    atualizarCertidaoCorsetIntro(); // ATUALIZA CERTIDÃO
+                }
+                else if (idRef === 'texto_diligencia_corset_intro') {
+                    atualizarDiligenciaCorsetIntro(); // ATUALIZA DILIGÊNCIA/CORSET
+                }
+                else if (idRef.startsWith('texto_situacao_')) {
+                    // Atualiza situações
+                    const idUnico = idRef.replace('texto_situacao_', '');
+                    const selectElement = document.getElementById(`select_situacao_${idUnico}`);
+                    if (selectElement) atualizarSituacaoCorset(selectElement, idUnico);
+                }
+                else { 
+                    // Declarações comuns
+                    const inputDetalhe = document.getElementById(`detalhe_${idRef}`); 
+                    if (inputDetalhe) { 
+                        setRichText(`detalhe_${idRef}`, novoTexto);
+                        autoResizeTextarea(inputDetalhe); 
+                    } 
+                }
+                
+                // 3. Fecha o modal
                 const modalEl = document.getElementById('modalEditarTemplate');
                 const modalInstance = bootstrap.Modal.getInstance(modalEl);
                 modalInstance.hide();
+                
                 alert('Texto padrão atualizado com sucesso!');
-            } else { alert('Erro ao salvar: ' + result.message); }
-        } catch (error) { console.error(error); alert('Erro de conexão ao salvar template.'); }
+            } else { 
+                alert('Erro ao salvar: ' + result.message); 
+            }
+        } catch (error) { 
+            console.error(error); 
+            alert('Erro de conexão ao salvar template.'); 
+        }
     }
+
     function autoResizeTextarea(element) { if(element && element.style) { element.style.height = 'auto'; element.style.height = element.scrollHeight + 'px'; } }
     function removerLinhaDeclaracao(id) { const box = document.getElementById(`box_${id}`); if (box) box.remove(); }
     function resetarDeclaracoes() { const container = document.getElementById('container_declaracoes'); if (container) { container.innerHTML = ""; adicionarLinhaDeclaracao(); } }
@@ -903,6 +1066,20 @@
             return;
         }
 
+        // --- MÁGICA DO LOGIN ---
+        // Verifica/Pede credenciais ANTES de chamar a API
+        // Isso garante que o backend terá credenciais para usar
+        if (typeof getCredentials === 'function') {
+            const hasCredentials = await getCredentials('SEI');
+            if (!hasCredentials) {
+                // Usuário cancelou o modal de login
+                return; 
+            }
+        } else {
+            console.warn("Função getCredentials não encontrada. Tentando sem verificação prévia.");
+        }
+        // -----------------------
+
         // Limpa resultados anteriores e mostra spinner
         if (resultsContainer) resultsContainer.innerHTML = '';
         if (spinner) spinner.classList.remove('d-none');
@@ -919,12 +1096,16 @@
             if (data.status === 'success') {
                 renderizarResultadosPadCorset(data.resultados);
             } else {
-                alert('Erro na consulta: ' + data.message);
-                if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Erro na consulta: ${data.message}</div>`;
+                // Se ainda assim falhar (ex: senha errada no backend), avisa
+                if (data.message && (data.message.includes("Login falhou") || data.message.includes("credenciais"))) {
+                     if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Login falhou. Por favor, tente novamente e verifique sua senha.</div>`;
+                     // Opcional: Poderíamos chamar getCredentials('SEI') de novo aqui para forçar re-login
+                } else {
+                     if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Erro na consulta: ${data.message}</div>`;
+                }
             }
         } catch (error) {
             console.error('Erro ao consultar PAD/CORSET:', error);
-            alert('Erro de conexão ao consultar PAD/CORSET.');
             if (resultsContainer) resultsContainer.innerHTML = `<div class="alert alert-danger" role="alert">Erro de conexão ao consultar PAD/CORSET.</div>`;
         } finally {
             if (spinner) spinner.classList.add('d-none');

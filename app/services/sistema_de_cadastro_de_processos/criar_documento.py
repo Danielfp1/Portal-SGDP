@@ -74,7 +74,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
         # ==============================================================================
         # 2. LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP
         # ==============================================================================
-        if tipo_documento == 'corset':
+        if tipo_documento == 'certidao_corset':
             if tipo_certidao == 'aposentadoria':
                 id_unidade_sei = "16095"
             else:
