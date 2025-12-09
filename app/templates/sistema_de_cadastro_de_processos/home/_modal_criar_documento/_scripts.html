@@ -267,6 +267,8 @@
         const tituloCorset = document.getElementById('titulo_dados_corset');
         const areaSituacoes = document.getElementById('area_situacoes_corset');
 
+        const labelTipoSub = document.getElementById('label_tipo_corset_sub');
+
         // 1. Esconde tudo por padrão
         if (btn) btn.classList.add('d-none');
         if (areaDados) areaDados.classList.add('d-none');
@@ -370,7 +372,7 @@
                     <div class="row g-2 mb-2 d-none" id="row_processo_pad_${idUnico}">
                         <div class="col-md-12">
                             <label class="form-label small fw-bold text-muted mb-1">Número do Processo (PAD/TAC)</label>
-                            <input type="text" class="form-control form-control-sm" id="processo_pad_${idUnico}" placeholder="Ex: 0000/2024" onchange="atualizarSituacaoCorset(document.getElementById('select_situacao_${idUnico}'), '${idUnico}')">
+                            <input type="text" class="form-control form-control-sm" id="processo_pad_${idUnico}" placeholder="Ex: 202500006057372" onchange="atualizarSituacaoCorset(document.getElementById('select_situacao_${idUnico}'), '${idUnico}')">
                         </div>
                     </div>
                     
@@ -416,14 +418,12 @@
         
         if (btnEditHtml) btnEditHtml.classList.remove('d-none');
 
-        // NOVO: Mostra/esconde o campo de Processo PAD baseado na seleção
+        // O valor para "CONSTA (PAD)" é 'corset_consta_primeiro' (conforme sua constante OPCOES_SITUACAO_CORSET)
         if (processoPadRow) {
-            if (templateKey === 'corset_consta_primeiro' || templateKey === 'corset_nada_consta_primeiro') {
-                // Mostra para CONSTA (PAD) e NADA CONSTA (PAD)
-                processoPadRow.classList.remove('d-none');
+            if (templateKey === 'corset_consta_primeiro') {
+                processoPadRow.classList.remove('d-none'); // Mostra
             } else {
-                // Esconde para CONSTA (TAC) e NADA CONSTA (TAC)
-                processoPadRow.classList.add('d-none');
+                processoPadRow.classList.add('d-none');    // Esconde para todos os outros (Nada Consta, TAC, etc)
             }
         }
 

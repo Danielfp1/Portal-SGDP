@@ -29,6 +29,7 @@ Ante a orientação imprimida, somos pelo encaminhamento dos autos à Coordenaç
 from datetime import date, datetime
 from app.config.requests import requests_session
 import traceback
+import re
 
 def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None):
     """
@@ -46,9 +47,29 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             t = t.replace('<b>', '<strong>').replace('</b>', '</strong>')
             return t
 
+        # --- Substituir Link de Evento ---
+        def processar_links_evento(text):
+            if not text: return ""
+            
+            # Padrão: {n°evento(NUMERO)}
+            # Exemplo: {n°evento(000036240930)}
+            pattern = r"\{n°evento\((\d+)\)\}"
+            
+            def replace_link(match):
+                numero_evento = match.group(1)
+                # Link formatado conforme solicitado
+                link = f'<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=41791109&id_documento=42857388" target="_blank" style="color: blue; text-decoration: underline;">{numero_evento}</a>'
+                return link
+            
+            return re.sub(pattern, replace_link, text)
+
+        # Processa Intro
+        texto_intro_processado = clean_html(texto_intro)
+        texto_intro_processado = processar_links_evento(texto_intro_processado)
+
         html_intro = ""
-        if texto_intro:
-            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_intro)}</p>"
+        if texto_intro_processado:
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>"
 
         # ==============================================================================
         # 2. LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP

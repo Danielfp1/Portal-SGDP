@@ -1,19 +1,8 @@
-import traceback
-import math
 import os
-import requests
-from datetime import datetime
-from sqlalchemy import or_, func 
-from app.config.db import db
-from app.config.requests import requests_session 
+import traceback
+from app.config.requests import requests_session
+from flask import session
 
-# Models
-from app.models.base.ProcessosSEI import ProcessosSEI
-from app.models.base.Servidor import Servidor
-from app.models.base.Unidade import Unidade
-from app.models.base.Vinculo import Vinculo
-from app.models.base.Modulacao import Modulacao
-from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
 
 def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
     """
@@ -80,127 +69,49 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
 
 def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None):
     """
-    Lista processos filtrando por Unidade e Atribuição (Sigla SEI),
-    apenas da DATA MAIS RECENTE disponível.
+    Orquestra a busca:
+    1. Pede à API as unidades do servidor (Models).
+    2. Calcula a Sigla localmente (Portal Auth).
+    3. Pede à API os processos filtrados (Models).
     """
     try:
-        session = db.session
+        # PASSO 1: Buscar lista de unidades na API
+        url_unidades = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_codigos_unidades_servidor"
+        resp_unidades = requests_session.post(url_unidades, json={"servidor_id": servidor_id})
         
-        # ======================================================================
-        # 1. DADOS DO SERVIDOR (Nome e Unidade)
-        # ======================================================================
-        servidor = Servidor.query.get(servidor_id)
-        if not servidor:
-            return {"status": "error", "message": "Servidor não encontrado."}
-
-        vinculo = Vinculo.query.filter(
-            Vinculo.servidor_id == servidor_id, 
-            or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date())
-        ).first()
-
-        if not vinculo:
-            return {"status": "error", "message": "Servidor sem vínculo ativo."}
-
-        unidade_obj = Unidade.query\
-            .join(Modulacao, Modulacao.unidade_id == Unidade.id)\
-            .filter(Modulacao.vinculo_id == vinculo.id)\
-            .filter(or_(
-                Modulacao.data_fim.is_(None), 
-                Modulacao.data_fim > datetime.now().date()
-            ))\
-            .order_by(Modulacao.data_inicio.desc())\
-            .first()
-
-        if not unidade_obj:
-            return {"status": "error", "message": "Servidor sem lotação (modulação) ativa definida."}
-
-        # ======================================================================
-        # 2. BUSCAR CÓDIGOS DAS UNIDADES
-        # ======================================================================
-        sub_unidades_query = session.query(AssuntoUnidade.sub_unidade)\
-            .filter(AssuntoUnidade.unidade_id == unidade_obj.id)\
-            .distinct()\
-            .all()
+        lista_codigos_sei = []
+        if resp_unidades.ok:
+            data_u = resp_unidades.json()
+            if data_u.get("status") == "success":
+                lista_codigos_sei = data_u.get("lista_codigos", [])
         
-        lista_codigos_sei = [row.sub_unidade for row in sub_unidades_query if row.sub_unidade]
-
+        # Se falhou ou vazio, retorna erro da API
         if not lista_codigos_sei:
-            return {"status": "error", "message": f"Nenhuma unidade SEI vinculada à unidade {unidade_obj.nome_folha}."}
+             return {"status": "error", "message": "Não foi possível obter as unidades do servidor na API."}
 
-        # ======================================================================
-        # 3. DESCOBRIR A SIGLA SEI (ATRIBUIÇÃO)
-        # ======================================================================
-        sigla_atribuicao = _obter_sigla_sei_por_nome(servidor.nome, lista_codigos_sei)
+        # PASSO 2: Calcular Sigla Localmente
+        # Precisamos do nome do servidor. Podemos pegar da sessão do Portal.
+        nome_servidor = session["servidor"]["nome"]
+        sigla_atribuicao = _obter_sigla_sei_por_nome(nome_servidor, lista_codigos_sei)
 
-        # ======================================================================
-        # 4. QUERY NA TABELA ProcessosSEI (COM FILTRO DE DATA)
-        # ======================================================================
+        # PASSO 3: Buscar Processos na API enviando a Sigla
+        url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_processos_sei"
         
-        # CHANGE 3: Find the most recent date in the table to avoid duplicates
-        data_recente = session.query(func.max(ProcessosSEI.data)).scalar()
-        
-        if not data_recente:
-            return {"status": "success", "processos": {"items": [], "total": 0, "pages": 0, "current_page": page}}
-
-        query = session.query(ProcessosSEI)
-
-        # CHANGE 4: Filter by the most recent date
-        query = query.filter(ProcessosSEI.data == data_recente)
-
-        # Filtro 1: Unidade
-        query = query.filter(ProcessosSEI.unidade.in_(lista_codigos_sei))
-
-        # Filtro 2: Atribuição
-        if sigla_atribuicao:
-            query = query.filter(ProcessosSEI.atribuicao == sigla_atribuicao)
-        
-        # Filtro de Busca
-        if search_query:
-            search = f"%{search_query}%"
-            query = query.filter(or_(
-                ProcessosSEI.processo.ilike(search),
-                ProcessosSEI.interessados.ilike(search),
-                ProcessosSEI.tipo.ilike(search),
-                ProcessosSEI.observacao.ilike(search)
-            ))
-
-        # Ordenação e Paginação
-        query = query.order_by(ProcessosSEI.data.desc())
-
-        total = query.count()
-        pages = math.ceil(total / per_page)
-        
-        if page < 1: page = 1
-        if page > pages and pages > 0: page = pages
-
-        offset = (page - 1) * per_page
-        items_rows = query.offset(offset).limit(per_page).all()
-
-        # Formatação
-        items = []
-        for row in items_rows:
-            items.append({
-                "processo_id": row.id, 
-                "data_autuacao": row.data.strftime('%d/%m/%Y') if row.data else "-",
-                "sub_unidade": row.unidade,
-                "descricao": row.tipo,
-                "numero_processo": row.processo,
-                "interessados": row.interessados,
-                "marcadores": row.marcadores,
-                "observacao": row.observacao or ""
-            })
-
-        return {
-            "status": "success",
-            "processos": {
-                "items": items,
-                "total": total,
-                "pages": pages,
-                "current_page": page
-            }
+        payload = {
+            "servidor_id": servidor_id,
+            "page": page,
+            "per_page": per_page,
+            "search_query": search_query,
+            "sigla_atribuicao": sigla_atribuicao # Envia a sigla calculada
         }
 
+        response = requests_session.post(url_processos, json=payload)
+        
+        if response.ok:
+            return response.json()
+        else:
+            return {"status": "error", "message": f"Erro na API de Processos: {response.status_code}"}
+
     except Exception as e:
-        error_msg = f"Erro ao listar processos: {str(e)}"
         print(traceback.format_exc())
-        return {"status": "error", "message": error_msg}
+        return {"status": "error", "message": str(e)}
