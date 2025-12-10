@@ -18,10 +18,12 @@
             { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
             { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
             { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+            { value: 'diligencia_simulacao_regra', label: 'Simulação das Novas Regras Previdenciárias - GPREV - GOIASPREV;' },
             { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
             { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
-            { value: 'diligencia_comprovante_enderco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
             { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_contra_cheque', label: 'Requisição Contra-Cheque'},
             { value: 'diligencia_carga_horaria', label: 'Requisição Carga Horária'},
             { value: 'diligencia_documento_natureza_vinculo', label: 'Requisição '},
@@ -32,7 +34,18 @@
             { value: 'diligencia_cnis', label: 'Requisição CNIS'}
         ],
         'texto_aposentadoria_invalidez': [
-            { value: '', label: ""}
+            { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
+            { value: 'diligencia_laudo_cid_data', label: "Laudo médico especificando o CID e data da incapacidade"},
+            { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
+            { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
+            { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+            { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
+            { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
+            { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
+            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
         ],
         'texto_aposentadoria_incapacidade': [
             { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
@@ -41,23 +54,39 @@
             { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
             { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
             { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
-            { value: 'diligencia_comprovante_enderco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
             { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
             { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
             { value: 'diligencia_cnis', label: 'Requisição CNIS'}
         ],
         'texto_aposentadoria_pcd': [
-            { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria' },
+            { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria PcD' },
+            { value: 'diligencia_laudo_medico', label: 'Laudo médico especificando o Grau da deficiência'},
             { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
             { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
             { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
-
+            { value: 'diligencia_simulacao_regra', label: 'Simulação das Novas Regras Previdenciárias - GPREV - GOIASPREV;' },
+            { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
+            { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
+            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
+            { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
         ],
         'texto_aposentadoria_compulsoria': [
-            { value: '', label: ""}
-        ]
-
+            { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
+            { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
+            { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
+            { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
+            { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
+            { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
+            { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
+            { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+        ],
     };
     // OPCOES_SITUACAO_CORSET MANTIDO
     const OPCOES_SITUACAO_CORSET = [
@@ -793,6 +822,21 @@
         const lista = document.getElementById(`lista_anos_${idUnico}`);
         if(!lista) return;
 
+        // --- LOGIC TO CALCULATE NEXT YEAR ---
+        let proximoAno = 2025; // Default for the first row
+        
+        const inputsExistentes = lista.querySelectorAll('input[type="number"]');
+        if (inputsExistentes.length > 0) {
+            // Get the value of the last input added
+            const ultimoInput = inputsExistentes[inputsExistentes.length - 1];
+            const ultimoValor = parseInt(ultimoInput.value);
+            
+            if (!isNaN(ultimoValor)) {
+                proximoAno = ultimoValor + 1;
+            }
+        }
+        // ------------------------------------
+
         const idAno = Date.now() + Math.floor(Math.random() * 1000);
         
         const meses = [
@@ -818,7 +862,8 @@
         const html = `
             <div class="mb-2 border-bottom pb-2" id="linha_ano_${idAno}">
                 <div class="d-flex align-items-center gap-2">
-                    <input type="number" class="form-control form-control-sm" style="width: 80px;" placeholder="Ano" onchange="gerarTextoFrequencia('${idUnico}')">
+                    <!-- UPDATED: Uses the variable ${proximoAno} -->
+                    <input type="number" class="form-control form-control-sm" style="width: 80px;" placeholder="Ano" value="${proximoAno}" onchange="gerarTextoFrequencia('${idUnico}')">
                     <select class="form-select form-select-sm" style="width: 160px;" onchange="toggleMesesFreq('${idAno}'); gerarTextoFrequencia('${idUnico}')">
                         <option value="todos">Todos os meses</option>
                         <option value="selecionar">Selecionar meses...</option>
@@ -829,6 +874,9 @@
             </div>
         `;
         lista.insertAdjacentHTML('beforeend', html);
+        
+        // Update text immediately
+        gerarTextoFrequencia(idUnico);
     }
 
     function toggleMesesFreq(idAno) {
@@ -847,9 +895,9 @@
         const lista = document.getElementById(`lista_anos_${idUnico}`);
         if(!lista) return;
 
-        let partes = [];
+        let gruposAnos = []; // Armazena objetos { ano: '2025', tipo: 'todos' ou ['Janeiro', 'Fevereiro'] }
         
-        // Itera sobre as linhas de ano
+        // 1. Coleta os dados brutos da interface
         Array.from(lista.children).forEach(linha => {
             const inputAno = linha.querySelector('input[type="number"]');
             const select = linha.querySelector('select');
@@ -858,43 +906,87 @@
 
             if(ano) {
                 if(tipoMeses === 'todos') {
-                    partes.push(`todos os meses de ${ano}`);
+                    gruposAnos.push({ ano: ano, tipo: 'todos' });
                 } else if(tipoMeses === 'selecionar') {
                     const checkboxes = linha.querySelectorAll('input[type="checkbox"]:checked');
                     const mesesSelecionados = Array.from(checkboxes).map(cb => cb.value);
-                    
                     if (mesesSelecionados.length > 0) {
-                        let textoMeses = "";
-                        if (mesesSelecionados.length === 1) {
-                            textoMeses = mesesSelecionados[0];
-                            partes.push(`o mês de ${textoMeses} de ${ano}`);
-                        } else {
-                            const ultimo = mesesSelecionados.pop();
-                            textoMeses = `${mesesSelecionados.join(", ")} e ${ultimo}`;
-                            partes.push(`os meses de ${textoMeses} de ${ano}`);
-                        }
-                    } else {
-                        partes.push(`(selecione os meses) de ${ano}`);
+                        gruposAnos.push({ ano: ano, tipo: 'parcial', meses: mesesSelecionados });
                     }
                 }
             }
         });
 
-        // 1. Obtém o template original
+        // 2. Processa os grupos para gerar o texto
+        let partesTexto = [];
+
+        // Separa anos "todos" de anos "parciais"
+        let anosCompletos = gruposAnos.filter(g => g.tipo === 'todos').map(g => g.ano);
+        let anosParciais = gruposAnos.filter(g => g.tipo === 'parcial');
+
+        // Lógica A: Anos Completos (Todos os meses)
+        if (anosCompletos.length > 0) {
+            // Ordena anos
+            anosCompletos.sort();
+            
+            let textoAnos = "";
+            if (anosCompletos.length === 1) {
+                textoAnos = `de ${anosCompletos[0]}`;
+            } else {
+                const ultimoAno = anosCompletos.pop();
+                textoAnos = `dos anos de ${anosCompletos.join(", ")} e ${ultimoAno}`;
+            }
+            
+            partesTexto.push(`todos os meses ${textoAnos}`);
+        }
+
+        // Lógica B: Anos Parciais (Meses específicos)
+        anosParciais.forEach(grupo => {
+            let listaMeses = grupo.meses;
+            let textoMeses = "";
+            
+            if (listaMeses.length === 1) {
+                textoMeses = `o mês de ${listaMeses[0]}`;
+            } else {
+                const ultimoMes = listaMeses.pop();
+                textoMeses = `os meses de ${listaMeses.join(", ")} e ${ultimoMes}`;
+            }
+            
+            partesTexto.push(`${textoMeses} de ${grupo.ano}`);
+        });
+
+        // 3. Monta a frase final da escolha
+        let textoEscolha = "";
+        if (partesTexto.length > 0) {
+            if (partesTexto.length === 1) {
+                textoEscolha = partesTexto[0];
+            } else {
+                const ultimaParte = partesTexto.pop();
+                textoEscolha = `${partesTexto.join(", ")} e ${ultimaParte}`;
+            }
+        } else {
+            textoEscolha = "[SELECIONE OS ANOS]";
+        }
+
+        // 4. Aplica no Template
+        // Template base limpo (sem a parte fixa "todos os meses dos anos")
+        // O template no banco deve ser idealmente: "Cópias das frequências coletivas legíveis e sem cortes de {escolha} tendo em vista..."
         let textoBase = GLOBAL_TEMPLATES['diligencia_frequencia_coletiva'] || "Cópias das frequências coletivas legíveis e sem cortes de {escolha} tendo em vista que não há histórico de Modulação dos referidos períodos no Sistema de Módulos Escolares, desta Pasta;";
         
-        // 2. CORREÇÃO CRÍTICA: Remove a frase fixa "todos os meses dos anos de" se ela existir antes do {escolha}
-        // Isso resolve o problema de duplicação mesmo se o texto vier do banco com essa frase.
+        // Limpeza de segurança caso o template venha "sujo" com a frase antiga fixa
         textoBase = textoBase.replace("todos os meses dos anos de {escolha}", "{escolha}");
-        textoBase = textoBase.replace("todos os meses dos anos de", ""); // Segurança extra
+        textoBase = textoBase.replace("todos os meses dos anos {escolha}", "{escolha}");
+        textoBase = textoBase.replace("todos os meses dos anos", ""); // Remove sobras se houver
 
-        // 3. Junta as partes
-        let escolha = partes.length > 0 ? partes.join("; ") : "[SELECIONE OS ANOS]";
+        // Substituição final
+        let textoFinal = textoBase.replace(/{escolha}/g, textoEscolha);
         
-        // 4. Substitui no texto limpo
-        let textoFinal = textoBase.replace(/{escolha}/g, escolha);
+        // Ajustes gramaticais finos (opcional, para garantir "do" vs "de")
+        // O código acima já gera "de 2025" ou "do mês de...", então a conexão fica natural.
+        // Ex: "...sem cortes de [todos os meses de 2025]..."
+        // Ex: "...sem cortes de [o mês de Janeiro de 2025]..."
         
-        // 5. Limpeza final de espaços duplos que podem ter sobrado
+        // Limpeza de espaços duplos
         textoFinal = textoFinal.replace(/\s{2,}/g, ' ');
 
         setRichText(`detalhe_${idUnico}`, textoFinal);
