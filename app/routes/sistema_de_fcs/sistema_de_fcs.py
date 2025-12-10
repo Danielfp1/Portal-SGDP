@@ -148,6 +148,40 @@ def cadastrar_nova_fc():
     return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_fcs'))
 
 
+@sistema_de_fcs_e_grat_blueprint.route("/consultar_historico")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def consultar_historico():
+    page = request.args.get("page", 1, type=int)
+    page_size = 20
+
+    mes = request.args.get("mes")
+    busca = request.args.get("busca", "").strip()
+
+    response = requests_session.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_historico',
+        json={"mes": mes, "busca": busca, "page": page, "page_size": page_size},
+        headers={"Content-Type": "application/json"}
+    )
+
+    data = response.json()
+
+    historicos = data.get("historico_paginado", [])
+    pages = data.get("total_paginas", 1)
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    return render_template(
+        'sistema_de_fcs_e_grat/consultar_historico/consultar_historico.html',
+        nivel_acesso=nivel_acesso,
+        historicos=historicos,
+        page=page,
+        pages=pages,
+        mes=mes,
+        busca=busca
+    )
+
+
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")

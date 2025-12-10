@@ -20,6 +20,11 @@
         "url": url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route', **request.args),
     },
     {
+        "label": "Consultar Histórico",
+        "nivel_acesso": 1,
+        "url": url_for('sistema_de_fcs_e_grat.consultar_historico', **request.args),
+    },
+    {
         "label": "Dashboard",
         "nivel_acesso": 1,
         "url": url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs', **request.args),
