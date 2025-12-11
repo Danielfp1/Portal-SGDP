@@ -4,7 +4,7 @@
 
 # Imports padrões
 import os
-from datetime import date
+from datetime import date,datetime
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
 
@@ -156,11 +156,12 @@ def consultar_historico():
     page_size = 20
 
     mes = request.args.get("mes")
-    busca = request.args.get("busca", "").strip()
+    ano = request.args.get("ano")
+    cpf_buscado = request.args.get("cpf_buscado", "").strip()
 
     response = requests_session.get(
         f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_historico',
-        json={"mes": mes, "busca": busca, "page": page, "page_size": page_size},
+        json={"mes": mes, "ano": ano, "cpf_buscado": cpf_buscado, "page": page, "page_size": page_size},
         headers={"Content-Type": "application/json"}
     )
 
@@ -178,7 +179,9 @@ def consultar_historico():
         page=page,
         pages=pages,
         mes=mes,
-        busca=busca
+        ano=ano,
+        ano_atual=datetime.now().year,
+        cpf_buscado=cpf_buscado
     )
 
 

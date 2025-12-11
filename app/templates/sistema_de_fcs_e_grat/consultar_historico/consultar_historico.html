@@ -15,15 +15,27 @@
             <option value="">Mês (todos)</option>
             {% for m in range(1,13) %}
                 <option value="{{ m }}"
-                    {% if request.args.get('mes', type=int) == m %}selected{% endif %}>
+                    {% if request.args.get('mes')|int == m %}selected{% endif %}>
                     {{ "%02d"|format(m) }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <!-- Filtro por ano -->
+        <select class="btn border me-2 text-start rounded-0 ps-3" name="ano">
+            <option value="">Ano (todos)</option>
+
+            {% for a in range(2025, ano_atual + 1) %}
+                <option value="{{ a }}"
+                    {% if request.args.get('ano')|int == a %}selected{% endif %}>
+                    {{ a }}
                 </option>
             {% endfor %}
         </select>
 
         <!-- Busca por CPF -->
         <input type="text" class="form-control" placeholder="Buscar CPF"
-               name="busca" value="{{ request.args.get('busca', '') }}">
+               name="cpf_buscado" value="{{ request.args.get('cpf_buscado', '') }}">
 
         <button class="btn btn-primary bg-custom-green-1 border-0 px-4 py-2" type="submit">
             Filtrar
@@ -31,7 +43,7 @@
     </form>
 </div>
 
-<!-- Tabela -->
+<!-- Tabela -->0
 <div class="table-responsive my-3">
     <table class="table table-striped table-bordered">
         <thead>
@@ -54,21 +66,25 @@
             {% for h in historicos %}
             <tr>
 
-                <td class="text-start align-middle text-nowrap py-0">{{ h.geral_nome }}</td>
+                <td class="text-start align-middle text-nowrap py-0">{{ h.geral_nome or "-" }}</td>
 
                 <td class="text-start align-middle text-nowrap py-0">
-                    {{ h.tipada_descricao }}{% if h.tipada_obs %} ({{ h.tipada_obs }}){% endif %}
+                    {{ h.tipada_obs or h.tipada_descricao or "-" }}
                 </td>
 
                 
                 <td class="text-center align-middle text-nowrap py-0">
-                    R$ {{ "{:,.2f}".format(h.valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                    {% if h.valor is not none %}
+                        R$ {{ "{:,.2f}".format(h.valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                    {% else %}
+                        -
+                    {% endif %}
                 </td>
                 
-                <td class="text-start align-middle text-nowrap py-0">{{ h.nome_servidor }}</td>
-                <td class="text-center align-middle text-nowrap py-0">{{ h.cpf_servidor }}</td>
-                
-                <td class="text-center align-middle text-nowrap py-0">{{ h.referencia_completa }}</td>
+                <td class="text-start align-middle text-nowrap py-0">{{ h.nome_servidor or "-" }}</td>
+                <td class="text-center align-middle text-nowrap py-0">{{ h.cpf_servidor or "-" }}</td>
+
+                <td class="text-center align-middle text-nowrap py-0">{{ h.referencia_completa or "-" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
                     <button class="btn btn-primary btn-sm px-2 py-0"
