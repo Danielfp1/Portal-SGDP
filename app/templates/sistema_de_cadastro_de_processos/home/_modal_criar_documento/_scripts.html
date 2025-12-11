@@ -1,9 +1,15 @@
 <script>
-    // VARIÁVEIS GLOBAIS MANTIDAS
+    // --- VARIÁVEIS GLOBAIS ---
     if (typeof GLOBAL_TEMPLATES === 'undefined') { var GLOBAL_TEMPLATES = {}; }
     if (typeof DADOS_CACHE === 'undefined') { var DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_mascarado: "{CPF_MASCARADO}" }; }
     var CURRENT_INTRO_KEY = "";
     var CURRENT_CORSET_INTRO_KEY = "";
+    var CURRENT_CERTIDAO_INTRO_KEY = "";
+    var CURRENT_DILIGENCIA_CORSET_INTRO_KEY = "";
+    // Instance for the editor modal (declared to avoid ReferenceError when checked)
+    var editorModalInstance = null;
+    // Flag to avoid resetting the parent modal when opening the editor modal
+    var skipResetWhenEditorOpen = false;
 
     const DOC_CONFIG = {
         'diligencia': { needs_servidor_data: true, container_id: 'form_diligencia_container' },
@@ -11,7 +17,7 @@
         'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' }
     };
 
-    // Opções de Declaração
+    // --- OPÇÕES (MANTIDAS) ---
     const OPCOES_DECLARACAO = {
         'texto_aposentadoria_voluntaria': [
             { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria' },
@@ -19,7 +25,6 @@
             { value: 'diligencia_acumulacao_beneficio', label: 'Declaração de Benefícios' },
             { value: 'diligencia_previdencia_complementar', label: 'Declaração de Previdência Complementar' },
             { value: 'diligencia_simulacao_regra', label: 'Simulação das Novas Regras Previdenciárias - GPREV - GOIASPREV;' },
-            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
             { value: 'diligencia_certidao_nascimento', label: 'Requisição Certidão de Nascimento'},
             { value: 'diligencia_comprovante_endereco', label: 'Requisição Comprovante de Endereço'},
             { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
@@ -28,10 +33,12 @@
             { value: 'diligencia_carga_horaria', label: 'Requisição Carga Horária'},
             { value: 'diligencia_documento_natureza_vinculo', label: 'Requisição '},
             { value: 'diligencia_cadastro_nacional', label: 'Requisição Cadastro Nacional'},
+            { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
             { value: 'diligencia_portaria', label: 'Requisição Portaria'},
             { value: 'diligencia_declaracao_municipio', label: 'Requisição Declaração do Município'},
-            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'},
+            { value: 'diligencia_ato_disposicao', label: 'Requisição Atos de Disposição'}
         ],
         'texto_aposentadoria_invalidez': [
             { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
@@ -88,7 +95,7 @@
             { value: 'diligencia_cnis', label: 'Requisição CNIS'}
         ],
     };
-    // OPCOES_SITUACAO_CORSET MANTIDO
+
     const OPCOES_SITUACAO_CORSET = [
         { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-success fw-bold' },
         { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-danger fw-bold' },
@@ -98,13 +105,13 @@
         { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-danger fw-bold' }
     ];
 
-    // LISTENERS E INIT
+    // --- INIT ---
     document.addEventListener("DOMContentLoaded", async function() {
         try {
             const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_templates_declaracao') }}");
             if (response.ok) GLOBAL_TEMPLATES = await response.json();
         } catch (error) { console.error(error); }
-        // ... (resto dos listeners) ...
+
         const idsMonitorados = ['tipo_aposentadoria', 'lp_sim', 'lp_nao', 'lp_data_inicio', 'lp_data_fim', 'lp_processo'];
         idsMonitorados.forEach(id => {
             const el = document.getElementById(id);
@@ -120,179 +127,310 @@
                 }
             }
         });
+
         const selectDoc = document.getElementById('tipo_documento_selecao');
         if (selectDoc) selectDoc.addEventListener('change', function() { configurarVisibilidade(this.value); });
+        
         inicializarListenerCPF();
 
-        // Listener para o botão de consulta SEI
         const btnConsultarSei = document.getElementById('btn_consultar_sei');
         if (btnConsultarSei) {
             btnConsultarSei.addEventListener('click', consultarPadCorset);
         }
+        
+        // ADD THIS: Reset modal when it's hidden
+        const modalElement = document.getElementById('modalCriarDocumento');
+        if (modalElement) {
+            // Ensure focus is moved out of modal before it is hidden to avoid aria-hidden issues
+            modalElement.addEventListener('hide.bs.modal', function() {
+                try {
+                    const active = document.activeElement;
+                    if (active && modalElement.contains(active)) {
+                        active.blur();
+                    }
+                } catch (e) { console.warn('Error blurring active element before hide:', e); }
+            });
+
+            // Change to this:
+            modalElement.addEventListener('hidden.bs.modal', function() {
+                // Simply clean up backdrop without resetting fields
+                try {
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(b => b.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.paddingRight = '';
+                } catch (e) { console.warn('Error cleaning up modal backdrop:', e); }
+            });
+        }
     });
+
+    function resetarEstadoModal() {
+        const idsParaLimpar = ['cpf_interessado_doc', 'cre_interessado_doc', 'lotacao_interessado_doc']
+        idsParaLimpar.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) {
+                el.value = "";
+            }
+        })
+
+        const headerNome = document.getElementById("header_nome_interessado")
+            if (headerNome) {
+                headerNome.innerText = "";
+                headerNome.classList.add('d-none');
+            }
+
+        // Limpar visuais
+        document.getElementById('display_cre_interessado').innerText = ""
+        document.getElementById('display_lotacao_interessado').innerText = ""
+
+        // Resetar Selects
+        const vinculoSelect = document.getElementById("vinculo_interessado");
+        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
+
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) selectDoc.value = "";
+
+        // 4. Reseta Sub-Formulários
+        resetarSituacoesCorset();
+        resetarAposentadoria();
+        resetarDeclaracoes();
+        configurarVisibilidade(""); // Esconde todos os forms específicos
+
+        // 5. Esconde Área de Dados
+        const areaDados = document.getElementById("area_dados_interessado");
+        if(areaDados) areaDados.classList.add('d-none');
+        
+        // 6. Hide tipo selector
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if(containerTipo) containerTipo.classList.add('d-none');
+    };
 
     function filtrarOpcoesDocumento(modo) {
         const select = document.getElementById('tipo_documento_selecao');
         if (!select) return;
 
-        // 1. Salva o HTML original na primeira vez
         if (!select.dataset.originalHtml) {
             select.dataset.originalHtml = select.innerHTML;
         }
-
-        // 2. Restaura SEMPRE o HTML original
         select.innerHTML = select.dataset.originalHtml;
 
-        // 3. Remove opções baseado no modo
         if (modo === 'manual') {
-            // CORSET: Remove Diligência, mantém CORSET
             const options = select.querySelectorAll('option');
             options.forEach(opt => {
-                // Mantém apenas certidao_corset (antigo corset)
-                if (opt.value !== 'certidao_corset' && opt.value !== '') {
-                    opt.remove();
-                }
+                if (opt.value !== 'certidao_corset' && opt.value !== '') opt.remove();
             });
+            // Auto-select certidao_corset
+            select.value = 'certidao_corset';
         } else if (modo === 'tabela') {
-            // AÇÕES: Remove CORSET, mantém Diligência
             const options = select.querySelectorAll('option');
             options.forEach(opt => {
-                if (opt.value === 'certidao_corset') {
-                    opt.remove();
-                }
+                if (opt.value === 'certidao_corset') opt.remove();
             });
+            // Don't auto-select anything
+            select.value = "";
         }
-
-        // 4. Limpa seleção
-        select.value = "";
-        configurarVisibilidade("");
     }
 
+    // Botão Modal Certidão...
     function abrirModalDocumentoManual() {
-        // 1. Filtra opções (remove Diligência)
+        resetarEstadoModal();
+
+        // 2. Filtra para mostrar apenas Certidão
         filtrarOpcoesDocumento('manual');
 
-        // 2. Limpa os campos
-        const campoProcesso = document.getElementById('numero_processo_doc');
+        // 3. Define valor padrão para Unidade
         const campoIdUnidade = document.getElementById('id_unidade_processo');
+        if (campoIdUnidade) campoIdUnidade.value = "16095";
         
-        if (campoIdUnidade) {
-            campoIdUnidade.value = "16095";
-        }
-        
+        // 4. Limpa o campo Processo (já que é manual)
+        const campoProcesso = document.getElementById('numero_processo_doc');
         if (campoProcesso) {
             campoProcesso.value = "";
             campoProcesso.readOnly = false;
             campoProcesso.classList.remove('bg-light');
         }
 
-        const modalEl = document.getElementById('modalCriarDocumento');
-        if (modalEl) {
-            const handler = function () {
-                const selectDoc = document.getElementById('tipo_documento_selecao');
-                if (selectDoc) {
-                    // define o valor desejado e dispara change para aplicar a visibilidade
-                    selectDoc.value = 'certidao_corset';
-                    selectDoc.dispatchEvent(new Event('change', { bubbles: true }));
-                    console.debug('tipo_documento_selecao definido como certidao_corset');
-                }
-                // remove o listener para não acumular handlers
-                modalEl.removeEventListener('shown.bs.modal', handler);
-            };
-            modalEl.addEventListener('shown.bs.modal', handler);
-        }
+        // 5. ESCONDE O SELETOR DE TIPO (Pois já sabemos que é Certidão)
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if(containerTipo) containerTipo.classList.add('d-none'); 
 
-        // 3. Limpa CPF e vínculo
-        const campoCpf = document.getElementById('cpf_interessado_doc');
-        if (campoCpf) campoCpf.value = "";
-        
-        const vinculoSelect = document.getElementById('vinculo_interessado');
-        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
-
-        // Limpa CRE e Lotação
-        const campoCreDoc = document.getElementById('cre_interessado_doc');
-        if (campoCreDoc) campoCreDoc.value = "";
-
-        const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
-        if (campoLotacaoDoc) campoLotacaoDoc.value = "";
-
-        // 4. Reseta textos
-        resetarSituacoesCorset();
-        resetarAposentadoria();
-        resetarDeclaracoes();
-        
-        // 5. SELECIONA AUTOMATICAMENTE "CERTIDÃO/CORSET"
+        // 6. Seleciona Automaticamente e Prepara Formulário
         const selectDoc = document.getElementById('tipo_documento_selecao');
         if (selectDoc) {
-            // Aumentei o timeout para 100ms para garantir
-            setTimeout(() => {
-                // Verifica se a opção existe antes de selecionar
-                const optionExists = selectDoc.querySelector('option[value="certidao_corset"]');
-                
-                if (optionExists) {
-                    selectDoc.value = 'certidao_corset';
-                    selectDoc.dispatchEvent(new Event('change'));
-                } else {
-                    console.error("ERRO: Opção 'certidao_corset' não encontrada no select. Verifique o HTML.");
-                    // Fallback: Tenta selecionar 'corset' caso o HTML esteja antigo
-                    selectDoc.value = 'corset'; 
-                    selectDoc.dispatchEvent(new Event('change'));
-                }
-            }, 100);
+            selectDoc.value = 'certidao_corset';
+            // Força a visibilidade do formulário de Certidão
+            configurarVisibilidade('certidao_corset');
         }
     }
-
+    
     function setDocumentoItem(numeroProcesso, interessados, unidadeRaw) {
-        // 1. Filtra opções (remove CORSET)
+
+        // 1. Limpa tudo primeiro
+        resetarEstadoModal();
+
+        // 2. Filtra para remover Certidão (mantém Diligência)
         filtrarOpcoesDocumento('tabela');
 
-        // 2. Preenche campos
+        // 3. PREENCHIMENTO COM PROCESSO E NOME
         const campoProcesso = document.getElementById('numero_processo_doc');
         if (campoProcesso) {
             campoProcesso.value = numeroProcesso;
             campoProcesso.readOnly = true;
             campoProcesso.classList.add('bg-light');
         }
-        
+
+        // B. Preenche Unidade ID
         const campoIdUnidade = document.getElementById('id_unidade_processo');
         if (campoIdUnidade && unidadeRaw) {
             const partes = unidadeRaw.toString().split('-');
             if (partes.length > 1) campoIdUnidade.value = partes[partes.length - 1].trim();
             else campoIdUnidade.value = unidadeRaw.toString().replace(/\D/g, '');
         }
-
-        // 3. Limpa CPF e vínculo
-        const campoCpf = document.getElementById('cpf_interessado_doc');
-        if (campoCpf) campoCpf.value = "";
         
-        const vinculoSelect = document.getElementById('vinculo_interessado');
-        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
-
-        const tituloInteressado = document.getElementById("titulo_dados_interessado");
-        if (tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado";
-
-        // 4. Reseta CORSET
-        const selectCorset = document.getElementById('tipo_corset_sub');
-        if(selectCorset) selectCorset.value = "";
-
-        // NOVO: Limpa CRE e Lotação
-        const campoCreDoc = document.getElementById('cre_interessado_doc');
-        if (campoCreDoc) campoCreDoc.value = "";
-
-        const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
-        if (campoLotacaoDoc) campoLotacaoDoc.value = "";
-
+        // C. Preenche Nome no Header se existir
+        const headerNome = document.getElementById("header_nome_interessado");
+        if (headerNome && interessados && interessados !== 'None') {
+            headerNome.innerText = interessados;
+            headerNome.classList.remove('d-none');
+        }
         
-        // 5. Reseta textos
-        resetarSituacoesCorset();
-        resetarAposentadoria();
-        resetarDeclaracoes();
+        // 4. MOSTRA O SELETOR DE TIPO IMEDIATAMENTE (Table mode)
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if(containerTipo) {
+            containerTipo.classList.remove('d-none');
+        } else {
+        }
+
+        // 5. Abre o modal programaticamente (garante que os campos já estejam preenchidos)
+        try {
+            const modalEl = document.getElementById('modalCriarDocumento');
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            } else {
+                console.warn('modalCriarDocumento element not found');
+            }
+        } catch (err) {
+            console.error('Erro ao abrir modal programaticamente:', err);
+        }
         
-        // 6. Reabilita select e deixa em branco (placeholder)
-        const selectDoc = document.getElementById('tipo_documento_selecao');
-        if (selectDoc) {
-            selectDoc.value = "";  // ← Deixa em branco (placeholder)
-            configurarVisibilidade("");  // ← Esconde formulários
+        // 6. Ativa o listener CPF para buscar vínculos quando CPF for preenchido
+        // O listener já está inicializado, só precisa funcionar
+    }
+
+    // --- 3. LISTENER CPF (CORRIGIDO) ---
+    function inicializarListenerCPF() {
+        const inputCpfDoc = document.getElementById("cpf_interessado_doc"); 
+        const headerNome = document.getElementById("header_nome_interessado");
+        const areaDados = document.getElementById("area_dados_interessado");
+        const containerTipo = document.getElementById("container_tipo_documento");
+
+        if (inputCpfDoc) {
+            inputCpfDoc.addEventListener("input", async function() {
+                var cpf = this.value.replace(/\D/g, '');
+                if (cpf.length > 11) cpf = cpf.slice(0, 11);
+                if (cpf.length > 3 && cpf.length <= 6) cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
+                else if (cpf.length > 6 && cpf.length <= 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+                else if (cpf.length > 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
+                this.value = cpf;
+
+                if (cpf.length < 14) {
+                    if(headerNome) headerNome.classList.add('d-none');
+                    if(areaDados) areaDados.classList.add('d-none');
+                }
+
+                if (cpf.length === 14) {
+                    try {
+                        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"cpf": cpf}) });
+                        const data = await response.json();
+                        const vinculoSelect = document.getElementById("vinculo_interessado");
+                        vinculoSelect.innerHTML = "";
+
+                        if (data.status === 'error' || !data.vinculos || data.vinculos.length === 0) {
+                            if(headerNome) {
+                                headerNome.innerHTML = "- <span class='text-danger'>Não encontrado</span>";
+                                headerNome.classList.remove('d-none');
+                            }
+                            vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo encontrado</option>";
+                            return;
+                        }
+
+                        let nomeInteressado = data.nome_servidor_local || "NOME NÃO IDENTIFICADO";
+                        if (data.nome_servidor_local && data.nome_servidor_local !== "NOME NÃO ENCONTRADO") nomeInteressado = data.nome_servidor_local;
+                        else if (data.vinculos[0]) { 
+                            if (data.vinculos[0].servidor && data.vinculos[0].servidor.nome) nomeInteressado = data.vinculos[0].servidor.nome; 
+                            else if (data.vinculos[0].nome) nomeInteressado = data.vinculos[0].nome; 
+                        }
+
+                        if(headerNome) {
+                            headerNome.innerHTML = "- " + nomeInteressado;
+                            headerNome.classList.remove('d-none');
+                        }
+                        
+                        // 1. MOSTRA A ÁREA DE DADOS
+                        if(areaDados) areaDados.classList.remove('d-none');
+
+                        // 2. LÓGICA DE EXIBIÇÃO DO TIPO DE DOCUMENTO
+                        const selectDoc = document.getElementById('tipo_documento_selecao');
+                        
+                        // Se estiver vazio (Modo Tabela), MOSTRA o seletor para o usuário escolher
+                        if (selectDoc && selectDoc.value === "") {
+                            if(containerTipo) containerTipo.classList.remove('d-none');
+                        }
+                        // Se já tiver valor (Modo Manual/Certidão), garante que o FORMULÁRIO esteja visível
+                        else if (selectDoc && selectDoc.value !== "") {
+                             configurarVisibilidade(selectDoc.value);
+                        }
+
+                        DADOS_CACHE.nome = nomeInteressado;
+                        
+                        const defaultOption = document.createElement("option");
+                        defaultOption.value = "";
+                        defaultOption.text = "Selecione um vínculo ativo...";
+                        defaultOption.selected = true;
+                        vinculoSelect.appendChild(defaultOption);
+                        
+                        let vinculosAtivosEncontrados = 0;
+                        let ultimoVinculoAdicionado = null;
+                        const hoje = new Date();
+                        hoje.setHours(0, 0, 0, 0); 
+
+                        data.vinculos.forEach((item) => {
+                            let isAtivo = false;
+                            if (!item.data_fim) isAtivo = true;
+                            else { 
+                                let dataFimObj; 
+                                if (item.data_fim.includes('/')) { 
+                                    const partes = item.data_fim.split('/'); 
+                                    dataFimObj = new Date(partes[2], partes[1] - 1, partes[0]); 
+                                } else {
+                                    dataFimObj = new Date(item.data_fim); 
+                                }
+                                if (dataFimObj > hoje) isAtivo = true; 
+                            }
+                            
+                            if (isAtivo) {
+                                const option = document.createElement("option");
+                                option.value = item.id;
+                                if (item.data_fim) option.text = `${item.data_inicio} a ${item.data_fim} - ${item.cargo.descricao} [${item.vinculo}]`;
+                                else option.text = `${item.data_inicio} - ${item.cargo.descricao} [${item.vinculo}]`;
+                                vinculoSelect.appendChild(option);
+                                vinculosAtivosEncontrados++;
+                                ultimoVinculoAdicionado = option;
+                            }
+                        });
+
+                        if (vinculosAtivosEncontrados === 0) vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo ATIVO encontrado</option>";
+                        else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { 
+                            ultimoVinculoAdicionado.selected = true; 
+                            vinculoSelect.dispatchEvent(new Event('change')); 
+                        }
+
+                    } catch (error) { 
+                        console.error("Erro ao buscar vínculos:", error); 
+                    }
+                }
+            });
         }
     }
 
@@ -351,36 +489,37 @@
 
     function configurarVisibilidade(tipoSelecionado) {
         const btn = document.getElementById('btn_submit_geral');
-        const areaDados = document.getElementById('area_dados_interessado');
-        
-        // Containers
         const areaDiligencia = document.getElementById('form_diligencia_container');
         const areaCertidaoCorset = document.getElementById('form_certidao_corset_container');
         const areaDiligenciaCorset = document.getElementById('form_diligencia_corset_container');
 
         // 1. Esconde tudo
         if (btn) btn.classList.add('d-none');
-        if (areaDados) areaDados.classList.add('d-none');
         if (areaDiligencia) areaDiligencia.classList.add('d-none');
         if (areaCertidaoCorset) areaCertidaoCorset.classList.add('d-none');
         if (areaDiligenciaCorset) areaDiligenciaCorset.classList.add('d-none');
 
-        ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = false; });
+        ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
+            const el = document.getElementById(id); 
+            if (el) el.required = false; 
+        });
 
         if (!tipoSelecionado) return;
 
         const config = DOC_CONFIG[tipoSelecionado];
         if (config) {
             if (btn) btn.classList.remove('d-none');
+            
             if (config.needs_servidor_data) {
-                if (areaDados) areaDados.classList.remove('d-none');
-                ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { const el = document.getElementById(id); if (el) el.required = true; });
+                ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
+                    const el = document.getElementById(id); 
+                    if (el) el.required = true; 
+                });
             }
 
             const containerEspecifico = document.getElementById(config.container_id);
             if (containerEspecifico) containerEspecifico.classList.remove('d-none');
             
-            // Inicialização específica
             if (tipoSelecionado === 'certidao_corset') {
                 resetarCertidaoCorset();
             } else if (tipoSelecionado === 'diligencia_corset') {
@@ -706,8 +845,8 @@
         if (!container) return;
         
         const elTipo = document.getElementById('tipo_aposentadoria');
-        const tipoAposentadoria = elTipo ? elTipo.value : 'default';
-        const opcoes = OPCOES_DECLARACAO[tipoAposentadoria] || OPCOES_DECLARACAO['default'];
+        const tipoAposentadoria = elTipo ? elTipo.value : null;
+        const opcoes = (tipoAposentadoria && OPCOES_DECLARACAO[tipoAposentadoria]) ? OPCOES_DECLARACAO[tipoAposentadoria] : [];
 
         let optionsHtml = '<option value="" selected disabled>Selecione...</option>';
         opcoes.forEach(opt => {
@@ -1001,36 +1140,76 @@
     }
 
     function abrirModalEdicaoIntro() { if (!CURRENT_INTRO_KEY) { alert("Selecione um tipo de aposentadoria primeiro."); return; } prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true); }
-    function prepararModal(key, idRef, isIntro) { document.getElementById('edit_template_key').value = key; document.getElementById('edit_row_id').value = idRef; document.getElementById('edit_template_text').value = GLOBAL_TEMPLATES[key] || ""; const modal = new bootstrap.Modal(document.getElementById('modalEditarTemplate')); modal.show(); }
+    
+    function prepararModal(key, idRef, isIntro) { 
+        document.getElementById('edit_template_key').value = key; 
+        document.getElementById('edit_row_id').value = idRef; 
+        document.getElementById('edit_template_text').value = GLOBAL_TEMPLATES[key] || ""; 
+
+        const modalEl = document.getElementById('modalEditarTemplate');
+        
+        // Cria a instância com backdrop 'static' para evitar fechar ao clicar fora
+        if (!editorModalInstance) {
+            editorModalInstance = new bootstrap.Modal(modalEl, {
+                backdrop: 'static',
+                keyboard: false
+            });
+        }
+
+        // Indicate to the parent modal that an editor is opening so it should not reset
+        skipResetWhenEditorOpen = true;
+
+        editorModalInstance.show(); 
+    }
+
+    function fecharModalEditor() {
+        if (editorModalInstance) {
+            editorModalInstance.hide();
+        } else {
+            // Fallback caso a instância tenha se perdido
+            const el = document.getElementById('modalEditarTemplate');
+            const instance = bootstrap.Modal.getInstance(el);
+            if (instance) instance.hide();
+        }
+    }   
 
     async function salvarTemplatePersonalizado() {
         const key = document.getElementById('edit_template_key').value;
         const idRef = document.getElementById('edit_row_id').value;
         const novoTexto = document.getElementById('edit_template_text').value;
-        
+
+        console.debug('salvarTemplatePersonalizado start', { key, idRef });
+
         if (!key || !novoTexto) return;
-        
+
+        // Prevent parent modal reset during save flow
+        skipResetWhenEditorOpen = true;
+
         try {
             const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.save_template_declaracao') }}", { 
                 method: "POST", 
                 headers: { "Content-Type": "application/json" }, 
                 body: JSON.stringify({ tipo: key, texto: novoTexto }) 
             });
-            
+
             const result = await response.json();
-            
+            console.debug('salvarTemplatePersonalizado result', result);
+
             if (result.status === 'success') {
                 // 1. Atualiza o cache local
                 GLOBAL_TEMPLATES[key] = novoTexto;
-                
+
                 // 2. Atualiza a interface visual baseada no ID de referência
                 if (idRef === 'texto_introdutorio_display') {
+                    console.debug('Updating intro display');
                     atualizarLogicaAposentadoria(); // Diligência Normal
                 } 
                 else if (idRef === 'texto_certidao_corset_intro') {
+                    console.debug('Updating certidao corset intro');
                     atualizarCertidaoCorsetIntro(); // ATUALIZA CERTIDÃO
                 }
                 else if (idRef === 'texto_diligencia_corset_intro') {
+                    console.debug('Updating diligencia corset intro');
                     atualizarDiligenciaCorsetIntro(); // ATUALIZA DILIGÊNCIA/CORSET
                 }
                 else if (idRef.startsWith('texto_situacao_')) {
@@ -1043,23 +1222,26 @@
                     // Declarações comuns
                     const inputDetalhe = document.getElementById(`detalhe_${idRef}`); 
                     if (inputDetalhe) { 
+                        console.debug('Updating detalhe for id', idRef);
                         setRichText(`detalhe_${idRef}`, novoTexto);
                         autoResizeTextarea(inputDetalhe); 
                     } 
                 }
-                
+
                 // 3. Fecha o modal
-                const modalEl = document.getElementById('modalEditarTemplate');
-                const modalInstance = bootstrap.Modal.getInstance(modalEl);
-                modalInstance.hide();
-                
-                alert('Texto padrão atualizado com sucesso!');
+                fecharModalEditor();
+
+                //alert('Texto padrão atualizado com sucesso!');
             } else { 
                 alert('Erro ao salvar: ' + result.message); 
             }
         } catch (error) { 
             console.error(error); 
             alert('Erro de conexão ao salvar template.'); 
+        } finally {
+            // Ensure skip flag is cleared shortly after closing
+            setTimeout(() => { skipResetWhenEditorOpen = false; }, 400);
+            console.debug('salvarTemplatePersonlizado finished');
         }
     }
 
@@ -1080,108 +1262,76 @@
     if (vinculoSelect) {
         vinculoSelect.addEventListener('change', async function() {
             const vinculoId = this.value;
-            if (!vinculoId) return;
+            
+            // Reset displays if empty
+            if (!vinculoId) {
+                document.getElementById('display_cre_interessado').innerText = "";
+                document.getElementById('cre_interessado_doc').value = "";
+                
+                document.getElementById('display_lotacao_interessado').innerText = "";
+                document.getElementById('lotacao_interessado_doc').value = "";
+                
+                // >>> 1. LIMPA O CONTAINER DE OCORRÊNCIAS SE LIMPAR O VÍNCULO <<<
+                const containerOc = document.getElementById('container_ocorrencias_vinculo');
+                if(containerOc) containerOc.innerHTML = '';
+                
+                return;
+            }
+
             try {
-                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vinculo_interessado') }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"vinculo_id": vinculoId}) });
+                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vinculo_interessado') }}", { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify({"vinculo_id": vinculoId}) 
+                });
                 const data = await response.json();
+                
                 if (data.status === 'success') {
-                    // Atualiza DADOS_CACHE
+                    // 1. Update Global Cache
                     DADOS_CACHE.nome = data.nome_servidor || "{NOME}";
                     DADOS_CACHE.cre = data.nome_cre || "{COORDENACAO_REGIONAL}";
                     DADOS_CACHE.cargo = data.cargo || "{CARGO}";
                     DADOS_CACHE.lotacao = data.lotacao || "{LOTACAO}";
                     DADOS_CACHE.cpf_mascarado = data.cpf_mascarado || "{CPF_MASCARADO}";
 
-                    // Preenche CRE
-                    const campoCreDoc = document.getElementById('cre_interessado_doc');
-                    if (campoCreDoc) {
-                        campoCreDoc.value = data.nome_cre || "CRE NÃO IDENTIFICADA";
-                    }
-                    
-                    // Preenche Lotação
-                    const campoLotacaoDoc = document.getElementById('lotacao_interessado_doc');
-                    if (campoLotacaoDoc) {
-                        campoLotacaoDoc.value = data.lotacao || "LOTAÇÃO NÃO IDENTIFICADA";
-                    }
+                    // 2. UPDATE UNIDADE (Visual + Hidden)
+                    const nomeCre = data.nome_cre || "NÃO IDENTIFICADA";
+                    document.getElementById('display_cre_interessado').innerText = nomeCre; 
+                    document.getElementById('cre_interessado_doc').value = nomeCre;         
 
-                    // Atualiza textos dos documentos
+                    // 3. UPDATE LOTAÇÃO (Visual + Hidden)
+                    const nomeLotacao = data.lotacao || "NÃO IDENTIFICADA";
+                    document.getElementById('display_lotacao_interessado').innerText = nomeLotacao; 
+                    document.getElementById('lotacao_interessado_doc').value = nomeLotacao;         
+
+                    // 4. Update Document Texts
                     const tipoDoc = document.getElementById('tipo_documento_selecao').value;
                     if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
-                    if (tipoDoc === 'corset') carregarTextoCorset();
+                    if (tipoDoc === 'certidao_corset') carregarTextoCorset(); // Adjusted name based on your previous code
+
+                    // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
+                    carregarOcorrencias(vinculoId);
                 }
             } catch (error) { console.error(error); }
         });
     }
 
-    function inicializarListenerCPF() {
-        const inputCpfDoc = document.getElementById("cpf_interessado_doc"); 
-        const tituloInteressado = document.getElementById("titulo_dados_interessado");
-        if (inputCpfDoc) {
-            inputCpfDoc.addEventListener("input", async function() {
-                var cpf = this.value.replace(/\D/g, '');
-                if (cpf.length > 11) cpf = cpf.slice(0, 11);
-                if (cpf.length > 3 && cpf.length <= 6) cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
-                else if (cpf.length > 6 && cpf.length <= 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
-                else if (cpf.length > 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
-                this.value = cpf;
-                if (cpf.length < 14 && tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado";
-                if (cpf.length === 14) {
-                    try {
-                        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"cpf": cpf}) });
-                        const data = await response.json();
-                        const vinculoSelect = document.getElementById("vinculo_interessado");
-                        vinculoSelect.innerHTML = "";
-                        if (data.status === 'error' || !data.vinculos || data.vinculos.length === 0) {
-                            vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo encontrado</option>";
-                            if(tituloInteressado) tituloInteressado.innerHTML = "Dados do Interessado: <span class='text-danger'>Não encontrado</span>";
-                            return;
-                        }
-                        let nomeInteressado = data.nome_servidor_local || "NOME NÃO IDENTIFICADO";
-                        if (data.nome_servidor_local && data.nome_servidor_local !== "NOME NÃO ENCONTRADO") nomeInteressado = data.nome_servidor_local;
-                        else if (data.vinculos[0]) { if (data.vinculos[0].servidor && data.vinculos[0].servidor.nome) nomeInteressado = data.vinculos[0].servidor.nome; else if (data.vinculos[0].nome) nomeInteressado = data.vinculos[0].nome; }
-                        if (tituloInteressado) tituloInteressado.innerHTML = `Dados do Interessado: <span class="text-danger">${nomeInteressado}</span>`;
-                        DADOS_CACHE.nome = nomeInteressado;
-                        const tipoDoc = document.getElementById('tipo_documento_selecao').value;
-                        if (tipoDoc === 'corset') carregarTextoCorset();
-                        else if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
-                        const defaultOption = document.createElement("option");
-                        defaultOption.value = "";
-                        defaultOption.text = "Selecione um vínculo ativo...";
-                        defaultOption.selected = true;
-                        vinculoSelect.appendChild(defaultOption);
-                        let vinculosAtivosEncontrados = 0;
-                        let ultimoVinculoAdicionado = null;
-                        const hoje = new Date();
-                        hoje.setHours(0, 0, 0, 0); 
-                        data.vinculos.forEach((item) => {
-                            let isAtivo = false;
-                            if (!item.data_fim) isAtivo = true;
-                            else { let dataFimObj; if (item.data_fim.includes('/')) { const partes = item.data_fim.split('/'); dataFimObj = new Date(partes[2], partes[1] - 1, partes[0]); } else dataFimObj = new Date(item.data_fim); if (dataFimObj > hoje) isAtivo = true; }
-                            if (isAtivo) {
-                                const option = document.createElement("option");
-                                option.value = item.id;
-                                if (item.data_fim) option.text = `${item.data_inicio} a ${item.data_fim} - ${item.cargo.descricao} [${item.vinculo}]`;
-                                else option.text = `${item.data_inicio} - ${item.cargo.descricao} [${item.vinculo}]`;
-                                vinculoSelect.appendChild(option);
-                                vinculosAtivosEncontrados++;
-                                ultimoVinculoAdicionado = option;
-                            }
-                        });
-                        if (vinculosAtivosEncontrados === 0) vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo ATIVO encontrado</option>";
-                        else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { ultimoVinculoAdicionado.selected = true; vinculoSelect.dispatchEvent(new Event('change')); }
-                    } catch (error) { console.error("Erro ao buscar vínculos:", error); const vinculoSelect = document.getElementById("vinculo_interessado"); vinculoSelect.innerHTML = "<option value='' selected>Erro ao buscar vínculos</option>"; }
-                } else { const vinculoSelect = document.getElementById("vinculo_interessado"); if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>"; }
-            });
-        }
-    }
-
     // FUNÇÕES PARA CONSULTA PAD/CORSET (SEI)
     async function consultarPadCorset() {
         const cpfInput = document.getElementById('cpf_interessado_doc');
+        const headerNome = document.getElementById("header_nome_interessado");
+
         const cpf = cpfInput ? cpfInput.value.replace(/\D/g, '') : '';
+
         const resultsContainer = document.getElementById('pad_corset_results_container');
         const spinner = document.getElementById('spinner_consultar_sei');
         const btnConsultar = document.getElementById('btn_consultar_sei');
+
+        let nome = "";
+        if (headerNome && headerNome.innerText && !headerNome.classList.contains('d-none')) {
+            nome = headerNome.innerText.replace(/^- /, "").trim();
+            if (nome === "Não encontrado" || nome === "NOME NÃO IDENTIFICADO") nome = "";
+        }
 
         if (!cpf || cpf.length !== 11) {
             alert('Por favor, insira um CPF válido (11 dígitos) para consultar.');
@@ -1211,7 +1361,7 @@
             const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.api_consultar_pad_corset') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cpf: cpf })
+                body: JSON.stringify({ cpf: cpf, nome: nome })
             });
             const data = await response.json();
 
@@ -1270,6 +1420,160 @@
         });
         htmlContent += `</div>`;
         resultsContainer.innerHTML = htmlContent;
+    }
+
+    // --- FUNÇÕES DE OCORRÊNCIAS (NOVO) ---
+
+    async function carregarOcorrencias(vinculoId) {
+        const container = document.getElementById('container_ocorrencias_vinculo');
+        if (!container) return;
+
+        // Loader
+        container.innerHTML = '<div class="text-center py-2"><span class="spinner-border spinner-border-sm text-primary"></span> Buscando ocorrências...</div>';
+
+        try {
+            // Chama a rota do PORTAL (que chama a API)
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.portal_get_ocorrencias_vinculo') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId })
+            });
+            
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                renderizarTabelasOcorrencias(data.dados);
+            } else {
+                container.innerHTML = ''; // Limpa se der erro silencioso
+            }
+        } catch (error) {
+            console.error("Erro ao buscar ocorrências:", error);
+            container.innerHTML = '<div class="alert alert-warning small py-1">Erro ao carregar ocorrências.</div>';
+        }
+    }
+
+    function renderizarTabelasOcorrencias(dados) {
+        const container = document.getElementById('container_ocorrencias_vinculo');
+        if (!container) return;
+        
+        if (dados.remunerados.length === 0 && dados.sem_remuneracao.length === 0 && dados.averbacoes.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+
+        // --- HELPER PARA FORMATAR NÚMEROS (1000 -> 1.000) ---
+        const formatarNumero = (num) => {
+            return new Intl.NumberFormat('pt-BR').format(num);
+        };
+
+        // Helper para gerar linhas
+        const gerarLinhas = (lista, mostrarDias = false) => {
+            return lista.map(item => {
+                const styleInvalidado = item.is_invalidado ? 'text-decoration: line-through; color: #dc3545;' : '';
+                const badgeInvalidado = item.is_invalidado ? '<span class="badge bg-danger ms-1" style="font-size: 0.6rem;">Invalidado</span>' : '';
+                
+                // Adiciona a contagem de dias FORMATADA
+                let textoTipo = item.tipo;
+                
+                // Usa 'dias_calculados' para formatar o número com ponto
+                if (mostrarDias && item.dias_calculados > 0) {
+                    const diasFormatados = formatarNumero(item.dias_calculados);
+                    textoTipo += ` <span class="fw-bold text-dark" style="font-size: 0.8rem;">(${diasFormatados} dias)</span>`;
+                }
+
+                return `
+                    <tr style="${styleInvalidado}">
+                        <td class="small py-1">${textoTipo} ${badgeInvalidado}</td>
+                        <td class="text-center small py-1 text-nowrap">${item.inicio}</td>
+                        <td class="text-center small py-1 text-nowrap">${item.termino}</td>
+                        <td class="text-center small py-1 text-nowrap text-muted">${item.invalidacao}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        // 1. Sem Remuneração (COM TOTAL FORMATADO)
+        if (dados.sem_remuneracao.length > 0) {
+            let htmlTotal = '';
+            if (dados.sem_remuneracao.length > 2) {
+                // FORMATA O TOTAL AQUI
+                const totalFormatado = formatarNumero(dados.total_dias_sem_remuneracao);
+                
+                htmlTotal = `
+                    <tfoot class="table-light border-top-2">
+                        <tr>
+                            <td colspan="4" class="text-end fw-bold text-danger small">
+                                Total Acumulado: ${totalFormatado} dias
+                            </td>
+                        </tr>
+                    </tfoot>
+                `;
+            }
+
+            html += `
+                <div class="mb-3">
+                    <h6 class="fw-bold text-danger" style="font-size: 0.85rem;">
+                        <i class="bi bi-exclamation-triangle-fill"></i> Afastamentos Sem Remuneração
+                    </h6>
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="small">Ocorrência (Dias)</th>
+                                <th class="text-center small" style="width: 90px;">Início</th>
+                                <th class="text-center small" style="width: 90px;">Término</th>
+                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody>${gerarLinhas(dados.sem_remuneracao, true)}</tbody>
+                        ${htmlTotal}
+                    </table>
+                </div>
+            `;
+        }
+
+        // 2. Averbações
+        if (dados.averbacoes.length > 0) {
+            html += `
+                <div class="mb-3">
+                    <h6 class="fw-bold text-primary" style="font-size: 0.85rem;"><i class="bi bi-clock-history"></i> Averbações</h6>
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="small">Tipo de Averbação</th>
+                                <th class="text-center small" style="width: 90px;">Início</th>
+                                <th class="text-center small" style="width: 90px;">Fim</th>
+                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody>${gerarLinhas(dados.averbacoes, false)}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // 3. Remunerados
+        if (dados.remunerados.length > 0) {
+            html += `
+                <div class="mb-3">
+                    <h6 class="fw-bold text-success" style="font-size: 0.85rem;"><i class="bi bi-check-circle-fill"></i> Afastamentos Remunerados</h6>
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="small">Ocorrência</th>
+                                <th class="text-center small" style="width: 90px;">Início</th>
+                                <th class="text-center small" style="width: 90px;">Término</th>
+                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                            </tr>
+                        </thead>
+                        <tbody>${gerarLinhas(dados.remunerados, false)}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
     }
 
 </script>

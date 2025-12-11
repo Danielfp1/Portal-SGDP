@@ -97,13 +97,13 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             <br>
             {html_status}
             <br>
-            <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+            <p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p>
             <br>
             <p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p>
             <p class='Texto_Centralizado'>Corregedora Setorial</p>
             <br>
             <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
-            <p class='Texto_Centralizado'>Analista</p>
+            <p class='Texto_Centralizado'>Assessor(a)</p>
             """
 
             # Payload Específico para Corset (Modelo Simplificado)
@@ -158,7 +158,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             <p class='Texto_Centralizado'>Corregedora Setorial</p>
             <br>
             <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
-            <p class='Texto_Centralizado'>Analista</p>
+            <p class='Texto_Centralizado'>Assessor(a)</p>
             <br>
             """
 
@@ -191,7 +191,9 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
         # 3. LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
         # ==============================================================================
         elif tipo_documento == 'diligencia':
-            id_unidade_sei = "15916"
+
+            #id_unidade_sei = "15916"
+            id_unidade_sei = id_unidade
             serie_documento = "1125" # Diligência
 
             # Formatação das Declarações (Links)
@@ -225,8 +227,6 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             {html_intro}
             <br>
             {html_declaracoes}
-            <br>
-            <p class='Texto_Justificado_Recuo_Primeira_Linha'><b>Esclarecemos que, se no CNIS aparecerem vínculos com outros Órgãos Públicos, que não sejam com a Secretaria Estadual de Educação, deverá juntar documentos que esclareçam a natureza do vínculo, bem como documentação comprobatória da extinção ou manutenção do vínculo.</b></p>
             <br>
             <p class='Texto_Justificado_Recuo_Primeira_Linha'>Após, ultimadas as providências, retornem-nos para prosseguimento do feito.</p>
             """

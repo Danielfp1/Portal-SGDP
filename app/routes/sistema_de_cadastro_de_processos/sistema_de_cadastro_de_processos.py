@@ -12,7 +12,8 @@ from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_cadastro_de_processos.processos_sei_service import listar_processos_por_unidade_e_atribuicao
 from app.services.sistema_de_cadastro_de_processos.criar_documento import inserir_documento_service
-from app.services.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import consultar_sei
+# from app.services.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import consultar_sei
+from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -165,7 +166,24 @@ def home_page_criar_processo_buscar_vinculos():
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
 
-# ... (home_page_marcar_processo_como_excluido remains same) ...
+
+@sistema_de_cadastro_de_processos_blueprint.route("/api/get_ocorrencias_vinculo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def portal_get_ocorrencias_vinculo():
+    try:
+        data = request.get_json()
+        
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_ocorrencias_vinculo",
+            json=data
+        )
+        
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
@@ -293,22 +311,19 @@ def get_dados_vinculo_interessado():
 @sistema_de_cadastro_de_processos_blueprint.route("/api/consultar_pad_corset", methods=["POST"])
 @login_requerido()
 def api_consultar_pad_corset():
-    # This uses Selenium service, which is likely local to the Portal/Worker.
-    # No DB models used here, so it can stay or be moved if Selenium is on API.
-    # Assuming Selenium is local:
     data = request.get_json()
     cpf_raw = data.get("cpf")
+    nome_raw = data.get("nome")
 
     if not cpf_raw:
         return jsonify({"status": "error", "message": "CPF não informado."}), 400
 
     cpf_limpo = cpf_raw.replace(".", "").replace("-", "").strip()
-    if not cpf_limpo.isdigit() or len(cpf_limpo) != 11:
-        return jsonify({"status": "error", "message": "CPF inválido."}), 400
-
+    
     try:
         cpf_formatado = formatar_cpf(cpf_limpo)
-        resultados = consultar_sei(cpf_formatado)
+        # Service busca cpf e nome
+        resultados = consultar_sei(cpf=cpf_formatado, nome=nome_raw)
         return jsonify({"status": "success", "resultados": resultados})
 
     except Exception as e:
