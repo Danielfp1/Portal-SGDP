@@ -72,7 +72,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>"
 
         # ==============================================================================
-        # 2. LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP
+        # 2.1 LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP
         # ==============================================================================
         if tipo_documento == 'certidao_corset':
             if tipo_certidao == 'aposentadoria':
@@ -131,11 +131,14 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
-        # 2. LÓGICA ESPECÍFICA: DILIGÊNCIA p/ CORSET ou SUAP
+        # 2.2 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ CORSET ou SUAP
         # ==============================================================================
 
         elif tipo_documento == 'diligencia_corset':
-            id_unidade_sei = "16095"
+            if tipo_certidao == 'aposentadoria':
+                id_unidade_sei = "06631" #SUAP
+            else:
+                id_unidade_sei = "12479" #SUPLIC
 
             serie_documento = "1125" # Diligência
 
@@ -188,7 +191,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
-        # 3. LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
+        # 2.3 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
         # ==============================================================================
         elif tipo_documento == 'diligencia':
 
@@ -278,6 +281,19 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                     ]
                 }
             }
+
+        # ==============================================================================
+        # 2.4 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
+        # ==============================================================================
+
+        # elif tipo_documento == "oficio":
+
+        #     if tipo_certidao == 'compulsoria':
+        #         id_unidade_sei = "" #SUAP
+        #     else:
+        #         id_unidade_sei = "" #SUPLIC
+
+        #     serie_documento = "1125" # Diligência
 
         # ==============================================================================
         # 4. ENVIO PARA API
