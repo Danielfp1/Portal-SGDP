@@ -42,11 +42,13 @@ def gerar_despacho_sei(data):
     # Se dia for maior que 24 leva em consideração a referência do prox mês
     # if dia >= 20:
     if dia >= 12:
-        mes += 1
+        
         if mes == 12:
             # Tratativa para aumentar o ano
             mes = 1
             ano += 1
+        else:
+            mes += 1
         
 
     # Define o nome do mês 
