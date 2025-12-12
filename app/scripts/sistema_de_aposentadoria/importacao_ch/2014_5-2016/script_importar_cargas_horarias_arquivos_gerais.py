@@ -117,23 +117,13 @@ if __name__ == "__main__":
             logging.info(f"Lendo arquivo: {filepath}.")
             df = formatar_arquivo(filepath)
 
-            # Busca a referência na base de dados
-            referencia = df.iloc[0].referencia
-            ano = int(referencia[2:])
-            mes = int(referencia[:2])
-            referencia_db = Referencia.query.filter(Referencia.mes == mes, Referencia.ano == ano).first()
-            if not referencia_db:
-                referencia_db = Referencia(mes=mes, ano=ano, comparativos_de_diferencas ='15', comparativos='15', bloqueios='15', entrega_tesouro='15', fechamento_real=f'{ano}-{mes:02d}-15', fechamento_frequencia=f'{ano}-{mes:02d}-05')
-                db.session.add(referencia_db)
-                db.session.commit()
-                logging.info(f"Referência {referencia_db.mes}/{referencia_db.ano} criada na base de dados.")
-
             # Itera sobre as linhas da planilha
             for i in df.index:
 
                 try:
                     
                     # Pega os dados da linha
+                    referencia = df.at[i, 'referencia']
                     vinculo = df.at[i, 'vinculo']
                     cargo = df.at[i, 'cargo']
                     ch = df.at[i, 'ch_mensal']
@@ -144,6 +134,16 @@ if __name__ == "__main__":
                     # Ignora cargos de ACERTO
                     if "ACERTO" in cargo.upper() or "84" in cargo:
                         continue
+                    
+                    # Busca a referência na base de dados
+                    ano = int(referencia[2:])
+                    mes = int(referencia[:2])
+                    referencia_db = Referencia.query.filter(Referencia.mes == mes, Referencia.ano == ano).first()
+                    if not referencia_db:
+                        referencia_db = Referencia(mes=mes, ano=ano, comparativos_de_diferencas ='15', comparativos='15', bloqueios='15', entrega_tesouro='15', fechamento_real=f'{ano}-{mes:02d}-15', fechamento_frequencia=f'{ano}-{mes:02d}-05')
+                        db.session.add(referencia_db)
+                        db.session.commit()
+                        logging.info(f"Referência {referencia_db.mes}/{referencia_db.ano} criada na base de dados.")
                     
                     # Busca o cargo
                     cargo_db = Cargo.query.filter(Cargo.descricao == cargo).first()
