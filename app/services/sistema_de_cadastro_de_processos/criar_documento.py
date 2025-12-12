@@ -31,7 +31,7 @@ from app.config.requests import requests_session
 import traceback
 import re
 
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None):
+def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, id_bloco=None):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -72,22 +72,24 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>"
 
         # ==============================================================================
-        # 2. LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP
+        # 2.1 LÓGICA ESPECÍFICA: Certidão p/ CORSET ou SUAP
         # ==============================================================================
         if tipo_documento == 'certidao_corset':
             if tipo_certidao == 'aposentadoria':
-                id_unidade_sei = "16095"
+                id_unidade_sei = "16095" #CORSET
+                id_bloco = "288443" #CORSET
             else:
-                id_unidade_sei = "12479"
+                id_unidade_sei = "12479" #SUPLIC
                 
             serie_documento = "344" # Certidão
+
 
             # Prepara o texto do Status (Consta/Nada Consta)
             html_status = ""
             if texto_status:
                 html_status = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_status)}</p>"
 
-            # Monta o Corpo do Corset (Intro + Status)
+            # Monta o Corpo do CORSET (Intro + Status)
             # Nota: O modelo 344 geralmente tem apenas "Corpo do Texto" ou seções específicas.
             # Vamos assumir que tudo vai no "Corpo do Texto" se não houver seções quebradas.
             corpo_texto = f"""
@@ -95,13 +97,13 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             <br>
             {html_status}
             <br>
-            <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+            <p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p>
             <br>
             <p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p>
             <p class='Texto_Centralizado'>Corregedora Setorial</p>
             <br>
             <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
-            <p class='Texto_Centralizado'>Analista</p>
+            <p class='Texto_Centralizado'>Assessor(a)</p>
             """
 
             # Payload Específico para Corset (Modelo Simplificado)
@@ -129,11 +131,14 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
-        # 2. LÓGICA ESPECÍFICA: DILIGÊNCIA p/ CORSET ou SUAP
+        # 2.2 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ CORSET ou SUAP
         # ==============================================================================
 
         elif tipo_documento == 'diligencia_corset':
-            id_unidade_sei = "16095"
+            if tipo_certidao == 'aposentadoria':
+                id_unidade_sei = "06631" #SUAP
+            else:
+                id_unidade_sei = "12479" #SUPLIC
 
             serie_documento = "1125" # Diligência
 
@@ -156,7 +161,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             <p class='Texto_Centralizado'>Corregedora Setorial</p>
             <br>
             <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
-            <p class='Texto_Centralizado'>Analista</p>
+            <p class='Texto_Centralizado'>Assessor(a)</p>
             <br>
             """
 
@@ -186,10 +191,12 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
-        # 3. LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
+        # 2.3 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
         # ==============================================================================
         elif tipo_documento == 'diligencia':
-            id_unidade_sei = "15916"
+
+            #id_unidade_sei = "15916"
+            id_unidade_sei = id_unidade
             serie_documento = "1125" # Diligência
 
             # Formatação das Declarações (Links)
@@ -198,17 +205,22 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             LINK_BENEFICIO = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Declaracao-de-acumulacao-de-beneficios-atualizada-4.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de (Não) Acumulação de Benefícios</strong></a>'
             LINK_REQ_APOSENTADORIA = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Requerimento-de-Aposentadoria.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de Requerimento de Aposentadoria</strong></a>'
             LINK_PREV_COMP = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Declaracao-sobre-previdencia-complementar-Atualizada-2.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração sobre a Opção de que trata o § 16 do art. 40 da Constituição Federal de 1988</strong></a>'
-            LINK_REQ_APOSENTADORIA_PCD = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/02/Requerimento-para-Aposentadoria-pessoa-com-deficiencia.pdf" style="color: blue; text-decoration: underline;"><strong></strong></a>'
+            LINK_REQ_APOSENTADORIA_PCD = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/02/Requerimento-para-Aposentadoria-pessoa-com-deficiencia.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de Requerimento de Aposentadoria PcD</strong></a>'
+            LINK_LAUDO_MEDICO = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/RELATORIO-MEDICO-PARA-SOLICITACAO-DE-LICENCA-MEDICA.pdf" style="color: blue; text-decoration: underline;"><strong>Laudo médico especificando o Grau da deficiência</strong></a>'
+            LINK_LAUDO_CID_DATA = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/RELATORIO-MEDICO-PARA-SOLICITACAO-DE-LICENCA-MEDICA.pdf" style="color: blue; text-decoration: underline;"><strong>Laudo médico especificando o CID e data da incapacidade</strong></a>'
 
             if detalhes_declaracao:
                 for detalhe in detalhes_declaracao:
                     if detalhe:
                         texto_item = detalhe.strip()
-                        if "Acumulação de Cargos" in texto_item: texto_item = texto_item.replace("Declaração de (Não) Acumulação de Cargos", LINK_CARGO).replace("Declaração de Acumulação de Cargos", LINK_CARGO)
+                        if "Requerimento de Aposentadoria" in texto_item: texto_item = texto_item.replace("Declaração de Requerimento de Aposentadoria", LINK_REQ_APOSENTADORIA)
+                        elif "Acumulação de Cargos" in texto_item: texto_item = texto_item.replace("Declaração de (Não) Acumulação de Cargos", LINK_CARGO).replace("Declaração de Acumulação de Cargos", LINK_CARGO)
                         elif "Acumulação de Benefícios" in texto_item: texto_item = texto_item.replace("Declaração de (Não) Acumulação de Benefícios", LINK_BENEFICIO).replace("Declaração de Acumulação de Benefícios", LINK_BENEFICIO)
                         elif "Previdência Complementar" in texto_item or "§ 16 do art. 40" in texto_item: texto_item = texto_item.replace("Declaração sobre a Opção de que trata o § 16 do art. 40 da Constituição Federal de 1988", LINK_PREV_COMP)
-                        elif "Requerimento de Aposentadoria" in texto_item: texto_item = texto_item.replace("Declaração de Requerimento de Aposentadoria", LINK_REQ_APOSENTADORIA)
-                        
+                        elif "Requerimento de Aposentadoria PcD" in texto_item: texto_item = texto_item.replace("Declaração de Requerimento de Aposentadoria PcD", LINK_REQ_APOSENTADORIA_PCD)
+                        elif "Laudo médico especificando o Grau da deficiência" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o Grau da deficiência", LINK_LAUDO_MEDICO)
+                        elif "Laudo médico especificando o CID e data da incapacidade" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o CID e data da incapacidade", LINK_LAUDO_CID_DATA)
+
                         html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
             else:
                 html_declaracoes = "<p class='Texto_Justificado_Recuo_Primeira_Linha'>Nenhuma declaração adicional solicitada.</p>"
@@ -218,8 +230,6 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             {html_intro}
             <br>
             {html_declaracoes}
-            <br>
-            <p class='Texto_Justificado_Recuo_Primeira_Linha'><b>Esclarecemos que, se no CNIS aparecerem vínculos com outros Órgãos Públicos, que não sejam com a Secretaria Estadual de Educação, deverá juntar documentos que esclareçam a natureza do vínculo, bem como documentação comprobatória da extinção ou manutenção do vínculo.</b></p>
             <br>
             <p class='Texto_Justificado_Recuo_Primeira_Linha'>Após, ultimadas as providências, retornem-nos para prosseguimento do feito.</p>
             """
@@ -273,22 +283,70 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
+        # 2.4 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
+        # ==============================================================================
+
+        # elif tipo_documento == "oficio":
+
+        #     if tipo_certidao == 'compulsoria':
+        #         id_unidade_sei = "" #SUAP
+        #     else:
+        #         id_unidade_sei = "" #SUPLIC
+
+        #     serie_documento = "1125" # Diligência
+
+        # ==============================================================================
         # 4. ENVIO PARA API
         # ==============================================================================
         response = requests_session.post(
             f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", 
             json=payload
         )
-        
+
         if response.status_code != 200:
              return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
 
         data_resp = response.json()
         
-        if data_resp.get("status") == "success":
-            return {"status": "success", "message": "Documento criado com sucesso!"}
+        # Verifica se o documento foi criado com sucesso
+        if data_resp.get("status") == "success" or "DocumentoFormatado" in data_resp:
+            
+            # EXTRAÇÃO DO NÚMERO DO DOCUMENTO
+            # O retorno geralmente é direto no JSON ou dentro de 'data'
+            documento_gerado = data_resp.get("DocumentoFormatado")
+            
+            # Fallback: se não estiver na raiz, tenta buscar dentro de 'data' (depende da sua API Wrapper)
+            if not documento_gerado and "data" in data_resp and isinstance(data_resp["data"], dict):
+                documento_gerado = data_resp["data"].get("DocumentoFormatado")
+
+            # ==============================================================================
+            # 5. ENVIAR PROCESSO PARA O BLOCO (SE ID_BLOCO FORNECIDO)
+            # ==============================================================================
+            msg_bloco = ""
+
+            if id_bloco and documento_gerado:
+                try:
+                    payload_bloco = {
+                        "IdUnidade": str(id_unidade_sei), # Usa a mesma unidade onde o doc foi criado
+                        "IdBloco": str(id_bloco),
+                        "ProtocoloDocumento": str(documento_gerado)
+                    }
+
+                    response_bloco = requests_session.post(   
+                        f"https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento_bloco",
+                        json=payload_bloco
+                    )
+                    
+                    if response_bloco.status_code == 200:
+                        msg_bloco = " e incluído no bloco com sucesso."
+                    else:
+                        msg_bloco = f", mas erro ao incluir no bloco: {response_bloco.text}"
+                except Exception as e_bloco:
+                    msg_bloco = f", mas erro ao incluir no bloco: {str(e_bloco)}"
+
+            return {"status": "success", "message": f"Documento {documento_gerado} criado com sucesso{msg_bloco}!"}
         else:
-            return {"status": "error", "message": data_resp.get("message")}
+            return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao criar documento")}
 
     except Exception as e:
         print(f"Erro no service: {e}")

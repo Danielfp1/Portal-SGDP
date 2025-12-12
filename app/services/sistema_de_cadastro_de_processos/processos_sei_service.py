@@ -92,7 +92,7 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
             if data_u.get("status") == "success":
                 lista_codigos_sei = data_u.get("lista_codigos", [])
         
-        # Se falhou ou vazio, retorna erro da API
+        # Se falhou ou vazio, unidade: SEDUC/SUAP-06631 por padrão
         if not lista_codigos_sei:
             lista_codigos_sei = "SEDUC/SUAP-06631"
 
@@ -115,7 +115,19 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
         response = requests_session.post(url_processos, json=payload)
         
         if response.ok:
-            return response.json()
+            data = response.json()
+            
+            # HIGIENIZAÇÃO DOS DADOS
+            # Verifica se existem itens e percorre para limpar "None"
+            if "processos" in data and "items" in data["processos"]:
+                for processo in data["processos"]["items"]:
+                    for key, value in processo.items():
+                        # Se for None (tipo) ou "None" (string), vira vazio
+                        if value is None or str(value) == "None":
+                            processo[key] = ""
+            # -------------------------------------------------------
+
+            return data
         else:
             return {"status": "error", "message": f"Erro na API de Processos: {response.status_code}"}
 
