@@ -14,7 +14,7 @@ import os
 import sys
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
 import openpyxl
