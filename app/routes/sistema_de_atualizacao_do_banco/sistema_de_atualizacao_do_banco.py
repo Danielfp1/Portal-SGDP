@@ -186,7 +186,7 @@ def update_all():
 
     webscraping_demorado = [
         {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
-        # {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}
+        # {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',} # Executando na máquina sgdp-bots2 do Brainner
     ]
 
     @copy_current_request_context
