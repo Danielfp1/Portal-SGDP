@@ -105,6 +105,14 @@ if __name__ == "__main__":
             except PermissionError:
                 logging.info("Aguardando permissão para substituir o instalador...")
                 time.sleep(5)
+                
+        while True:
+            try:
+                shutil.copy2(r"Output\Portal-SGDP-Setup.exe", rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\INSTALADOR\Portal-SGDP-Setup {datetime.now().strftime('%d %m %Y')} {random_number}.exe")
+                break
+            except PermissionError:
+                logging.info("Aguardando permissão para substituir o instalador...")
+                time.sleep(5)
 
         while True:
             try:

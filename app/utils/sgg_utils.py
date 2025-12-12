@@ -272,7 +272,11 @@ def alocar_setor(driver: webdriver, servidor: dict):
         click(driver, (By.NAME, "setor"))
         time.sleep(1)
 
-    # Verifica se o setor atual é o mesmo que o setor a ser alocado
+    # Corrige o setor administrativo com espaço extra
+    if servidor['Setor a ser alocado'] == 'SETOR 01- ADMINISTRATIVO':
+        servidor['Setor a ser alocado'] = 'SETOR 01-  ADMINISTRATIVO'   
+
+    # Verifica se o setor atual é o mesmo que o setor a ser alocado 
     if servidor['Setor a ser alocado'] in driver.find_element(By.ID, "span_cargo_atual").text:
         servidor['Resultado'] = "Sucesso. Servidor já se encontra no setor correto."
         return
@@ -426,9 +430,14 @@ def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
         navegar_para_a_lista_de_setores_sgg(driver, diferenciacao["codigo_estabelecimento"])
 
         # Acessa o setor
-        driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a"))
-        time.sleep(1)
-
+        try:
+            driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a"))
+        except:
+            if diferenciacao['setor'] == 'SETOR 01- ADMINISTRATIVO':
+                driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'SETOR 01-  ADMINISTRATIVO')]/..").find_element(By.TAG_NAME, "a"))
+            else:
+                raise
+            
         # Verifica pelo cargo genérico 'ADICIONAR CARGOS/PESSOAS'
         if len(driver.find_elements(By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]")) > 0:
             click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))

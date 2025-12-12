@@ -10,12 +10,12 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_aposentadoria.calcular_carga_horaria_page', **request.args) }}" method="GET">
-        <input type="text" class="form-control" id="query" placeholder="Informe o vínculo" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <input type="text" class="form-control" id="vinculo_query" placeholder="Informe o vínculo" aria-label="Procurar" name="vinculo_query" value="{% if vinculo_query %}{{ vinculo_query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
     {# Exibe os resultados da consulta #}
-    {% if resultados %}
+    {% if cargas_horarias %}
 
         <h2 class="text-center fw-bold my-3">CARGAS HORÁRIAS POR REFERÊNCIA</h2>
         <div class="d-flex justify-content-end gap-3">
@@ -36,8 +36,8 @@
                 {% for ano in anos %}
                     <tr>
                         <td class="text-center fw-bold">{{ ano }}</td>
-                        {% for carga in resultados[ano] %}
-                            <td class="text-center" contenteditable="true">{{ carga }}</td>
+                        {% for carga_horaria in cargas_horarias[ano] %}
+                            <td class="text-center" contenteditable="true">{{ carga_horaria }}</td>
                         {% endfor %}
                     </tr>
                 {% endfor %}
@@ -56,10 +56,12 @@
             <span>Voltar</span>
         </a>
 
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center">
-            <span>Confirmar</span>
-            <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
-        </button>
+        {% if cargas_horarias %}
+            <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" onclick="confirmar()">
+                <span>Confirmar</span>
+                <img src="{{ url_for('static', filename='sistema_de_aposentadoria/calcular_carga_horaria_page/arrow-right.svg') }}" alt="Confirmar" height="20" class="mt-1">
+            </button>
+        {% endif %}
     </div>
 
 {% endblock %}

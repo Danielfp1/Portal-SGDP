@@ -296,6 +296,30 @@ def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, 
     return response
 
 
+def requisicao_incluir_calculo_media_carga_horaria(processo, corpoTexto):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": 6631,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 5840,
+                "Descricao": "Cálculo inserido via API",
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
+                "ConteudoSecoes": [
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data do documento', 'Conteudo': ""},
+                    {"Nome": 'Rodapé', 'Conteudo': ""}
+                ]
+            }
+        },
+    )
+
+    return response
+
+
 def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo, nome, corpoTexto, descricao="Termo inserido via API"):
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 

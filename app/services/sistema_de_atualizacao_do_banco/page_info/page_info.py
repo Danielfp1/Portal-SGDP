@@ -28,6 +28,7 @@ PATH_FOLHA_SEM_VINCULOS = RELATIVE_PATH + r"\folha_sem_vinculo.txt"
 PATH_SERVIDORES_FOLHA = RELATIVE_PATH + r"\folha_servidores.xlsx"
 PATH_CONTRATOS_SEM_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_sem_vinculos.xlsx"
 PATH_VINCULOS_FOLHA = RELATIVE_PATH + r"\folha_vinculos.xlsx"
+PATH_CARGAS_HORARIAS_FOLHA = RELATIVE_PATH + r"\folha_cargas_horarias.xlsx"
 PATH_RUBRICAS_SERVIDORES = RELATIVE_PATH + r"\folha_rubricas_servidores.xlsx"
 PATH_RUBRICAS_SEM_VINCULOS = RELATIVE_PATH + r"\folha_rubricas_sem_vinculos.xlsx"
 PATH_SERVIDORES_ANALITICO = RELATIVE_PATH + r"\analitico_servidores.xlsx"
@@ -73,6 +74,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Servidores", "descricao": "Atualiza as tabelas SGDP_SERVIDORES, SGDP_CONTATOS e SGDP_ENDERECOS.", "tabela": "SGDP_SERVIDORES", "id": "atualizar_servidores", "action": "atualizar_servidores()", "sistema": "Banco"},
     {"nome": "Vínculos (servidores)", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos()", "sistema": "Banco"},
     {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários e comandantes de CPMG.", "tabela": "SGDP_VINCULOS (sem vínculos)", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos()", "sistema": "Banco"},
+    {"nome": "Cargas Horárias", "descricao": "Atualiza a tabela SGDP_SISTEMA_APOSENTADORIA_CARGAS_HORARIAS_REFERENCIAS para os professores efetivos.", "tabela": "SGDP_SISTEMA_APOSENTADORIA_CARGAS_HORARIAS_REFERENCIAS", "id": "atualizar_cargas_horarias", "action": "atualizar_cargas_horarias()", "sistema": "Banco"},
     {"nome": "Modulações (servidores)", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes()", "sistema": "Banco"},
     {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES (sem vínculos)", "id": "atualizar_modulacoes_sem_vinculo", "action": "atualizar_modulacoes_sem_vinculo()", "sistema": "Banco"},
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias()", "sistema": "Banco"},
@@ -80,7 +82,6 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Rubricas", "descricao": "Atualiza a tabela SGDP_RUBRICAS.", "tabela": "SGDP_RUBRICAS", "id": "atualizar_rubricas", "action": "atualizar_rubricas()", "sistema": "Banco"},
     {"nome": "Rubricas (servidores)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS.", "tabela": "SGDP_RUBRICAS_VINCULOS", "id": "atualizar_rubricas_vinculos", "action": "atualizar_rubricas_vinculos()", "sistema": "Banco"},
     {"nome": "Rubricas (sem vínculos)", "descricao": "Atualiza a tabela SGDP_RUBRICAS_VINCULOS com as rubricas dos estagiários.", "tabela": "SGDP_RUBRICAS_VINCULOS (sem vínculos)", "id": "atualizar_rubricas_sem_vinculo", "action": "atualizar_rubricas_sem_vinculo()", "sistema": "Banco"},
-    # {"nome": "Aulas", "descricao": "Atualiza a tabela SGDP_AULAS.", "tabela": "SGDP_AULAS", "id": "atualizar_aulas", "action": "atualizar_aulas()", "sistema": "Banco"}
     {"nome": "Processos SEI", "descricao": "Atualiza a tabela SGDP_PROCESSOS_SEI com os processos abertos do SEI.", "tabela": "SGDP_PROCESSOS_SEI", "id": "atualizar_processos_sei", "action": "atualizar_processos_sei()", "sistema": "Banco"},
 ]
 

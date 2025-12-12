@@ -55,7 +55,7 @@ def inserir_declaracao(numero_processo, cpf_servidor, nome_servidor, periodos):
     """
 
     # Abre o layout base da declaração
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\declaracao-de-tempo-de-servico.html", 'r', encoding="utf-8") as file:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\declaracao-de-tempo-de-servico.html", 'r', encoding="utf-8") as file:
         corpo_texto =  file.read()
 
     # Inverte a ordem dos períodos para que o mais antigo fique em cima
@@ -196,8 +196,8 @@ def buscar_periodos_service(cpf: str) -> list[dict]:
     # Verifica se o chromium está instalado e instala se necessário pelo caminho C:\Users\02379883130\AppData\Local\ms-playwright
     if not os.path.exists(f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright"):
         
-        # Copia de "Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\ms-playwright"
-        shutil.copytree(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\ms-playwright", f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright")
+        # Copia de "Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\ms-playwright"
+        shutil.copytree(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\ms-playwright", f"{os.getenv('USERPROFILE')}\\AppData\\Local\\ms-playwright")
 
     with sync_playwright() as playwright:
 

@@ -2,7 +2,8 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script para reverter o status da última convocação de uma inscrição. É necessário que a solicitação dentro da qual a convocação foi feita esteja com status 'Aguardando nova entrevista',
+caso contrário, será necessário fazer ajustes manuais para avisar os candidatos que foram convocados posteriormente e remover suas convocações."""
 
 # =================================================================================================================================================================
 # Imports

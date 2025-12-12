@@ -28,13 +28,14 @@ def gerar_concessao(data):
     dia = hoje.day
     
     # Se dia for maior que 24 leva em consideração a referência do prox mês
-    if dia >= 20:
+    # if dia >= 20:
+    if dia >= 12:
+        mes += 1
         if mes == 12:
             # Tratativa para aumentar o ano
             mes = 1
             ano += 1
         
-        mes += 1
 
     # Define o nome do mês 
     mes = calendar.month_name[mes]
@@ -110,7 +111,7 @@ def gerar_concessao(data):
             assunto = get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento= dateObjReconhecimento if dateObjReconhecimento else None)
 
             # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-            with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
+            with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
                 corpoTexto = f.read()
 
             # Tira as quebras de linha (\n) da string
@@ -275,7 +276,7 @@ def get_cabecalho(processo, titulo2, dateObjConclusao, dateObjReconhecimento = N
     """
     
     # Pega o modelo html do assunto
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\assunto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\assunto_Concessao-Gratificacao.html", "r", encoding="utf-8") as f:
         assunto = f.read()
 
     # Tira as quebras de linha (\n) da string

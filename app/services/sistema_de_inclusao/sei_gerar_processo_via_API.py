@@ -23,13 +23,13 @@ def criar_processo_com_oficio(id_unidade, id_tipo_procedimento, nivel_acesso, in
         id_serie_documento (int): ID da série que define o tipo de documento no SEI.
     """
 
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\Endereçamento-assunto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\Endereçamento-assunto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
         assunto = f.read()
     assunto = assunto.replace("\n", "")
     while "  " in assunto:
         assunto = assunto.replace("  ", " ")
 
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Oficio_Contratacao.html", "r", encoding="utf-8") as f:
         corpo_texto = f.read()
     corpo_texto = corpo_texto.replace("\n", "")
     while "  " in corpo_texto:
