@@ -7,6 +7,7 @@ from datetime import datetime
 import os
 import logging
 import time
+import shutil
 
 # Imports de terceiros
 from selenium.webdriver.common.by import By
@@ -66,14 +67,13 @@ def buscar_escola_estrutura() -> dict:
     """
 
     # Nome padrão do arquivo baixado
-    download_filename = f"tmp/Escola Estrutura.xlsx"
+    download_filename = rf"{RELATIVE_PATH}\Escola Estrutura.xlsx"
 
     logging.info("Baixando arquivo Escola Estrutura.xlsx.")
     _download_escolas(download_filename)
-
-    logging.info("Renomeando arquivo baixado.")
-    remover(PATH_ESCOLA_ESTRUTURA)
-    os.rename(download_filename, PATH_ESCOLA_ESTRUTURA)
+    
+    logging.info("Substituiindo arquivo antigo.")
+    shutil.move(download_filename, PATH_ESCOLA_ESTRUTURA)
     
     logging.info("Arquivo Escola Estrutura baixado com sucesso.")
     return {"message": "Escola estrutura baixado com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

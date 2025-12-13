@@ -13,8 +13,8 @@ import pandas as pd
 from app.config.db import db
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import PATH_CARGOS_GRUPOS
 from app.models.base.CargoGrupo import CargoGrupo
-from app.utils.db_utils import set_ultima_atualizacao, get_ultima_atualizacao_date, get_ultima_atualizacao_datetime
-from app.utils.pandas_utils import return_updates, update_to_html
+from app.utils.db_utils import set_ultima_atualizacao
+from app.utils.pandas_utils import return_updates
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -168,9 +168,6 @@ def atualizar_cargos_grupos():
     Returns:
         dict: Dicionário com as alterações encontradas e registros que devem ser verificados.
     """
-
-    if get_ultima_atualizacao_date("SGDP_CARGOS_GRUPOS") == date.today():
-        return {"ultima_atualizacao": get_ultima_atualizacao_datetime("SGDP_CARGOS_GRUPOS")}   
 
     logging.info("Carregando dados de grupos de cargos.")
     df_banco = _obter_cargos_grupos_banco()
