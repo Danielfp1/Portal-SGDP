@@ -1,10 +1,5 @@
 <div class="table-responsive">
 
-    {# Os modais devem ser incluídos fora do loop devido ao comportamento do Bootstrap #}
-    {% for row in webscraping_demorado %}
-        {% include 'sistema_de_atualizacao_do_banco/_webscraping_demorado/_modal_table.html' %}
-    {% endfor %}
-
     <table class="table rounded-3">
         {# Cabeçalho da tabela #}
         <thead class="container">
@@ -24,8 +19,7 @@
                     <td class="align-middle col-auto text-nowrap">{{ row.descricao }}</td>
                     <td class="text-center align-middle col-auto text-nowrap" id="ultima-atualizacao-{{ row.id }}">{{ row.ultima_atualizacao }}</td>
                     <td class="text-center align-middle col-auto text-nowrap">
-                        <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-atualizar-{{ row.id }}">Atualizar</button>
-                        <button type="button" class="btn btn-success d-none" style="width: 90px;" id="btn-verificar-{{ row.id }}" data-bs-toggle="modal" data-bs-target="#{{ row.id }}_modal">Verificar</button>
+                        <button type="button" class="btn btn-primary" style="width: 90px;" id="btn-{{ row.id }}">Atualizar</button>
                     </td>
                     {% include 'sistema_de_atualizacao_do_banco/_webscraping_demorado/_scripts.html' %}
                 </tr>

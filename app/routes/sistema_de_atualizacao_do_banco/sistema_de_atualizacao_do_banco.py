@@ -182,6 +182,8 @@ def update_all():
         # Executa a atualização
         try:
             eval(update['action'] + "()")
+            socketio.emit('update', {'btn': update['id'], 'text': 'Atualizado', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+            socketio.sleep(0.1)
         except Exception as e:
             logging.error(f"Erro ao executar {update['action']}: {str(e)} - {traceback.format_exc()}")
             socketio.emit('update_error', {'btn': update['id'], 'text': 'Erro', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S"), 'error': str(e)})
