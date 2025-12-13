@@ -42,13 +42,10 @@
             }
 
             // Atualiza o botão
-            this.innerHTML = 'Buscar';
-            this.disabled = false;
-            this.classList.remove('btn-danger')
+            this.innerHTML = 'Atualizado';
             this.classList.add('btn-success');
+            this.disabled = false;
 
-            // Atualiza o conteúdo da tabela
-            document.getElementById('ultima-atualizacao-{{ row.id }}').innerHTML = data.ultima_atualizacao;
         }
         catch (error) 
         {
