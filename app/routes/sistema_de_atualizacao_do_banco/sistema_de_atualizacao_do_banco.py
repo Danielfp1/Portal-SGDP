@@ -186,6 +186,7 @@ def update_all():
             logging.error(f"Erro ao executar {update['action']}: {str(e)} - {traceback.format_exc()}")
             socketio.emit('update_error', {'btn': update['id'], 'text': 'Erro', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S"), 'error': str(e)})
             socketio.sleep(0.1)
+            raise e
             
     # Retorna uma resposta
     return {"status": "success", "message": "Atualização iniciada com sucesso."}
