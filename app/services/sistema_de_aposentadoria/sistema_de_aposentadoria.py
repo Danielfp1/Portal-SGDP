@@ -36,6 +36,7 @@ def calcular_carga_horaria_service(vinculo: str):
     session['cargas_horarias'] = json['cargas_horarias']
     session['anos'] = json['anos']
     session['vinculo'] = json['vinculo']
+    session['letra'] = json['letra']
     
     # Retorna os resultados
     return json['cargas_horarias'], json['anos'], json['vinculo'], None
@@ -54,7 +55,7 @@ def enviar_carga_horaria_sei_service(vinculo: str, cargas_horarias: list, proces
     template = template.replace("@TABLE@", gerar_tabela(cargas_horarias))
     template = template.replace("@NOME@", session["vinculo"]["servidor"]["nome"])
     template = template.replace("@CARGO@", session["vinculo"]["cargo"]["descricao"])
-    template = template.replace("@LETRA@", "")
+    template = template.replace("@LETRA@", session["letra"])
 
     # Faz a requisição para incluir o cálculo da média da carga horária no SEI
     response = requisicao_incluir_calculo_media_carga_horaria(processo, template)
