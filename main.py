@@ -1,5 +1,5 @@
 from gevent import monkey
-monkey.patch_all()
+monkey.patch_all(thread=False)
 
 from flask import Flask
 from app.config.config import run
