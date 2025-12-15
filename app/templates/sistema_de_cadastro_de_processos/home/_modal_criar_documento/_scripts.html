@@ -10,6 +10,8 @@
     var editorModalInstance = null;
     // Flag to avoid resetting the parent modal when opening the editor modal
     var skipResetWhenEditorOpen = false;
+    // Permission flag injected from server (controls visibility of Editar HTML)
+    var ALLOW_EDIT_HTML = {{ exibir_btn_edit_html | tojson }};
 
     const DOC_CONFIG = {
         'diligencia': { needs_servidor_data: true, container_id: 'form_diligencia_container' },
@@ -38,7 +40,7 @@
             { value: 'diligencia_portaria', label: 'Requisição Portaria'},
             { value: 'diligencia_declaracao_municipio', label: 'Requisição Declaração do Município'},
             { value: 'diligencia_cnis', label: 'Requisição CNIS'},
-            { value: 'diligencia_ato_disposicao', label: 'Requisição Atos de Disposição'}
+            { value: 'diligencia_atos', label: 'Requisição Atos de Disposição'}
         ],
         'texto_aposentadoria_invalidez': [
             { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
@@ -52,7 +54,8 @@
             { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
             { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
-            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'},
+            { value: 'diligencia_atos', label: 'Requisição Atos de Disposição'}
         ],
         'texto_aposentadoria_incapacidade': [
             { value: 'diligencia_assuntos_diversos', label: "Requerimento de Assuntos Diversos"},
@@ -66,7 +69,8 @@
             { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
             { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
-            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'},
+            { value: 'diligencia_atos', label: 'Requisição Atos de Disposição'}
         ],
         'texto_aposentadoria_pcd': [
             { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria PcD' },
@@ -81,7 +85,8 @@
             { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_frequencia_coletiva', label: 'Frequência Coletiva' },
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
-            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'},
+            { value: 'diligencia_atos', label: 'Requisição Atos de Disposição'}
         ],
         'texto_aposentadoria_compulsoria': [
             { value: 'diligencia_acumulacao_cargo', label: 'Declaração de Cargo' },
@@ -92,17 +97,18 @@
             { value: 'diligencia_averbacao_div_obito', label: 'Cópia de Averbação de Divórcio ou Óbito, se for o caso'},
             { value: 'diligencia_carteira_trabalho', label: 'Cópia da Carteira de Trabalho ou Apostila de Nomeação do Cargo que está pleiteando aposentadoria;'},
             { value: 'diligencia_frequencia', label: 'Requisição Frequência Nomeação e Posse'},
-            { value: 'diligencia_cnis', label: 'Requisição CNIS'}
+            { value: 'diligencia_cnis', label: 'Requisição CNIS'},
+            { value: 'diligencia_atos', label: 'Requisição Atos de Disposição'}
         ],
     };
 
     const OPCOES_SITUACAO_CORSET = [
-        { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-success fw-bold' },
-        { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-danger fw-bold' },
-        { value: 'corset_consta_penalidade', label: 'CONSTA Penalidade Disciplinar', class: 'text-success fw-bold' },
-        { value: 'corset_nada_consta_penalidade', label: 'NADA CONSTA Penalidade Disciplinar', class: 'text-danger fw-bold' },
-        { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-success fw-bold' },
-        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-danger fw-bold' }
+        { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-danger fw-bold' },
+        { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-success fw-bold' },
+        { value: 'corset_consta_penalidade', label: 'CONSTA Penalidade Disciplinar', class: 'text-danger fw-bold' },
+        { value: 'corset_nada_consta_penalidade', label: 'NADA CONSTA Penalidade Disciplinar', class: 'text-success fw-bold' },
+        { value: 'corset_consta_segundo', label: 'CONSTA (TAC)', class: 'text-danger fw-bold' },
+        { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' }
     ];
 
     // --- INIT ---
@@ -454,24 +460,101 @@
         if (div && textarea) textarea.value = div.innerHTML;
     }
 
-    // --- FUNÇÕES PARA DILIGÊNCIA/CORSET ---
     function atualizarDiligenciaCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_diligencia_corset_sub');
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        const containerLP = document.getElementById('container_campos_diligencia_lp');
+
+        if (!cpfInput || !cpfInput.value.trim()) {
+            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
+            cpfInput.classList.add('is-invalid', 'border-danger');
+            
+            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
+            cpfInput.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
+
+            // 3. Reseta o select que disparou a função
+            if (elSubTipo) elSubTipo.value = "";
+            
+            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
+            cpfInput.focus();
+            
+            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
+            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
+            
+            return;
+        }
+        
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            
+            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
+            vinculoSelect.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
+
+            // 3. Reseta o select que disparou a função
+            if (elSubTipo) elSubTipo.value = "";
+            
+            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
+            vinculoSelect.focus();
+            
+            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
+            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
+            
+            return;
+        }
+
         if (!elSubTipo) return;
         const subTipo = elSubTipo.value;
         
-        // MUDANÇA: Mapeamento correto para Diligência
+        // 1. Visibilidade e Reset
+        if (subTipo === 'lp') {
+            if(containerLP) containerLP.classList.remove('d-none');
+        } else {
+            if(containerLP) containerLP.classList.add('d-none');
+            // Reseta o campo se sair da opção LP
+            document.getElementById('num_evento_diligencia_lp').value = "";
+        }
+
+        // 2. Seleção da Chave
         let templateKey = "";
         if (subTipo === 'aposentadoria') {
-            templateKey = 'corset_texto_aposentadoria_fixo'; // Chave solicitada
+            templateKey = 'corset_texto_aposentadoria_fixo'; 
         } else if (subTipo === 'lp') {
-            templateKey = 'corset_texto_lp_fixo'; // Chave solicitada
+            templateKey = 'corset_texto_lp_fixo'; 
         }
         
         CURRENT_DILIGENCIA_CORSET_INTRO_KEY = templateKey;
         
-        // Aplica o texto no editor da Diligência
-        aplicarTemplate(templateKey, 'texto_diligencia_corset_intro');
+        // 3. Recupera Texto Base
+        let textoBase = GLOBAL_TEMPLATES[templateKey] || "";
+        
+        // Substituições Padrão
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado || "CPF")
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, document.getElementById('numero_processo_doc').value || "{PROCESSO}");
+
+        // 4. Substituição Específica LP (Visualização)
+        if (subTipo === 'lp') {
+            const eventoLP = document.getElementById('num_evento_diligencia_lp').value;
+            
+            // Visualização Provisória: Mostra o evento digitado. 
+            // O Python vai trocar isso por "Despacho nº XXX (Evento YYY)" depois.
+            // Se quiser simular visualmente: `Despacho nº [GERADO] (${eventoLP})`
+            const textoSubstituicao = eventoLP ? `Despacho nº [GERADO] (${eventoLP})` : "{DESPACHO_DILIGENCIA_LP}";
+            
+            textoBase = textoBase.replace(/{DESPACHO_DILIGENCIA_LP}/g, textoSubstituicao);
+        }
+
+        setRichText('texto_diligencia_corset_intro', textoBase);
     }
 
     function resetarDiligenciaCorset() {
@@ -564,57 +647,140 @@
         setRichText(targetId, texto);
     }
 
-    // --- FUNÇÕES PARA CERTIDÃO/CORSET ---
     function atualizarCertidaoCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_certidao_corset_sub');
         const cpfInput = document.getElementById('cpf_interessado_doc');
         const vinculoSelect = document.getElementById('vinculo_interessado');
+        const processoInput = document.getElementById('numero_processo_doc'); // <--- NOVO
+        
+        const containerPadrao = document.getElementById('container_despacho_padrao');
+        const containerLP = document.getElementById('container_campos_lp');
 
-        // --- VALIDAÇÃO: CPF PREENCHIDO? ---
+        // 1. Validação de CPF
         if (!cpfInput || !cpfInput.value.trim()) {
-            alert("Preencha o CPF do Interessado");
+            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
+            cpfInput.classList.add('is-invalid', 'border-danger');
             
-            // Reseta o select para a opção padrão (disabled)
-            if (elSubTipo) elSubTipo.value = "";
-            
-            // Limpa qualquer texto que possa ter aparecido
-            setRichText('texto_certidao_corset_intro', "");
-            
-            // Foca no campo de CPF para ajudar o usuário
-            setTimeout(() => cpfInput.focus(), 100);
-            return; // Para a execução aqui
-        }
+            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
+            cpfInput.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
 
-        // --- VALIDAÇÃO OPCIONAL: VÍNCULO SELECIONADO? ---
-        // (Recomendado: pois sem vínculo, o texto ficará com {NOME}, {CARGO} etc.)
-        if (vinculoSelect && !vinculoSelect.value) {
-            alert("Aguarde a busca dos vínculos ou selecione um vínculo ativo.");
+            // 3. Reseta o select que disparou a função
             if (elSubTipo) elSubTipo.value = "";
-            setRichText('texto_certidao_corset_intro', "");
+            
+            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
+            cpfInput.focus();
+            
+            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
+            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
+            
             return;
         }
-        // --------------------------------------------------
+        
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            
+            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
+            vinculoSelect.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
+
+            // 3. Reseta o select que disparou a função
+            if (elSubTipo) elSubTipo.value = "";
+            
+            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
+            vinculoSelect.focus();
+            
+            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
+            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
+            
+            return;
+        }
+
+        // 3. Validação de Processo (Exclusivo para Certidão)
+
+        if (!processoInput || !processoInput.value.trim()) {
+            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
+            processoInput.classList.add('is-invalid', 'border-danger');
+            
+            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
+            processoInput.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
+
+            // 3. Reseta o select que disparou a função
+            if (elSubTipo) elSubTipo.value = "";
+            
+            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
+            processoInput.focus();
+            
+            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
+            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
+            
+            return;
+        }
 
         if (!elSubTipo) return;
         const subTipo = elSubTipo.value;
         
-        // MUDANÇA: Mapeamento correto para Certidão
+        // --- Lógica de Visibilidade ---
+        if (subTipo === 'lp') {
+            if(containerPadrao) containerPadrao.classList.add('d-none');
+            if(containerLP) containerLP.classList.remove('d-none');
+            document.getElementById('num_despacho_certidao').value = "";
+        } else {
+            if(containerPadrao) containerPadrao.classList.remove('d-none');
+            if(containerLP) containerLP.classList.add('d-none');
+            document.getElementById('num_evento_lp').value = "";
+        }
+
+        // --- Seleção da Chave ---
         let templateKey = "";
         if (subTipo === 'aposentadoria') {
-            templateKey = 'certidao_corset'; // Chave solicitada para Aposentadoria
+            templateKey = 'certidao_texto_aposentadoria_fixo'; 
         } else if (subTipo === 'lp') {
-            templateKey = 'certidao_corset_lp'; // Chave solicitada para Licença Prêmio
+            templateKey = 'certidao_texto_lp_fixo'; 
         }
         
         CURRENT_CERTIDAO_INTRO_KEY = templateKey;
         
-        // Aplica o texto no editor da Certidão
-        aplicarTemplate(templateKey, 'texto_certidao_corset_intro');
+        // --- Recupera Texto ---
+        let textoBase = GLOBAL_TEMPLATES[templateKey];
+        if (!textoBase) {
+            if (subTipo === 'aposentadoria' && GLOBAL_TEMPLATES['certidao_corset']) textoBase = GLOBAL_TEMPLATES['certidao_corset'];
+            else if (subTipo === 'lp' && GLOBAL_TEMPLATES['certidao_corset_lp']) textoBase = GLOBAL_TEMPLATES['certidao_corset_lp'];
+            else textoBase = "";
+        }
         
-        // Atualiza situações se houver (Lógica mantida)
+        // --- Substituições Padrão ---
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado || "CPF")
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, processoInput.value || "{PROCESSO}");
+
+        // --- Substituições Específicas ---
+        if (subTipo === 'aposentadoria') {
+            const numDespacho = document.getElementById('num_despacho_certidao').value;
+            const textoSubstituicao = numDespacho ? numDespacho : "{N°_EVENTO_DESPACHO}";
+            textoBase = textoBase.replace(/{N°_EVENTO_DESPACHO}/g, textoSubstituicao);
+            textoBase = textoBase.replace(/{NUM_DESPACHO}/g, textoSubstituicao);
+        } 
+        else if (subTipo === 'lp') {
+            const eventoLP = document.getElementById('num_evento_lp').value;
+            const textoSubstituicao = eventoLP ? `Despacho nº [GERADO] (${eventoLP})` : "{DESPACHO_CERTIDAO_LP}";
+            textoBase = textoBase.replace(/{DESPACHO_CERTIDAO_LP}/g, textoSubstituicao);
+        }
+
+        setRichText('texto_certidao_corset_intro', textoBase);
+        
+        // Atualiza situações
         const situacoes = document.querySelectorAll('[id^="select_situacao_"]');
         situacoes.forEach(select => { 
-            // Passamos o ID do select de subtipo da certidão explicitamente para garantir que a lógica de situações funcione
             const idUnico = select.id.replace('select_situacao_', ''); 
             atualizarSituacaoCorset(select, idUnico); 
         });
@@ -649,6 +815,12 @@
         OPCOES_SITUACAO_CORSET.forEach(opt => {
             optionsHtml += `<option value="${opt.value}" class="${opt.class}">${opt.label}</option>`;
         });
+
+        const editButtonHtml = (typeof ALLOW_EDIT_HTML !== 'undefined' && ALLOW_EDIT_HTML) ? (
+            `<button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_html_${idUnico}" type="button" onclick="abrirModalEdicaoSituacao('${idUnico}')">
+                <i class="bi bi-pencil-square"></i> Editar HTML
+            </button>`
+        ) : '';
 
         const html = `
             <div class="card mb-3 shadow-sm border-primary border-opacity-25" id="box_situacao_${idUnico}">
@@ -688,9 +860,7 @@
                                         <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
                                     </div>
                                     <!-- Botão Editar HTML que abre o modal para esta situação específica -->
-                                    <button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_html_${idUnico}" type="button" onclick="abrirModalEdicaoSituacao('${idUnico}')">
-                                        <i class="bi bi-pencil-square"></i> Editar HTML
-                                    </button>
+                                    ${editButtonHtml}
                                 </div>
                             </div>
 
@@ -802,39 +972,92 @@
     function abrirModalEdicaoSituacao(idUnico) { const select = document.getElementById(`select_situacao_${idUnico}`); const key = select.value; if (!key) return; prepararModal(key, `texto_situacao_${idUnico}`, true); }
 
     // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA
+    // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA (NORMAL)
     function atualizarLogicaAposentadoria() {
         const selectTipo = document.getElementById('tipo_aposentadoria');
+        const cpfInput = document.getElementById('cpf_interessado_doc'); // <--- NOVO
+        const vinculoSelect = document.getElementById('vinculo_interessado'); // <--- NOVO
+        
         const areaLicenca = document.getElementById('area_licenca_premio');
         const camposLicenca = document.getElementById('campos_licenca_premio');
         const radioSim = document.getElementById('lp_sim');
+
+        // --- VALIDAÇÕES NOVAS ---
+        if (!cpfInput || !cpfInput.value.trim()) {
+            cpfInput.classList.add('is-invalid', 'border-danger');
+            cpfInput.addEventListener('input', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true});
+
+            if (selectTipo) selectTipo.value = ""; // Reseta o select
+            cpfInput.focus();
+            return;
+        }
+
+        // 3. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            vinculoSelect.addEventListener('change', function() {
+                this.classList.remove('is-invalid', 'border-danger');
+            }, {once: true});
+
+            if (selectTipo) selectTipo.value = ""; // Reseta o select
+            vinculoSelect.focus();
+            return;
+        }
+        // -------------------------
+
         if (!selectTipo) return;
         const tipoValor = selectTipo.value; 
+        
+        // Lógica de Licença Prêmio (Mostrar/Esconder)
         if (tipoValor === 'texto_aposentadoria_voluntaria') {
             areaLicenca.classList.remove('d-none');
-            if (radioSim && radioSim.checked) camposLicenca.classList.remove('d-none'); else camposLicenca.classList.add('d-none');
-        } else { areaLicenca.classList.add('d-none'); camposLicenca.classList.add('d-none'); }
+            if (radioSim && radioSim.checked) camposLicenca.classList.remove('d-none'); 
+            else camposLicenca.classList.add('d-none');
+        } else { 
+            areaLicenca.classList.add('d-none'); 
+            camposLicenca.classList.add('d-none'); 
+        }
+
+        // Seleção do Template
         let chaveTemplate = tipoValor;
-        if (tipoValor === 'texto_aposentadoria_voluntaria' && radioSim && radioSim.checked) chaveTemplate = 'texto_aposentadoria_voluntaria_lp';
+        if (tipoValor === 'texto_aposentadoria_voluntaria' && radioSim && radioSim.checked) {
+            chaveTemplate = 'texto_aposentadoria_voluntaria_lp';
+        }
+        
         CURRENT_INTRO_KEY = chaveTemplate;
+        
+        // Recupera e Substitui
         let textoBase = GLOBAL_TEMPLATES[chaveTemplate] || "";
         if (textoBase) {
-            textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome);
-            textoBase = textoBase.replace(/{CRE}/g, DADOS_CACHE.cre);
-            textoBase = textoBase.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre);
-            textoBase = textoBase.replace(/{CARGO}/g, DADOS_CACHE.cargo);
-            textoBase = textoBase.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao);
-            textoBase = textoBase.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado);
+            textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME");
+            textoBase = textoBase.replace(/{CRE}/g, DADOS_CACHE.cre || "CRE");
+            textoBase = textoBase.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre || "CRE");
+            textoBase = textoBase.replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO");
+            textoBase = textoBase.replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO");
+            textoBase = textoBase.replace(/{CPF_MASCARADO}/g, DADOS_CACHE.cpf_mascarado || "CPF");
+            
+            // Campos extras de LP (se existirem)
             const elDtIni = document.getElementById('lp_data_inicio');
             const elDtFim = document.getElementById('lp_data_fim');
             const elProc = document.getElementById('lp_processo');
+            
             const dtIni = elDtIni ? (elDtIni.value || "{DATA_INICIO}") : "{DATA_INICIO}";
             const dtFim = elDtFim ? (elDtFim.value || "{DATA_FIM}") : "{DATA_FIM}";
             const proc = elProc ? (elProc.value || "{NUMERO_PROCESSO}") : "{NUMERO_PROCESSO}";
-            const fmtData = (d) => { if(!d || d.includes('{')) return d; const [ano, mes, dia] = d.split('-'); return `${dia}/${mes}/${ano}`; };
+            
+            const fmtData = (d) => { 
+                if(!d || d.includes('{')) return d; 
+                const [ano, mes, dia] = d.split('-'); 
+                return `${dia}/${mes}/${ano}`; 
+            };
+            
             textoBase = textoBase.replace(/{DATA_INICIO}/g, fmtData(dtIni));
             textoBase = textoBase.replace(/{DATA_FIM}/g, fmtData(dtFim));
             textoBase = textoBase.replace(/{NUMERO_PROCESSO}/g, proc);
         }
+        
         setRichText('texto_introdutorio_display', textoBase);
     }
 
@@ -896,9 +1119,7 @@
                                         <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')" title="Itálico"><i class="bi bi-type-italic"></i></button>
                                     </div>
                                     <!-- Botão Editar HTML -->
-                                    <button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_${idUnico}" type="button" onclick="abrirModalEdicao('${idUnico}')">
-                                        <i class="bi bi-pencil-square"></i> Editar HTML
-                                    </button>
+                                    ${ (typeof ALLOW_EDIT_HTML !== 'undefined' && ALLOW_EDIT_HTML) ? ('<button class="btn btn-sm btn-outline-primary border-0 d-none" id="btn_edit_' + idUnico + '" type="button" onclick="abrirModalEdicao(\'' + idUnico + '\')"><i class="bi bi-pencil-square"></i> Editar HTML</button>') : '' }
                                 </div>
                             </div>
                             
@@ -1056,43 +1277,114 @@
             }
         });
 
-        // 2. Processa os grupos para gerar o texto
-        let partesTexto = [];
-
-        // Separa anos "todos" de anos "parciais"
-        let anosCompletos = gruposAnos.filter(g => g.tipo === 'todos').map(g => g.ano);
-        let anosParciais = gruposAnos.filter(g => g.tipo === 'parcial');
-
-        // Lógica A: Anos Completos (Todos os meses)
-        if (anosCompletos.length > 0) {
-            // Ordena anos
-            anosCompletos.sort();
-            
-            let textoAnos = "";
-            if (anosCompletos.length === 1) {
-                textoAnos = `de ${anosCompletos[0]}`;
-            } else {
-                const ultimoAno = anosCompletos.pop();
-                textoAnos = `dos anos de ${anosCompletos.join(", ")} e ${ultimoAno}`;
+        // Agrupa por ano (mantendo se é 'todos' ou meses parciais) e garante ordem cronológica
+        const yearMap = {};
+        gruposAnos.forEach(g => {
+            const y = String(g.ano);
+            if (!yearMap[y]) yearMap[y] = { tipo: g.tipo, meses: [] };
+            if (g.tipo === 'todos') {
+                yearMap[y].tipo = 'todos';
+                yearMap[y].meses = [];
+            } else if (g.tipo === 'parcial') {
+                if (yearMap[y].tipo !== 'todos') {
+                    yearMap[y].tipo = 'parcial';
+                    yearMap[y].meses = g.meses.slice();
+                }
             }
-            
-            partesTexto.push(`todos os meses ${textoAnos}`);
+        });
+
+        // Ordena os anos ascendente e monta as partes em sequência cronológica
+        const anosOrdenados = Object.keys(yearMap).map(n => parseInt(n, 10)).sort((a,b)=>a-b).map(String);
+        let partesTexto = [];
+        // Agrupa anos consecutivos com 'todos' para evitar repetir "todos os meses de" várias vezes
+        function joinWithAnd(arr) {
+            if (!arr || arr.length === 0) return '';
+            if (arr.length === 1) return arr[0];
+            if (arr.length === 2) return `${arr[0]} e ${arr[1]}`;
+            return `${arr.slice(0, -1).join(', ')} e ${arr[arr.length - 1]}`;
         }
 
-        // Lógica B: Anos Parciais (Meses específicos)
-        anosParciais.forEach(grupo => {
-            let listaMeses = grupo.meses;
-            let textoMeses = "";
-            
-            if (listaMeses.length === 1) {
-                textoMeses = `o mês de ${listaMeses[0]}`;
-            } else {
-                const ultimoMes = listaMeses.pop();
-                textoMeses = `os meses de ${listaMeses.join(", ")} e ${ultimoMes}`;
+        let idx = 0;
+        while (idx < anosOrdenados.length) {
+            const ano = anosOrdenados[idx];
+            const entry = yearMap[ano];
+            if (!entry) { idx++; continue; }
+
+            if (entry.tipo === 'todos') {
+                // collect consecutive 'todos' years
+                const seq = [ano];
+                let j = idx + 1;
+                while (j < anosOrdenados.length && yearMap[anosOrdenados[j]] && yearMap[anosOrdenados[j]].tipo === 'todos') {
+                    seq.push(anosOrdenados[j]);
+                    j++;
+                }
+                partesTexto.push(`todos os meses de ${joinWithAnd(seq)}`);
+                idx = j;
+                continue;
             }
-            
-            partesTexto.push(`${textoMeses} de ${grupo.ano}`);
-        });
+
+            // parcial
+            let meses = entry.meses || [];
+            const monthOrder = { 'Janeiro':1,'Fevereiro':2,'Março':3,'Abril':4,'Maio':5,'Junho':6,'Julho':7,'Agosto':8,'Setembro':9,'Outubro':10,'Novembro':11,'Dezembro':12 };
+            meses = meses.slice().sort((a,b) => (monthOrder[a]||0) - (monthOrder[b]||0));
+
+            if (meses.length === 1) {
+                partesTexto.push(`do mês de ${meses[0]} de ${ano}`);
+            } else {
+                // Build contiguous runs of months (by calendar order) and format each run
+                const monthOrder = { 'Janeiro':1,'Fevereiro':2,'Março':3,'Abril':4,'Maio':5,'Junho':6,'Julho':7,'Agosto':8,'Setembro':9,'Outubro':10,'Novembro':11,'Dezembro':12 };
+                const monthNums = meses.map(m => ({ name: m, n: monthOrder[m]||0 })).sort((a,b)=>a.n-b.n);
+                const runs = [];
+                let run = [monthNums[0]];
+                for (let r = 1; r < monthNums.length; r++) {
+                    const cur = monthNums[r];
+                    const prev = monthNums[r-1];
+                    if (cur.n === prev.n + 1) {
+                        run.push(cur);
+                    } else {
+                        runs.push(run);
+                        run = [cur];
+                    }
+                }
+                runs.push(run);
+
+                // Format runs: single -> 'Janeiro', pair -> split into separate items, range -> 'Janeiro a Abril'
+                const formattedRuns = [];
+                runs.forEach(r => {
+                    if (r.length === 1) {
+                        formattedRuns.push(r[0].name);
+                    } else if (r.length === 2) {
+                        // Split pairs into two atomic items so joining later yields 'A, B' instead of 'A e B'
+                        formattedRuns.push(r[0].name);
+                        formattedRuns.push(r[1].name);
+                    } else {
+                        formattedRuns.push(`${r[0].name} a ${r[r.length-1].name}`);
+                    }
+                });
+
+                // Join all runs with commas and 'e'
+                const combined = (function(arr){
+                    if (!arr || arr.length === 0) return '';
+                    if (arr.length === 1) return arr[0];
+                    if (arr.length === 2) return `${arr[0]} e ${arr[1]}`;
+                    // If the last item already contains a connector like ' e ' or ' a ', use a comma before it
+                    const last = arr[arr.length-1];
+                    const hasConnector = /\s(e|a)\s/i.test(last);
+                    if (hasConnector) {
+                        return `${arr.slice(0,-1).join(', ')}, ${last}`;
+                    }
+                    return `${arr.slice(0,-1).join(', ')} e ${last}`;
+                })(formattedRuns);
+
+                // Use singular/plural prefix depending on total months selected
+                if (meses.length === 1) {
+                    partesTexto.push(`do mês de ${combined} de ${ano}`);
+                } else {
+                    partesTexto.push(`dos meses de ${combined} de ${ano}`);
+                }
+            }
+            idx++;
+        }
 
         // 3. Monta a frase final da escolha
         let textoEscolha = "";
@@ -1113,12 +1405,26 @@
         let textoBase = GLOBAL_TEMPLATES['diligencia_frequencia_coletiva'] || "Cópias das frequências coletivas legíveis e sem cortes de {escolha} tendo em vista que não há histórico de Modulação dos referidos períodos no Sistema de Módulos Escolares, desta Pasta;";
         
         // Limpeza de segurança caso o template venha "sujo" com a frase antiga fixa
-        textoBase = textoBase.replace("todos os meses dos anos de {escolha}", "{escolha}");
-        textoBase = textoBase.replace("todos os meses dos anos {escolha}", "{escolha}");
-        textoBase = textoBase.replace("todos os meses dos anos", ""); // Remove sobras se houver
+        // Substitui variações como: "todos os meses dos anos {escolha}",
+        // "todos os meses dos anos de {escolha}" ou "de todos os meses dos anos {escolha}"
+        try {
+            textoBase = textoBase.replace(/de\s+todos os meses dos anos\s*\{escolha\}/gi, "{escolha}");
+            textoBase = textoBase.replace(/todos os meses dos anos\s*\{escolha\}/gi, "{escolha}");
+            textoBase = textoBase.replace(/todos os meses dos anos/gi, ""); // Remove sobras gerais
+            // Clean repeated spaces and stray punctuation
+            textoBase = textoBase.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').trim();
+        } catch (e) {
+            // If textoBase is not a string for some reason, leave it as-is
+            console.warn('Erro ao normalizar template de frequencia coletiva:', e);
+        }
 
         // Substituição final
         let textoFinal = textoBase.replace(/{escolha}/g, textoEscolha);
+        // Corrige casos onde o template tem um 'de {escolha}' e o texto gerado já começa com 'do'/'dos',
+        // evitando 'de dos' ou 'de do'. Ex: "de {escolha}" + "dos meses..." -> "dos meses..."
+        try {
+            textoFinal = textoFinal.replace(/\bde\s+(do|dos)\b/gi, '$1');
+        } catch (e) { console.warn('Erro ao normalizar textoFinal:', e); }
         
         // Ajustes gramaticais finos (opcional, para garantir "do" vs "de")
         // O código acima já gera "de 2025" ou "do mês de...", então a conexão fica natural.
@@ -1252,7 +1558,18 @@
 
     function resetarAposentadoria() {
         const elTipo = document.getElementById('tipo_aposentadoria');
+        const areaLicenca = document.getElementById('area_licenca_premio');
+        const camposLicenca = document.getElementById('campos_licenca_premio');
+        const radioNao = document.getElementById('lp_nao');
+
         if(elTipo) elTipo.value = "";
+        
+        // Esconde a área da pergunta e os campos extras
+        if(areaLicenca) areaLicenca.classList.add('d-none');
+        if(camposLicenca) camposLicenca.classList.add('d-none');
+        
+        // Reseta o rádio para "Não"
+        if(radioNao) radioNao.checked = true;
         setRichText('texto_introdutorio_display', "");
         setRichText('texto_corset_intro', "");
         DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_mascarado: "{CPF_MASCARADO}" };
@@ -1410,7 +1727,7 @@
                     <div id="${collapseId}" class="accordion-collapse collapse" aria-labelledby="headingPadCorset${index}" data-bs-parent="#padCorsetAccordion">
                         <div class="accordion-body">
                             ${resultado.numero_resultados > 0 ? 
-                                `<iframe class="w-100" style="height: ${iframeHeight}px; border: none;" srcdoc='${resultado.html.replace(/'/g, "&apos;")}' sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>` :
+                                 `<iframe class="w-100" style="height: ${iframeHeight}px; border: none;" srcdoc='${resultado.html.replace(/'/g, "&apos;")}' sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-scripts"></iframe>` :
                                 `<p>Nenhum resultado encontrado para esta unidade.</p>`
                             }
                         </div>

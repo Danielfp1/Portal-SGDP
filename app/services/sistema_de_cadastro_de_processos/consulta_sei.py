@@ -297,7 +297,10 @@ def gerar_html(registros):
                                 <span>{registro['documento']['nome']} {registro['processo']['numero']}</span>
                             </td>
                             <td class="pesquisaTituloDireita">
-                                <a target="_blank" class="protocoloNormal" href="{registro['documento']['link']}" title="">
+                                <a target="_blank" class="protocoloNormal" 
+                                href="{registro['documento']['link']}" 
+                                title=""
+                                onclick="this.closest('tr').style.backgroundColor='#d1e7dd'; this.style.color='green';">
                                     {registro['documento']['numero']}
                                 </a>
                             </td>
