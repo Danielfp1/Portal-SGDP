@@ -9,9 +9,10 @@ Variáveis globais
         reconnection: true,                 // Enable reconnection
         reconnectionAttempts: Infinity,     // Unlimited attempts
         reconnectionDelay: 1000,            // 1 second initial delay
-        reconnectionDelayMax: 5000,         // Max 5 seconds delay
-        timeout: 20000,                     // 20 seconds timeout
         autoConnect: true,                  // Automatically connect
+        timeout: 172800000,                 // 48 hours timeout
+        pingInterval: 86400000,             // 24 hours
+        pingTimeout: 172800000              // 48 hours
     });
 </script>
 

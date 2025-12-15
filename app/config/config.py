@@ -210,7 +210,7 @@ def configure_socketio(app) -> None:
         app (Flask): Aplicação Flask.
     """
     
-    socketio.init_app(app, async_mode="gevent", ping_interval=20, ping_timeout=200, cors_allowed_origins="*")
+    socketio.init_app(app, async_mode="gevent", ping_interval=86400, ping_timeout=172800, cors_allowed_origins="*") # Ping a cada 24 horas, timeout de 48 horas
 
     return socketio
 
