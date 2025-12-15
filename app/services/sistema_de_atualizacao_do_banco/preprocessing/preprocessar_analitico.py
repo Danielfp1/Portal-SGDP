@@ -207,7 +207,7 @@ def preprocessar_analitico() -> dict:
 
     logging.info("Salvando relatórios extraídos do analítico.")
     modulacoes.to_excel(PATH_MODULACOES_ANALITICO, index=False)
-    modulacoes.to_excel(rf"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\Analítico\resumo_{datetime.now().strftime('%d-%m-%Y')}.xlsx", index=False)
+    modulacoes.to_excel(rf"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Frequência\Analítico\resumo_{datetime.now().strftime('%d-%m-%Y')}.xlsx", index=False)
     modulacoes_sem_vinculo.to_excel(PATH_MODULACOES_SEM_VINCULO_ANALITICO, index=False)
     unidades.to_excel(PATH_UNIDADES_ANALITICO, index=False)
     coordenacoes.to_excel(PATH_COORDENACOES_REGIONAIS_ANALITICO, index=False)

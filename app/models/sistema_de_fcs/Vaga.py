@@ -29,11 +29,14 @@ class Vagas(db.Model):
     
     # Dados
     data_criacao: Mapped[datetime] = mapped_column(default=None) # Data de criação da vaga em sentido de início de sua existência. 
-    data_ultima_alteracao: Mapped[Optional[datetime]] = mapped_column(default=None, onupdate=datetime.now) # Data da última alteração nas informações e detalhes internos vaga.
-    obs: Mapped[Optional[str]] = mapped_column(String(300), nullable=True) # Observações gerais sobre a vaga.
+    data_ultima_alteracao: Mapped[Optional[datetime]] = mapped_column(default=None) # Data da última alteração nas informações e detalhes internos da vaga.
+    descricao: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    obs: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    disponivel: Mapped[bool] = mapped_column(Boolean, default=True) # Indica se a vaga está disponível para ser ocupada.
+    excedente: Mapped[bool] = mapped_column(Boolean, default=False) # Indica se a vaga é excedente e foi gerada além da quantia ideal.
     
     # Controle
-    status_inativa: Mapped[bool] = mapped_column(Boolean, default=True) # Indica se a vaga está inativa.
+    status_inativa: Mapped[bool] = mapped_column(Boolean, default=True) # Indica se a vaga foi inativada.
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em: Mapped[datetime] = mapped_column(default=datetime.now)
     

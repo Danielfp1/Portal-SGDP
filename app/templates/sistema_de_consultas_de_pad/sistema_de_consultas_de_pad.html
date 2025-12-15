@@ -1,0 +1,53 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 95%;}</style>
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">SISTEMA DE CONSULTAS DE PAD</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_consultas_de_pad.sistema_de_consultas_de_pad_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    {# Exibe os resultados da consulta #}
+    {% if resultados %}
+
+        {% for resultado in resultados %}
+
+            <div class="accordion" id="accordionExample">
+                <div class="accordion-item">
+
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed {% if resultado.numero_resultados > 0 %}bg-warning-subtle{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ loop.index }}" aria-expanded="false" aria-controls="collapse-{{ loop.index }}">
+                            {{ resultado.unidade }} {% if resultado.numero_resultados > 0 %} - {{ resultado.numero_resultados }} resultado(s){% else %} - Nenhum resultado encontrado{% endif %}
+                        </button>
+                    </h2>
+
+                    <div id="collapse-{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
+                        <div class="accordion-body">
+                            {% if resultado.numero_resultados > 0 %}
+                                <iframe class="w-100" style="height: {{ 100 + resultado.numero_resultados * 25 }}px;" srcdoc='{{ resultado.html|safe }}'></iframe>
+                            {% else %}
+                                <p>Nenhum resultado encontrado para esta unidade.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+        {% endfor %}
+        
+    {% endif %}
+
+    {# Scripts #}
+    {% include 'sistema_de_consultas_de_pad/_scripts.html' %}
+
+    {# Modais #}
+
+{% endblock %}

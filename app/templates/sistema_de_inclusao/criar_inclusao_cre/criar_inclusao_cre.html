@@ -55,9 +55,9 @@
                                             <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/Lixo.svg') }}" alt="Deletar" style="width: 16px; height: 16px;" onclick="excluirInclusao('{{ inclusao.id }}')" title="Excluir solicitação">
                                         </button>
                                     {% else %}
-                                        <button href="#" class="text-decoration-none btn px-3 py-0 bg-primary" data-bs-toggle="modal" data-bs-target="#modalDocumentacao">
-                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Incluir documentos" style="width: 16px; height: 16px;">
-                                        </button>
+                                        <a href="/sistema_de_inclusao/criar_inclusao_dados_cadastrais_page" class="text-decoration-none btn px-3 py-0 bg-primary">
+                                            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/pencil.svg') }}" alt="Incluir dados cadastrais" style="width: 16px; height: 16px;">
+                                        <a>
                                     {% endif %}
                                 </td>
                             </tr>

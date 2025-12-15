@@ -9,48 +9,99 @@
     <h1 class="text-center fw-bold my-3">MIGRAR EMPENHOS</h1>
 
     {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_buscar_empenhos', **request.args) }}" method="GET">
+    <form class="input-group my-3" action="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_buscar_empenhos', **request.args) }}" method="GET" id="procurar_sequencial_form">
         <input type="text" class="form-control" placeholder="Procurar por sequencial" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
 
-    {# Tabela de inscrições do processo #}
-    <div class="table-responsive my-3">
-        <table class="table table-striped table-bordered" id="data">
-            <thead class="container">
-                <tr class="row-cols-auto">
-                    <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Natureza</th>
-                    <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Elemento</th>
-                    <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Subelemento</th>
-                    <th data-type="number" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Valor Disponível</th>
-                    <th data-type="number" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Valor Necessário</th>
-                </tr>
-            </thead>
+    {# Tabela de saldos #}
+    <button class="accordion-button hover-shadow" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldos" aria-controls="collapseSaldos">
+        <h1 class="fs-5 my-3">Saldos</h1>
+    </button>
 
-            <tbody>
-                {# Verifica se existem agendamentos #}
-                {% if not data %}
-                    <tr>
-                        <td colspan="7" class="text-center">Nenhum elemento encontrado.</td>
-                    </tr>
-                {% else %}
-                    {# Loop para exibir todas as naturezas #}
-                    {% for elemento in data %}
+    <div id="collapseSaldos" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
+        <div class="accordion-body">
+
+            <div class="table-responsive my-3" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
+                <table class="table table-striped table-bordered" id="data">
+                    <thead class="container" style="position: sticky; top: 0;">
+                        <tr class="row-cols-auto">
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Natureza</th>
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Elemento</th>
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Subelemento</th>
+                            <th data-type="number" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Valor Disponível (R$)</th>
+                            <th data-type="number" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Valor Necessário (R$)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {# Verifica se existem registros #}
+                        {% if not data %}
                             <tr>
-                                <td class="text-center align-middle text-nowrap py-0">{{ elemento["Codigo Nat. Despesa"] }}</td>
-                                <td class="text-nowrap py-0">{{ elemento["Elemento"] }}</td>
-                                <td class="text-nowrap py-0">{{ elemento["SubElemento"] }}</td>
-                                <td class="text-end text-nowrap py-0">{{ elemento["Valor"]|round(2) }}</td>
-                                <td class="text-end text-nowrap py-0">{{ elemento["Soma de SomaARRED"]|round(2) }}</td>
+                                <td colspan="7" class="text-center">Nenhum elemento encontrado.</td>
                             </tr>
-                    {% endfor %}
-                {% endif %}
-            </tbody>
-        </table>
+                        {% else %}
+                            {# Loop para exibir todas as naturezas #}
+                            {% for elemento in data %}
+                                    <tr>
+                                        <td class="text-center align-middle text-nowrap py-0">{{ elemento["Codigo Nat. Despesa"] }}</td>
+                                        <td class="text-nowrap py-0">{{ elemento["Elemento"] }}</td>
+                                        <td class="text-nowrap py-0">{{ elemento["SubElemento"] }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["Valor Disponível"] }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["Valor Necessário"] }}</td>
+                                    </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    {# Tabela de saldos #}
+    <button class="accordion-button hover-shadow" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTransferencias" aria-controls="collapseTransferencias">
+        <h1 class="fs-5 my-3">Transferências</h1>
+    </button>
+
+    <div id="collapseTransferencias" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
+        <div class="accordion-body">
+
+            <div class="table-responsive my-3" style="max-height: 400px; overflow-y: auto; border: 1px solid #ccc;">
+                <table class="table table-striped table-bordered" id="data">
+                    <thead class="container" style="position: sticky; top: 0;">
+                        <tr class="row-cols-auto">
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">De (Natureza)</th>
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Para (Natureza)</th>
+                            <th data-type="string" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Valor (R$ (R$))</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {# Verifica se existem registros #}
+                        {% if not transferencias %}
+                            <tr>
+                                <td colspan="3" class="text-center">Nenhum elemento encontrado.</td>
+                            </tr>
+                        {% else %}
+                            {# Loop para exibir todas as naturezas #}
+                            {% for elemento in transferencias %}
+                                    <tr>
+                                        <td class="text-center text-nowrap py-0">{{ elemento["de"] }}</td>
+                                        <td class="text-center text-nowrap py-0">{{ elemento["para"] }}</td>
+                                        <td class="text-end text-nowrap py-0">{{ elemento["valor_formatado"] }}</td>
+                                    </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
     </div>
 
     <div class="d-flex justify-content-center w-100 gap-3 mb-4">
-        <a href="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_calcular_migracoes') }}" id="calcular" name="calcular" class="btn text-white w-100 mt-3 border-0 {% if not data or request.path == '/sistema_de_empenhos/calcular_migracoes' %}disabled btn-secondary{% else %}bg-custom-green-1{% endif %}">Calcular</a>
+        <a href="{{ url_for('sistema_de_empenhos.migrar_empenhos_page_calcular_migracoes', query=query) }}" id="calcular" name="calcular" class="btn text-white w-100 mt-3 border-0 {% if not data or request.path == '/sistema_de_empenhos/calcular_migracoes' %}disabled btn-secondary{% else %}bg-custom-green-1{% endif %}">Calcular</a>
         <button type="submit" id="migrar" name="migrar" class="btn text-white w-100 mt-3 border-0 {% if request.path != '/sistema_de_empenhos/calcular_migracoes'%}bg-secondary disabled{% else %}bg-custom-green-1{% endif %}">Migrar</button>
     </div>
 

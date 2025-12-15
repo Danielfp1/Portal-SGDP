@@ -93,6 +93,7 @@
                                         <tr>
                                             <th scope="col">Vínculo</th>
                                             <th scope="col">Unidade</th>
+                                            <th scope="col">INEP</th>
                                             <th scope="col">Tipo de Unidade</th>
                                             <th scope="col">Função</th>
                                             <th scope="col">Carga horária</th>
@@ -201,6 +202,7 @@
                         <option value="Inclusão">Inclusão</option>
                         <option value="Exclusão">Exclusão</option>
                         <option value="Alteração de carga horária">Alteração de carga horária</option>
+                        <option value="Escala dos vigias">Escala dos vigias</option>
                     </select>
 
                         <div class="accordion-body">
@@ -224,12 +226,13 @@
                                         <div class="col-md-6">
                                             <p id="sugestao_dispensa_de_ponto_modal"><strong>Dispensa de Ponto:</strong></p>
                                             <p id="sugestao_ch_diaria_modal"><strong>CH Diária:</strong></p>
+                                            <p id="sugestao_tabela_de_horarios_modal"><strong>Tabela de horários:</strong></p>
                                         </div>
                                         <div class="col-md-6">
                                             <p style="visibility: hidden;"><strong>Elemento Invisível</strong></p>
                                             <p id="sugestao_ch_semanal_modal"><strong>CH Semanal:</strong></p>
+                                            <p id="sugestao_escala_modal"><strong>Escala (Dias de trabalho)</strong></p>
                                         </div>
-                                        <p id="sugestao_tabela_de_horarios_modal"><strong>Tabela de horários:</strong></p>
                                         <p id="sugestao_maquinas_de_ponto_modal"><strong>Máquinas de ponto:</strong></p>
                                         <div class="col-md-6">
                                             <p id="sugestao_data_de_inicio_modal"><strong>Data de início:</strong></p>
@@ -237,6 +240,7 @@
                                         <div class="col-md-6">
                                             <p id="sugestao_data_de_termino_modal"><strong>Data de término:</strong></p>
                                         </div>
+                                        <p id="sugestao_observacao_modal"><strong>Observação:</strong></p>
                                     </div>
                                 </div>
                             </div>
@@ -245,9 +249,11 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary hidden" onclick="salvarSugestaoAjuste()">Salvar</button>
-                    <button type="button" class="btn btn-warning" onclick="concluirPendencia()">Concluir</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <!-- <button type="button" class="btn btn-primary" style="width: 100px;"><img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/refresh.svg') }}" alt="Deletar" style="width: 16px; height: 16px;"></button> -->
+                    <button type="button" class="btn btn-primary me-auto" style="width: 100px;" onclick="ocultarPendencia()">Ocultar</button>
+                    <button type="button" class="btn btn-primary hidden" style="width: 100px;" onclick="salvarSugestaoAjuste()">Salvar</button>
+                    <button type="button" class="btn btn-warning" style="width: 100px;" onclick="concluirPendencia()">Concluir</button>
+                    <button type="button" class="btn btn-secondary" style="width: 100px;" data-bs-dismiss="modal">Fechar</button>
                 </div>
 
             </div>

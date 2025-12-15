@@ -34,12 +34,12 @@ def resultado_analise_contratacao(municipio, mdl, processo):
     regional = regional.replace("CRE-", "")
 
     # Busca o arquivo HTML do assunto
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\assunto_Resultado_analise_da_modulação_GEMORF.html", "r", encoding="utf-8") as f:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\assunto_Resultado_analise_da_modulação_GEMORF.html", "r", encoding="utf-8") as f:
         # Define o assunto
         assunto = f.read()
         
         # Busca o HTML do Corpo do texto
-    with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Resultado_analise_da_modulação_GEMORF.html", "r", encoding="utf-8") as f:
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Resultado_analise_da_modulação_GEMORF.html", "r", encoding="utf-8") as f:
         # Define o assunto
         corpo_texto = f.read()
         

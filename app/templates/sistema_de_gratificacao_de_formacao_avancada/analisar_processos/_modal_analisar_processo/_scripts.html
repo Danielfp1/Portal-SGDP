@@ -8,8 +8,9 @@
         // Verifica qual ação o usuário está executando
        if(acao == "deferir"){
             document.getElementById("labelProcessoAnalisar").innerText = "Deferimento do processo: " + processo;
-            document.getElementById("labelResposta").innerText = "Preencha o Histórico RHNet";
-            document.getElementById("txtResposta").value = "";
+            document.getElementById("labelResposta").setAttribute("hidden", "hidden");
+            document.getElementById("txtResposta").removeAttribute("required");
+            document.getElementById("txtResposta").setAttribute("hidden", "hidden");
             document.getElementById("inputAcao").value = acao;
             botaoConfirmar.classList.replace("btn-danger", "btn-success");
         }else{

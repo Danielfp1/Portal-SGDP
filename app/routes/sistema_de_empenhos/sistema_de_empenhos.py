@@ -5,7 +5,7 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, render_template, request
+from flask import Blueprint, flash, render_template, request
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -46,17 +46,24 @@ def migrar_empenhos_page_buscar_empenhos():
     Rota para buscar os valores de empenho do sistema.
     """
 
-    # Busca os parâmetros da URL
-    query = request.args.get('query', default=None, type=int)
+    try:
 
-    # Busca os dados no SIOFI
-    if query:
-        data = buscar_empenhos(query).to_dict('records')
-    else:
-        data = None
+        # Busca os parâmetros da URL
+        query = request.args.get('query', default=None, type=int)
 
-    # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data)
+        # Busca os dados no SIOFI
+        if query:
+            data = buscar_empenhos(query).to_dict('records')
+        else:
+            data = None
+
+        # Renderiza a página
+        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data, query=query)
+    
+    except Exception as e:
+        logging.info(str(e) + "\n" + traceback.format_exc())
+        flash("Erro ao buscar os empenhos.", "error")
+        return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", error=str(e))
 
 
 @sistema_de_empenhos_blueprint.route("/calcular_migracoes")
@@ -67,14 +74,17 @@ def migrar_empenhos_page_calcular_migracoes():
     Rota para calcular as mudanças necessárias.
     """
 
+    # Busca os parâmetros da URL
+    query = request.args.get('query', default=None, type=int)
+
     # Calcula as alterações necessárias
     data, transferencias = calcular_migracoes()
 
     # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'))
+    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'), transferencias=transferencias.to_dict('records'), query=query)
 
 
-@sistema_de_empenhos_blueprint.route("/migrar_empenhos")
+@sistema_de_empenhos_blueprint.route("/migrar_empenhos", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Empenhos", descricao_nivel_minimo="Usuário")
 def migrar_empenhos_page_migrar_empenhos():
@@ -82,8 +92,17 @@ def migrar_empenhos_page_migrar_empenhos():
     Rota para enviar as mudanças necessárias para o SIOFI.
     """
 
-    # Calcula as alterações necessárias
-    data = migrar_empenhos()
+    # Busca os parâmetros do formulário
+    sequencial = request.json.get('sequencial')
+    
+    try:
 
-    # Renderiza a página
-    return render_template("sistema_de_empenhos/migrar_empenhos/migrar_empenhos.html", data=data.to_dict('records'))
+        # Calcula as alterações necessárias
+        migrar_empenhos(sequencial)
+
+        # Retorna o status
+        return {"status": "success", "message": "Migrações realizadas com sucesso."}, 200
+    
+    except Exception as e:
+        logging.info(str(e) + "\n" + traceback.format_exc())
+        return {"status": "error", "message": str(e)}, 500

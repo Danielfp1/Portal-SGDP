@@ -1,7 +1,7 @@
 from typing import Optional, List, TYPE_CHECKING
 from sqlalchemy import String, Integer, Boolean, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import date, datetime
 from app.config.db import db
 
 # =================================================================================================================================================================
@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from app.models.base.RubricaVinculo import RubricaVinculo
     from app.models.base.Funcao import Funcao
     from app.models.base.Cargo import Cargo
-    from app.models.base.Ocorrencia import Ocorrencia
     from app.models.base.Unidade import Unidade
 
 # =================================================================================================================================================================
@@ -31,8 +30,9 @@ class Historico_Vagas(db.Model):
     id_rubrica_vinculo: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id"), nullable=True)
     id_funcao: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_FUNCOES.id"), nullable=True)
     id_cargo: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_CARGOS.id"), nullable=True)
-    id_ocorrencia: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_OCORRENCIAS.id"), nullable=True)
     id_unidade: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_UNIDADES.id"), nullable=True)
+    data_inicio: Mapped[Optional[date]] = mapped_column(default=None) # Data de início da ocorrencia referente
+    data_fim: Mapped[Optional[date]] = mapped_column(default=None)
     
     # Controle
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
@@ -43,7 +43,6 @@ class Historico_Vagas(db.Model):
 # =================================================================================================================================================================
 
     rubrica_vinculo: Mapped[Optional["RubricaVinculo"]] = db.relationship("RubricaVinculo")
-    ocorrencia: Mapped[Optional["Ocorrencia"]] = db.relationship("Ocorrencia")
     funcao: Mapped[Optional["Funcao"]] = db.relationship("Funcao", back_populates="historico_vagas")
     cargo: Mapped[Optional["Cargo"]] = db.relationship("Cargo", back_populates="historico_vagas")
     vaga: Mapped["Vagas"] = db.relationship("Vagas", back_populates="historico_vagas")

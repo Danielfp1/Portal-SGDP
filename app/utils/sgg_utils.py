@@ -48,26 +48,46 @@ def login_sgg(driver: webdriver, exception: bool = True, socket: bool = True) ->
     while not driver.find_elements(By.ID, "toolbar"):
         time.sleep(1)
 
+    # Verifica se há um aviso
+    if driver.find_elements(By.CLASS_NAME, "x-tool-close"):
+        click(driver, (By.CLASS_NAME, "x-tool-close"))
 
 
-def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelecimento: str):
+def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelecimento: str, setor: str = None):
     """Navega para a lista de funcionários no sistema SGG."""
 
     # Navega para a página
     driver.switch_to.default_content()
-    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    try:
+        click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    except:
+        click(driver, (By.CLASS_NAME, "x-tool-close")) # Fecha possíveis modais abertos
+        click(driver, (By.XPATH, "//*[text()='Empresas']"))
     switch_to_frame(driver, (By.NAME, "iframemeio"))
     click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
+    time.sleep(1)
     click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+    while not driver.find_elements(By.XPATH, "//*[@value='empresa']"):
+        time.sleep(1)
+        click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
 
     # Filtra pelo estabelecimento
     while True:
         try:
+
+            # Aguarda o campo aparecer
+            while not driver.find_elements(By.XPATH, "//*[@value='empresa']"):
+                time.sleep(1)
             inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
+
+            # Filtra pelo estabelecimento
             if not inputEmpresa.is_selected():
                 inputEmpresa.click()
             send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+            time.sleep(1)
             break
+
+        # Trata possíveis alertas
         except UnexpectedAlertPresentException as e:
             try:
                 driver.switch_to.alert.accept()
@@ -80,6 +100,23 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
     inputNomeFuncionario = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='nome_funcionario']")
     if inputNomeFuncionario.is_selected():
         inputNomeFuncionario.click()
+    time.sleep(1)
+
+    # Marca o filtro de setor, se fornecido
+    if setor:
+        inputSetor = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='setor_nome']")
+        if not inputSetor.is_selected():
+            inputSetor.click()
+        send_keys(driver, (By.ID, "setor_filtro_listagem"), setor)
+        click(driver, (By.XPATH, f"//td[text()='{setor}']"))
+        time.sleep(1)
+
+    # Marca o filtro de ativo, se fornecido
+    inputAtivo = driver.find_element(By.XPATH, "//*[@name='campos_pesquisa' and @value='situacao_funcionario']")
+    if not inputAtivo.is_selected():
+        inputAtivo.click()
+    select_option(driver, (By.ID, "situacao_funcionariotext"), "Ativo")
+    time.sleep(1)
 
     # Pesquisa
     click(driver, (By.ID, "botao_pesquisar"))
@@ -167,7 +204,11 @@ def acessar_primeiro_servidor_e_extrair_setores(driver: webdriver, codigo_estabe
     # Acessa o primeiro servidor
     click(driver, (By.XPATH, '//*[@id="btn_emitir0_0"]'))
     click(driver, (By.XPATH, "//*[text()='Transferir']"))
-    click(driver, (By.NAME, "setor"))
+    while not driver.find_elements(By.CLASS_NAME, "trTabelaListagemTroca"):
+
+        # Abre os setores   
+        click(driver, (By.NAME, "setor"))
+        time.sleep(1)
 
     # Percorre a lista de setores
     setores_estabelecimento = []
@@ -176,10 +217,11 @@ def acessar_primeiro_servidor_e_extrair_setores(driver: webdriver, codigo_estabe
         # Extrai os setores
         table_setores = get_table_data(driver, (By.XPATH, '//*[@id="aux_auto_completa_setor_0"]/div/table/tbody'))
         for row in table_setores[1:]:
-            setores_estabelecimento.append({
-                "codigo": row[0],
-                "setor": row[1]
-            })
+            if "Inativo" not in row[1]:
+                setores_estabelecimento.append({
+                    "codigo": row[0],
+                    "setor": row[1]
+                })
 
         # Verifica se existe o botão de próximo
         if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, "//*[text()='» Próximos resultados']")) == 0:
@@ -222,74 +264,117 @@ def alocar_setor(driver: webdriver, servidor: dict):
 
     # Navega para a página
     click(driver, (By.XPATH, "//*[text()='Transferir']"))
-
-    # Abre os setores
-    click(driver, (By.NAME, "setor"))
-
-    # Aguarda o setor aparecer e clica
+    
+    # Aguarda o setor aparecer
     while not driver.find_elements(By.CLASS_NAME, "trTabelaListagemTroca"):
+
+        # Abre os setores
+        click(driver, (By.NAME, "setor"))
         time.sleep(1)
 
+    # Corrige o setor administrativo com espaço extra
+    if servidor['Setor a ser alocado'] == 'SETOR 01- ADMINISTRATIVO':
+        servidor['Setor a ser alocado'] = 'SETOR 01-  ADMINISTRATIVO'   
+
+    # Verifica se o setor atual é o mesmo que o setor a ser alocado 
+    if servidor['Setor a ser alocado'] in driver.find_element(By.ID, "span_cargo_atual").text:
+        servidor['Resultado'] = "Sucesso. Servidor já se encontra no setor correto."
+        return
+
     # Verifica se o setor foi encontrado e clica
-    if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Setor']}']"):
+    if remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Setor a ser alocado']}']"):
         click(driver, (By.XPATH, f"//*[text()='{servidor['Setor a ser alocado']}']"))
     else:
         click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"))
         click(driver, (By.XPATH, f"//*[text()='{servidor['Setor a ser alocado']}']"))
 
-    # Verifica se o cargo já existe no setor
-    click(driver, (By.XPATH, "//*[text()='Acessar']"))
+    # # Verifica se o cargo já existe no setor
+    # click(driver, (By.XPATH, "//*[text()='Acessar']"))
 
-    # Muda para o frame do modal
-    switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
+    # # Muda para o frame do modal
+    # switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
+    # time.sleep(1)
 
-    if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0 \
-    or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Cargo']}']")) == 0:
-        
-        # Remove o cargo genérico, se existir
-        table_data = get_table_data(driver, (By.ID, 'tab_cargo'))
-        adicionar_cargo = True
-        for row in table_data[1:]:
-            if 'ADICIONAR CARGOS/PESSOAS' in row[0]:
-                click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
-            elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
-                adicionar_cargo = False
-                break
+    # if len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['CBO']}']")) == 0 \
+    # or len(remove_implicit_wait_for(driver, driver.find_elements, By.XPATH, f"//*[text()='{servidor['Cargo']}']")) == 0:
 
-        # Adiciona o cargo, se necessário
-        if adicionar_cargo:
+    #     # Checa se o cargo apareceu na tabela
+    #     encontrado = False
+    #     while not encontrado:
 
-            # Envia o CBO do cargo
-            send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
+    #         # Verifica se o cargo já existe na tabela
+    #         table_data = get_table_data(driver, (By.ID, 'tab_cargo'))
+    #         for row in table_data[1:]:
+    #             if 'ADICIONAR CARGOS/PESSOAS' in row[0]: # Remove o cargo genérico, se existir
+    #                 click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
+    #             elif servidor['Cargo'] in row[0] and servidor['Função'] in row[1] and servidor['CBO'] in row[2]:
+    #                 encontrado = True
+    #                 break
+            
+    #         if encontrado:
+    #             break
 
-            # Aguarda um pouco caso apareça múltiplas opções
-            time.sleep(2)
+    #         # Envia o CBO do cargo
+    #         send_keys(driver, (By.ID, "cargo_add"), servidor['CBO'])
+    #         reload_checker = driver.find_elements(By.XPATH, '//*[@id="aux_auto_completa_cargo_add[]_0"]/div')
+    #         if reload_checker:
+    #             while True:
 
-            # Checa se o cargo apareceu na tabela
-            click(driver, (By.XPATH, f"//*[text()='{servidor['Função']}']")) if servidor.get("Função") else click(driver, (By.XPATH, f"//*[text()='{servidor['Cargo']}']"))
+    #                 # Checa se o cargo apareceu na tabela
+    #                 trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+    #                 for tr in trs:
+    #                     if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
+    #                         tr.click()
+    #                         encontrado = True
+    #                         break
 
-            # Aguarda carregar corretamente
-            time.sleep(2)
+    #                 if encontrado:
+    #                     break
 
-            # Salva as alterações
-            click(driver, (By.ID, "id_adiciona_salvar"))
+    #                 # Muda de página se não encontrou o cargo
+    #                 click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"), retries=1, exception=False, verbose=False)
+    #                 WebDriverWait(driver, 3).until(EC.staleness_of(reload_checker[0]))
+    #                 time.sleep(1)   
 
-    # Retorna para o frame principal
-    driver.switch_to.default_content()
-    switch_to_frame(driver, (By.NAME, "iframemeio"))
+    #     # Salva as alterações
+    #     click(driver, (By.ID, "id_adiciona_salvar"))
 
-    # Fecha o modal
-    click(driver, (By.CLASS_NAME, "x-tool-close"))
+    # # Retorna para o frame principal
+    # driver.switch_to.default_content()
+    # switch_to_frame(driver, (By.NAME, "iframemeio"))
+
+    # # Fecha o modal
+    # click(driver, (By.CLASS_NAME, "x-tool-close"))
 
     # Seleciona o cargo
     send_keys(driver, (By.NAME, "cargo"), servidor['Cargo'])
-    try:
-        xpath = (f"//tr[td[normalize-space()='{servidor['Cargo']}']]"
-            f"/td[normalize-space()='{servidor['CBO']}']")
-        element = WebDriverWait(driver, 3).until(EC.element_to_be_clickable((By.XPATH, xpath)))
-        element.click()
-    except:
-        pass
+    trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+    encontrado = False
+    for tr in trs:
+
+        # Verifica pelo label de diferenciação de cargo
+        if '\n' not in tr.text:
+            continue
+
+        # Verifica pelo cargo, CBO e função
+        if servidor['Cargo'] in tr.text and servidor['CBO'] in tr.text and servidor['Função'] in tr.text:
+            tr.click()
+            encontrado = True
+            break
+
+    # Caso não encontre pela diferenciação, tenta apenas pelo cargo
+    if not encontrado:
+        for tr in trs:
+
+            # Verifica pelo label de diferenciação de cargo
+            if '\n' not in tr.text:
+                continue
+
+            # Verifica apenas pelo cargo
+            if servidor['Cargo'] in tr.text:
+                tr.click()
+                encontrado = True
+                break
 
     # Desmarca a mudança de risco
     click(driver, (By.XPATH, '//*[@id="mudanca_de_risco"]'))
@@ -302,3 +387,119 @@ def alocar_setor(driver: webdriver, servidor: dict):
     while driver.find_element(By.ID, "espaco_mensagens").text == "":
         time.sleep(1)
     servidor["Resultado"] = driver.find_element(By.ID, "espaco_mensagens").text
+
+
+def navegar_para_a_lista_de_setores_sgg(driver: webdriver, codigo_estabelecimento: str):
+    """Navega para a lista de setores no sistema SGG."""
+
+    # Navega para a página
+    driver.switch_to.default_content()
+    click(driver, (By.XPATH, "//*[text()='Empresas']"))
+    switch_to_frame(driver, (By.NAME, "iframemeio"))
+    click(driver, (By.XPATH, "//*[contains(text(),'Setor')]"))
+    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+    while not driver.find_elements(By.XPATH, "//*[@value='empresa']"):
+        time.sleep(1)
+        click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+
+    # Filtra pelo estabelecimento
+    while True:
+        try:
+            inputEmpresa = driver.find_element(By.XPATH, "//*[@value='empresa']")
+            if not inputEmpresa.is_selected():
+                inputEmpresa.click()
+            send_keys(driver, (By.ID, "empresa"), codigo_estabelecimento)
+            break
+        except UnexpectedAlertPresentException as e:
+            try:
+                driver.switch_to.alert.accept()
+            except:
+                pass
+            time.sleep(1)
+            continue
+
+    # Pesquisa
+    click(driver, (By.ID, "botao_pesquisar"))
+
+
+def inserir_diferenciacao(driver: webdriver, diferenciacao: dict):
+    """Insere uma diferenciação no sistema SGG."""
+
+    try:
+
+        navegar_para_a_lista_de_setores_sgg(driver, diferenciacao["codigo_estabelecimento"])
+
+        # Acessa o setor
+        try:
+            driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'{diferenciacao['setor']}')]/..").find_element(By.TAG_NAME, "a"))
+        except:
+            if diferenciacao['setor'] == 'SETOR 01- ADMINISTRATIVO':
+                driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, f"//*[contains(text(),'SETOR 01-  ADMINISTRATIVO')]/..").find_element(By.TAG_NAME, "a"))
+            else:
+                raise
+            
+        # Verifica pelo cargo genérico 'ADICIONAR CARGOS/PESSOAS'
+        if len(driver.find_elements(By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]")) > 0:
+            click(driver, (By.XPATH, "//*[contains(text(),'ADICIONAR CARGOS/PESSOAS')]/../td[4]/input[3]"))
+            time.sleep(1)
+
+        # Abre o modal para adicionar o novo cargo
+        click(driver, (By.XPATH, "//*[@data-title='Cadastrar novo cargo']"))
+        switch_to_frame(driver, (By.XPATH, "//*[contains(@id, 'ext-gen')]/iframe"))
+
+        # Adiciona o novo cargo
+        reload_checker = driver.find_element(By.NAME, "descricao_das_atividades")
+        send_keys(driver, (By.NAME, "cargo"), diferenciacao["cargo"], retries=1)
+        send_keys(driver, (By.NAME, "CBO"), diferenciacao["cbo"])
+        click(driver, (By.ID, "check_atividade"))
+        send_keys(driver, (By.NAME, "atividade"), diferenciacao["subtitulo"])
+        time.sleep(2)
+        descricao = diferenciacao["descricao"].replace('\r', '')
+        while reload_checker.get_attribute("value") != descricao:
+            send_keys(driver, (By.NAME, "descricao_das_atividades"), descricao)
+            time.sleep(1)
+        click(driver, (By.XPATH, "//*[@data-title='Salvar']"))
+
+        # Retorna para o frame principal
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "iframemeio"))
+
+        # Fecha o modal
+        click(driver, (By.CLASS_NAME, "x-tool-close"))
+
+        # Verifica se o cargo foi adicionado na tabela de cargos
+        if len(driver.find_element(By.ID, "tab_cargo").find_elements(By.XPATH, f"//*[text()='{diferenciacao['cargo']}']")) == 0:
+
+            # Envia o CBO do cargo
+            encontrado = False
+            send_keys(driver, (By.ID, "cargo_add"), diferenciacao['cbo'])
+            reload_checker = driver.find_elements(By.XPATH, '//*[@id="aux_auto_completa_cargo_add[]_0"]/div')
+            if reload_checker:
+                while True:
+
+                    # Checa se o cargo apareceu na tabela
+                    trs = driver.find_elements(By.XPATH, "//tr[@class='trTabelaListagemTroca' or @class='trTabelaListagem']")
+                    for tr in trs:
+                        if diferenciacao['cargo'].lower() in tr.text.lower() and diferenciacao['cbo'].lower() in tr.text.lower() and diferenciacao['subtitulo'].lower() in tr.text.lower():
+                            tr.click()
+                            encontrado = True
+                            break
+
+                    if encontrado:
+                        break
+
+                    # Muda de página se não encontrou o cargo
+                    click(driver, (By.XPATH, "//*[text()='» Próximos resultados']"), retries=1, exception=False, verbose=False)
+                    WebDriverWait(driver, 3).until(EC.staleness_of(reload_checker[0]))
+                    time.sleep(1) 
+
+        # Salva as alterações
+        click(driver, (By.XPATH, "//*[text()='Editar Cadastro']"))
+
+        # Busca a mensagem de sucesso
+        while driver.find_element(By.ID, "espaco_mensagens").text == "":
+            time.sleep(1)
+        return driver.find_element(By.ID, "espaco_mensagens").text
+    
+    except Exception as e:
+        return str(e)

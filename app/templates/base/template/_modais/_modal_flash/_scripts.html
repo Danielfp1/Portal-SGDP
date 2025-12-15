@@ -5,7 +5,10 @@ Exibe o modal de flash das categorias error, warning e success enviado pelo serv
 #}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        var flashModal = new bootstrap.Modal(document.getElementById("modal"));
-        flashModal.show();
+        const modalElements = document.querySelectorAll('.flash-modal-auto');
+        modalElements.forEach(function(modalElement) {
+            var flashModal = new bootstrap.Modal(modalElement);
+            flashModal.show();
+        });
     });
 </script>

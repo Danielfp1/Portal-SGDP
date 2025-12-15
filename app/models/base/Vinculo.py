@@ -29,13 +29,17 @@ if TYPE_CHECKING:
     from app.models.sistema_de_gratificacao_formacao_avancada.ProcessoVinculo import ProcessoVinculo
     from app.models.sistema_de_cadastro_de_processos.CadastroProcesso import CadastroProcesso
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
-    from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.base.Unidade import Unidade
     from app.models.sistema_de_inclusao.Inclusao import Inclusao
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.Vaga import Vagas
+    from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
+    from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
+    from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
+    from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -74,14 +78,18 @@ class Vinculo(db.Model):
     processo_formacao_avancada_vinculo: Mapped["ProcessoVinculo"] = db.relationship("ProcessoVinculo", back_populates='vinculo')
     processos:                    Mapped[List["CadastroProcesso"]] = db.relationship("CadastroProcesso", back_populates='vinculo')
     dados_cessao_vinculo:         Mapped["CessaoVinculos"] = db.relationship("CessaoVinculos", back_populates='vinculo')
-    registro_diario_oficiais:     Mapped[List["RegistroDiarioOficial"]] = db.relationship("RegistroDiarioOficial", back_populates='vinculo')
     ocorrencias:                  Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia", back_populates='vinculo')
     vinculos_ferias_coletivas:    Mapped[List["VinculosFeriasColetivas"]] = db.relationship("VinculosFeriasColetivas", back_populates='vinculo')
     inclusao:                     Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates='vinculo', foreign_keys="Inclusao.vinculo_id")
     inclusoes_substituicao:       Mapped[List["Inclusao"]] = db.relationship("Inclusao", back_populates="vinculo_substituicao", foreign_keys='Inclusao.substituicao_vinculo_id')
     fcs_servidores:               Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates='vinculo', foreign_keys="FCsServidor.vinculo_id")
     fcs_substituicao:             Mapped[List["FCsServidor"]] = db.relationship("FCsServidor", back_populates="substituicao_vinculo", foreign_keys="FCsServidor.substituicao_vinculo_id")
-    vaga:                        Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='vinculo')
+    vaga:                         Mapped[List["Vagas"]] = db.relationship("Vagas", back_populates='vinculo')
+    afastamentos_lp:              Mapped[List["AfastamentosLp"]] = db.relationship("AfastamentosLp", back_populates='vinculo')
+    quinquenios_lp:               Mapped[List["Quinquenios"]] = db.relationship("Quinquenios", back_populates="vinculo")
+    registros_lp:                 Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
+    ranking_lp:                   Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
+    cargas_horarias_referencias: Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
 
 # =================================================================================================================================================================
 # Métodos da classe
@@ -117,4 +125,4 @@ class Vinculo(db.Model):
     
     @staticmethod
     def vinculos_ativos():
-        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now.date()))
+        return Vinculo.query.filter(or_(Vinculo.data_fim.is_(None), Vinculo.data_fim > datetime.now().date()))

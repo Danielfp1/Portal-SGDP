@@ -3,22 +3,24 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-
-
-# Imports de terceiros
+from datetime import date
 import os
 import time
+
+# Imports de terceiros
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, UnexpectedAlertPresentException
 
 # Imports locais
 from app.config.socketio import socketio
 from app.utils.exceptions import ErroTirarPrintContracheque
-from app.utils.selenium_utils import click, get_table_data, send_keys, clear, switch_to_frame, click_on_invisible_element, select_option, alert_is_present, alert_is_present, switch_to_window, find, remove_implicit_wait_for, get_selected_option
+from app.utils.selenium_utils import *
+from app.utils.rhnet_utils import *
 from app.utils.formatacoes_utils import formatar_cpf
+from app.config.requests import requests_session
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -177,8 +179,21 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
     Inclui um servidor no SFR.
     """
 
-    # Consulta o CPF no SFR
-    consultar_cpf_no_sfr(driver, cpf)
+    try:
+
+        # Consulta o CPF no SFR
+        consultar_cpf_no_sfr(driver, cpf)
+
+    except Exception as e:
+
+        # Verifica se é necessário cadastrar no portal
+        if "é necessário criar um usuário no portal." in str(e):
+            acessar_rhnet(driver, portal='Antigo')
+            dados_cadastro = consulta_servidor_pensionista_previdenciario(driver, cpf)
+            cadastrar_no_portal(dados_cadastro)
+            consultar_cpf_no_sfr(driver, cpf)
+        else:
+            raise e
     
     # Altera o regime, tipo, situação funcional e nível de acesso
     select_option(driver, (By.ID, "formulario:regime"), regime)
@@ -273,15 +288,17 @@ def incluir(driver: webdriver, cpf: str, regime: str, tipo: str, situacao_funcio
         driver.switch_to.alert.accept()
 
     # Espera a atualização da tabela
-    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
-
-    # Verifica por alerta
-    if alert_is_present(driver):
+    try:
+        while reload_checker.is_displayed():
+            time.sleep(1)
+    except UnexpectedAlertPresentException:
         alerta = driver.switch_to.alert
         text = alerta.text
         alerta.accept()
-        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
+        if text != "O horário já está sendo utilizado por este servidor.":
             raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+    except StaleElementReferenceException:
+        pass
 
 
 def dispensar(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
@@ -498,12 +515,289 @@ def alterar_carga_horaria(driver: webdriver, cpf: str, carga_horaria_diaria: str
         driver.switch_to.alert.accept()
 
     # Espera a atualização da tabela
-    WebDriverWait(driver, 30).until(EC.any_of(EC.staleness_of(reload_checker), EC.alert_is_present()))
+    try:
+        while reload_checker.is_displayed():
+            time.sleep(1)
+    except UnexpectedAlertPresentException:
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        if text != "O horário já está sendo utilizado por este servidor.":
+            raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+    except StaleElementReferenceException:
+        pass
+
+
+def cadastrar_no_portal(dados_cadastro: dict) -> None:
+    """
+    Cadastra um usuário no portal Goiás.
+    """
+
+    # Abre outro navegador ainda não autenticado para cadastrar
+    driver = iniciar_chrome()
+    driver.get("https://portal.go.gov.br/pas-acesso-app/app/#/apps") 
+
+    # Clica em Cadastro
+    click_on_invisible_element(driver, (By.XPATH, "//*[text()='Cadastro']"))
+    switch_to_window(driver, -1)
+
+    # Dispensa o tooltip
+    click(driver, (By.XPATH, "//*[text()='Use-o!']"))
+
+    # Preenche dados pessoais
+    send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["nome"])
+    send_keys(driver, (By.NAME, "txtResposta2"), dados_cadastro["data_de_nascimento"]) 
+    click(driver, (By.XPATH, "//*[@value='Pesquisar']"))
+
+    # Espera o próximo campo aparecer
+    while not driver.find_elements(By.NAME, "txtResposta1"):
+        time.sleep(1)
+
+    # Verifica se apareceu para preencher o nome da mae e RG
+    if driver.find_elements(By.XPATH, "//*[text()='Informe o nome completo da sua mãe']"):
+        send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["nome_mae"])
+        send_keys(driver, (By.NAME, "txtResposta2"), dados_cadastro["rg"])
+        click(driver, (By.XPATH, "//*[@value='Consultar']"))
+        time.sleep(1)
+
+    # Verifica se apareceu a mensagem de erro
+    if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
+        mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
+        raise Exception(mensagem)
+
+    # Preenche o CPF
+    send_keys(driver, (By.NAME, "txtResposta1"), dados_cadastro["cpf"], check_value=False)
+    click(driver, (By.XPATH, "//*[@value='Consultar']"))
+
+    # Verifica se apareceu a mensagem de erro
+    while not driver.find_elements(By.NAME, "txtLogin"):
+        time.sleep(1)
+        if driver.find_elements(By.XPATH, "//*[@data-notify-html='mensagemHtml']"):
+            mensagem = driver.find_element(By.XPATH, "//*[@data-notify-html='mensagemHtml']").text
+            raise Exception(mensagem)
+
+    # Cria usuário
+    cpf_apenas_numeros = ''.join(filter(str.isdigit, dados_cadastro["cpf"]))  # Remove os "." e "-" do CPF
+    nomes = dados_cadastro["nome"].split()  # Separa o nome
+    usuario = nomes[0] + "." + nomes[-1] + ".SEDUC"  # Monta o usuario como primeiro + ultimo nome
+    send_keys(driver, (By.NAME, "txtLogin"), usuario)
+    send_keys(driver, (By.NAME, "txtConfirmaLogin"), usuario) 
+    send_keys(driver, (By.NAME, "txtSenha"), cpf_apenas_numeros)
+    send_keys(driver, (By.NAME, "txtConfirmacao"), cpf_apenas_numeros)
+    click(driver, (By.XPATH, "//*[@value='Cadastrar']"))
+
+    # Verifica se foi cadastrado com sucesso
+    if not driver.find_elements(By.CLASS_NAME, "btn-success"):
+        raise Exception("Erro ao cadastrar usuário no portal.")
+    time.sleep(1)
+    driver.quit()
+
+
+def sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: dict = None):
+    """
+    Requisita os dados sugeridos para inserção no SFR. 
+    """
+
+    # Serializa os dados para enviar pela rede
+    if pendencia:
+        pendencia = pendencia.to_dict() if pendencia else None
+        pendencia.pop("criado_em") # remove objeto datetime desnecessário
+        pendencia.pop("atualizado_em") # remove objeto datetime desnecessário
+
+    try:
+
+        # Faz a requisição
+        response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sistema_de_frequencia/sugerir_dados_para_insercao_no_sfr", json={"modulacoes": modulacoes, "pendencia": pendencia})
+        json = response.json()
+
+        # Retorna os dados
+        return json["data"]
+    
+    except Exception as e:
+        raise Exception(json["traceback"])
+    
+
+def alterar_escala_dos_vigias(driver: webdriver, cpf: str, nome: str, nova_escala: str, data_de_inicio: str) -> None:
+    """
+    Altera a escala dos vigias no SFR.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    send_keys(driver, (By.NAME, "formulario:j_id15"), cpf)
+    click(driver, (By.ID, "formulario:botaoConsultar"))
 
     # Verifica por alerta
     if alert_is_present(driver):
         alerta = driver.switch_to.alert
         text = alerta.text
         alerta.accept()
-        if text != "O horário já está sendo utilizado por este servidor." and "A data inicial deve ser maior que" not in text:
-            raise Exception(f"Erro ao adicionar a tabela de horários: {text}")
+        raise Exception(text)
+    
+    # Verifica se o servidor possui escala
+    try:
+        tbody = driver.find_element(By.ID, "formulario:gridConsulta:tbody_element")
+    except NoSuchElementException:
+        escala = criar_escala(driver, cpf, nome, nova_escala, data_de_inicio)
+        acessar_sfr(driver, portal='Portal Antigo')
+        driver.switch_to.default_content()
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+        switch_to_frame(driver, (By.NAME, "principal"))
+        send_keys(driver, (By.NAME, "formulario:j_id15"), escala)
+        click(driver, (By.ID, "formulario:botaoConsultar"))
+
+    # Acessa a escala
+    click(driver, (By.XPATH, "/html/body/div[1]/form/div/table[2]/tbody/tr/td/div[2]/table/tbody/tr/td[3]/a"))
+    click(driver, (By.XPATH, "//*[@value='Calendarios..']"))
+
+    # Altera a escala
+    mesComeco = int(data_de_inicio.split("/")[1]) 
+    diasDeFolgaNoMes = "Pares" if nova_escala == "Ímpares" else "Ímpares"
+    for mes in range(mesComeco, 13):
+
+        # Seleciona o mês/ano
+        send_keys(driver, (By.NAME, "formulario:mesAno"), f"{mes:02d}/{data_de_inicio.split("/")[2]}")
+        click(driver, (By.XPATH, "//*[@value='Consultar']"))
+        time.sleep(1)
+        
+        # Remove todas as folgas
+        click(driver, (By.XPATH, "//*[text()='Dia Útil']/../input"))
+        tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+        tds = tbody.find_elements(By.TAG_NAME, "td")
+        for i in range(9, len(tds)):
+
+            # Verifica se é folga pelo estilo CSS
+            if tds[i].value_of_css_property("background-color") == "rgba(253, 253, 241, 1)":
+                tds[i].click()
+
+            # Atualiza os elementos
+            tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+            tds = tbody.find_elements(By.TAG_NAME, "td")
+
+        # Adiciona as folgas da nova escala
+        click(driver, (By.XPATH, "//*[text()='Folga']/../input"))
+        tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+        tds = tbody.find_elements(By.TAG_NAME, "td")
+        ultimoDiaDoMes = None
+        for i in range(9, len(tds)):
+
+            # Verifica se está nos dias do mês
+            if not tds[i].text.isnumeric():
+                continue
+
+            # Atualiza o último dia do mês
+            ultimoDiaDoMes = int(tds[i].text)
+
+            # Verifica se é par ou ímpar
+            dia = int(tds[i].text)
+            if dia % 2 == 0 and diasDeFolgaNoMes == "Pares":
+                tds[i].click()
+            elif dia % 2 != 0 and diasDeFolgaNoMes == "Ímpares":
+                tds[i].click()
+                
+            # Atualiza os elementos
+            tbody = driver.find_element(By.CLASS_NAME, "cldCalendario")
+            tds = tbody.find_elements(By.TAG_NAME, "td")
+
+        # Salva o mês
+        click(driver, (By.XPATH, "//*[@value='Adicionar']"))
+
+        # Alterna a escala se o mês possuir uma quantia ímpar de dias
+        if ultimoDiaDoMes and ultimoDiaDoMes % 2 != 0:
+            diasDeFolgaNoMes = "Pares" if diasDeFolgaNoMes == "Ímpares" else "Ímpares"
+
+    # Salva a alteração
+    click_on_invisible_element(driver, (By.XPATH, "//*[@value='Confirmar']"))
+    if driver.switch_to.alert.text != "Registro alterado com sucesso!":
+        raise Exception(driver.switch_to.alert.text)
+    driver.switch_to.alert.accept()
+
+
+def criar_escala(driver: webdriver, cpf: str, nome: str, escala: str, data_de_inicio: date) -> str:
+    """
+    Cria uma escala dos vigias no SFR.
+    """
+    
+    # Acessa a página
+    click(driver, (By.XPATH, "//*[@value='Incluir']"))
+
+    # Preenche os dados
+    send_keys(driver, (By.ID, "formulario:focoInicial2"), f"{cpf} {nome.upper()}") # Descrição da escala
+    send_keys(driver, (By.ID, "formulario:numeroHorario"), "1290")  # Tabela de horários da escala
+
+    if escala == "Pares" and data_de_inicio.day == 1:
+        dataTabela = date(data_de_inicio.year, data_de_inicio.month, 2)
+    send_keys(driver, (By.ID, "formulario:campoDataInicio"), dataTabela)
+    send_keys(driver, (By.ID, "formulario:campoDataTermino"), dataTabela)
+    click(driver, (By.XPATH, "//*[@value='Adicionar']"))
+
+    # Vincula servidor à escala
+    click(driver, (By.XPATH, "//*[@value='Confirmar']"))
+    driver.switch_to.alert.accept()
+    click(driver, (By.XPATH, "//*[@value='Servidores..']"))
+    send_keys(driver, (By.ID, "formulario:campoCpfServidor"), cpf)
+    click(driver, (By.XPATH, "//*[@value='...']"))
+
+    if alert_is_present(driver):
+        raise driver.switch_to.alert.text
+    
+    # Confirmações
+    click(driver, (By.ID, "formulario:j_id29"))
+    click(driver, (By.ID, "formulario:botaoConfirmar"))
+    driver.switch_to.alert.accept()
+    time.sleep(0.5)
+    click(driver, (By.ID, "formulario:j_id55"))
+    time.sleep(0.5)
+    click(driver, (By.ID, "formulario:botaoConfirmar"))
+    time.sleep(0.5)
+    driver.switch_to.alert.accept()
+    time.sleep(0.5)
+    
+    # Pega o código mostrado
+    return driver.find_element(By.ID, "formulario:focoInicial").get_attribute("value")
+
+
+def remover_escala_dos_vigias(driver: webdriver, cpf: str, data_de_inicio: str) -> None:
+    """
+    Remove a escala dos vigias no SFR.
+    """
+
+    # Acessa a página
+    acessar_sfr(driver, portal='Portal Antigo')
+    driver.switch_to.default_content()
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Escalas de Horário"]'))
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Busca os dados
+    send_keys(driver, (By.NAME, "formulario:j_id15"), cpf)
+    click(driver, (By.ID, "formulario:botaoConsultar"))
+
+    # Verifica por alerta
+    if alert_is_present(driver):
+        alerta = driver.switch_to.alert
+        text = alerta.text
+        alerta.accept()
+        raise Exception(text)
+    
+    # Verifica se o servidor possui escala
+    try:
+        tbody = driver.find_element(By.ID, "formulario:gridConsulta:tbody_element")
+    except NoSuchElementException:
+        raise Exception("Escala não encontrada para o servidor.")
+
+    # Acessa a escala
+    click(driver, (By.XPATH, "/html/body/div[1]/form/div/table[2]/tbody/tr/td/div[2]/table/tbody/tr/td[3]/a"))
+    click(driver, (By.XPATH, "//*[@value='Calendarios..']"))
+
+    # Altera a escala
+    mesComeco = int(data_de_inicio.split("/")[1]) 
+    for mes in range(mesComeco, 13):
+
+        # Exclui a escala do mês/ano
+        click_on_invisible_element(driver, (By.XPATH, f"//*[text()='{mes:02d}/{data_de_inicio.split("/")[2]}']/../td[2]/a[2]"), retries=2, exception=False)
+        time.sleep(1)

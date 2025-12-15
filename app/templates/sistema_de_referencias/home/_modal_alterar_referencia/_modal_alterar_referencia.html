@@ -1,0 +1,35 @@
+<div class="modal fade" id="modalAlterarReferencia" tabindex="-1" aria-labelledby="modalAlterarReferencia" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_referencias.home_page_alterar_referencia', **request.args) }}" method="POST" id="modalAlterarReferenciaForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalAlterarReferencia">Alterar referência</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" id="referencia_id" name="referencia_id">
+                    <label for="referencia" class="form-label">Referência</label>
+                    <input type="text" class="form-control mb-3" disabled id="referencia" name="referencia">
+                    <label for="comparativos_de_diferencias" class="form-label">Comparativo de Diferenças</label>
+                    <input type="text" class="form-control mb-3" disabled id="comparativos_de_diferencias" name="comparativo_de_diferencias">
+                    <label for="comparativos" class="form-label">Comparativos</label>
+                    <input type="text" class="form-control mb-3" disabled id="comparativos" name="comparativos">
+                    <label for="Bloqueios" class="form-label">Bloqueios</label>
+                    <input type="text" class="form-control mb-3" disabled id="Bloqueios" name="Bloqueios">
+                    <label for="Entrega_Tesouro" class="form-label">Entrega Tesouro</label>
+                    <input type="text" class="form-control mb-3" disabled id="Entrega_Tesouro" name="Entrega_Tesouro">
+                    <label for="Fechamento_Real_da_Folha_de_Pagamento" class="form-label">Fechamento Real da Folha de Pagamento</label>
+                    <input type="date" class="form-control mb-3" id="Fechamento_Real_da_Folha_de_Pagamento" name="Fechamento_Real_da_Folha_de_Pagamento">
+                    <label for="Fechamento_Real_da_Frequencia" class="form-label">Fechamento Real da Frequência</label>
+                    <input type="date" class="form-control mb-3" id="Fechamento_Real_da_Frequencia" name="Fechamento_Real_da_Frequencia">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

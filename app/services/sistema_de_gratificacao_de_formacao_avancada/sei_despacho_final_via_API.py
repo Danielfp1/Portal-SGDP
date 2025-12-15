@@ -40,25 +40,26 @@ def gerar_despacho_sei(data):
     dia = hoje.day
 
     # Se dia for maior que 24 leva em consideração a referência do prox mês
-    if dia >= 24:
+    # if dia >= 20:
+    if dia >= 12:
+        mes += 1
         if mes == 12:
             # Tratativa para aumentar o ano
             mes = 1
             ano += 1
         
-        mes += 1
 
     # Define o nome do mês 
     mes = calendar.month_name[mes]
     
     # Define a unidade responsável pela inserção do documento
-    idUnidade = "15916"
+    idUnidade = "11159"
     
     # Inicia a instânia do driver (usa depois pra assinar e baixar)
     with iniciar_chrome() as driver:
         
         # Realiza o login no sei
-        realizar_login_with_credentials(driver, os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+        realizar_login_with_credentials(driver, os.getenv("usuario_SEI"), os.getenv("senha_SEI"))
 
         # Aguarda um momento
         time.sleep(1)
@@ -67,8 +68,8 @@ def gerar_despacho_sei(data):
         verificar_por_aviso(driver)
 
         # Verifica a unidade e se necessário faz a troca
-        if not driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == "SEDUC/SGDP-15916":
-            trocar_unidade(driver, "SEDUC/SGDP-15916")
+        if not driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == "SEDUC/GEFOP-11159":
+            trocar_unidade(driver, "SEDUC/GEFOP-11159")
 
         for processo in data["data"]:
             
@@ -181,7 +182,7 @@ def gerar_despacho_sei(data):
                             raise Exception(f"Erro ao incluir print no processo: {mensagem_erro}")
                         
                 # Lê o conteúdo do arquivo HTML e armazena em 'corpoTexto'
-                with open(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
+                with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Despacho_Final-Gratificacao.html", "r", encoding="utf-8") as f:
                     corpoTexto = f.read()
                     
                 # Tira as quebras de linha (\n) da string
@@ -195,7 +196,7 @@ def gerar_despacho_sei(data):
                 corpoTextoProcessado = corpoTextoProcessado.replace("@titulo@", titulo)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@porcentagem@", porcentagem)
                 corpoTextoProcessado = corpoTextoProcessado.replace("@mes_ref@", mes_ref)
-                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'])
+                corpoTextoProcessado = corpoTextoProcessado.replace("@nome_unidade_superior@", processo['vinculos'][0]['nome_unidade_superior'] if processo['vinculos'][0]['nome_unidade_superior'] != "GABINETE DO SECRETÁRIO" else processo['vinculos'][0]['unidade'])
                 
                 assunto = '<p class="Texto_Alinhado_Esquerda"> <b>Assunto: Gratificação de Formação Avançada</b></p>'
                 
@@ -232,8 +233,10 @@ def gerar_despacho_sei(data):
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
                 
+                time.sleep(2)
                 driver.get(link_despacho)
                 driver.switch_to.default_content()
+                time.sleep(2)
 
                 # Verifica e cria o diretório se não existir
                 os.makedirs(caminhoDespachos, exist_ok=True)
@@ -242,15 +245,20 @@ def gerar_despacho_sei(data):
                 salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
 
                 # Se a unidade superior for o gabinete, encaminha para a lotação:
-                if '00405' in unidades:
-                    unidades.remove('00405')
-                    unidades.append(processo['vinculos'][0]['mdl'])
+                if '00405' in unidades or '405' in unidades:
+                    unidades.remove('00405') if '00405' in unidades else unidades.remove('405')
+                    unidades.append(f'{processo['vinculos'][0]['mdl']:05}')
                 
                 # Encaminha o processo para as demais unidades
                 unidades.append('SEDUC/SUCA-06627')
-                unidades.append('SEDUC/GEFOP-11159')
+                # unidades.append('SEDUC/GEFOP-11159') Retirado pq já está na unidade
                 
-                enviar_processo(driver, unidades)
+                # Faz o encaminhamento do processo para as unidades respectivas
+                try:
+                    enviar_processo(driver, unidades, manter_processo_aberto=True)
+                except Exception as e:
+                    atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao encaminhar no processo SEI")
+                    continue
 
                 # Atualiza o registro com o status de sucesso
                 continuar = atualizar_registro(processo['id'], processo['processo'], "Documento gerado com sucesso")

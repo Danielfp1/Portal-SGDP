@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_inclusao.Vaga import Vaga
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+    from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
+    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -46,6 +48,8 @@ class Cargo(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    cargo_grupo:   Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
-    vinculos:      Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')
-    historico_vagas: Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='cargo')
+    cargo_grupo:                      Mapped["CargoGrupo"] = db.relationship("CargoGrupo", back_populates='cargos')
+    vinculos:                         Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')
+    historico_vagas:                  Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='cargo')
+    contratos:                        Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='cargo')
+    cargas_horarias_referencias:      Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='cargo')

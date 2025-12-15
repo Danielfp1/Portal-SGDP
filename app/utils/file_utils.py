@@ -12,12 +12,40 @@ import shutil
 
 # Imports de terceiros
 import PyPDF2
+import tkinter as tk
+from tkinter import filedialog
 
 # Imports locais
 
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
+
+def select_file() -> str:
+    """Opens a file dialog for the user to select a file."""
+
+    # Set up the Tkinter root and hide the main window
+    root = tk.Tk()
+    root.withdraw()  # Hide the main window
+
+    # Create a topmost temporary window to be the parent
+    parent = tk.Toplevel(root)
+    parent.attributes('-topmost', True)
+    parent.withdraw()  # Hide the parent window itself
+
+    file_path = filedialog.askopenfilename(
+        title="Selecione o arquivo.",
+        filetypes=(("Text files", "*.xlsx"), ("All files", "*.*")),
+        parent=parent
+    )
+
+    # Return the selected file path or raise an exception if no file was selected
+    if file_path:
+        return file_path
+    
+    else:
+        raise Exception("Nenhum arquivo selecionado.")
+    
 
 def remover(filepath: str) -> bool:
     """

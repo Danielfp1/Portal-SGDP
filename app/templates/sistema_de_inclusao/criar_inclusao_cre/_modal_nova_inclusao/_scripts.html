@@ -19,6 +19,7 @@
     // chama a validação de inscrição se mudar os campos que importam
     metodo.addEventListener('change', validaInscricao);
     disciplina.addEventListener('change', validaInscricao);
+    municipio.addEventListener('change', validaInscricao);
 
     // valida o preenchimento do resto
     document.getElementById('modalNovaInclusaoForm').addEventListener('input', validaCamposObrigatorios);
@@ -47,7 +48,8 @@
         const processoIdResp = await fetch("{{ url_for('sistema_do_processo_seletivo_simplificado.consultar_processo_ativo', **request.args) }}");
         const processoId = await processoIdResp.text();
 
-        console.log(processoId)
+        // verifica se preencheu o necessário pra validar (se tem disciplina então é 36)
+        if (!valorMetodoInclusao || !valorDisciplina || !optionMunicipio) return false;
         
         let regioes = [];
         try {
@@ -56,9 +58,6 @@
             console.error("Erro ao ler regiões:", err);
             return false;
         }
-
-        // verifica se preencheu o necessário pra validar (se tem disciplina então é 36)
-        if (!valorMetodoInclusao || !valorDisciplina) return false;
 
         // itera sobre as regioes do municipio pra ver se uma tem inscriçao no processo seletivo
         for (const regiao of regioes){

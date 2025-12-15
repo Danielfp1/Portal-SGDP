@@ -17,6 +17,97 @@ from flask import session
 from app.config.requests import requests_session
 
 
+def requisicao_set_authentication_token():
+    
+    # Requisição de login
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
+        json={"username": os.getenv("USUARIO_PORTAL_SGDP_DESENVOLVEDOR"),"password": os.getenv("SENHA_PORTAL_SGDP_DESENVOLVEDOR")},)
+    json = response.json()
+    
+    # Obtém o token JWT
+    token = json.get("jwt")
+    requests_session.headers.update({'Authorization': f'Bearer {token}'})   
+    
+    # Retorna o token JWT
+    return token 
+    
+    
+def requisicao_login(usuario, senha):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/login_api/autenticacao',
+        json={
+            "username": usuario,
+            "password": senha
+        }
+    )
+    
+    return response
+
+
+def get_token():
+    usuario = os.getenv("usuario_SEI")
+    senha = os.getenv("senha_SEI")
+    response = requisicao_login(usuario, senha)
+    response.raise_for_status()
+
+    data = response.json()
+    token = data.get("jwt")
+
+    if not token:
+        raise ValueError("Token JWT não encontrado na resposta.")
+
+    return token
+
+def requisicao_gerar_processo(
+    id_unidade,
+    procedimento,
+    documentos=None,
+    procedimentos_relacionados=None,
+    unidades_envio=None,
+    sin_manter_aberto_unidade="S",
+    sin_enviar_email_notificacao="N",
+    data_retorno_programado=None,
+    dias_retorno_programado=None,
+    sin_dias_uteis_retorno_programado="N",
+    id_marcador=None,
+    texto_marcador=None,
+    data_controle_prazo=None,
+    dias_controle_prazo=None,
+    sin_dias_uteis_controle_prazo="N"
+):
+    """
+    Gera um novo procedimento (processo) no SEI.
+    """
+    
+    payload = {k: v for k, v in {
+        "IdUnidade": id_unidade,
+        "Procedimento": procedimento,
+        "Documentos": documentos,
+        "ProcedimentosRelacionados": procedimentos_relacionados,
+        "UnidadesEnvio": unidades_envio,
+        "SinManterAbertoUnidade": sin_manter_aberto_unidade,
+        "SinEnviarEmailNotificacao": sin_enviar_email_notificacao,
+        "DataRetornoProgramado": data_retorno_programado,
+        "DiasRetornoProgramado": dias_retorno_programado,
+        "SinDiasUteisRetornoProgramado": sin_dias_uteis_retorno_programado,
+        "IdMarcador": id_marcador,
+        "TextoMarcador": texto_marcador,
+        "DataControlePrazo": data_controle_prazo,
+        "DiasControlePrazo": dias_controle_prazo,
+        "SinDiasUteisControlePrazo": sin_dias_uteis_controle_prazo
+    }.items() if v is not None and v != ""}
+
+
+    response = requests_session.post(
+        'https://sgdp.dev.educacao.go.gov.br/api/sei_api/gerar_procedimento',
+        json=payload,
+        headers={'Authorization': f'Bearer {get_token()}'}
+    )
+    return response
+
+
+
 def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarAssuntos="N", SinRetornarInteressados="N", SinRetornarObservacoes="N", SinRetornarAndamentoGeracao="N", SinRetornarAndamentoConclusao="N", SinRetornarUltimoAndamento="N", SinRetornarUnidadesProcedimentoAberto="N", SinRetornarProcedimentosRelacionados="N", SinRetornarProcedimentosAnexados="N"):
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/consultar_procedimento',
@@ -36,6 +127,15 @@ def requisicao_consultar_processo(idUnidade, protocoloProcedimento, SinRetornarA
     )
     return response
 
+def requisicao_concluir_processo(idUnidade, protocoloProcedimento):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/concluir_processo',
+        json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": protocoloProcedimento
+        },
+    )
+    return response
 
 def requisicao_enviar_processo(idUnidade, protocoloProcedimento, unidadesDestino, SinManterAbertoUnidade="S", SinRemoverAnotacao="N", SinEnviarEmailNotificacao="N", DataRetornoProgramado=None, DiasRetornoProgramado=None, SinDiasUteisRetornoProgramado="N", SinReabrir="S"):
     response = requests_session.post(
@@ -151,6 +251,8 @@ def requisicao_incluir_parecer(idUnidade, processo, nome, assunto, corpoTexto, d
                 "Tipo": "G",
                 "IdSerie": 9340,
                 "Descricao": descricao,
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Interessados":  [
                     {"Nome": nome}
                 ],
@@ -176,6 +278,8 @@ def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, 
                 "Tipo": "G",
                 "IdSerie": 291,
                 "Descricao": descricao,
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Interessados":  [
                     {"Nome": nome}
                 ],
@@ -184,6 +288,30 @@ def requisicao_incluir_despacho(idUnidade, processo, nome, assunto, corpoTexto, 
                     {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
                     {"Nome": 'Data do Documento', 'Conteudo': ""},
                     {"Nome": 'Nome e cargo/função do servidor', 'Conteudo': assinatura}
+                ]
+            }
+        },
+    )
+
+    return response
+
+
+def requisicao_incluir_calculo_media_carga_horaria(processo, corpoTexto):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": 6631,
+            "Documento": {
+                "IdProcedimento": processo,
+                "Tipo": "G",
+                "IdSerie": 5840,
+                "Descricao": "Cálculo inserido via API",
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
+                "ConteudoSecoes": [
+                    {"Nome": 'Corpo do Texto', 'Conteudo': corpoTexto},
+                    {"Nome": 'Data do documento', 'Conteudo': ""},
+                    {"Nome": 'Rodapé', 'Conteudo': ""}
                 ]
             }
         },
@@ -236,6 +364,8 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
                 "NomeArvore": nomeArvore,
                 "Data": datetime.now().strftime("%d/%m/%Y"),
                 "Descricao": "Documento inserido via API",
+                "NivelAcesso": 1,
+                "IdHipoteseLegal": 19,
                 "Remetente": {"Nome": "PSGDP"},
                 "NomeArquivo": nomeArquivo,
                 "Conteudo": base64_string
@@ -248,7 +378,7 @@ def requisicao_incluir_anexo(idUnidade, tipo, idProcedimento, idSerie, nomeArqui
 
 def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpoTexto, descricao, numero_portaria):
     
-    response = requests.post(
+    response = requests_session.post(
         'https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento', 
         json={
             "IdUnidade": idUnidade,
@@ -278,10 +408,60 @@ def requisicao_incluir_portaria_progressao_horizontal(idUnidade, processo, corpo
                     }
                 ]
             }
-        }, 
-        headers={'Authorization': f'Bearer {get_token()}'}
+        },
     )
 
     return response
 
 
+def requisicao_atribuir_processo(idUnidade, processo, idUsuario):
+    """
+    Atribui um processo a um usuário específico.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+        idUsuario (int): ID do usuário ao qual o processo será atribuído.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/atribuir_processo', json={
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": processo,
+            "IdUsuario": idUsuario},)
+    json = response.json()
+    return json
+
+
+def requisicao_listar_processos_unidade(idUnidade):
+    """
+    Lista os processos de uma unidade específica.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/listar_processos', json={
+            "IdUnidade": idUnidade,
+            "DataFinal": datetime.now().strftime("%d/%m/%Y")},)
+    json = response.json()
+    return json
+
+
+def requisicao_listar_documentos_processo(idUnidade, processo):
+    """
+    Lista os documentos de um processo específico.
+    Args:
+        idUnidade (int): ID da unidade onde o processo está localizado.
+        processo (str): Protocolo do processo a ser atribuído.
+    Returns:
+        dict: Resposta da API com o resultado da atribuição.
+    """
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sei_api/listar_documentos', json={
+            "IdUnidade": idUnidade,
+            "ProtocoloFormatado": processo,
+    })
+    json = response.json()
+    return json

@@ -23,7 +23,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 
 # Imports locais
 from app.config.socketio import socketio
-from app.utils.selenium_utils import alert_is_present, click, send_keys, clear, select_option, switch_to_frame, find, wait_for_staleness_or_timeout, switch_to_window, get_table_data, remove_implicit_wait_for
+from app.utils.selenium_utils import *
 from app.utils.exceptions import ErroAnexarDocumento, ErroBuscarProcessoSei, ErroRealizarLoginSei, ErroTrocarUnidadeSei, ErroReabrirProcessoSei, ErroIncluirDocumentoSei, ErroLinkDocumentoSei, ErroEnviarProcessoSei
 
 # Relaiza o login no SEI 
@@ -59,8 +59,9 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
 
     # Verifica se o login foi realizado com sucesso
     WebDriverWait(driver, 5).until(EC.any_of(
-        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),
-        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]'))))
+        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
 
     # Verifica se o login foi realizado com sucesso
     if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
@@ -205,7 +206,7 @@ def trocar_unidade(driver: webdriver, unidade: str, exception: bool = True):
     # Verifica se a troca foi bem sucedida
     while True:
         try:
-            
+            time.sleep(2)
             if driver.find_element(By.ID, "lnkInfraUnidade").get_attribute("textContent") == unidade:
                 return True
             else:
@@ -394,6 +395,9 @@ def verificar_por_aviso(driver: webdriver, fechar_aviso: bool = True):
 
     if len(driver.find_elements(By.CSS_SELECTOR, "[title='Fechar janela (ESC)']")) != 0:
         if fechar_aviso:
+            switch_to_frame(driver, (By.NAME, "modal-frame"))
+            click_on_invisible_element(driver, (By.NAME, "chkNovidade"))
+            driver.switch_to.default_content()
             click(driver, (By.CSS_SELECTOR, "[title='Fechar janela (ESC)']"))
         return True
     
@@ -794,7 +798,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
         
         for unidade in unidades:
             # Digita código da unidade
-            send_keys(driver, (By.ID, "txtUnidade"), unidade)
+            send_keys(driver, (By.ID, "txtUnidade"), unidade, check_value=False)
             # Aguarda busca do código
             WebDriverWait(driver, 5).until(EC.visibility_of_element_located((By.XPATH, "//*[@id='divInfraAjaxtxtUnidade']/ul/li/a")))
             # Seleciona unidade
@@ -802,7 +806,7 @@ def enviar_processo(driver: webdriver, unidades: list, manter_processo_aberto: b
             time.sleep(.5)
         if manter_processo_aberto:
             # Mantém o processo aberto
-            click(driver, (By.ID, "chkSinManterAberto"))
+            click(driver, (By.CSS_SELECTOR, "label[for='chkSinManterAberto']"))
         # Envia o processo
         driver.find_element(By.NAME, "sbmEnviar").click()
     except Exception as e:
@@ -825,6 +829,9 @@ def salvar_documento_pdf(driver: webdriver, documento, caminho):
     Returns:
         bool: Indica se o processo foi enviado foi salvo com sucesso.
     """ 
+    # Chama a função para abrir a arvore caso necessário
+    abrir_arvore(driver)
+
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
 
@@ -1096,3 +1103,21 @@ def buscar_processos_abertos_unidade(driver: webdriver, unidade: str):
             break
 
     return processos
+
+def abrir_arvore(driver: webdriver):
+    """
+    Função que extende a arvore sempre que estiver recolhida
+    """
+    try:
+        # Muda o frame para o da arvore
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "ifrArvore"))
+        
+        element = WebDriverWait(driver, 5).until(
+            EC.visibility_of_element_located((By.XPATH, "//*[@title='Abrir todas as Pastas']"))
+            )
+
+        click(driver, (By.XPATH, "//*[@title='Abrir todas as Pastas']"))
+
+    except:
+        pass

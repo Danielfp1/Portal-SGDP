@@ -3,7 +3,7 @@
 {% block content %}
 
     {# Título da coordenação regional #}
-    <h1 class="text-center fw-bold my-3">AJUSTES SFR</h1>
+    <h1 class="text-center fw-bold my-3">CONSULTAS SFR</h1>
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.consultar_servidor_page', **request.args) }}" method="GET">
@@ -90,6 +90,7 @@
                             <tr>
                                 <th scope="col">Vínculo</th>
                                 <th scope="col">Unidade</th>
+                                <th scope="col">INEP</th>
                                 <th scope="col">Tipo de Unidade</th>
                                 <th scope="col">Função</th>
                                 <th scope="col">Carga horária</th>
@@ -99,7 +100,7 @@
                         <tbody id="modulacoes_tbody">
                             {% if not data.modulacoes or data.modulacoes|length == 0 %}
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">
+                                    <td colspan="7" class="text-center text-muted py-4">
                                         <i class="fas fa-info-circle me-2"></i>
                                         Nenhuma modulação ativa encontrada.
                                     </td>
@@ -109,6 +110,7 @@
                                 <tr>
                                     <td>{{ modulacao.vinculo }}</td>
                                     <td>{{ modulacao.unidade.mdl }} - {{ modulacao.unidade.nome_folha }}</td>
+                                    <td>{{ modulacao.unidade.inep or "" }}</td>
                                     <td>{{ modulacao.unidade.caracteristica or "" }}</td>
                                     <td>{{ modulacao.funcao.id }} - {{ modulacao.funcao.descricao }}</td>
                                     <td class="text-center">{{ modulacao.carga_horaria }}</td>

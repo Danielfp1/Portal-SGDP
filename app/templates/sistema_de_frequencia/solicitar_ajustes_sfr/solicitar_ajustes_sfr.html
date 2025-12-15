@@ -1,0 +1,125 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Título da coordenação regional #}
+    <h1 class="text-center fw-bold my-3">SOLICITAÇÕES SFR</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', **request.args) }}" method="GET">
+        <select class="btn border p-2 text-start ps-3" name="status" id="status">
+            <option value="Pendente" {% if request.args.get('status') == "Pendente" %}selected{% endif %}>Pendente</option>
+            <option value="Concluído" {% if request.args.get('status') == "Concluído" %}selected{% endif %}>Concluído</option>
+            <option value="Todas" {% if request.args.get('status') == "Todas" %}selected{% endif %}>Todas</option>
+        </select>
+        <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    <div class="d-flex justify-content-end">
+        <a href="https://seducgogov-my.sharepoint.com/:b:/g/personal/enzo_nascimento_seduc_go_gov_br/EU1MCogmHA5Ai3FmIqrsj3IB8wTdqaDIDfDAZax7k9JRuw?e=5kzR4j" target="_blank" class="btn btn-link text-decoration-none text-custom-green-3 d-flex">
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/info.svg') }}" alt="Voltar" height="20" class="mt-1 bg-success rounded-circle me-1">Aprenda a fazer uma solicitação aqui.
+        </a>
+    </div>
+
+
+    {# Tabela de inclusões #}
+    <div class="table-responsive my-3" style="max-height: calc(90vh - 300px); overflow-y: auto; border: 1px solid #ccc;">
+        <table class="table table-striped table-bordered table-hover">
+            <thead class="container" style="position: sticky; top: 0;">
+                <tr class="row-cols-auto">
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Data da solicitação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Usuário</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF Servidor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Nome Servidor</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Tipo de alteração</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Status</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Ações</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% if solicitacoes|length == 0 %}
+                    <tr>
+                        <td colspan="8" class="text-center">Nenhuma solicitação encontrada.</td>
+                    </tr>
+                {% else %}
+                    {% for solicitacao in solicitacoes %}
+                            <tr id="solicitacao-{{ solicitacao.id }}" 
+                                {% if solicitacao.status == 'Erro' and solicitacao.observacao %}
+                                data-bs-toggle="tooltip" 
+                                data-bs-placement="top"
+                                data-bs-custom-class="custom-tooltip"
+                                data-bs-title="{{ solicitacao.observacao }}"
+                                {% endif %}>
+                                <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
+                                <td class="text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.nome }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.tipo }}</td>
+                                <td class="align-middle text-nowrap py-0 text-uppercase" id="status-solicitacao-{{ solicitacao.id }}">{%if solicitacao.status == 'Concluído' %}{{ solicitacao.status }}{% else %}PENDENTE{% endif %}</td>
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    <button class="
+                                    {% if solicitacao.status != 'Concluído' %}
+                                        btn-primary
+                                    {% else %}
+                                        {% if solicitacao.observacao_para_afin %}
+                                            btn-warning
+                                        {% else %}
+                                            disabled btn-secondary
+                                        {% endif %}
+                                    {% endif %} text-decoration-none btn px-3 py-0" onclick="abrirModalAjuste('{{ solicitacao.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/info.svg') }}" style="width: 16px; height: 16px;">
+                                    </button>
+                                    <button class="{% if solicitacao.status == 'Concluído' %}disabled btn-secondary{% else %}btn-danger{% endif %} text-decoration-none btn px-3 py-0" onclick="excluirAjuste('{{ solicitacao.id }}')">
+                                        <img src="{{ url_for('static', filename='sistema_de_frequencia/solicitar_ajustes_sfr/Lixo.svg') }}" style="width: 16px; height: 16px;">
+                                    </button>
+                                </td>
+                            </tr>
+                    {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo;</a>
+            </li>
+            <li class="page-link border-0">
+                <input id="page_input" type="number" value="{{ page }}" style="max-width: 50px;" onchange="irParaPagina(this.value, {{ pages }})"> de <span id="total_paginas">{{ pages }}</span>
+            </li>
+            <li class="page-item {% if page == pages %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.solicitar_ajustes_sfr_page', status=status, query=query, page=page+1) }}">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_frequencia.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" onclick="abrirModalAjuste()">
+            <span>Novo ajuste</span>
+            <img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/arrow-right.svg') }}" height="20" class="mt-1">
+        </button>
+    </div>
+
+    {% include 'sistema_de_frequencia/solicitar_ajustes_sfr/_modal_solicitacao_ajuste/_modal_solicitacao_ajuste.html' %}
+    {% include 'sistema_de_frequencia/solicitar_ajustes_sfr/_scripts.html' %}
+
+{% endblock %}

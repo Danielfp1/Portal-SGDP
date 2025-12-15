@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_fcs.Especifica import Especifica
     from app.models.base.Rubrica import Rubrica
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+    from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
 
 # =================================================================================================================================================================
 # Model de Ocorrência do RHNet
@@ -24,6 +25,7 @@ class Ramificada(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_especifica: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_ESPECIFICAS.id"))
     id_rubrica: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS.id"), nullable=True)
+    id_ramificada_antiga: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_RAMIFICADO.id"), nullable=True)
     
     # Identificadores
     cod_ocorrencia: Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Código da ocorrência no RHNet
@@ -48,3 +50,4 @@ class Ramificada(db.Model):
     especifica: Mapped["Especifica"] = relationship("Especifica", back_populates="ramificadas")
     rubrica: Mapped[Optional["Rubrica"]] = relationship("Rubrica")
     historico_vagas: Mapped[List["Historico_Vagas"]] = relationship("Historico_Vagas", back_populates="ramificada")
+    ramificada_antiga: Mapped[Optional["FCsRamificadas"]] = relationship("FCsRamificadas", back_populates="ramificada_nova")

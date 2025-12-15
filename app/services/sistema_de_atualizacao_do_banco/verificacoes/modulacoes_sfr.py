@@ -18,12 +18,14 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.config.db import db
 from app.models.base.Servidor import Servidor
 from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
 from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
 from app.utils.db_utils import set_ultima_atualizacao
 from app.utils.pandas_utils import return_diff, diff_to_return_updates, diff_updates_to_html
 from app.utils.selenium_utils import iniciar_chrome
 from app.utils.mdl_utils import consultar_modulacao_servidor, realizar_login
 from sqlalchemy import cast, Date
+from app.utils.sfr_utils import sugerir_dados_para_insercao_no_sfr
 from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
     PATH_MODULACOES_ANALITICO
 )
@@ -61,7 +63,7 @@ def _calcular_diferencas(df_atual, df_antigo):
 def _obter_dados():
 
     # Ordena os arquivos da modulação pela data de modificação mais recente
-    directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\documentos\Sistema de Frequência\Analítico"
+    directory_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Frequência\Analítico"
     files = [os.path.join(directory_path, name) for name in os.listdir(directory_path)]
     files.sort(key=os.path.getctime)
 
@@ -73,183 +75,6 @@ def _obter_dados():
     return diff
 
 
-def _sugerir_dados_para_insercao_no_sfr(modulacoes: dict = None, pendencia: PendenciaSFR = None) -> dict:
-    """
-    Sugere os dados para inserção no SFR com base nos dados coletados do MDL.
-
-    Argumentos:
-        modulacoes (list): Lista de dicionários com os dados coletados do MDL pela função consultar_modulacao_servidor.
-
-    Retorna:
-        dict: Dicionário com os dados sugeridos para inserção no SFR.
-    """
-
-    # Inicializa as modulações
-    if pendencia:
-        modulacoes = pendencia.dados["modulacoes"]
-
-    # Percorre as modulações dos diferentes vínculos, se houver múltiplos vínculos, para verificar qual deve registrar frequência
-    for vinculo, modulacao in modulacoes.items():
-
-        # Inicializa a sugestão
-        sugestao = {}
-
-        # Sugestões genéricas
-        sugestao["situacao_funcional"] = "Ativo"
-        sugestao["regime"] = "Estatutário"
-        sugestao["tipo"] = "Civil Efetivo"
-        sugestao["carga_horaria_diaria"] = "08:00"
-        sugestao["carga_horaria_semanal"] = "40"
-        sugestao["carga_horaria_semanal_flag"] = 0 # campo de controle para comparação de múltiplos vínculos
-        sugestao["tabela_de_horarios"] = "3698"
-        sugestao["nivel_de_acesso"] = "Somente próprios dados"
-        sugestao["perfil_para_ocorrencia"] = "Servidor"
-        sugestao["dispensa_de_ponto"] = False
-        sugestao["buscar_maquinas_especificas"] = False
-        sugestao["modulado"] = True
-
-        # Verifica se o servidor está modulado
-        if not modulacao.get("resumo"):
-            sugestao["modulado"] = False
-            modulacao["sugestao"] = sugestao
-            continue
-
-        # Verifica o cargo
-        sugestao["cargo"] = modulacao["cargo"]["vinculo"] if modulacao.get("cargo") else ""
-
-        # Verifica a lotação principal
-        if modulacao.get("lotacoes"):
-            for lotacao in modulacao.get("lotacoes"):
-                if lotacao["tipo_lotacao"] == "Principal":
-                    sugestao["lotacao"] = lotacao["unidade"]
-                    sugestao["data_de_inicio"] = lotacao["data_inicial"] # começa considerando a data de início da lotação
-                    sugestao["maquinas_de_ponto"] = lotacao["inep"] # começa considerando apenas o inep da lotação principal para definir as máquinas de ponto
-                    tipo_unidade = lotacao["tipo_unidade"]
-                    break
-
-        # Verifica a carga horária
-        if modulacao.get("resumo"):
-            for modulacao_resumo in modulacao.get("resumo"):
-
-                # Verifica se se trata de um professor em unidade de tempo integral
-                if modulacao_resumo["modulacao"] == "Regência" and modulacao_resumo["integral"] != '-':
-                    sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
-                    if tipo_unidade == "Tempo Integral Misto - 7h e parcial" or tipo_unidade == "Tempo Integral - 7h":
-                        sugestao["carga_horaria_semanal"] = "30"
-                        sugestao["carga_horaria_semanal_flag"] = 30
-                        sugestao["carga_horaria_diaria"] = "06:00"
-                        sugestao["tabela_de_horarios"] = "3863" if any(d.get('turno') == 'MAT.' for d in modulacao["funcoes_regencia"]) else "3864"
-                        
-                        # Especificidades dessas unidades
-                        if sugestao["lotacao"] == "22476 - CENTRO DE ENSINO EM PERÍODO INTEGRAL DO ESPORTE / CRE-GOIÂNIA":
-                            sugestao["tabela_de_horarios"] = "3901"
-                        elif sugestao["lotacao"] == "13505 - COL EST VALPARAIZO / CRE-NOVO GAMA":
-                            sugestao["tabela_de_horarios"] = "3902"
-
-                    elif tipo_unidade == "Tempo Integral - 9h":
-                        sugestao["carga_horaria_semanal"] = "40"
-                        sugestao["carga_horaria_semanal_flag"] = 40
-                        sugestao["carga_horaria_diaria"] = "08:00"
-                        sugestao["tabela_de_horarios"] = "3744"
-                    elif tipo_unidade == "Tempo Integral - duplo 7h":
-                        sugestao["carga_horaria_semanal"] = "40"
-                        sugestao["carga_horaria_semanal_flag"] = 40
-                        sugestao["carga_horaria_diaria"] = "08:00"
-                        sugestao["tabela_de_horarios"] = "3698"
-                    break
-
-                # Verifica a carga horária das funções administrativas e de magistério
-                if modulacao_resumo["modulacao"] == "ADM/MAG":
-                    sugestao["carga_horaria_semanal"] = modulacao_resumo["total"]
-                    sugestao["carga_horaria_diaria"] = "08:00" if modulacao_resumo["total"] == "40" else "06:00" if modulacao_resumo["total"] == "30" else "04:00" if modulacao_resumo["total"] == "20" else "08:00"
-                    sugestao["carga_horaria_semanal_flag"] = int(modulacao_resumo["total"])
-                    sugestao["tabela_de_horarios"] = "3698" if sugestao["carga_horaria_diaria"] == "08:00" else "3279" if sugestao["carga_horaria_diaria"] == "06:00" else "3623"
-                    sugestao["data_de_inicio"] = modulacao["funcoes_adm_mag"][0]["data_inicial"] if modulacao.get("funcoes_adm_mag") else sugestao["data_de_inicio"]
-                    break
-                
-                # Adiciona dispensa de ponto para os professores que não possuem aulas em turmas integrais
-                if modulacao_resumo["modulacao"] == "Regência":
-                    
-                    # Verifica se o servidor não possui outra função de adm/mag ou programas antes de adicionar uma dispensa
-                    if not any(d for d in modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_programas", [])):
-                        sugestao["dispensa_de_ponto"] = False if any(d.get('tipo_turma') == 'Integral' or d.get('tipo_turma') == 'Não possui aulas cadastradas.' for d in modulacao.get("funcoes_regencia", [{'tipo_turma': 'Não possui aulas cadastradas.'}])) else True
-                        sugestao["data_de_inicio"] = max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_regencia"])
-
-                    # Os programas aparecem como Regência no resumo, mas não são regência
-                    if modulacao.get("funcoes_programas", []):
-                        sugestao["dispensa_de_ponto"] = False
-                        sugestao["data_de_inicio"] = max(sugestao["data_de_inicio"], max(datetime.strptime(funcao["data_inicial"], "%d/%m/%Y").strftime("%d/%m/%Y") for funcao in modulacao["funcoes_programas"]))
-
-        # Verifica peculariadades de cada função
-        if modulacao.get("funcoes_adm_mag") or modulacao.get("funcoes_regencia") or modulacao.get("funcoes_reagrupamento") or modulacao.get("funcoes_programas"):
-            funcoes = modulacao.get("funcoes_adm_mag", []) + modulacao.get("funcoes_regencia", []) + modulacao.get("funcoes_reagrupamento", []) + modulacao.get("funcoes_programas", [])
-            for funcao in funcoes:
-                
-                # Verifica por funções de vigia
-                if funcao in ["029", "667", "735", "668", "721", "338", "335"]:
-                    sugestao["carga_horaria_diaria"] = "12:00"
-                    sugestao["carga_horaria_semanal"] = "40"
-                    sugestao["carga_horaria_semanal_flag"] = 40
-                    sugestao["tabela_de_horarios"] = "1290"
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Motoristas
-                if funcao in ["023", "736"]:
-                    sugestao["dispensa_de_ponto"] = True
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Projetos arte educa, projeto hoje, professor de atendimento hospitalar, go english
-                if funcao in ["709", "708", "686", "747", "396", "353"]:
-                    sugestao["dispensa_de_ponto"] = True
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    return sugestao
-
-                # Coordenador regional e tutores
-                if funcao in ["581", "738"]:
-                    sugestao["data_de_inicio"] = funcao["data_inicial"]
-                    sugestao["buscar_maquinas_especificas"] = True
-
-        # Adiciona a sugestão na modulação
-        modulacao["sugestao"] = sugestao
-
-    # Verifica qual vínculo deve registrar frequência
-    if len(modulacoes) > 1:
-        for vinculo, modulacao in modulacoes.items():
-
-            # Busca a sugestão atual
-            sugestao_atual = modulacao.get("sugestao", {})
-
-            # Prioriza o vínculo que não possui dispensa de ponto
-            if sugestao_atual["dispensa_de_ponto"] == True:
-                continue
-
-            # Prioriza o vínculo com maior carga horária
-            if int(sugestao_atual["carga_horaria_semanal_flag"]) > int(sugestao["carga_horaria_semanal_flag"]):
-                sugestao = sugestao_atual
-
-    # Verifica por data de exclusão
-    if pendencia and pendencia.tipo == "Exclusão" and not sugestao["modulado"]:
-        sugestao["situacao_funcional"] = "Inativo"
-
-        # Verifica se o servidor possui vínculos ativos
-        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
-        if vinculo.data_fim:
-            sugestao["data_de_termino"] = vinculo.data_fim.strftime("%d/%m/%Y")
-            sugestao["motivo"] = "Rescisão"
-            return sugestao
-
-        # Verifica se o servidor possui aposentadoria
-        aposentadoria = next((ocorrencia 
-                for ocorrencia in pendencia.dados["modulacoes"][str(pendencia.dados["vinculo"])]["ocorrencias"]
-                if "Aposent" in ocorrencia["ocorrencia"]),None)
-        sugestao["data_de_termino"] = (datetime.strptime(aposentadoria["inicio"], "%d/%m/%Y") - timedelta(days=1)).strftime("%d/%m/%Y") # subtrai 1 dia no caso da aposentadoria para não gerar falta
-        sugestao["motivo"] = "Aposentadoria"
-
-    return sugestao
-
-
 def _verificar_dados(diff: pd.DataFrame):
     """Busca o vínculo relacionado à convocação por meio da inscrição e das datas de convocação e início."""
 
@@ -257,7 +82,10 @@ def _verificar_dados(diff: pd.DataFrame):
     driver = iniciar_chrome()
     realizar_login(driver)
 
-    # Percorre as diferenças
+    # =================================================================================================
+    # Percorre as diferenças encontradas de ontem para hoje
+    # =================================================================================================
+    
     for i in diff.index:
 
         # Checa se o index ainda existe (pode ter sido removido)
@@ -315,10 +143,16 @@ def _verificar_dados(diff: pd.DataFrame):
         elif flag_alteracao_de_ch:
             tipo = "Alteração de carga horária"
 
+        # Sugere os dados para inserção no SFR
+        sugestao = sugerir_dados_para_insercao_no_sfr(modulacoes=modulacoes)
+
         # Ignora as alterações de carga horária dos servidores com dispensa de ponto
-        sugestao = _sugerir_dados_para_insercao_no_sfr(modulacoes)
         if tipo == "Alteração de carga horária" and sugestao["dispensa_de_ponto"]:
             continue
+
+        # Altera o tipo para inclusão caso o servidor possua alguma modulação ativa
+        if sugestao.get("modulado") and sugestao.get("situacao_funcional") == "Ativo" and tipo == "Exclusão":
+            tipo = "Inclusão"
 
         # Verifica se o servidor só foi desmodulado ou teve exclusão de vínculo
         aposentadoria = False
@@ -326,7 +160,7 @@ def _verificar_dados(diff: pd.DataFrame):
             aposentadoria = True if any("Aposent" in ocorrencia["ocorrencia"] for ocorrencia in modulacoes[numero_vinculo]["ocorrencias"]) else False
         
         status = "Pendente"
-        if tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria:
+        if (tipo == "Exclusão" and servidor.vinculos_ativos and not aposentadoria) and not sugestao.get("modulado"):
             status = "Ocultado"
 
         # Prepara o diff em HTML
@@ -335,7 +169,8 @@ def _verificar_dados(diff: pd.DataFrame):
 
         # Verifica se já existe uma pendência para o servidor e atualiza os dados caso exista
         pendencia_existente = PendenciaSFR.query.filter(PendenciaSFR.servidor_id==servidor.id, or_(PendenciaSFR.status=="Pendente", PendenciaSFR.status=="Ocultado")).first()
-        if pendencia_existente:
+        pendencia_de_afin = True if pendencia_existente and pendencia_existente.usuario_id else False
+        if pendencia_existente and not pendencia_de_afin:
 
             # Ignora se a pendência já foi atualizada hoje
             if pendencia_existente.atualizado_em.date() == datetime.now().date():
@@ -358,14 +193,63 @@ def _verificar_dados(diff: pd.DataFrame):
             status=status,
             usuario_id=None)
         pendencia.save()
+        
+    # =================================================================================================
+    # Checa os registros ocultados
+    # =================================================================================================
 
-    # Checa se algum registro ocultado foi inativado desde a última verificação
     pendencias_ocultadas = PendenciaSFR.query.filter(PendenciaSFR.status=="Ocultado", cast(PendenciaSFR.atualizado_em, Date) != datetime.now().date()).all()
     for pendencia in pendencias_ocultadas:
-        vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+
+        # Verifica se o vínculo foi informado
+        if pendencia.dados.get("vinculo"):
+            vinculo = Vinculo.query.filter(Vinculo.vinculo == pendencia.dados["vinculo"]).first()
+
+        # Busca o vínculo vinculado no SFR
+        else:
+            
+            # Separa o número do vínculo do cargo do SFR
+            sfr = DadosServidor.query.filter(DadosServidor.servidor_id == pendencia.servidor_id).first()
+            vinculo = None
+            if sfr and sfr.ultimo_cargo:
+                vinculo_sfr = sfr.ultimo_cargo.split("(")[1].split("-")[0].strip() if sfr.ultimo_cargo else None
+                vinculo = Vinculo.query.filter(Vinculo.vinculo == vinculo_sfr).first() if vinculo_sfr else None
+            
+            # Se não encontrar o vínculo, reabre a pendência, mesmo que cause erro, para evitar que ela fique oculta indefinidamente
+            if not vinculo:
+                pendencia.status = "Pendente"
+                pendencia.save()
+                continue
+
+        # Verifica se o vínculo já foi inativado
         if not vinculo.esta_ativo:
+            pendencia.tipo = "Exclusão"
             pendencia.status = "Pendente"
             pendencia.save()
+            continue
+        
+        # Verificação de contingência de erros que passaram
+        vinculos = pendencia.servidor.vinculos_com_modulacoes_ativas
+        if vinculos:
+            modulacoes = {}
+            for vinculo in vinculos:
+
+                # Consulta a modulação atual do servidor
+                dados_mdl = consultar_modulacao_servidor(driver, pendencia.servidor.cpf, vinculo.vinculo)
+                dados_mdl["vinculo"] = vinculo.vinculo
+                modulacoes[vinculo.vinculo] = dados_mdl
+
+            # Sugere os dados para inserção no SFR
+            sugestao = sugerir_dados_para_insercao_no_sfr(modulacoes=modulacoes)
+            if sugestao["modulado"]:
+                
+                # Atualiza o registro na base de dados
+                flag_modified(pendencia, "dados")
+                pendencia.dados["modulacoes"] = modulacoes
+                pendencia.tipo = "Inclusão"
+                pendencia.status = "Pendente"
+                pendencia.save()
+                continue
 
     # Encerra o navegador
     driver.quit()

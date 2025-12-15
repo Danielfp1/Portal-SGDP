@@ -47,6 +47,11 @@ from app.routes.sistema_de_inclusao.sistema_de_inclusao import sistema_de_inclus
 from app.routes.sistema_de_buscar_modulacoes_pge.sistema_de_buscar_modulacoes_pge import sistema_de_buscar_modulacoes_pge_blueprint
 from app.routes.painel_sgdp.painel_sgdp import painel_sgdp_blueprint
 from app.routes.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos import sistema_de_gestao_de_riscos_blueprint
+from app.routes.sistema_de_referencias.sistema_de_referencias import sistema_de_referencias_blueprint
+from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema_de_aposentadoria_blueprint
+from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
+from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
+from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -75,8 +80,8 @@ def configure_flask(app) -> None:
     app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.0'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
-    app.config['Sistema de Frequência'] = '2.0.0'
-    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.4'
+    app.config['Sistema de Frequência'] = '2'
+    app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
     app.config['Sistema de Cadastro de Processos'] = '0.1.0'
@@ -87,7 +92,11 @@ def configure_flask(app) -> None:
     app.config['Sistema de Buscar Modulações de Aposentadoria'] = '1.0.0'
     app.config['Sistema de Estágio Probatório'] = '0.0.0'
     app.config['Sistema de Buscar Modulações PGE'] = '1.0.6'
-    app.config['Sistema de Gestão de Riscos'] = '1.0.0'
+    app.config['Sistema de Gestão de Riscos'] = '2'
+    app.config['Sistema de Empenhos'] = '1.0.1'
+    app.config['Sistema de Referências'] = '0.0.1'
+    app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Consultas de PAD'] = '1'
 
 
 def configure_blueprints(app) -> None:
@@ -117,6 +126,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_buscar_modulacoes_pge_blueprint, url_prefix='/sistema_de_buscar_modulacoes_pge')
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
+    app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
+    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
+    app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
+    app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
     
 
 def configure_dotenv() -> dict:
@@ -168,21 +182,24 @@ def configure_logging():
     if not os.path.exists('tmp'):
         os.makedirs('tmp')
 
-    # Configura o RotatingFileHandler para limitar o tamanho do log
-    file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
-    file_handler.setLevel(logging.INFO)
-    file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-    
-    # Configura o StreamHandler para log no console
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+    # Verifica se o logger já está configurado
+    if not logging.getLogger().hasHandlers():
+        
+        # Configura o RotatingFileHandler para limitar o tamanho do log
+        file_handler = logging.handlers.RotatingFileHandler('tmp/.log', encoding='utf-8')
+        file_handler.setLevel(logging.INFO)
+        file_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+        
+        # Configura o StreamHandler para log no console
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
 
-    # Obtém o logger padrão do Python e adiciona os handlers
-    logger = logging.getLogger()
-    logger.setLevel(logging.INFO)
-    logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
+        # Obtém o logger padrão do Python e adiciona os handlers
+        logger = logging.getLogger()
+        logger.setLevel(logging.INFO)
+        logger.addHandler(file_handler)
+        logger.addHandler(console_handler)
 
 
 def configure_socketio(app) -> None:
@@ -193,7 +210,7 @@ def configure_socketio(app) -> None:
         app (Flask): Aplicação Flask.
     """
     
-    socketio.init_app(app, async_mode="gevent")
+    socketio.init_app(app, async_mode="gevent", ping_interval=20, ping_timeout=200, cors_allowed_origins="*")
 
     return socketio
 
@@ -295,10 +312,12 @@ def initialize_models():
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
     from app.models.base.Log import Log
+    from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_acessos.Sistema import Sistema
     from app.models.sistema_de_acessos.NivelAcesso import NivelAcesso
+    from app.models.sistema_de_acessos.Aviso import Aviso
     from app.models.sistema_processo_seletivo_simplificado.Solicitacao import Solicitacao
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_processo_seletivo_simplificado.Inscricao import Inscricao
@@ -319,7 +338,7 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.CessaoVinculos import CessaoVinculos
     from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
-    from app.models.sistema_de_aposentadoria.RegistroDiarioOficial import RegistroDiarioOficial
+    from app.models.sistema_de_aposentadoria.Analista import Analista
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
@@ -332,8 +351,9 @@ def initialize_models():
     from app.models.sistema_de_inclusao.UF import UF
     from app.models.sistema_de_inclusao.Curso import Curso
     from app.models.painel_sgdp.AcessoDashboard import AcessoDashboard
-    from app.models.sistema_de_gestao_de_riscos.Ajuste import Ajuste
-    from app.models.sistema_de_gestao_de_riscos.Estabelecimento import Estabelecimento
+    from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
+    from app.models.sistema_de_gestao_de_riscos.DiferenciacaoEstabelecimento import DiferenciacaoEstabelecimento
+    from app.models.sistema_de_gestao_de_riscos.Alocacao import Alocacao
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
@@ -343,13 +363,34 @@ def initialize_models():
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
     from app.models.sistema_de_frequencia.TipoOcorrenciaDevolucao import TipoOcorrenciaDevolucao
     from app.models.sistema_de_frequencia.AfastamentoSistemaFrequencia import AfastamentoSistemaFrequencia
+    from app.models.sistema_de_frequencia.MaquinaDePonto import MaquinaDePonto
+    from app.models.sistema_de_frequencia.TabelasDeHorarios import TabelaDeHorarios
     from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
     from app.models.sistema_de_fcs.Geral import Geral
+    from app.models.sistema_de_fcs.Tipada import Tipada
+    from app.models.sistema_de_fcs.Variavel import Variavel
     from app.models.sistema_de_fcs.Especifica import Especifica
     from app.models.sistema_de_fcs.Ramificada import Ramificada
     from app.models.sistema_de_fcs.Vaga import Vagas
     from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
+    from app.models.sistema_de_fcs.Historico_FCs import Historico_FCs
     from app.models.base.ProcessosSEI import ProcessosSEI
+    from app.models.sistema_de_fcs.Base import Base
+    from app.models.sistema_de_fcs.Detalhes import Detalhes
+    from app.models.sistema_de_licenca_premio.AfastamentosLp import AfastamentosLp
+    from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
+    from app.models.sistema_de_licenca_premio.Quinquenios import Quinquenios
+    from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
+    from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+    from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+    from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
+    from app.models.sistema_de_contratos.inclusao.ContratoStatus import ContratoStatus
+    from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
+    from app.models.sistema_de_contratos.inclusao.DadoPessoal import DadoPessoal
+    from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
+    from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
+    from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
+    from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
 
 
 def configure_db(app) -> None:

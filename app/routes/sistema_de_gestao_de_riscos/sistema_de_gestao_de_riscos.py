@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_servidores_service, importar_setores_service, importar_funcoes_servidores_service, alocar_setores_service
+from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -34,7 +34,7 @@ def home_page():
     return render_template("sistema_de_gestao_de_riscos/home/home.html", hide_btn_voltar=True)
 
 
-@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores")
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def alocar_setores_page():
@@ -45,23 +45,35 @@ def alocar_setores_page():
     # Busca os parâmetros da página
     codigo_estabelecimento = request.args.get('query')
 
-    # Busca os servidores do sistema SGG
-    servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
-    setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+    try:
 
-    # Insere as funções dos servidores
-    if servidores:
-        servidores = importar_funcoes_servidores_service(servidores)
+        # Busca os servidores do sistema SGG
+        servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+        setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
 
-    # Renderiza a página
-    return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
-                            hide_btn_voltar=False, 
-                            query=codigo_estabelecimento, 
-                            servidores=servidores, 
-                            setores=setores)
+        # Insere as funções dos servidores
+        if servidores:
+            servidores = importar_funcoes_servidores_service(servidores, setores)
+
+        # Renderiza a página
+        return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
+                                hide_btn_voltar=False, 
+                                query=codigo_estabelecimento, 
+                                servidores=servidores, 
+                                setores=setores,
+                                setor_padrao=setores[0]["setor"] if setores else None)
+    
+    except Exception as e:
+        flash(str(e), "error")
+        return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
+                                hide_btn_voltar=False, 
+                                query=codigo_estabelecimento, 
+                                servidores=None, 
+                                setores=None,
+                                setor_padrao=None)
 
 
-@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores", methods=["POST"])
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/alocar_setores", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def alocar_setores_page_alocar_setores():
@@ -69,11 +81,94 @@ def alocar_setores_page_alocar_setores():
     Rota para a alocação de setores pelo Selenium.
     """
 
+    try:
+
+        # Busca os parâmetros da página
+        mudancas = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
+
+        # Diferencia os cargos
+        diferenciar_cargos(mudancas, codigo_estabelecimento)
+
+        # Busca os servidores do sistema SGG
+        resultado = alocar_setores_service(mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+    
+
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/analise_automatica", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def alocar_setores_page_analise_automatica():
+    """
+    Rota para a alocação de setores pelo Selenium.
+    """
+
+    try:
+
+        # Busca os parâmetros da página
+        mudancas = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
+
+        # Diferencia os cargos
+        diferenciar_cargos(mudancas, codigo_estabelecimento)
+
+        # Busca os servidores do sistema SGG
+        resultado = alocar_setores_service(mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+    
+
+@sistema_de_gestao_de_riscos_blueprint.route("/limpar_setores_page")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def limpar_setores_page():
+    """
+    Rota para a página de limpar setores.
+    """
+
     # Busca os parâmetros da página
-    mudancas = request.json.get('mudancas', [])
+    codigo_estabelecimento = request.args.get('query')
 
     # Busca os servidores do sistema SGG
-    resultado = alocar_setores_service(mudancas)
+    setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+    if setores:
+        setores = setores[1:]  # Remove o setor padrão
 
-    # Retorna o resultado
-    return resultado, 200
+    # Renderiza a página
+    return render_template("sistema_de_gestao_de_riscos/limpar_setores/limpar_setores.html",
+                            hide_btn_voltar=False, 
+                            query=codigo_estabelecimento, 
+                            setores=setores)
+
+
+@sistema_de_gestao_de_riscos_blueprint.route("/limpar_setores_page/limpar_setores", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def limpar_setores_page_limpar_setores():
+    """
+    Rota para a página de limpar setores.
+    """
+
+    try:
+
+        # Busca os parâmetros da página
+        setores = request.json.get('mudancas', [])
+        codigo_estabelecimento = request.json.get('codigoEstabelecimento', None)
+
+        # Limpa os funcionários e cargos dos setores do estabelecimento
+        resultado = limpar_setores_service(setores, codigo_estabelecimento)
+
+        # Retorna o resultado
+        return resultado, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500

@@ -21,8 +21,6 @@ try:
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
@@ -34,24 +32,22 @@ except ImportError:
     from app.config.db import db
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.models.base.Servidor import Servidor
-    from app.models.base.Vinculo import Vinculo
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-    from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
 
 # ==================================================================================================================================================================
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 10
+num_processos = 8
 
 # ==================================================================================================================================================================
 # Funções auxiliares
 # ==================================================================================================================================================================
-
+    
 
 def buscar_registros_db():
     """
@@ -76,14 +72,42 @@ def buscar_registros_db():
                 LEFT JOIN 
                     SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
                 WHERE
-                    vinculo.vinculo IS NOT NULL AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
-                GROUP BY 
+                    vinculo.vinculo IS NOT NULL 
+                    AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+                    AND CAST(ocorrencia.atualizado_em AS DATE) <> CAST(GETDATE() AS DATE) -- Filtra os vínculos que já foram atualizados hoje
+                GROUP BY
                     vinculo.id, 
                     vinculo.vinculo, 
                     servidor.cpf
                 ORDER BY 
                     atualizado_em ASC
                 """)).fetchall()
+        
+        # # Traz os dados do banco para uma função específica
+        # rows = db.session.execute(text("""
+        #         SELECT 
+        #             vinculo.id, 
+        #             vinculo.vinculo, 
+        #             servidor.cpf, 
+        #             MAX(ocorrencia.atualizado_em) AS atualizado_em
+        #         FROM SGDP_VINCULOS vinculo
+        #         JOIN SGDP_SERVIDORES servidor ON servidor.id = vinculo.servidor_id
+        #         LEFT JOIN SGDP_OCORRENCIAS ocorrencia ON ocorrencia.vinculo_id = vinculo.id
+        #         LEFT JOIN SGDP_MODULACOES modulacao ON modulacao.vinculo_id = vinculo.id
+        #         INNER JOIN SGDP_FUNCOES funcao ON funcao.id = modulacao.funcao_id
+        #         WHERE
+        #             vinculo.vinculo IS NOT NULL 
+        #             AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
+        #             AND modulacao.data_retirada IS NULL
+        #             AND funcao.descricao LIKE '%Vigia%'
+        #             AND ocorrencia.atualizado_em < '2025-12-04 14:00:00' -- Filtra os vínculos que já foram atualizados hoje
+        #         GROUP BY
+        #             vinculo.id, 
+        #             vinculo.vinculo, 
+        #             servidor.cpf
+        #         ORDER BY 
+        #             atualizado_em ASC
+        #         """)).fetchall()
 
         # Transforma em uma estrutura de dados que pode ser enviada entre processos
         list = []
@@ -149,7 +173,7 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
 
     # Inicia a variável do driver
     driver = None
-
+    
     # Percorre a lista de servidores
     for row in rows:
 
@@ -181,7 +205,10 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                 except:
                     driver = finalizar_driver()
 
-
+    # Finaliza o driver ao terminar o processamento
+    driver = finalizar_driver()
+    
+    
 def atualizar_db(result):
     """
     Atualiza os registros no banco de dados.
@@ -274,14 +301,26 @@ def buscar_ocorrencias():
     writer_process.start()
     
     logging.info("Iniciando busca de ocorrências.")
-    processes = []
-    for chunk in chunks:
-        p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
-        processes.append(p)
-        p.start()
+    not_finished = True
+    while not_finished:
+        
+        # Inicia os processos para buscar os afastamentos
+        processes = []
+        for chunk in chunks:
+            p = Process(target=buscar_afastamentos, args=(chunk, result_queue))
+            processes.append(p)
+            p.start()
 
-    for p in processes:
-        p.join()
+        # Aguarda os processos finalizarem ou o tempo limite
+        for p in processes:
+            p.join(timeout=6 * 3600)  # 6 hours in seconds 
+    
+        # Limpa os recursos dos processos que não finalizaram
+        not_finished = False
+        for p in processes:
+            if p.is_alive():
+                not_finished = True
+                kill_process_tree(p.pid)
         
     logging.info("Atualização de ocorrências finalizada.")
     writer_process.join()

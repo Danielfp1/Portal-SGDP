@@ -4,7 +4,9 @@
 
 # Imports padrões
 from datetime import datetime
+from dateutil.relativedelta import relativedelta
 import os
+import locale
 
 # Imports de terceiros
 from flask import session
@@ -42,6 +44,43 @@ def enviar_processo_analise_service(id, processo):
 def enviar_processo_assinaturas_service(id, processo, resposta, acao):
 
     try:
+        if acao == "deferir":
+            # Define a localidade para português do Brasil
+            locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
+
+            # Busca os dados do processo
+            response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/buscar_dados_processo/{id}', headers={"Content-Type": "application/json"})
+            data = response.json()
+
+            # Verifica se foi bem sucedido
+            if data['status'] == 'error':
+                raise Exception(f"Não foi possível buscar dados do processo de ID {id}")
+            
+            # Armazena os dados dentro de uma variável
+            processo = data['data']
+
+            # Busca a referência da folha de pagamento
+            hoje = datetime.now()
+            dia_atual = hoje.day
+            
+            # Caso a seja posterior a dia 20 -> folha do mês seguinte
+            if dia_atual > 20:
+                hoje = hoje + relativedelta(months=1)
+
+            # Verifica a porcentagem para definir valores
+            if processo['porcentagem'] == '40%':
+                titulo = 'mestrado'
+                porcentagem = "40% (quarenta por cento)"
+            else:
+                titulo = 'Doutorado'
+
+                if processo['porcentagem'] == '10%':
+                    porcentagem = "10% (dez por cento)"
+                else:
+                    porcentagem = "50% (cinquenta por cento)"
+
+            resposta = f"Acolho a manifestação supra e concedo ao (à) servidor(a) Gratificação de Formação Avançada, a nível de {titulo}, à razão de {porcentagem}, a partir de 01 de {hoje.strftime('%B')} de {hoje.year}."
+
         # Faz a requisição para a API
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_gratificacao_de_formacao_avancada/analisar_processo', headers={"Content-Type": "application/json"}, json={
             "id": id,
@@ -58,7 +97,8 @@ def enviar_processo_assinaturas_service(id, processo, resposta, acao):
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Ocorreu um erro na requisição: {str(e)}"
+            "message": f"Ocorreu um erro ao realizar o serviço.",
+            "traceback":  str(e)
         }
 
 def get_unidades_destino_service(id):
@@ -108,5 +148,6 @@ def assinar_processo_service(id, decisao):
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Ocorreu um erro na requisição: {str(e)}"
+            "message": f"Ocorreu um erro na requisição: {str(e)}",
+            "traceback": str(e)
         }

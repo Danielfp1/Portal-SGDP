@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script para mudar o status da convocação para licença médica, paternidade ou maternidade de modo que o servidor retorne ao banco de habilitados."""
 
 # =================================================================================================================================================================
 # Imports

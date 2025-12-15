@@ -5,16 +5,11 @@
         // Impede o envio do formulário
         event.preventDefault();
 
-        // // Verifica pelas credenciais do SGG e do MDL
-        // if (!await getCredentials('SGG'))
-        // {
-        //     return;
-        // }
-
-        // if (!await getCredentials('Modulacao'))
-        // {
-        //     return;
-        // }
+        // Verifica pelas credenciais do SGG e do MDL
+        if (!await getCredentials('SGG'))
+        {
+            return;
+        }
 
         // Trava a página
         travarPagina();
@@ -31,49 +26,54 @@
 
             // Pega o elemento <select> que foi alterado.
             const selectElement = event.target;
-
-            // Encontra a linha (tr) pai do select que foi alterado.
-            const linha = selectElement.closest('tr');
-            const dadosLinha = {};
-            dadosLinha['Setor a ser alocado'] = selectElement.value;
-            dadosLinha['Código RH'] = linha.cells[0].textContent.trim();
-            dadosLinha['CPF'] = linha.cells[1].textContent.trim();
-            dadosLinha['CBO'] = linha.cells[2].textContent.trim();
-            dadosLinha['Cargo'] = linha.cells[3].textContent.trim();
-            dadosLinha['Função'] = linha.cells[4].textContent.trim();
-            dadosLinha['Funções'] = linha.cells[5].textContent.trim();
-            dadosLinha['Setor'] = linha.cells[6].textContent.trim();
-
-            // Verifica se já existe uma mudança para esse vínculo e CPF
-            const indexExistente = mudancasSetores.findIndex(mudanca => mudanca['Código RH'] === dadosLinha['Código RH']);
-            if (indexExistente !== -1) {
-                mudancasSetores[indexExistente] = dadosLinha;
+            
+            // Se for igual ao setor atual, remove table-danger, se não, adiciona.
+            const trElement = selectElement.closest('tr');
+            const setorAtual = trElement.cells[6].textContent.trim();
+            const setorSelecionado = selectElement.value;
+            if (setorSelecionado === setorAtual) {
+                trElement.classList.remove('table-danger');
             } else {
-                mudancasSetores.push(dadosLinha);
+                trElement.classList.add('table-danger');
             }
 
-            console.log(mudancasSetores);
         });
     });
 
     // Função para enviar as mudanças para o servidor
     document.querySelector('#btn-alocar-setores').addEventListener('click', async function() {
 
-        // Se não houver mudanças, avisa o usuário e retorna
-        if (mudancasSetores.length === 0) {
-            alert('Nenhuma mudança de setor foi feita.');
-            return;
-        }
-
-        // Confirma com o usuário
-        if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores?`)) {
-            return;
-        }
-
         try {
 
             // Trava a página
             travarPagina();
+
+            // Organiza os dados das linhas com table-danger
+            const trs = document.querySelectorAll('tbody tr.table-danger');
+            const mudancasSetores = [];
+            trs.forEach(tr => {
+                const dadosLinha = {};
+                dadosLinha['Setor a ser alocado'] = tr.cells[7].querySelector('select').value;
+                dadosLinha['Código RH'] = tr.cells[0].textContent.trim();
+                dadosLinha['CPF'] = tr.cells[1].textContent.trim();
+                dadosLinha['CBO'] = tr.cells[2].textContent.trim();
+                dadosLinha['Cargo'] = tr.cells[3].textContent.trim();
+                dadosLinha['Função'] = tr.cells[4].textContent.trim();
+                dadosLinha['Funções'] = tr.cells[5].textContent.trim();
+                dadosLinha['Setor'] = tr.cells[6].textContent.trim();
+                mudancasSetores.push(dadosLinha);
+            });
+
+            // Se não houver mudanças, avisa o usuário e retorna
+            if (mudancasSetores.length === 0) {
+                alert('Nenhuma mudança de setor foi feita.');
+                return;
+            }
+
+            // Confirma com o usuário
+            if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores?`)) {
+                return;
+            }
 
             // Envia as mudanças para o servidor via fetch
             const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores") }}', {
@@ -81,27 +81,21 @@
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ mudancas: mudancasSetores })
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}' }),
             });
             const result = await response.json();
-            alert("Alocação finalizada!");
+
+            // Verifica se houve erro na resposta
+            if (response.status !== 200) {
+                modalAviso('danger', 'Erro', result.message || 'Ocorreu um erro ao alocar os setores.');
+            }
+            else {
+                modalAviso('success', 'Sucesso', 'Alocação finalizada.');
+            }
+
         } finally {
             destravarPagina();
         }
     });
 
-    // Colore as linhas com mudanças indicando sucesso ou falha
-    socket.on('setor_alocado', (data) => {
-        const linha = Array.from(todosOsSelects).find(select => {
-            const tr = select.closest('tr');
-            return tr.cells[0].textContent.trim() === data['Código RH'];
-        }).closest('tr');
-        if (data.status === 'success') {
-            linha.classList.remove('table-danger');
-            linha.classList.add('table-success');
-        } else {
-            linha.classList.remove('table-success');
-            linha.classList.add('table-danger');
-        }
-    });
 </script>

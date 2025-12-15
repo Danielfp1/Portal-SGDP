@@ -7,6 +7,7 @@ import os
 import logging
 import time
 from datetime import datetime
+import shutil
 
 # Imports de terceiros
 from selenium.webdriver.common.by import By
@@ -120,25 +121,23 @@ def buscar_folha() -> dict:
     # Define os caminhos dos arquivos
     mes_referencia = datetime.now().strftime('%m')
     ano_referencia = datetime.now().strftime('%Y')
-    download_filename = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
-    download_filename_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
-    unzip_filename = f"tmp/ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
-    unzip_filename2 = f"tmp/ARQUIVO_COMPLETO_2_309_{mes_referencia}{ano_referencia}.txt"
-    unzip_filename_sem_vinculo = f"tmp/ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
+    download_filename = rf"{RELATIVE_PATH}\ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.zip"
+    download_filename_sem_vinculo = rf"{RELATIVE_PATH}\ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.zip"
+    unzip_filename = rf"{RELATIVE_PATH}\ARQUIVO_COMPLETO_309_{mes_referencia}{ano_referencia}.txt"
+    unzip_filename2 = rf"{RELATIVE_PATH}\ARQUIVO_COMPLETO_2_309_{mes_referencia}{ano_referencia}.txt"
+    unzip_filename_sem_vinculo = rf"{RELATIVE_PATH}\ARQUIVO_COMPLETO_PESSOAS_SEM_VINCULO_309_{mes_referencia}{ano_referencia}.txt"
 
     logging.info("Baixando folha.")
     _download_arquivo_completo_pessoas_sem_vinculo(mes_referencia, ano_referencia, download_filename_sem_vinculo)
     _download_arquivo_completo(mes_referencia, ano_referencia, download_filename)
 
-    # Unzipa o arquivo
-    unzipar(download_filename, "tmp")
-    unzipar(download_filename_sem_vinculo, "tmp")
-
-    logging.info("Renomeando arquivos.")
-    remover(PATH_FOLHA)
-    remover(PATH_FOLHA_SEM_VINCULOS)
-    os.rename(unzip_filename, PATH_FOLHA)
-    os.rename(unzip_filename_sem_vinculo, PATH_FOLHA_SEM_VINCULOS)
+    logging.info("Descompactando arquivos.")
+    unzipar(download_filename, RELATIVE_PATH)
+    unzipar(download_filename_sem_vinculo, RELATIVE_PATH)
+    
+    logging.info("Substituindo arquivos antigos.")
+    shutil.move(unzip_filename, PATH_FOLHA)
+    shutil.move(unzip_filename_sem_vinculo, PATH_FOLHA_SEM_VINCULOS)
 
     # Remove arquivos desnecessários trazidos juntos
     os.remove(download_filename)

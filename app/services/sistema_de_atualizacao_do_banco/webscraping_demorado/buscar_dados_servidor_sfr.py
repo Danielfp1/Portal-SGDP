@@ -25,7 +25,7 @@ try:
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
-    from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
 except ImportError:
     sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
@@ -36,14 +36,14 @@ except ImportError:
     from app.utils.selenium_utils import iniciar_chrome
     from app.utils.expresso_utils import realizar_login_portal_antigo
     from app.utils.sfr_utils import acessar_sfr, buscar_dados_sfr as buscar_dados
-    from app.utils.multiprocessing_utils import split_ordered_data
+    from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
     from app.utils.db_utils import set_ultima_atualizacao
 
 # ==================================================================================================================================================================
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 5
+num_processos = 8
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -61,21 +61,25 @@ def buscar_registros_db():
 
         # Traz os dados do banco
         rows = db.session.execute(text("""
-                SELECT
-                    servidor.id,
-                    servidor.cpf
-                FROM 
-                    SGDP_SERVIDORES servidor
-                LEFT JOIN 
-                    SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR dados_servidor ON dados_servidor.servidor_id = servidor.id
-                LEFT JOIN
-                    SGDP_VINCULOS vinculo ON vinculo.servidor_id = servidor.id
-                WHERE
-                    ((vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) OR dados_servidor.situacao_funcional = 'Ativo')
-                    AND vinculo.situacao_vinculo <> 'SEM VÍNCULO SEGPLAN'
-                ORDER BY 
-                    dados_servidor.atualizado_em ASC
-                """)).fetchall()
+            SELECT
+                servidor.id,
+                servidor.cpf
+            FROM SGDP_SERVIDORES servidor
+            LEFT JOIN SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR dados_servidor ON dados_servidor.servidor_id = servidor.id
+            INNER JOIN SGDP_VINCULOS vinculo ON vinculo.servidor_id = servidor.id
+            WHERE
+                (
+                    (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE()) 
+                    OR dados_servidor.situacao_funcional = 'Ativo'
+                )
+                AND vinculo.situacao_vinculo <> 'SEM VÍNCULO SEGPLAN'
+                AND CAST(dados_servidor.atualizado_em AS DATE) <> CAST(GETDATE() AS DATE)
+            GROUP BY 
+                servidor.id, 
+                servidor.cpf
+            ORDER BY 
+                MIN(dados_servidor.atualizado_em) ASC
+        """)).fetchall()
 
         # Transforma em uma estrutura de dados que pode ser enviada entre processos
         list = []
@@ -173,7 +177,10 @@ def buscar_dados_servidor(rows: list, result_queue) -> None:
                 except:
                     driver = finalizar_driver()
 
-
+    # Finaliza o driver ao terminar o processamento
+    driver = finalizar_driver()
+    
+    
 def atualizar_db(result):
     """
     Atualiza os registros no banco de dados.
@@ -270,19 +277,32 @@ def buscar_dados_sfr():
     writer_process.start()
     
     logging.info("Iniciando busca de ocorrências.")
-    processes = []
-    for chunk in chunks:
-        p = Process(target=buscar_dados_servidor, args=(chunk, result_queue))
-        processes.append(p)
-        p.start()
+    not_finished = True
+    while not_finished:
+        
+        # Inicia os processos para buscar os dados
+        processes = []
+        for chunk in chunks:
+            p = Process(target=buscar_dados_servidor, args=(chunk, result_queue))
+            processes.append(p)
+            p.start()
 
-    for p in processes:
-        p.join()
+        # Aguarda a finalização dos processos
+        for p in processes:
+            p.join(timeout=6 * 3600)  # 6 hours in seconds
+            
+        # Limpa os recursos dos processos que não finalizaram
+        not_finished = False
+        for p in processes:
+            if p.is_alive():
+                not_finished = True
+                kill_process_tree(p.pid)
         
     logging.info("Extração de dados dos servidores finalizada.")
     writer_process.join()
     set_ultima_atualizacao("SGDP_SISTEMA_FREQUENCIA_DADOS_SERVIDOR")
     return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
+
 
 if __name__ == "__main__":
     buscar_dados_sfr()

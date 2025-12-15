@@ -7,8 +7,9 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', **request.args) }}" method="GET">
-        <select class="btn border p-2 text-start ps-3" name="status">
+        <select class="btn border p-2 text-start ps-3" name="status" id="status">
             <option value="Pendente" {% if request.args.get('status') == "Pendente" %}selected{% endif %}>Pendente</option>
+            <option value="Erro" {% if request.args.get('status') == "Erro" %}selected{% endif %}>Erro</option>
             <option value="Ocultado" {% if request.args.get('status') == "Ocultado" %}selected{% endif %}>Ocultado</option>
             <option value="Concluído" {% if request.args.get('status') == "Concluído" %}selected{% endif %}>Concluído</option>
             <option value="Todas" {% if request.args.get('status') == "Todas" %}selected{% endif %}>Todas</option>
@@ -16,6 +17,9 @@
         <input type="text" class="form-control" placeholder="Procurar" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
     </form>
+
+    {# Botão de análise automática #}
+    <button type="button" class="btn btn-success ms-auto" style="width: 200px;" onclick="analiseAutomatica()"><img src="{{ url_for('static', filename='sistema_de_frequencia/ajustes_sfr/pc.svg') }}" alt="Deletar" class="me-2">Análise automática</button>
 
     {# Tabela de inclusões #}
     <div class="table-responsive my-3" style="max-height: calc(90vh - 300px); overflow-y: auto; border: 1px solid #ccc;">
@@ -39,7 +43,13 @@
                     </tr>
                 {% else %}
                     {% for solicitacao in solicitacoes %}
-                            <tr id="solicitacao-{{ solicitacao.id }}">
+                            <tr id="solicitacao-{{ solicitacao.id }}" 
+                                {% if solicitacao.status == 'Erro' and solicitacao.observacao %}
+                                data-bs-toggle="tooltip" 
+                                data-bs-placement="top"
+                                data-bs-custom-class="custom-tooltip"
+                                data-bs-title="{{ solicitacao.observacao }}"
+                                {% endif %}>
                                 <td class="text-center align-middle text-nowrap py-0">{{ solicitacao.criado_em }}</td>
                                 <td class="text-nowrap py-0 text-uppercase">{% if solicitacao.usuario %}{{ solicitacao.usuario.nome }}{% else %}SISTEMA{% endif %}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ solicitacao.servidor.cpf }}</td>
@@ -64,15 +74,17 @@
     {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
-            <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            <li class="page-item {% if page == 1 %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo;</a>
             </li>
-            <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', query=query, page=page+1) }}">Próxima página &raquo;</a>
+            <li class="page-link border-0">
+                <input id="page_input" type="number" value="{{ page }}" style="max-width: 50px;" onchange="irParaPagina(this.value, {{ pages }})"> de <span id="total_paginas">{{ pages }}</span>
+            </li>
+            <li class="page-item {% if page == pages %}d-none{% endif %}">
+                <a class="page-link text-custom-green-3 border-0" href="{{ url_for('sistema_de_frequencia.ajustes_sfr_page', status=status, query=query, page=page+1) }}">&raquo;</a>
             </li>
         </ul>
     </nav>
-    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     
     {# Botões do final da página. Substitui o botão de voltar original #}
     <div class="position-relative mt-auto mb-3">

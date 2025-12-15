@@ -19,7 +19,7 @@ if __name__ == "__main__":
         try:
             poppler_path=r"C:\Users\06343161171\poppler\Library\bin"
             # Caminho do seu PDF
-            caminho_pdf = r"C:\Users\06343161171\Downloads\dossie.pdf"
+            caminho_pdf = r"C:\Users\06343161171\Downloads\D_O_12-04-2002-Decreto_05-04-2002.pdf"
 
             # Converte PDF em imagens (uma imagem por página)
             paginas = convert_from_path(caminho_pdf, poppler_path=poppler_path)

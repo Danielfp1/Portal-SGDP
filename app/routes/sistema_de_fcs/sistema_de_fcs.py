@@ -1,0 +1,254 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import os
+from datetime import date,datetime
+# Imports de terceiros
+from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
+
+# Imports locais
+from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.config.requests import requests_session
+
+from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+################################################################################################################################################################################################
+# Blueprint
+################################################################################################################################################################################################
+
+sistema_de_fcs_e_grat_blueprint= Blueprint('sistema_de_fcs_e_grat', __name__)
+
+################################################################################################################################################################################################
+# Rotas
+################################################################################################################################################################################################
+
+@sistema_de_fcs_e_grat_blueprint.route("/")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def menu():
+    """
+    Página inicial do sistema de gratificação formação avançada.
+    """
+
+    # Busca o nivel de acesso do usuário
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    # Renderiza a página
+    return render_template("sistema_de_fcs_e_grat/menu/home.html", nivel_acesso=nivel_acesso)
+
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/consultar_categoria")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def consultar_categoria_fcs():
+
+    status_inativa = request.args.get("status_inativa")
+    nome_buscado = request.args.get("nome_buscado")
+    page = int(request.args.get("page", 1))
+    page_size = 15
+    
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"page": page, "page_size":page_size, "nome_buscado":nome_buscado, "status_inativa": status_inativa})
+    
+    data = response.json()
+    categorias = data.get("categorias_paginadas", [])
+    pages = data.get("total_paginas", 1)
+    
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+    
+    return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/get_lista_gerais")
+@login_requerido()
+def get_lista_gerais():
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lista_gerais')
+    data = response.json()
+    if data.get("status") != "success":
+        return ["Erro ao buscar categorias de FCs."]
+    else:
+        categorias = data.get("categorias", [])
+
+    return categorias
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/adicionar_categoria_fcs", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def adicionar_categoria_fcs():
+    
+    corpo_json = {
+        "nome": request.form.get("nome"),
+        "qtde_esperada_vagas": int(request.form.get("qtde_esperada_vagas")),
+        "valor_total_esperado": float(request.form.get("valor_total_esperado")),
+        "status_inativa": True if request.form.get("status_inativa") == "1" else False
+    }
+
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/criar_geral',
+        json=corpo_json,
+        headers={"Content-Type": "application/json"}
+    )
+
+    if response.status_code != 200:
+        flash("Erro ao adicionar FC.", "danger")
+
+    return redirect(url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs'))
+
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def gerenciar_fcs(simbolo=None):
+
+    simbolo = request.args.get("simbolo")  
+    status_inativa = request.args.get("status_inativa")
+    page = int(request.args.get("page", 1))
+    page_size = 20
+
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_fcs', json={"page": page, "page_size":page_size, "simbolo": simbolo,"status_inativa": status_inativa},headers={"Content-Type": "application/json"})
+
+    data = response.json()
+    FCs = data.get("FCs_paginadas", [])
+    pages = data.get("total_paginas", 1)
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo,status_inativa=status_inativa, page=page, pages=pages)
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/cadastrar_nova_fc", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def cadastrar_nova_fc():
+    dados_json = {
+        "id_geral": request.form.get("id_geral"),
+        "tipo_ocorrencia": request.form.get("tipo_ocorrencia"),
+        "descricao": request.form.get("descricao"),
+        "simbolo": request.form.get("simbolo"),
+        "cod_fc": request.form.get("cod_fc"),
+        "valor_total": request.form.get("valor_total"),
+        "qtde_vagas": request.form.get("qtde_vagas"),
+        "obs": request.form.get("obs"),
+
+        "possui_variavel": "possui_variavel" in request.form,
+        "inclusao_calculo": "inclusao_calculo" in request.form,
+        "status_inativa": "status_inativa" in request.form
+    }
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/cadastrar_nova_fc', json=dados_json, headers={"Content-Type": "application/json"})
+    data = response.json()
+    if data.get("status") != "success":
+        flash("Erro ao cadastrar nova FC.")
+    else:
+        flash("FC cadastrada com sucesso!", "success")
+    
+    return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_fcs'))
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/consultar_historico")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def consultar_historico():
+    page = request.args.get("page", 1, type=int)
+    page_size = 20
+
+    mes = request.args.get("mes")
+    ano = request.args.get("ano")
+    cpf_buscado = request.args.get("cpf_buscado", "").strip()
+
+    response = requests_session.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_historico',
+        json={"mes": mes, "ano": ano, "cpf_buscado": cpf_buscado, "page": page, "page_size": page_size},
+        headers={"Content-Type": "application/json"}
+    )
+
+    data = response.json()
+
+    historicos = data.get("historico_paginado", [])
+    pages = data.get("total_paginas", 1)
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    return render_template(
+        'sistema_de_fcs_e_grat/consultar_historico/consultar_historico.html',
+        nivel_acesso=nivel_acesso,
+        historicos=historicos,
+        page=page,
+        pages=pages,
+        mes=mes,
+        ano=ano,
+        ano_atual=datetime.now().year,
+        cpf_buscado=cpf_buscado
+    )
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def analise_de_afastamento_route():
+    
+    # Os usuario vai escolher e aqui nos vamos pegar os filtros!
+    mes = request.args.get("mes", type=int)
+    ano = request.args.get("ano", type=int)
+    page = request.args.get('page', default=1, type=int)
+    pages = request.args.get("pages", None)
+    nome_servidor = request.args.get("nome_servidor", "")
+    tipo_ocorrencia = request.args.get("tipo_ocorrencia", "")
+    tipo_gratificacao = request.args.get("tipo_gratificacao", "")
+
+    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+
+    servidores = []
+    gratificacoes = []
+    
+    # Buscar todas as gratificações disponiveis
+    gratificacoes_response = requests_session.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
+        json={} #sem filtros, retornará todas
+    )
+    grat_data = gratificacoes_response.json()
+    gratificacoes = grat_data.get("gratificacoes", [])
+    # Só faz a requisição se tiver mês/ano ou tipo_gratificacao
+    if (mes and ano) or tipo_gratificacao:
+        payload = {
+            "mes": mes,
+            "ano": ano,
+            "nome_servidor": nome_servidor,
+            "tipo_ocorrencia": tipo_ocorrencia, 
+            "tipo_gratificacao": tipo_gratificacao,
+            "page": page,
+            "page_size": 15
+        }
+        # remover chaves com valor None para não quebrar a API
+        payload = {chave: valor for chave, valor in payload.items() if valor}
+        
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
+            json=payload,
+            headers={"Content-Type": "application/json"}
+        )
+        data = response.json()
+        servidores = data.get("servidores", [])
+        gratificacoes = data.get("gratificacoes", [])
+        pages = data.get("paginas_total", 1)
+        
+    return render_template(
+        'sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',
+        nivel_acesso=nivel_acesso,
+        servidores=servidores,
+        gratificacoes=gratificacoes,
+        mes=mes,
+        ano=ano,
+        query=nome_servidor,
+        tipo_ocorrencia=tipo_ocorrencia,
+        tipo_gratificacao=tipo_gratificacao,
+        current_year=date.today().year,
+        page=page,
+        pages=pages
+    )
+    
+
+

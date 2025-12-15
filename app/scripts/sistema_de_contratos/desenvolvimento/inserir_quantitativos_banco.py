@@ -22,8 +22,8 @@ import pandas as pd
 from app.config.config import create_context
 from app.config.db import db
 from app.models.base.Cargo import Cargo
-from app.models.sistema_de_inclusao.Vaga import Vaga
-from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
+from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
 
 # =================================================================================================================================================================
 # Constantes a serem ajustadas
@@ -45,7 +45,7 @@ if __name__ == "__main__":
 # =================================================================================================================================================================
 
         # Lê os dados com o Pandas
-        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\scripts\Sistema de Inclusão\QUANTITATIVOS.xlsx", sheet_name="Planilha1")
+        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\scripts\Sistema de Contratos\VAGAS.xlsx", sheet_name="Planilha1")
 
         # Popula os dados do quantitativo
         for index, row in df.iterrows():
@@ -54,15 +54,16 @@ if __name__ == "__main__":
             cargo_id = Cargo.query.filter(Cargo.descricao == row['Cargo']).first().id
 
             # Cria o quantitativo
-            quantitativo = QuantitativoCargo(
+            quantitativo = QuantitativoCargoContrato(
                 cargo_id=cargo_id,
                 qtd=row["Total de Vagas"],
                 observacao=row["Tipo"])
             db.session.add(quantitativo)
+            db.session.flush()
 
             # Cria as vagas
             for i in range(row["Total de Vagas"]):
-                vaga = Vaga(cargo_id=cargo_id)
+                vaga = VagaContrato(quantitativo_id=quantitativo.id)
                 db.session.add(vaga)
 
 # =================================================================================================================================================================
@@ -92,8 +93,9 @@ if __name__ == "__main__":
         for index, row in df.iterrows():
 
             # Preenche a vaga
-            vaga = Vaga.query\
-                .filter(Vaga.cargo_id == row["cargo_id"], Vaga.unidade_id.is_(None))\
+            vaga = VagaContrato.query\
+                .join(QuantitativoCargoContrato, QuantitativoCargoContrato.id == VagaContrato.quantitativo_id)\
+                .filter(QuantitativoCargoContrato.cargo_id == row["cargo_id"], VagaContrato.unidade_id.is_(None))\
                 .first()
             
             vaga.unidade_id = row["unidade_id"]

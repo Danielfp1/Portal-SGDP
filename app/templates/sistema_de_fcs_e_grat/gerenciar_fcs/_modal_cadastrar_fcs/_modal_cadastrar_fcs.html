@@ -1,0 +1,130 @@
+<!-- MODAL CADASTRAR FC -->
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalCadastrarFCs" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl p-3">
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header bg-custom-green-6 text-white">
+                <h2 class="fw-bold my-2">Cadastrar Nova FC/Gratificação</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- FORM -->
+            <form action="{{ url_for('sistema_de_fcs_e_grat.cadastrar_nova_fc') }}" method="POST" id="formCadastrarFC">
+
+                <div class="modal-body px-4">
+
+                    <h4 class="form-label mt-3">Informações da FC</h4>
+                    <div class="row g-3 mt-1">
+
+                        <div class="col-md-6">
+                            <label class="fw-bold">Categoria Geral</label>
+                            <select name="id_geral" id="selectGeral" class="form-select" required>
+                                <option value="">Clique para carregar...</option>
+                                {% for geral in gerais %}
+                                <option value="{{ geral.id }}">{{ geral.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="fw-bold">Tipo de Ocorrência (RHNet)</label>
+                            <input type="text" class="form-control" name="tipo_ocorrencia" required>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="fw-bold">Descrição</label>
+                            <input type="text" class="form-control" name="descricao" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="fw-bold">Símbolo</label>
+                            <input type="text" class="form-control" name="simbolo" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="fw-bold">Código FC</label>
+                            <input type="number" class="form-control" name="cod_fc" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="fw-bold">Valor Total (R$)</label>
+                            <input type="number" step="0.01" class="form-control" name="valor_total" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="fw-bold">Quantidade de Vagas</label>
+                            <input type="number" class="form-control" name="qtde_vagas" required>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="fw-bold">Observação (opcional)</label>
+                            <input type="text" class="form-control" name="obs">
+                        </div>
+                    </div>
+
+
+                    <!-- CHECKBOXES -->
+                    <h4 class="form-label mt-4">Opções</h4>
+                    <div class="row text-center mt-2">
+
+                        <div class="col-md-4">
+                            <input type="checkbox" class="form-check-input me-2" name="possui_variavel">
+                            <label class="form-check-label fw-bold">Possui Variável?</label>
+                        </div>
+
+                        <div class="col-md-4">
+                            <input type="checkbox" class="form-check-input me-2" name="inclusao_calculo">
+                            <label class="form-check-label fw-bold">Incluir no Cálculo?</label>
+                        </div>
+
+                        <div class="col-md-4">
+                            <input type="checkbox" class="form-check-input me-2" name="status_inativa">
+                            <label class="form-check-label fw-bold text-danger">Cadastrar como Inativa</label>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- FOOTER -->
+                <div class="modal-footer mt-1">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success px-4">Salvar</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let carregouGerais = false;
+    async function carregarGerais() {
+        if (carregouGerais) return;
+
+        const select = document.getElementById("selectGeral");
+        select.innerHTML = `<option>Carregando...</option>`;
+
+        const res = await fetch("/sistema_de_fcs_e_grat/get_lista_gerais");
+        const dados = await res.json();
+
+        select.innerHTML = `<option value="" disabled selected>Selecione...</option>`;
+        dados.forEach(g => {
+            select.innerHTML += `<option value="${g.id}">${g.nome}</option>`;
+        });
+
+        carregouGerais = true;
+    }
+    function desativarSubmit(){
+        const btn = this.querySelector('button[type="submit"]')
+        btn.disabled = true
+        btn.classList.add("opacity-50")
+        btn.style.cursor = "not-allowed"
+        btn.innerText = "Salvando..."
+    }
+    
+    document.getElementById("selectGeral").addEventListener("click", carregarGerais);
+    document.getElementById("selectGeral").addEventListener("focus", carregarGerais);
+    document.getElementById("formCadastrarFC").addEventListener("submit", desativarSubmit);
+    
+</script>

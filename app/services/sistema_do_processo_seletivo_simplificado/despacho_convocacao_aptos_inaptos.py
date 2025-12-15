@@ -22,8 +22,8 @@ def declaracao_aptos_inaptos(inscricao, mdl, situacao, processo):
     edital = '020/2024'
     
      # Caminho dos arquivos
-    caminho_aptos = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Desicao_entrevista_aptos_pss.html"
-    caminho_inaptos = r"Z:\SUPGDP\SISTEMA_SGDP\Enzo\RECURSOS PORTAL\templates-sei\corpoTexto_Desicao_entrevista_inapto_pss.html"
+    caminho_aptos = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Desicao_entrevista_aptos_pss.html"
+    caminho_inaptos = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Desicao_entrevista_inapto_pss.html"
     
     # Verificando se foi aprovado ou reprovado
     if situacao.lower() == "aprovado na entrevista":
