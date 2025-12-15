@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+import logging
 
 # Imports de terceiros
 from flask import session
@@ -21,6 +22,11 @@ def calcular_carga_horaria_service(vinculo: str):
     # Busca os dados na API
     response = requests_session.post(url=f"{os.getenv('API_BASE_URL')}/api/sistema_de_aposentadoria/calcular_carga_horaria", json={"vinculo": vinculo})
     json = response.json()
+        
+    # Verifica por erros na requisição
+    if json.get("status") == "error":
+        logging.error(f"Erro ao calcular carga horária: {json.get('traceback')}")
+        return None, None, None, json.get("message")
     
     # Formata a carga horária com dois dígitos decimais
     for ano in json['cargas_horarias']:
@@ -32,7 +38,7 @@ def calcular_carga_horaria_service(vinculo: str):
     session['vinculo'] = json['vinculo']
     
     # Retorna os resultados
-    return json['cargas_horarias'], json['anos'], json['vinculo']
+    return json['cargas_horarias'], json['anos'], json['vinculo'], None
 
 
 def enviar_carga_horaria_sei_service(vinculo: str, cargas_horarias: list, processo: str):

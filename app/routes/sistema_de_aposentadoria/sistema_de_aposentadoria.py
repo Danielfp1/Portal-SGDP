@@ -52,7 +52,13 @@ def calcular_carga_horaria_page():
     
     # Calcula a carga horária com base na query
     if vinculo_query:
-        cargas_horarias, anos, vinculo = calcular_carga_horaria_service(vinculo_query)
+        cargas_horarias, anos, vinculo, erro = calcular_carga_horaria_service(vinculo_query)
+        
+        # Exibe o erro, se houver
+        if erro:
+            flash(erro, "error")
+                    
+        # Renderiza a página com os resultados
         return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=cargas_horarias, anos=anos, vinculo=vinculo)
 
     # Renderiza a página
