@@ -41,7 +41,7 @@ if __name__ == "__main__":
                 m.funcao_id AS codigo_funcao,
                 f.descricao AS descricao_funcao,
                 v.situacao_vinculo,
-                c.descricao
+                c.descricao As cargo
             FROM SGDP_VINCULOS v
             INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
             INNER JOIN SGDP_MODULACOES m ON m.vinculo_id = v.id
