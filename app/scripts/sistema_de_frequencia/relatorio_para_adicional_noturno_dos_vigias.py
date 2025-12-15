@@ -40,19 +40,21 @@ if __name__ == "__main__":
                 s.nome,
                 m.funcao_id AS codigo_funcao,
                 f.descricao AS descricao_funcao,
-                v.situacao_vinculo
+                v.situacao_vinculo,
+                c.descricao
             FROM SGDP_VINCULOS v
             INNER JOIN SGDP_SERVIDORES s ON s.id = v.servidor_id
             INNER JOIN SGDP_MODULACOES m ON m.vinculo_id = v.id
             INNER JOIN SGDP_FUNCOES f ON f.id = m.funcao_id
+            INNER JOIN SGDP_CARGOS c ON c.id = v.cargo_id
             WHERE (v.data_fim IS NULL OR v.data_fim > GETDATE())
             AND m.data_retirada IS NULL
             AND (m.funcao_id = 29 OR m.funcao_id = 735)
             """, db.engine)
         
         # Busca os afastamentos do mês anterior
-        referencia_afastamentos = Referencia.query.filter(Referencia.mes == 8, Referencia.ano == 2025).first()
-        referencia_faltas = '2025-09'
+        referencia_afastamentos = Referencia.query.filter(Referencia.mes == 11, Referencia.ano == 2025).first() # Afastamentos mes anterior
+        referencia_faltas = '2025-12' # faltas lançadas no mes corrente
         mes = referencia_afastamentos.mes
         ano = referencia_afastamentos.ano
         num_days = calendar.monthrange(ano, mes)[1]
