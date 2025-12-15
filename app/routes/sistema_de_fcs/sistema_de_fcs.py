@@ -185,6 +185,25 @@ def consultar_historico():
     )
 
 
+@sistema_de_fcs_e_grat_blueprint.route("/consultar_historico/<int:historico_id>")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def consultar_historico_detalhes(historico_id):
+
+    response = requests_session.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_historico/{historico_id}',
+        headers={"Content-Type": "application/json"}
+    )
+
+    data = response.json()
+    
+    if data.get("status") != "success":
+        flash("Erro ao buscar detalhes do histórico.", "danger")
+        return redirect(url_for('sistema_de_fcs_e_grat.consultar_historico'))
+    else:
+        return data.get("historico")
+
+
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")

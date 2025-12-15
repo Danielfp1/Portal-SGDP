@@ -43,7 +43,7 @@
     </form>
 </div>
 
-<!-- Tabela -->0
+<!-- Tabela -->
 <div class="table-responsive my-3">
     <table class="table table-striped table-bordered">
         <thead>
@@ -87,9 +87,14 @@
                 <td class="text-center align-middle text-nowrap py-0">{{ h.referencia_completa or "-" }}</td>
 
                 <td class="text-center align-middle text-nowrap py-0">
-                    <button class="btn btn-primary btn-sm px-2 py-0"
-                            onclick="abrirDetalhes('{{ h.id }}')">
-                        Detalhes
+                    <button 
+                        class="btn btn-primary btn-sm px-2 py-0"
+                        data-bs-toggle="modal" 
+                        data-bs-target="#modalDetalhes"
+                        onclick="abrirDetalhes({{ h.id }})"
+                        title="Detalhes"
+                    >
+                        <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/info.svg') }}" alt="Detalhes" style="width: 16px; height: 16px;">
                     </button>
                 </td>
             </tr>
@@ -131,5 +136,22 @@
 </nav>
 
 <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+{# Botões do final da página. Substitui o botão de voltar original #}
+<div class="position-relative mt-auto mb-3">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('btn-voltar').remove()
+        })
+    </script>
+
+    <a href="{{ url_for('sistema_de_fcs_e_grat.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+        <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+</div>
+
+{# Modais #}
+{% include 'sistema_de_fcs_e_grat/consultar_historico/_modal_detalhes_historico/_modal_detalhes_historico.html' %}
 
 {% endblock %}
