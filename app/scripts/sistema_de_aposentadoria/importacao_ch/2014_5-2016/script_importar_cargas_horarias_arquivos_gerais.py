@@ -93,7 +93,7 @@ def formatar_arquivo(filepath):
     df['referencia'] = df['referencia'].apply(lambda x: x.zfill(6) if x else x)
 
     # Formata o vencimento
-    df['vencimento'] = df['vencimento'].str.replace('.', '').str.replace(',', '.')
+    # df['vencimento'] = df['vencimento'].str.replace('.', '').str.replace(',', '.')
     df['vencimento'] = pd.to_numeric(df['vencimento'], errors='raise')
 
     return df
