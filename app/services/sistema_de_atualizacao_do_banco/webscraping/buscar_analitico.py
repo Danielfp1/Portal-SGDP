@@ -3,6 +3,7 @@ import os
 import logging
 import time
 from datetime import datetime
+import shutil
 
 # Imports de terceiros
 from selenium.webdriver.common.by import By
@@ -76,14 +77,13 @@ def buscar_analitico() -> dict:
     """
     
     # Define o caminho de download com nome padrão do arquivo
-    download_filename = f"tmp/C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
+    download_filename = rf"{RELATIVE_PATH}\C H Matriz x Moduladas - Analitico {datetime.now().strftime('%d-%m-%Y')}.xlsx"
 
     logging.info("Baixando arquivo analítico.")
     _download_analitico(download_filename)
 
-    logging.info("Renomeando arquivo.")
-    remover(PATH_ANALITICO)
-    os.rename(download_filename, PATH_ANALITICO)
+    logging.info("Substituiindo arquivo antigo.")
+    shutil.move(download_filename, PATH_ANALITICO)
     
     logging.info("Download do analítico concluído.")
     return {"message": "Analítico baixado com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}

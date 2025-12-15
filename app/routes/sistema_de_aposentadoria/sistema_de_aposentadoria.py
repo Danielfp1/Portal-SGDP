@@ -73,7 +73,7 @@ def calcular_carga_horaria_page_enviar_sei():
     processo = request.json.get("processo")
     
     # Envia os dados para o SEI
-    resultados = enviar_carga_horaria_sei_service(vinculo, cargas_horarias, processo)
+    json = enviar_carga_horaria_sei_service(vinculo, cargas_horarias, processo)
     
     # Renderiza a página
-    return {}, 200
+    return json, 200

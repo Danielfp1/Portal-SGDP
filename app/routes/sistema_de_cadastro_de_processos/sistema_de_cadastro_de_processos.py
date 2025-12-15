@@ -28,6 +28,9 @@ def home_page():
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
+        # Permissões para editar HTML (Editar Template) - lista restrita
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733]
+        exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
         
         # Calls the service which now calls the API
         resultado = listar_processos_por_unidade_e_atribuicao(
@@ -57,7 +60,8 @@ def home_page():
         pages=processos_data["pages"],
         total=processos_data["total"],
         assuntos=[],
-        exibir_botao_corset=exibir_botao_corset)
+        exibir_botao_corset=exibir_botao_corset,
+        exibir_btn_edit_html=exibir_btn_edit_html)
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
@@ -189,13 +193,37 @@ def portal_get_ocorrencias_vinculo():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
+    # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
     id_unidade_processo = request.form.get("id_unidade_processo")
     cpf_raw = request.form.get("cpf_interessado_doc")
-    vinculo_id = request.form.get("vinculo_interessado") # Check if this is 'vinculo_diligencia' in HTML
+    vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
-    tipo_certidao = request.form.get("tipo_corset_sub")
     
+    # Captura genérica dos subtipos (Certidão ou Diligência)
+    # Nota: No HTML, o select da diligência chama 'tipo_diligencia_corset_sub' e da certidão 'tipo_certidao_corset_sub'
+    # Vamos pegar o que estiver preenchido dependendo do tipo_documento
+    tipo_certidao = None
+    if tipo_documento == "certidao_corset":
+        tipo_certidao = request.form.get("tipo_certidao_corset_sub")
+    elif tipo_documento == "diligencia_corset":
+        tipo_certidao = request.form.get("tipo_diligencia_corset_sub")
+
+    # --- VARIÁVEIS ESPECÍFICAS (Captura tudo, passa tudo, o Service decide o que usar) ---
+    
+    # 1. Diligência > Licença Prêmio (Processo)
+    lp_processo = request.form.get("lp_processo")
+
+    # 2. Certidão/CORSET > Aposentadoria (Evento/Despacho Padrão)
+    evento_certidao_var = request.form.get("num_despacho_certidao")
+
+    # 3. Certidão/CORSET > Licença Prêmio (Evento)
+    evento_certidao_lp_var = request.form.get("num_evento_lp")
+
+    # 4. Diligência/CORSET > Licença Prêmio (Evento)
+    evento_diligencia_lp_var = request.form.get("num_evento_diligencia_lp")
+
+    # --- TEXTOS ---
     texto_intro = None
     texto_status_list = []
     
@@ -213,18 +241,16 @@ def home_page_criar_documento():
     if tipo_documento == "certidao_corset":
         texto_intro = request.form.get("texto_certidao_corset_intro")
         texto_status_list = request.form.getlist("texto_situacao_corset[]")
-        tipo_certidao = request.form.get("tipo_certidao_corset_sub")
     elif tipo_documento == "diligencia":
         texto_intro = request.form.get("texto_introdutorio_final")
     elif tipo_documento == "diligencia_corset":
         texto_intro = request.form.get("texto_diligencia_corset_intro")
-        tipo_certidao = request.form.get("tipo_diligencia_corset_sub")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
 
     try:
-        # --- REPLACED DB QUERIES WITH API CALL ---
+        # API Call para dados do servidor
         api_payload = {"cpf": cpf_raw, "vinculo_id": vinculo_id}
         api_resp = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_servidor_cre",
@@ -240,11 +266,12 @@ def home_page_criar_documento():
                 nome_servidor = data_api.get("nome_servidor", nome_servidor)
                 nome_cre = data_api.get("nome_cre", nome_cre)
 
-        # 3. CHAMADA DO SERVIÇO (Mantido local pois usa Selenium/Lógica complexa)
         texto_status_final = ""
         if texto_status_list:
             texto_status_final = "<br>".join(texto_status_list)
 
+        # --- CHAMADA DO SERVIÇO CORRIGIDA ---
+        # Mapeamos as variáveis da rota (lado esquerdo) para os argumentos do serviço (lado direito)
         resultado = inserir_documento_service(
             id_unidade=id_unidade_processo,
             numero_processo=numero_processo,
@@ -256,7 +283,14 @@ def home_page_criar_documento():
             nome_analista=nome_analista,
             tipo_documento=tipo_documento,
             tipo_certidao=tipo_certidao,
-            tipo_aposentadoria=tipo_aposentadoria
+            tipo_aposentadoria=tipo_aposentadoria,
+            lp_processo=lp_processo,
+            
+            # CORREÇÃO DOS NOMES DOS ARGUMENTOS:
+            # Nome no Serviço = Variável na Rota
+            evento_certidao_aposentadoria=evento_certidao_var, 
+            evento_certidao_lp=evento_certidao_lp_var,
+            evento_diligencia_lp=evento_diligencia_lp_var
         )
 
         if resultado['status'] == 'success':

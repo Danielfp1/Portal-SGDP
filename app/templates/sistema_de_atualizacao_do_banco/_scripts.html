@@ -19,8 +19,6 @@
     async function atualizarTudo() {
         try 
         {
-            // Trava a página para evitar cliques múltiplos
-            travarPagina();
 
             // Para a execução se as credenciais não estiverem setadas
             if (!await getCredentials('Expresso'))
@@ -59,11 +57,6 @@
             // Exibe o erro no console
             console.error(error);
         }
-        finally
-        {
-            // Destrava a página
-            destravarPagina();
-        }
     }
 
     /*
@@ -78,7 +71,7 @@
         btn.classList.add('btn-success');
 
         // Atualiza o horário mostrado
-        document.getElementById('ultima-atualizacao-' + data.update).innerHTML = data.datetime
+        document.getElementById('ultima-atualizacao-' + data.btn).innerHTML = data.datetime
 
     });
     

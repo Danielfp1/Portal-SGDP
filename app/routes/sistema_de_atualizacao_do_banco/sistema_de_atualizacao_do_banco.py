@@ -8,6 +8,7 @@ from datetime import datetime
 import traceback
 import logging
 import threading
+import multiprocessing
 
 # Imports de terceiros
 from flask import Blueprint, request, copy_current_request_context
@@ -17,15 +18,7 @@ from app.config.socketio import socketio
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.models.sistema_de_atualizacao_do_banco.Atualizacao import Atualizacao
-from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import (
-    WEBSCRAPING_INFO,
-    PREPROCESSING_INFO,
-    ATUALIZACOES_DIARIAS,
-    ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS,
-    WEBSCRAPING_DEMORADO,
-)
-
+from app.services.sistema_de_atualizacao_do_banco.page_info.page_info import buscar_datas_ultima_atualizacao
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_analitico import buscar_analitico                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_cargos import buscar_cargos                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_escola_estrutura import buscar_escola_estrutura     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -48,7 +41,6 @@ from app.services.sistema_de_atualizacao_do_banco.updates.vinculos import atuali
 from app.services.sistema_de_atualizacao_do_banco.updates.vinculos_sem_vinculos import atualizar_sem_vinculos            # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.unidades import atualizar_unidades                             # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.modulacoes import atualizar_modulacoes                         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
-from app.services.sistema_de_atualizacao_do_banco.updates.aulas import atualizar_aulas                                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.referencias import atualizar_referencias                       # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_vinculos import atualizar_rubricas_vinculos           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.rubricas_sem_vinculos import atualizar_rubricas_sem_vinculo    # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
@@ -85,20 +77,8 @@ def home():
         redirect: Redireciona para a rota /webscraping
     """
 
-    # Procura a data da última modificação do arquivo em WEBSCRAPING_INFO e PREPROCESSING_INFO
-    for info in WEBSCRAPING_INFO + PREPROCESSING_INFO:
-        if os.path.exists(info["path"]):
-            info["ultima_atualizacao"] = datetime.fromtimestamp(os.path.getmtime(info["path"])).strftime("%d/%m/%Y %H:%M:%S")
-        else:
-            info["ultima_atualizacao"] = "Não encontrado."
-
-    # Procura a data da última atualização de cada tabela
-    for info in ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + WEBSCRAPING_DEMORADO:
-        atualizacao = Atualizacao.query.filter(Atualizacao.tabela == info["tabela"]).first()
-        if atualizacao:
-            info["ultima_atualizacao"] = atualizacao.atualizado_em.strftime("%d/%m/%Y %H:%M:%S")
-        else:
-            info["ultima_atualizacao"] = "Não encontrado."
+    # Procura a data das últimas atualizações
+    WEBSCRAPING_INFO, PREPROCESSING_INFO, ATUALIZACOES_DIARIAS, ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS, WEBSCRAPING_DEMORADO = buscar_datas_ultima_atualizacao()
 
     # Renderiza a página
     return render_template("sistema_de_atualizacao_do_banco/home.html", 
@@ -129,7 +109,7 @@ def get_service():
     action = body.get("action")
 
     # Executa a função
-    resposta = eval(action)
+    resposta = eval(f"{action}()")
 
     # Retorna a resposta
     return jsonify(resposta)
@@ -145,95 +125,70 @@ def update_all():
     Returns:
         jsonify: Retorna a resposta da função executada.
     """
+    
+    # Procura a data das últimas atualizações
+    WEBSCRAPING_INFO, PREPROCESSING_INFO, ATUALIZACOES_DIARIAS, ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS, WEBSCRAPING_DEMORADO = buscar_datas_ultima_atualizacao()
+    
+    # Cria as threads de webscrap
+    processes_webscrap = []
+    webscraping_automatico = [info for info in WEBSCRAPING_INFO if info['atualizacao_automatica']]
+    for webscrap in webscraping_automatico:
+        
+        # Verifica a data da última atualização já foi hoje
+        if webscrap['ultima_atualizacao'] != "Não encontrado." and datetime.strptime(webscrap['ultima_atualizacao'], "%d/%m/%Y %H:%M:%S").date() == datetime.now().date():
+            processes_webscrap.append(None)
+            socketio.emit('update', {'btn': webscrap['id'], 'text': 'Atualizado', 'datetime': webscrap['ultima_atualizacao']})
+            socketio.sleep(0.1)
+            continue
+        
+        # Cria a thread
+        process = multiprocessing.Process(target=eval(webscrap['action']))
+        processes_webscrap.append(process)
+        process.start()
+            
+    # Aguarda o término das threads de webscrap
+    for i, process in enumerate(processes_webscrap):
+        
+        # Ignora os casos já atualizados
+        if process is None:
+            continue
+        
+        # Aguarda o término da thread
+        process.join()
+        
+        # Verifica se a thread foi concluída com sucesso, senão reinicia
+        while process.exitcode != 0:
+            process = multiprocessing.Process(target=eval(webscraping_automatico[i]['action']))
+            process.start()
+            process.join()
+            
+        # Envia o evento de conclusão
+        socketio.emit('update', {'btn': webscraping_automatico[i]['id'], 'text': 'Atualizar', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+        socketio.sleep(0.1)
 
-    webscraping = [
-        {'btn': 'buscar_referencias', 'text': 'Buscar', 'eval': 'buscar_referencias()'},
-        {'btn': 'buscar_escola_estrutura', 'text': 'Buscar', 'eval': 'buscar_escola_estrutura()'},
-        {'btn': 'buscar_folha', 'text': 'Buscar', 'eval': 'buscar_folha()'},
-        {'btn': 'buscar_funcoes', 'text': 'Buscar', 'eval': 'buscar_funcoes()'},
-        {'btn': 'buscar_cargos', 'text': 'Buscar', 'eval': 'buscar_cargos()'},
-        {'btn': 'buscar_rubricas', 'text': 'Buscar', 'eval': 'buscar_rubricas()'},
-        {'btn': 'buscar_analitico', 'text': 'Buscar', 'eval': 'buscar_analitico()'},
-        {'btn': 'buscar_unidades', 'text': 'Buscar', 'eval': 'buscar_unidades()'},
-        {'btn': 'buscar_processos_sei', 'text': 'Atualizar', 'eval': 'buscar_processos_sei()',},
-    ]
-
-    atualizacoes = [
-        {'btn': 'preprocessar_analitico', 'text': 'Processar', 'eval': 'preprocessar_analitico()'},
-        {'btn': 'preprocessar_folha', 'text': 'Processar', 'eval': 'preprocessar_folha()'},
-        {'btn': 'atualizar-atualizar_funcoes', 'text': 'Atualizar', 'eval': 'atualizar_funcoes()'},
-        {'btn': 'atualizar-atualizar_cargos_grupos', 'text': 'Atualizar', 'eval': 'atualizar_cargos_grupos()'},
-        {'btn': 'atualizar-atualizar_cargos', 'text': 'Atualizar', 'eval': 'atualizar_cargos()'},
-        {'btn': 'atualizar-atualizar_coordenacoes_regionais', 'text': 'Atualizar', 'eval': 'atualizar_coordenacoes_regionais()'},
-        {'btn': 'atualizar-atualizar_municipios', 'text': 'Atualizar', 'eval': 'atualizar_municipios()'},
-        {'btn': 'atualizar-atualizar_unidades', 'text': 'Atualizar', 'eval': 'atualizar_unidades()'},
-        {'btn': 'atualizar-atualizar_servidores', 'text': 'Atualizar', 'eval': 'atualizar_servidores()'},
-        {'btn': 'atualizar-atualizar_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_vinculos()'},
-        {'btn': 'atualizar-atualizar_sem_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_sem_vinculos()'},
-        {'btn': 'atualizar-atualizar_modulacoes', 'text': 'Atualizar', 'eval': 'atualizar_modulacoes()'},
-        {'btn': 'atualizar-atualizar_modulacoes_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_modulacoes_sem_vinculo()'},
-        {'btn': 'atualizar-atualizar_referencias', 'text': 'Atualizar', 'eval': 'atualizar_referencias()'},
-        {'btn': 'atualizar-atualizar_rubricas', 'text': 'Atualizar', 'eval': 'atualizar_rubricas()'},
-        {'btn': 'atualizar-atualizar_rubricas_grupos', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_grupos()'},
-        {'btn': 'atualizar-atualizar_rubricas_vinculos', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_vinculos()'},
-        {'btn': 'atualizar-atualizar_rubricas_sem_vinculo', 'text': 'Atualizar', 'eval': 'atualizar_rubricas_sem_vinculo()'},
-        {'btn': 'atualizar-atualizar_processos_sei', 'text': 'Atualizar', 'eval': 'atualizar_processos_sei()',},
-        {'btn': 'atualizar-verificar_processo_seletivo', 'text': 'Atualizar', 'eval': 'verificar_processo_seletivo()'},
-        {'btn': 'atualizar-verificar_declaracoes', 'text': 'Atualizar', 'eval': 'verificar_declaracoes()'},
-        {'btn': 'atualizar-verificar_modulacoes_sfr', 'text': 'Atualizar', 'eval': 'verificar_modulacoes_sfr()'},
-        # {'btn': 'atualizar-atualizar_aulas', 'text': 'Atualizar', 'eval': 'atualizar_aulas()',}, # Deprecated
-    ]
-
-    webscraping_demorado = [
-        {'btn': 'atualizar-buscar_ocorrencias', 'text': 'Atualizar', 'eval': 'buscar_ocorrencias()',},
-        {'btn': 'atualizar-buscar_dados_sfr', 'text': 'Atualizar', 'eval': 'buscar_dados_sfr()',}
-    ]
-
-    @copy_current_request_context
-    def wrapper(atualizacoes=atualizacoes, webscraping=webscraping, webscraping_demorado=webscraping_demorado):
-
+    # Realiza o pré-processamento e atualizações diárias
+    for update in PREPROCESSING_INFO + ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + WEBSCRAPING_DEMORADO:
+        
+        # Verifica a atualização automática
+        if not update['atualizacao_automatica']:
+            continue
+        
+        # Verifica se já foi atualizado hoje
+        if update['ultima_atualizacao'] != "Não encontrado." and datetime.strptime(update['ultima_atualizacao'], "%d/%m/%Y %H:%M:%S").date() == datetime.now().date():
+            socketio.emit('update', {'btn': update['id'], 'text': 'Atualizado', 'datetime': update['ultima_atualizacao']})
+            socketio.sleep(0.1)
+            continue
+        
+        # Executa a atualização
         try:
-
-            # Tenta realizar os webscrapings
-            while webscraping:
-
-                # Insiste nos webscrapings
-                while True:
-                    try:
-                        eval(webscraping[0]['eval'])
-                        break
-                    except:
-                        pass
-                socketio.emit('update', {'btn': webscraping[0]['btn'], 'text': webscraping[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
-                webscraping.pop(0)
-
-            # Tenta realizar as atualizações
-            for atualizacao in atualizacoes:
-                eval(atualizacao['eval'])
-                socketio.emit('update', {'btn': atualizacao['btn'], 'text': atualizacao['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
-
-            # Tenta realizar os webscraping demorado
-            while webscraping_demorado:
-
-                # Insiste nos webscraping demorado
-                while True:
-                    try:
-                        eval(webscraping_demorado[0]['eval'])
-                        break
-                    except:
-                        pass
-                socketio.emit('update', {'btn': webscraping_demorado[0]['btn'], 'text': webscraping_demorado[0]['text'], 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
-                webscraping_demorado.pop(0)
-
+            eval(update['action'] + "()")
+            socketio.emit('update', {'btn': update['id'], 'text': 'Atualizado', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
+            socketio.sleep(0.1)
         except Exception as e:
-
-            # Loga mensagem para o console e envia mensagem para o front-end.
-            logging.error(f"Erro durante atualização: {e}")
-            socketio.emit('update_error', {"atualizacoes": atualizacoes})
-
-    # Inicia a thread de atualização
-    threading_atualizacoes = threading.Thread(target=wrapper)
-    threading_atualizacoes.start()
-
+            logging.error(f"Erro ao executar {update['action']}: {str(e)} - {traceback.format_exc()}")
+            socketio.emit('update_error', {'btn': update['id'], 'text': 'Erro', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S"), 'error': str(e)})
+            socketio.sleep(0.1)
+            raise e
+            
     # Retorna uma resposta
     return {"status": "success", "message": "Atualização iniciada com sucesso."}
