@@ -101,7 +101,7 @@ def adicionar_categoria_fcs():
 @sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def gerenciar_fcs(simbolo=None):
+def gerenciar_fcs():
 
     simbolo = request.args.get("simbolo")  
     status_inativa = request.args.get("status_inativa")
@@ -116,7 +116,7 @@ def gerenciar_fcs(simbolo=None):
 
     nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
 
-    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo,status_inativa=status_inativa, page=page, pages=pages)
+    return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo, status_inativa=status_inativa, page=page, pages=pages)
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/cadastrar_nova_fc", methods=["POST"])

@@ -7,9 +7,7 @@
 {# Barra de pesquisa #}
 <div class="d-flex align-items-center my-3">
 
-    <form class="input-group"
-        action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs') }}" method="GET">
-
+    <form class="input-group" action="{{ url_for('sistema_de_fcs_e_grat.gerenciar_fcs') }}" method="GET">
         <select class="btn border me-2 text-start rounded-0 ps-3" name="status_inativa">
             <option value="Todas" {% if request.args.get('status_inativa')=='Todas' or not request.args.get('status_inativa') %}selected{% endif %}>Todas</option>
             <option value="Ativas" {% if request.args.get('status_inativa')=='Ativas' %}selected{% endif %}>Ativas</option>
@@ -58,12 +56,33 @@
             {% else %}
             {% for FC in FCs %}
             <tr>
-                <td class="text-start align-middle text-nowrap py-0">{{ FC.descricao }}</td>
+                <td class="text-start align-middle text-nowrap py-0">
+                    {{ FC.descricao or "-" }}
+                </td>
+
                 <td class="text-center align-middle text-nowrap py-0 text-uppercase"
-                    title="{{ FC.tipo_ocorrencia }}">{{ FC.simbolo }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ FC.qtde_vagas if FC.qtde_vagas!=None else "-" }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">R$ {{ "{:,.2f}".format(FC.valor_total).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
-                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ "Inativa" if FC.status_inativa else "Ativa" }}</td>
+                    title="{{ FC.tipo_ocorrencia or '-' }}">
+                    {{ FC.simbolo or "-" }}
+                </td>
+
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">
+                    {{ FC.qtde_vagas if FC.qtde_vagas is not none else "-" }}
+                </td>
+
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">
+                    {% if FC.valor_total is not none %}
+                        R$ {{ "{:,.2f}".format(FC.valor_total)
+                            .replace(",", "X")
+                            .replace(".", ",")
+                            .replace("X", ".") }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td class="text-center align-middle text-nowrap py-0 text-uppercase">
+                    {{ "Inativa" if FC.status_inativa else "Ativa" }}
+                </td>
 
                 <td class="text-center align-middle text-nowrap py-0">
                     <!-- Botão editar -->
