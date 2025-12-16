@@ -339,6 +339,8 @@ def initialize_models():
     from app.models.sistema_processo_seletivo_simplificado.Regiao import Regiao
     from app.models.sistema_de_ressarcimentos.VinculosExternos import VinculosExternos
     from app.models.sistema_de_aposentadoria.Analista import Analista
+    from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
+    from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
     from app.models.base.Ocorrencia import Ocorrencia
     from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
     from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
