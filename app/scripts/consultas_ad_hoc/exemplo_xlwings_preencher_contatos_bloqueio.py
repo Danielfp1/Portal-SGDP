@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script de exemplo de como utilizar o XLWINGS para manipular tabelas do Excel."""
 
 # =================================================================================================================================================================
 # Imports

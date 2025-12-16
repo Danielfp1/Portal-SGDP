@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script para exportar dados dos servidores para o sistema de frequência da Pontua."""
 
 # =================================================================================================================================================================
 # Imports

@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para popular a tabela de inscrições do processo seletivo simplificado com os dados do arquivo Excel passado pela SEAD."""
+"""Script para verificar se os servidores da planilha possuem um processo aberto na SUAP ou SUPACE."""
 
 # =================================================================================================================================================================
 # Imports
