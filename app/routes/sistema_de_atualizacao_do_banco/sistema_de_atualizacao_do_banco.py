@@ -53,6 +53,8 @@ from app.services.sistema_de_atualizacao_do_banco.verificacoes.modulacoes_sfr im
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_processos_sei import buscar_processos_sei           # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei import atualizar_processos_sei                   # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.cargas_horarias import atualizar_cargas_horarias               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_estruturas_salariais import buscar_estruturas_salariais     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.updates.estruturas_salariais import atualizar_estruturas_salariais     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint

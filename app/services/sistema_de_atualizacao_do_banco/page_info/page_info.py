@@ -45,6 +45,7 @@ PATH_AULAS_ANALITICO = rf"{RELATIVE_PATH}\analitico_aulas.xlsx"
 PATH_INSTITUICOES_ENSINO = rf"{RELATIVE_PATH}\rhnet_instituicoes_ensino.xlsx"
 PATH_CURSOS = rf"{RELATIVE_PATH}\rhnet_cursos.xlsx"
 PATH_PROCESSOS_SEI = rf"{RELATIVE_PATH}\sei_processos_abertos.xlsx"
+PATH_ESTRUTURAS_SALARIAIS = rf"{RELATIVE_PATH}\rhnet_estruturas_salariais.xlsx"
 
 
 WEBSCRAPING_INFO = [
@@ -53,6 +54,7 @@ WEBSCRAPING_INFO = [
     {"nome": "Arquivo completo", "descricao": "Baixa o arquivo completo do mês atual no RHNet.", "id": "buscar_folha", "action": "buscar_folha", "path": PATH_FOLHA, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes", "path": PATH_FUNCOES, "sistema": "Modulacao", "atualizacao_automatica": True },
     {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos", "path": PATH_CARGOS, "sistema": "Expresso", "atualizacao_automatica": True },
+    {"nome": "Estruturas Salariais", "descricao": "Extrai as estruturas salariais dos cargos dos professores efetivos presentes no RHNet.", "id": "buscar_estruturas_salariais", "action": "buscar_estruturas_salariais", "path": PATH_ESTRUTURAS_SALARIAIS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas", "path": PATH_RUBRICAS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico", "path": PATH_ANALITICO, "sistema": "Goias360", "atualizacao_automatica": True },
     {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades", "path": PATH_UNIDADES, "sistema": "Expresso", "atualizacao_automatica": True },
@@ -70,6 +72,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Funções", "descricao": "Atualiza a tabela SGDP_FUNCOES.", "tabela": "SGDP_FUNCOES", "id": "atualizar_funcoes", "action": "atualizar_funcoes", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Grupos de cargos", "descricao": "Atualiza a tabela SGDP_CARGOS_GRUPOS.", "tabela": "SGDP_CARGOS_GRUPOS", "id": "atualizar_cargos_grupos", "action": "atualizar_cargos_grupos", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Cargos", "descricao": "Atualiza a tabela SGDP_CARGOS.", "tabela": "SGDP_CARGOS", "id": "atualizar_cargos", "action": "atualizar_cargos", "sistema": "Banco", "atualizacao_automatica": True },
+    {"nome": "Estruturas Salariais", "descricao": "Atualiza a tabela SGDP_SISTEMA_APOSENTADORIA_ESTRUTURAS_SALARIAIS.", "tabela": "SGDP_SISTEMA_APOSENTADORIA_ESTRUTURAS_SALARIAIS", "id": "atualizar_estruturas_salariais", "action": "atualizar_estruturas_salariais", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Coordenações regionais", "descricao": "Atualiza a tabela SGDP_COORDENACOES_REGIONAIS.", "tabela": "SGDP_COORDENACOES_REGIONAIS", "id": "atualizar_coordenacoes_regionais", "action": "atualizar_coordenacoes_regionais", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Municípios", "descricao": "Atualiza a tabela SGDP_MUNICIPIOS.", "tabela": "SGDP_MUNICIPIOS", "id": "atualizar_municipios", "action": "atualizar_municipios", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Unidades", "descricao": "Atualiza a tabela SGDP_UNIDADES e SGDP_UNIDADES_HISTORICO.", "tabela": "SGDP_UNIDADES", "id": "atualizar_unidades", "action": "atualizar_unidades", "sistema": "Banco", "atualizacao_automatica": True },
