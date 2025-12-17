@@ -53,7 +53,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
 
     # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) == 1:
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
 
         # Retorna True se o login foi realizado com sucesso
         return True
