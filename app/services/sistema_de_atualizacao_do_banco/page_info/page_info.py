@@ -46,6 +46,7 @@ PATH_INSTITUICOES_ENSINO = rf"{RELATIVE_PATH}\rhnet_instituicoes_ensino.xlsx"
 PATH_CURSOS = rf"{RELATIVE_PATH}\rhnet_cursos.xlsx"
 PATH_PROCESSOS_SEI = rf"{RELATIVE_PATH}\sei_processos_abertos.xlsx"
 PATH_ESTRUTURAS_SALARIAIS = rf"{RELATIVE_PATH}\rhnet_estruturas_salariais.xlsx"
+PATH_SALARIO_MINIMO = rf"{RELATIVE_PATH}\rhnet_salario_minimo.xlsx"
 
 
 WEBSCRAPING_INFO = [
@@ -55,6 +56,7 @@ WEBSCRAPING_INFO = [
     {"nome": "Funções", "descricao": "Extrai as funções registradas na modulação.", "id": "buscar_funcoes", "action": "buscar_funcoes", "path": PATH_FUNCOES, "sistema": "Modulacao", "atualizacao_automatica": True },
     {"nome": "Cargos", "descricao": "Extrai os cargos visíveis no RHNet.", "id": "buscar_cargos", "action": "buscar_cargos", "path": PATH_CARGOS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Estruturas Salariais", "descricao": "Extrai as estruturas salariais dos cargos dos professores efetivos presentes no RHNet.", "id": "buscar_estruturas_salariais", "action": "buscar_estruturas_salariais", "path": PATH_ESTRUTURAS_SALARIAIS, "sistema": "Expresso", "atualizacao_automatica": True },
+    {"nome": "Salário mínimo", "descricao": "Extrai o salário mínimo vigente.", "id": "buscar_salario_minimo", "action": "buscar_salario_minimo", "path": PATH_SALARIO_MINIMO, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Rubricas", "descricao": "Extrai as rubricas visíveis no RHNet.", "id": "buscar_rubricas", "action": "buscar_rubricas", "path": PATH_RUBRICAS, "sistema": "Expresso", "atualizacao_automatica": True },
     {"nome": "Analítico", "descricao": "Baixa analítico de modulação no Goiás 360.", "id": "buscar_analitico", "action": "buscar_analitico", "path": PATH_ANALITICO, "sistema": "Goias360", "atualizacao_automatica": True },
     {"nome": "Unidades", "descricao": "Extrai as unidades visíveis no RHNet.", "id": "buscar_unidades", "action": "buscar_unidades", "path": PATH_UNIDADES, "sistema": "Expresso", "atualizacao_automatica": True },
@@ -80,6 +82,7 @@ ATUALIZACOES_DIARIAS = [
     {"nome": "Vínculos (servidores)", "descricao": "Atualiza a tabela SGDP_VINCULOS.", "tabela": "SGDP_VINCULOS", "id": "atualizar_vinculos", "action": "atualizar_vinculos", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Vínculos (sem vínculos)", "descricao": "Atualiza a tabela SGDP_VINCULOS com os dados dos estagiários e comandantes de CPMG.", "tabela": "SGDP_VINCULOS (sem vínculos)", "id": "atualizar_sem_vinculos", "action": "atualizar_sem_vinculos", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Cargas Horárias", "descricao": "Atualiza a tabela SGDP_SISTEMA_APOSENTADORIA_CARGAS_HORARIAS_REFERENCIAS para os professores efetivos.", "tabela": "SGDP_SISTEMA_APOSENTADORIA_CARGAS_HORARIAS_REFERENCIAS", "id": "atualizar_cargas_horarias", "action": "atualizar_cargas_horarias", "sistema": "Banco", "atualizacao_automatica": True },
+    {"nome": "Salário Mínimo", "descricao": "Atualiza a tabela SGDP_SISTEMA_APOSENTADORIA_SALARIOS_MINIMOS.", "tabela": "SGDP_SISTEMA_APOSENTADORIA_SALARIOS_MINIMOS", "id": "atualizar_salario_minimo", "action": "atualizar_salario_minimo", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Modulações (servidores)", "descricao": "Atualiza a tabela SGDP_MODULACOES.", "tabela": "SGDP_MODULACOES", "id": "atualizar_modulacoes", "action": "atualizar_modulacoes", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Modulações (sem vínculos)", "descricao": "Atualiza a tabela SGDP_MODULACOES com os dados dos servidores sem vínculo com a SEDUC (comandantes, etc).", "tabela": "SGDP_MODULACOES (sem vínculos)", "id": "atualizar_modulacoes_sem_vinculo", "action": "atualizar_modulacoes_sem_vinculo", "sistema": "Banco", "atualizacao_automatica": True },
     {"nome": "Referências", "descricao": "Atualiza a tabela SGDP_REFERENCIAS.", "tabela": "SGDP_REFERENCIAS", "id": "atualizar_referencias", "action": "atualizar_referencias", "sistema": "Banco", "atualizacao_automatica": True },

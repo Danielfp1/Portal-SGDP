@@ -31,8 +31,8 @@ class SalarioMinimo(db.Model):
 
     # Define as colunas da tabela
     id:                                 Mapped[int] = mapped_column(primary_key=True)
-    referencia_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
-    vencimento:                         Mapped[Optional[float]] = mapped_column()
+    referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id'))
+    vencimento:                         Mapped[float] = mapped_column()
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 

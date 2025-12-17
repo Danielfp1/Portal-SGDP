@@ -55,6 +55,8 @@ from app.services.sistema_de_atualizacao_do_banco.updates.processos_sei import a
 from app.services.sistema_de_atualizacao_do_banco.updates.cargas_horarias import atualizar_cargas_horarias               # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_estruturas_salariais import buscar_estruturas_salariais     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 from app.services.sistema_de_atualizacao_do_banco.updates.estruturas_salariais import atualizar_estruturas_salariais     # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.webscraping.buscar_salario_minimo import buscar_salario_minimo         # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
+from app.services.sistema_de_atualizacao_do_banco.updates.salario_minimo import atualizar_salario_minimo                 # Aparece como não utilizado, mas é utilizado na função webscrap_resource com eval()
 
 ################################################################################################################################################################################################
 # Blueprint
