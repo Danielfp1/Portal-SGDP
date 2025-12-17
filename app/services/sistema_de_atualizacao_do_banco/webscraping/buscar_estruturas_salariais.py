@@ -12,6 +12,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.common import exceptions
 from sqlalchemy import or_
+from flask import has_app_context
 
 # Imports locais
 from app.utils.formatacoes_utils import mes_para_numero
@@ -35,6 +36,12 @@ def _extrair_estruturas_salariais() -> list:
     Returns:
         list: Lista de dicionários com as referencias.
     """
+
+    # Inicia um contexto, se não houver
+    if not has_app_context():
+        from app.config.config import create_context
+        app = create_context()
+        app.app_context().push()
 
     # Inicia o driver
     with iniciar_chrome() as driver:
