@@ -103,7 +103,7 @@ def realizar_login_portal_antigo(driver: webdriver, exception: bool = True, sock
     #     EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]'))))
 
     # Verifica se o login foi realizado com sucesso
-    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) == 1:
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
 
         # Retorna True se o login foi realizado com sucesso
         return True
