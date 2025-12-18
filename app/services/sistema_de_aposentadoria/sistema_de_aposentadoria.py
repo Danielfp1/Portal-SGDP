@@ -42,7 +42,7 @@ def calcular_carga_horaria_service(vinculo: str):
     return json['cargas_horarias'], json['anos'], json['vinculo'], None
 
 
-def enviar_carga_horaria_sei_service(vinculo: str, cargas_horarias: list, processo: str):
+def enviar_media_carga_horaria_sei_service(cargas_horarias: list, processo: str):
     """
     Envia a carga horária para o SEI.
     """
@@ -153,3 +153,44 @@ def gerar_tabela(cargas_horarias: list):
         
     return html
         
+
+def enviar_planilha_de_calculo_sei_service(processo: str):
+    """
+    Envia a carga horária para o SEI.
+    """
+    
+    # Busca a template
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Media-Carga-Horaria-Aposentadoria.html", "r", encoding="utf-8") as f:
+        template = f.read()
+        
+    # Troca os placeholders do corpo do texto
+    template = template.replace("@nome_servidor@", session["vinculo"]["servidor"]["nome"])
+    template = template.replace("@cargo@", session["vinculo"]["cargo"]["descricao"])
+    template = template.replace("@LETRA@", session["letra"])
+
+    # Faz a requisição para incluir o cálculo da média da carga horária no SEI
+    response = requisicao_incluir_documento_generico_sei(6631, processo, 346,[{"Nome": 'Corpo do Texto', 'Conteudo': template}])
+    json = response.json()
+    
+    return json
+
+
+def enviar_termo_de_ciencia_sei_service(processo: str):
+    """
+    Envia a carga horária para o SEI.
+    """
+    
+    # Busca a template
+    with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-sei\corpoTexto_Termo-de-Ciencia_Carga-Horaria-Aposentadoria.html", "r", encoding="utf-8") as f:
+        template = f.read()
+        
+    # # Troca os placeholders do corpo do texto
+    template = template.replace("@PROCESSO@", processo)
+    template = template.replace("@SERVIDOR@", session["vinculo"]["servidor"]["nome"])
+    template = template.replace("@CPF_SERVIDOR@", session["vinculo"]["servidor"]["cpf"])
+
+    # Faz a requisição para incluir o cálculo da média da carga horária no SEI
+    response = requisicao_incluir_documento_generico_sei(6631, processo, 785,[{"Nome": 'Corpo do Texto', 'Conteudo': template}, {"Nome": 'Data', 'Conteudo': ''}])
+    json = response.json()
+    
+    return json

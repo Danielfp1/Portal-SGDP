@@ -11,7 +11,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, get_nivel_acesso_usuario, login_requerido
 from app.config.requests import requests_session
-from app.services.sistema_de_aposentadoria.sistema_de_aposentadoria import calcular_carga_horaria_service, enviar_carga_horaria_sei_service
+from app.services.sistema_de_aposentadoria.sistema_de_aposentadoria import *
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -72,14 +72,28 @@ def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.
     """
+    
+    try:
 
-    # Pega os parâmetros da requisição
-    vinculo = request.json.get("vinculo")
-    cargas_horarias = request.json.get("cargas_horarias")
-    processo = request.json.get("processo")
+        # Pega os parâmetros da requisição
+        vinculo = request.json.get("vinculo")
+        cargas_horarias = request.json.get("cargas_horarias")
+        processo = request.json.get("processo")
+        
+        # Envia os dados para o SEI
+        json_media = enviar_media_carga_horaria_sei_service(cargas_horarias, processo)
+        if json_media.get("status") == "error":
+            return json_media.get("message"), 500
+        json_planilha_de_calculo = enviar_planilha_de_calculo_sei_service(processo)
+        if json_planilha_de_calculo.get("status") == "error":
+            return json_planilha_de_calculo.get("message"), 500
+        json_termo_de_ciencia = enviar_termo_de_ciencia_sei_service(processo)
+        if json_termo_de_ciencia.get("status") == "error":
+            return json_termo_de_ciencia.get("message"), 500
+        
+        # Renderiza a página
+        return json_media, 200
     
-    # Envia os dados para o SEI
-    json = enviar_carga_horaria_sei_service(vinculo, cargas_horarias, processo)
-    
-    # Renderiza a página
-    return json, 200
+    except Exception as e:
+        logging.error(f"Erro ao enviar média de carga horária para o SEI: {e}")
+        return jsonify({"status": "error", "message": "Erro ao enviar média de carga horária para o SEI."}), 500

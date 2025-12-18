@@ -320,6 +320,47 @@ def requisicao_incluir_calculo_media_carga_horaria(processo, corpoTexto):
     return response
 
 
+def requisicao_incluir_documento_generico_sei(IdUnidade, 
+                                              IdProcedimento, 
+                                              IdSerie, 
+                                              ConteudoSecoes=[
+                                                {"Nome": 'Corpo do Texto', 'Conteudo': ""},
+                                                {"Nome": 'Data do documento', 'Conteudo': ""},
+                                                {"Nome": 'Rodapé', 'Conteudo': ""}],
+                                              NivelAcesso=1, 
+                                              IdHipoteseLegal=19):
+    """Requisição para incluir um documento genérico no SEI.
+
+    Args:
+        IdUnidade (_type_): Código SEI da unidade onde o documento será incluído.
+        IdProcedimento (_type_): Número do processo onde o documento será incluído.
+        IdSerie (_type_): Código do tipo de documento.
+        NivelAcesso (int, optional): Nível de acesso do documento. Defaults to 1.
+        IdHipoteseLegal (int, optional): Código da hipótese legal de documentos privados. Defaults to 19.
+        ConteudoSecoes (list, optional): Seções de conteúdo do documento. Defaults to [ {"Nome": 'Corpo do Texto', 'Conteudo': ""}, {"Nome": 'Data do documento', 'Conteudo': ""}, {"Nome": 'Rodapé', 'Conteudo': ""}].
+
+    Returns:
+        response: Resposta da requisição.
+    """
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
+        json={
+            "IdUnidade": IdUnidade,
+            "Documento": {
+                "IdProcedimento": IdProcedimento,
+                "Tipo": "G",
+                "IdSerie": IdSerie,
+                "Descricao": "Documento inserido via API",
+                "NivelAcesso": NivelAcesso,
+                "IdHipoteseLegal": IdHipoteseLegal,
+                "ConteudoSecoes": ConteudoSecoes
+            }
+        },
+    )
+
+    return response
+
+
 def requisicao_incluir_termo_de_efetivo_exercicio_professor(idUnidade, processo, nome, corpoTexto, descricao="Termo inserido via API"):
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/sei_api/incluir_documento', 
