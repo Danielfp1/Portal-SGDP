@@ -11,6 +11,18 @@ from flask import session
 # Imports locais
 from app.utils.sei_API_utils import *
 
+
+################################################################################################################################################################################################
+# Services
+################################################################################################################################################################################################
+
+classe_mapping = {
+    "Professor - I": "PROFESSOR, CLASSE I",
+    "Professor - II": "PROFESSOR, CLASSE II",
+    "Professor - III": "PROFESSOR, CLASSE III",
+    "Professor - IV": "PROFESSOR, CLASSE IV",
+}
+
 ################################################################################################################################################################################################
 # Services
 ################################################################################################################################################################################################
@@ -54,7 +66,7 @@ def enviar_media_carga_horaria_sei_service(cargas_horarias: list, processo: str)
     # Troca os placeholders do corpo do texto
     template = template.replace("@TABLE@", gerar_tabela(cargas_horarias))
     template = template.replace("@NOME@", session["vinculo"]["servidor"]["nome"])
-    template = template.replace("@CARGO@", session["vinculo"]["cargo"]["descricao"])
+    template = template.replace("@CARGO@", classe_mapping.get(session["vinculo"]["cargo"]["descricao"], session["vinculo"]["cargo"]["descricao"]))
     template = template.replace("@LETRA@", session["letra"])
 
     # Faz a requisição para incluir o cálculo da média da carga horária no SEI
@@ -165,7 +177,7 @@ def enviar_planilha_de_calculo_sei_service(processo: str):
         
     # Troca os placeholders do corpo do texto
     template = template.replace("@nome_servidor@", session["vinculo"]["servidor"]["nome"])
-    template = template.replace("@cargo@", session["vinculo"]["cargo"]["descricao"])
+    template = template.replace("@cargo@", f'{classe_mapping.get(session["vinculo"]["cargo"]["descricao"], session["vinculo"]["cargo"]["descricao"])}, NÍVEL "{session["letra"]}"')
     template = template.replace("@LETRA@", session["letra"])
 
     # Faz a requisição para incluir o cálculo da média da carga horária no SEI
