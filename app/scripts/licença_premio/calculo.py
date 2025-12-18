@@ -50,7 +50,7 @@ df = pd.read_sql_query(
             ON sv.cargo_id = sc.id 
         JOIN SGDP_SERVIDORES ss 
             ON ss.id = sv.servidor_id 
-    WHERE sc.id IN (1, 2, 3, 4)
+    WHERE sc.id IN (1, 2, 3, 4, 5, 6, 7, 8)
         AND (sv.data_fim IS NULL OR sv.data_fim > GETDATE())
         AND (sv.data_inicio < '2015-04-28')
     """,
@@ -240,7 +240,30 @@ def calcular_quinquenios(df,usuario_id):
             #AVERBAÇÃO
             dias_de_averbacao = 0
             data_marco_original = None
+            # response_averb = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes", json={
+            #     'vinculo_id': vinculo_id
+            # })
 
+            # resposta_averb = response_averb.json()
+
+            # #Verificação da resposta
+            # if not resposta_averb['status']=='success':
+            #     print("Erro na busca de averbação", resposta['traceback'])
+            
+            # #averbacoes = normalizar_intervalos(resposta_averb['data'])
+
+            # dias_de_averbacao = 0
+            # if len(resposta_averb['data']) > 0:
+            #     for averbacao in resposta_averb['data']:
+            #         #Converte em tipo date
+            #         inicio_averb = datetime.strptime(averbacao['data_de_inicio'],"%Y-%m-%d").date()
+            #         fim_averb  = datetime.strptime(averbacao['data_de_termino'],"%Y-%m-%d").date()
+            #         #Conta quantos dias úteis
+            #         dias_de_averbacao += (fim_averb - inicio_averb).days + 1
+            
+            # data_marco_original = data_marco
+            # if dias_de_averbacao > 0:
+            #     data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
             lista_quinquenios=[]
             resultado = pd.DataFrame(columns=['vinculo_id','ordem_quinquenio','inicio','fim','status_q','justificativa'])
@@ -335,6 +358,24 @@ def calcular_quinquenios(df,usuario_id):
                 justificativa = ''
                 inicio = fim + relativedelta(days=1)
                 fim += relativedelta(years=5) 
+
+            # ========== MARCAR SE AVERBAÇÃO COMPLETOU ==========
+            
+            if dias_de_averbacao > 0:
+                # pega o último quinquênio ADQUIRIDO
+                adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q['status_q'] or "")]
+                if adquiridos:
+                    ultimo = adquiridos[-1]
+                    fim_ultimo = datetime.strptime(ultimo['fim'], "%Y-%m-%d").date()
+
+                    # se o fim do último quinquênio passou da data_marco_original,
+                    # então ele só existe por causa da averbação
+                    if fim_ultimo > data_marco_original:
+                        texto_averb = f"AVERBAÇÃO: {dias_de_averbacao} dias"
+                        if ultimo['justificativa']:
+                            ultimo['justificativa'] += " | " + texto_averb
+                        else:
+                            ultimo['justificativa'] = texto_averb
 
             #Monta string da descrição
             partes_descricao = [
