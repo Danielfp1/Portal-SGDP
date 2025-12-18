@@ -54,7 +54,7 @@ def get_metadata():
 # CUSTOM INSTRUCTIONS FOR ALEMBIC AND FLASK MIGRATE
 # =================================================================================================================================================================
 
-EXCLUDE_TABLES = {"SPEA_CARGOS", "SPEA_PESSOA", "SPEV_FUNCIONA", "SPEV_SITFUNC", "SEDA_HISTMOD"}
+EXCLUDE_TABLES = {"SPEA_CARGOS", "SPEA_PESSOA", "SPEV_FUNCIONA", "SPEV_SITFUNC", "SEDA_HISTMOD", "vw_MAINFRAME"}
 
 def include_object(object_, name, type_, reflected, compare_to):
     """
