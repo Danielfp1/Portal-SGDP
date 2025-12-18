@@ -77,10 +77,13 @@ def _atualizar_dados(df):
             if p is not None:
                 analista = Analista.query.filter(Analista.usuario_sei == p.atribuicao).first()
                 if analista and analista.usuario_sei not in ['marac']:
-                    json = requisicao_atribuir_processo(6631, df.at[i, 'processo'], analista.usuario_id_sei)
-                    if json["data"] == "1":
-                        df.at[i, 'atribuicao'] = analista.usuario_sei
-                        logging.info(f"Reatribuído o processo {df.at[i, 'processo']} para o analista {analista.usuario_sei}.")
+                    try:
+                        json = requisicao_atribuir_processo(6631, df.at[i, 'processo'], analista.usuario_id_sei)
+                        if json["data"] == "1":
+                            df.at[i, 'atribuicao'] = analista.usuario_sei
+                            logging.info(f"Reatribuído o processo {df.at[i, 'processo']} para o analista {analista.usuario_sei}.")
+                    except Exception as e:
+                        logging.error(f"Erro ao reatribuir o processo {df.at[i, 'processo']}: {str(e)}")
         
         # Adiciona o processo no banco de dados
         processo = ProcessosSEI(data=data,
