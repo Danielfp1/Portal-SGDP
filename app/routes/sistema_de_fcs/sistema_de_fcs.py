@@ -119,6 +119,52 @@ def gerenciar_fcs():
     return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo, status_inativa=status_inativa, page=page, pages=pages)
 
 
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs/<int:fc_id>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def detalhes_fc(fc_id):
+    response = requests_session.get(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_fcs/gerenciar_fcs/{fc_id}"
+    )
+
+    data = response.json()
+    
+    if data.get("status") != "success":
+        flash("Erro ao buscar informações da FC.", "danger")
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao buscar FC"
+        })
+    else:
+        return data.get("fc")
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs/editar/<int:fc_id>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def editar_fc(fc_id):
+    dados_json = {
+        "id_geral": request.form.get("id_geral"),
+        "tipo_ocorrencia": request.form.get("tipo_ocorrencia"),
+        "descricao": request.form.get("descricao"),
+        "simbolo": request.form.get("simbolo"),
+        "cod_fc": request.form.get("cod_fc"),
+        "valor_total": request.form.get("valor_total"),
+        "qtde_vagas": request.form.get("qtde_vagas"),
+        "obs": request.form.get("obs"),
+        "possui_variavel": "possui_variavel" in request.form,
+        "inclusao_calculo": "inclusao_calculo" in request.form,
+        "status_inativa": "status_inativa" in request.form,
+    }
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_fcs/gerenciar_fcs/editar/{fc_id}",
+        json=dados_json
+    )
+
+    return response.json()
+
+
 @sistema_de_fcs_e_grat_blueprint.route("/cadastrar_nova_fc", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
@@ -132,7 +178,6 @@ def cadastrar_nova_fc():
         "valor_total": request.form.get("valor_total"),
         "qtde_vagas": request.form.get("qtde_vagas"),
         "obs": request.form.get("obs"),
-
         "possui_variavel": "possui_variavel" in request.form,
         "inclusao_calculo": "inclusao_calculo" in request.form,
         "status_inativa": "status_inativa" in request.form

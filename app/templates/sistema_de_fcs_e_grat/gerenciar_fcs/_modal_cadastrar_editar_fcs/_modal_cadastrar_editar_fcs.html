@@ -1,16 +1,18 @@
 <!-- MODAL CADASTRAR FC -->
-<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalCadastrarFCs" tabindex="-1" aria-hidden="true">
+<div class="modal fade modal-xl" data-bs-backdrop="static" id="modalCadastrarEditarFCs" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl p-3">
         <div class="modal-content">
 
             <!-- HEADER -->
             <div class="modal-header bg-custom-green-6 text-white">
-                <h2 class="fw-bold my-2">Cadastrar Nova FC/Gratificação</h2>
+                <h2 class="fw-bold my-2" id="tituloModalFC">
+                    Cadastrar Nova FC/Gratificação
+                </h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
 
             <!-- FORM -->
-            <form action="{{ url_for('sistema_de_fcs_e_grat.cadastrar_nova_fc') }}" method="POST" id="formCadastrarFC">
+            <form action="{{ url_for('sistema_de_fcs_e_grat.cadastrar_nova_fc') }}" method="POST" id="formCadastrarEditarFC">
 
                 <div class="modal-body px-4">
 
@@ -29,37 +31,37 @@
 
                         <div class="col-md-6">
                             <label class="fw-bold">Tipo de Ocorrência (RHNet)</label>
-                            <input type="text" class="form-control" name="tipo_ocorrencia" required>
+                            <input type="text" class="form-control" name="tipo_ocorrencia" id="fc_tipo_ocorrencia" required>
                         </div>
 
                         <div class="col-md-12">
                             <label class="fw-bold">Descrição</label>
-                            <input type="text" class="form-control" name="descricao" required>
+                            <input type="text" class="form-control" name="descricao" id="fc_descricao" required>
                         </div>
 
                         <div class="col-md-4">
                             <label class="fw-bold">Símbolo</label>
-                            <input type="text" class="form-control" name="simbolo" required>
+                            <input type="text" class="form-control" name="simbolo" id="fc_simbolo" required>
                         </div>
 
                         <div class="col-md-4">
                             <label class="fw-bold">Código FC</label>
-                            <input type="number" class="form-control" name="cod_fc" required>
+                            <input type="number" class="form-control" name="cod_fc" id="fc_cod_fc" required>
                         </div>
 
                         <div class="col-md-4">
                             <label class="fw-bold">Valor Total (R$)</label>
-                            <input type="number" step="0.01" class="form-control" name="valor_total" required>
+                            <input type="number" step="0.01" class="form-control" name="valor_total" id="fc_valor_total">
                         </div>
 
                         <div class="col-md-3">
                             <label class="fw-bold">Quantidade de Vagas</label>
-                            <input type="number" class="form-control" name="qtde_vagas" required>
+                            <input type="number" class="form-control" name="qtde_vagas" id="fc_qtde_vagas">
                         </div>
 
                         <div class="col-md-12">
                             <label class="fw-bold">Observação (opcional)</label>
-                            <input type="text" class="form-control" name="obs">
+                            <input type="text" class="form-control" name="obs" id="fc_obs">
                         </div>
                     </div>
 
@@ -70,17 +72,17 @@
 
                         <div class="col-md-4">
                             <input type="checkbox" class="form-check-input me-2" name="possui_variavel">
-                            <label class="form-check-label fw-bold">Possui Variável?</label>
+                            <label class="form-check-label fw-bold">Possui variável</label>
                         </div>
 
                         <div class="col-md-4">
                             <input type="checkbox" class="form-check-input me-2" name="inclusao_calculo">
-                            <label class="form-check-label fw-bold">Incluir no Cálculo?</label>
+                            <label class="form-check-label fw-bold">Inclur no Cálculo</label>
                         </div>
 
                         <div class="col-md-4">
                             <input type="checkbox" class="form-check-input me-2" name="status_inativa">
-                            <label class="form-check-label fw-bold text-danger">Cadastrar como Inativa</label>
+                            <label class="form-check-label fw-bold text-danger">Inativa</label>
                         </div>
                     </div>
 
@@ -98,6 +100,25 @@
 </div>
 
 <script>
+
+    function prepararModalCadastro() {
+        document.getElementById("tituloModalFC").innerText =
+            "Cadastrar Nova FC/Gratificação";
+
+        const form = document.getElementById("modalCadastrarEditarFCs");
+        form.action = "{{ url_for('sistema_de_fcs_e_grat.cadastrar_nova_fc') }}";
+        form.reset();
+
+        // limpa checkboxes manualmente
+        form.querySelectorAll("input[type='checkbox']").forEach(c => c.checked = false);
+
+        // botão submit
+        const btn = form.querySelector("button[type='submit']");
+        btn.disabled = false;
+        btn.innerText = "Salvar";
+        btn.classList.remove("opacity-50");
+    }
+
     let carregouGerais = false;
     async function carregarGerais() {
         if (carregouGerais) return;
@@ -125,6 +146,43 @@
     
     document.getElementById("selectGeral").addEventListener("click", carregarGerais);
     document.getElementById("selectGeral").addEventListener("focus", carregarGerais);
-    document.getElementById("formCadastrarFC").addEventListener("submit", desativarSubmit);
-    
+    document.getElementById("modalCadastrarEditarFCs").addEventListener("submit", desativarSubmit);
+
+    async function editarFC(fcId) {
+        // muda título
+        document.getElementById("tituloModalFC").innerText = "Editar FC/Gratificação";
+
+        // muda action do form
+        const form = document.getElementById("modalCadastrarEditarFCs");
+        form.action = `/sistema_de_fcs_e_grat/gerenciar_fcs/editar/${fcId}`;
+
+        // limpa submit state (caso tenha sido usado antes)
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = false;
+        btn.innerText = "Salvar";
+        btn.classList.remove("opacity-50");
+
+        // busca dados da FC
+        const res = await fetch(`/sistema_de_fcs_e_grat/gerenciar_fcs/${fcId}`);
+        const data = await res.json();
+
+        // preenche campos
+        document.getElementById("fc_tipo_ocorrencia").value = data.tipo_ocorrencia ?? "";
+        document.getElementById("fc_descricao").value = data.descricao ?? "";
+        document.getElementById("fc_simbolo").value = data.simbolo ?? "";
+        document.getElementById("fc_qtde_vagas").value = data.qtde_vagas ?? "";
+        document.getElementById("fc_valor_total").value = data.valor_total ?? "";
+        document.getElementById("fc_cod_fc").value = data.cod_fc ?? "";
+        document.getElementById("fc_obs").value = data.obs ?? "";
+
+        // select geral
+        const selectGeral = document.getElementById("selectGeral");
+        await carregarGerais();
+        selectGeral.value = data.id_geral ?? "";
+
+        // checkboxes
+        document.querySelector("input[name='possui_variavel']").checked = !!data.possui_variavel;
+        document.querySelector("input[name='inclusao_calculo']").checked = !!data.inclusao_calculo;
+        document.querySelector("input[name='status_inativa']").checked = !!data.status_inativa;
+    }
 </script>
