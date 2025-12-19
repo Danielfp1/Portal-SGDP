@@ -2,7 +2,7 @@
 # Descrição
 # =================================================================================================================================================================
 
-"""Script para buscar os professores efetivos que ingressaram antes de 1998 e ainda estão ativos."""
+"""Script para buscar os professores efetivos que ingressaram antes de 2014-05-01 e ainda estão ativos."""
 
 # =================================================================================================================================================================
 # Imports
@@ -14,11 +14,15 @@ import os
 
 # Imports de terceiros
 import pandas as pd
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../../..')) # Altera o path para importar módulos locais
 
 # Imports locais
 from app.config.config import db
 from app.config.config import create_context
+
+# =================================================================================================================================================================
+# Funções
+# =================================================================================================================================================================
 
 if __name__ == "__main__":
 
@@ -38,6 +42,6 @@ if __name__ == "__main__":
                 INNER JOIN SGDP_CARGOS c ON c.id = v.cargo_id
                 INNER JOIN SGDP_CARGOS_GRUPOS cg ON cg.id = c.cargos_grupos_id
                 WHERE cg.id = 1
-                AND v.data_inicio < '1998-01-01'
+                AND v.data_inicio < '2014-05-01'
             """, db.engine, dtype=str)
-        df.to_excel("relatorio.xlsx", index=False)
+        df.to_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\PROFESSORES ATIVOS.xlsx", index=False)
