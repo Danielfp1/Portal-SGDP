@@ -181,3 +181,5 @@ if __name__ == "__main__":
                     with open(r"erros_importacao_vinculos.csv", "a") as f:
                         f.write(f"{filepath};{cpf};{vinculo};{cargo};{ch};{e}\n")
                     continue
+
+        logging.info("Importação de cargas horárias finalizada com sucesso.")

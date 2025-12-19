@@ -48,6 +48,8 @@ class ProcessosSEI(db.Model):
     aguardando_retorno:         Mapped[Optional[str]] = mapped_column()
     ultima_movimentacao:        Mapped[Optional[int]] = mapped_column() 
     marcadores:                 Mapped[Optional[str]] = mapped_column()
+
+    data_autuacao:              Mapped[Optional[date]] = mapped_column()
     
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
