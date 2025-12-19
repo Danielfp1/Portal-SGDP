@@ -6,6 +6,7 @@
 import time
 import logging
 import traceback
+import subprocess
 
 # Imports de terceiros
 from selenium import webdriver
@@ -16,6 +17,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common import exceptions
 from flask import session
 from selenium.common.exceptions import NoSuchElementException
+from selenium.webdriver.chrome.service import Service
 
 # Imports locais
 
@@ -49,6 +51,11 @@ def iniciar_chrome(download_path: str = None, headless: bool = False, implicit_w
     options.add_argument('--disable-dev-shm-usage')
     options.add_argument('--disable-gpu')
     
+    # Esconde logging do ChromeDriver
+    service = Service(log_output=subprocess.DEVNULL)
+    options = webdriver.ChromeOptions()
+    options.add_experimental_option('excludeSwitches', ['enable-logging'])   
+      
     # Configura o WebDriver para iniciar em modo headless
     if headless:
         options.add_argument("--headless")
@@ -63,7 +70,7 @@ def iniciar_chrome(download_path: str = None, headless: bool = False, implicit_w
         })
 
     # Inicia o WebDriver
-    driver = webdriver.Chrome(options=options)
+    driver = webdriver.Chrome(options=options, service=service)
 
     # Configura o tempo de espera implícito
     global global_implicit_wait
