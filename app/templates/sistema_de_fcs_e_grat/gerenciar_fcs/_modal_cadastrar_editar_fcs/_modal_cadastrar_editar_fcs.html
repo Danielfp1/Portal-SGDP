@@ -77,7 +77,7 @@
 
                         <div class="col-md-4">
                             <input type="checkbox" class="form-check-input me-2" name="inclusao_calculo">
-                            <label class="form-check-label fw-bold">Inclur no Cálculo</label>
+                            <label class="form-check-label fw-bold">Incluir no Cálculo</label>
                         </div>
 
                         <div class="col-md-4">
@@ -105,14 +105,13 @@
         document.getElementById("tituloModalFC").innerText =
             "Cadastrar Nova FC/Gratificação";
 
-        const form = document.getElementById("modalCadastrarEditarFCs");
+        const form = document.getElementById("formCadastrarEditarFC");
         form.action = "{{ url_for('sistema_de_fcs_e_grat.cadastrar_nova_fc') }}";
         form.reset();
 
-        // limpa checkboxes manualmente
-        form.querySelectorAll("input[type='checkbox']").forEach(c => c.checked = false);
+        form.querySelectorAll("input[type='checkbox']")
+            .forEach(c => c.checked = false);
 
-        // botão submit
         const btn = form.querySelector("button[type='submit']");
         btn.disabled = false;
         btn.innerText = "Salvar";
@@ -146,27 +145,22 @@
     
     document.getElementById("selectGeral").addEventListener("click", carregarGerais);
     document.getElementById("selectGeral").addEventListener("focus", carregarGerais);
-    document.getElementById("modalCadastrarEditarFCs").addEventListener("submit", desativarSubmit);
+    document.getElementById("formCadastrarEditarFC").addEventListener("submit", desativarSubmit);
 
     async function editarFC(fcId) {
-        // muda título
-        document.getElementById("tituloModalFC").innerText = "Editar FC/Gratificação";
+        document.getElementById("tituloModalFC").innerText ="Editar FC/Gratificação";
 
-        // muda action do form
-        const form = document.getElementById("modalCadastrarEditarFCs");
+        const form = document.getElementById("formCadastrarEditarFC");
         form.action = `/sistema_de_fcs_e_grat/gerenciar_fcs/editar/${fcId}`;
 
-        // limpa submit state (caso tenha sido usado antes)
-        const btn = form.querySelector('button[type="submit"]');
+        const btn = form.querySelector("button[type='submit']");
         btn.disabled = false;
         btn.innerText = "Salvar";
         btn.classList.remove("opacity-50");
 
-        // busca dados da FC
         const res = await fetch(`/sistema_de_fcs_e_grat/gerenciar_fcs/${fcId}`);
         const data = await res.json();
 
-        // preenche campos
         document.getElementById("fc_tipo_ocorrencia").value = data.tipo_ocorrencia ?? "";
         document.getElementById("fc_descricao").value = data.descricao ?? "";
         document.getElementById("fc_simbolo").value = data.simbolo ?? "";
@@ -175,12 +169,9 @@
         document.getElementById("fc_cod_fc").value = data.cod_fc ?? "";
         document.getElementById("fc_obs").value = data.obs ?? "";
 
-        // select geral
-        const selectGeral = document.getElementById("selectGeral");
         await carregarGerais();
-        selectGeral.value = data.id_geral ?? "";
+        document.getElementById("selectGeral").value = data.id_geral ?? "";
 
-        // checkboxes
         document.querySelector("input[name='possui_variavel']").checked = !!data.possui_variavel;
         document.querySelector("input[name='inclusao_calculo']").checked = !!data.inclusao_calculo;
         document.querySelector("input[name='status_inativa']").checked = !!data.status_inativa;

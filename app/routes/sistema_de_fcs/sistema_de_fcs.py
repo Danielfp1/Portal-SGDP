@@ -119,7 +119,7 @@ def gerenciar_fcs():
     return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo, status_inativa=status_inativa, page=page, pages=pages)
 
 
-@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs/<int:fc_id>", methods=["GET"])
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs//<int:fc_id>", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def detalhes_fc(fc_id):
@@ -162,7 +162,7 @@ def editar_fc(fc_id):
         json=dados_json
     )
 
-    return response.json()
+    return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_fcs'))
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/cadastrar_nova_fc", methods=["POST"])
