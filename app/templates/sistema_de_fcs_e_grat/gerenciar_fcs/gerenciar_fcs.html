@@ -19,7 +19,7 @@
             name="simbolo" value="{{ request.args.get('simbolo', '') }}">
         <button class="btn btn-primary bg-custom-green-1 border-0 px-4 py-2" type="submit">Consultar</button>
     </form>
-    <button class="btn btn-primary bg-custom-green-1 border-0 rounded ms-2 px-4 py-2" type="button" data-bs-toggle="modal" data-bs-target="#modalCadastrarFCs">Cadastrar</button>
+    <button class="btn btn-primary bg-custom-green-1 border-0 rounded ms-2 px-4 py-2" type="button" data-bs-toggle="modal" data-bs-target="#modalCadastrarEditarFCs" onclick="prepararModalCadastro()">Cadastrar</button>
 </div>
 
 {# Tabela de inclusões #}
@@ -89,31 +89,13 @@
                     <button 
                         class="btn btn-primary btn-sm px-2 py-0"
                         data-bs-toggle="modal" 
-                        data-bs-target="#modalEditarFC"
+                        data-bs-target="#modalCadastrarEditarFCs"
                         onclick="editarFC('{{ FC.id }}')"
                         title="Editar"
                     >
                         <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/pencil.svg') }}" alt="Editar" style="width: 16px; height: 16px;">
                     </button>
 
-                    <!-- Botão ativar/inativar -->
-                    {% if FC.status_inativa %}
-                        <button 
-                            class="btn btn-success btn-sm px-2 py-0"
-                            onclick="ativarFC('{{ FC.id }}')"
-                            title="Ativar"
-                        >
-                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/info.svg') }}" alt="Ativar" style="width: 16px; height: 16px;">
-                        </button>
-                    {% else %}
-                        <button 
-                            class="btn btn-danger btn-sm px-2 py-0"
-                            onclick="inativarFC('{{ FC.id }}')"
-                            title="Inativar"
-                        >
-                            <img src="{{ url_for('static', filename='sistema_de_fcs_e_grat/icons/cancel.svg') }}" alt="Inativar" style="width: 16px; height: 16px;">
-                        </button>
-                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -165,6 +147,6 @@
 </div>
 
 {# Modais #}
-{% include 'sistema_de_fcs_e_grat/gerenciar_fcs/_modal_cadastrar_fcs/_modal_cadastrar_fcs.html' %}
+{% include 'sistema_de_fcs_e_grat/gerenciar_fcs/_modal_cadastrar_editar_fcs/_modal_cadastrar_editar_fcs.html' %}
 
 {% endblock %}
