@@ -229,9 +229,13 @@ def gerar_despacho_sei(data):
                 
                 # Vai para o conteúdo padrão do navegador
                 driver.switch_to.default_content()
-                
-                assinar_documento(driver, "Superintendente", os.getenv("USUARIO_SEI_SUPERINTENDENTE_SGDP"), os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
-               
+
+                try:
+                    assinar_documento(driver, "Gerente", os.getenv("USUARIO_SEI_GERENTE_GEFOP"), os.getenv("SENHA_SEI_GERENTE_GEFOP"))
+                except Exception as e:
+                    atualizar_registro(processo['id'], processo['processo'], f"Ocorreu um erro ao assinar o processo no SEI")
+                    continue
+
                 # Define o caminho que será armazenado os despachos
                 caminhoDespachos = os.path.join(caminho, "DESPACHOS", processo['referenciaPagamento'])
                 

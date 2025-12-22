@@ -3,7 +3,9 @@
 # =================================================================================================================================================================
 
 # Imports padrões
-
+from datetime import datetime
+import shutil
+import logging
 
 # Imports de terceiros
 import os
@@ -620,3 +622,58 @@ def buscar_dados_ferias(driver: webdriver, cpf: str, vinculo: str) -> dict:
 
     # Retorna os dados encontrados
     return aquisitivos
+
+
+def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download_folder: str, storage_folder: str, filename: str):
+    """
+    Baixa a ficha financeira do servidor.
+    
+    Args:
+        driver: Instância do WebDriver.
+        cpf: CPF a ser consultado.
+    """
+
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    # Acessa a tela de ficha financeira
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Ficha Financeira Anual Completa"]'))
+
+    # Preenche os dados da consulta
+    driver.execute_script("""
+        var element = arguments[0];
+        element.value = '1900';
+        var event = new Event('input', { bubbles: true });
+        element.dispatchEvent(event);
+    """, driver.find_element(By.NAME, "frCadastro:anoIni")) # Não foi possível utilizar send_keys aqui por algum motivo estranho do sistema
+    driver.execute_script(f"""
+        var element = arguments[0];
+        element.value = '{datetime.now().year}';
+        var event = new Event('input', {{ bubbles: true }});
+        element.dispatchEvent(event);
+    """, driver.find_element(By.NAME, "frCadastro:anoFim"))
+    send_keys(driver, (By.NAME, "frCadastro:txtCpf"), cpf) # Não foi possível utilizar send_keys aqui por algum motivo estranho do sistema
+    click(driver, (By.XPATH, "//*[text()='Consultar CPF']"))
+    click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'))
+    
+    # Gera o relatório e move o arquivo
+    click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
+    while True:
+        time.sleep(1)
+        files = os.listdir(download_folder)
+        if len(files) == 1 and files[0].endswith(".pdf"):
+            break
+        elif len(files) > 1:
+            for f in files:
+                os.remove(os.path.join(download_folder, f))
+            click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
+
+    shutil.move(os.path.join(download_folder, files[0]), os.path.join(storage_folder, filename))
+    
+    # Verifica se o arquivo foi movido
+    while not os.path.exists(os.path.join(storage_folder, filename)):
+        time.sleep(0.5)
+        logging.info("Aguardando o arquivo ser movido...")
+        
+    return True

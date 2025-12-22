@@ -487,7 +487,7 @@ def assinar_documento(driver, cargo, usuario, senha):
 
     # Termina de preencher o modal e clica em assinar
     select_option(driver, (By.ID, "selCargoFuncao"), cargo)
-    driver.find_element(By.ID, "pwdSenha").send_keys(os.getenv("SENHA_SEI_SUPERINTENDENTE_SGDP"))
+    driver.find_element(By.ID, "pwdSenha").send_keys(senha)
     driver.execute_script("assinarSenha();")
     time.sleep(5)
     driver.switch_to.window(driver.window_handles[0])
