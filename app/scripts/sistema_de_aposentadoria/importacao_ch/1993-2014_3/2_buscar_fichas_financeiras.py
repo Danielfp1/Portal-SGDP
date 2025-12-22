@@ -48,7 +48,7 @@ if __name__ == "__main__":
         acessar_rhnet(driver)
 
         # Lê o excel com os cpfs e vínculos
-        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\PROFESSORES ATIVOS.xlsx", dtype=str)
+        df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\Planilhas\PROFESSORES ATIVOS.xlsx", dtype=str)
         for index in df.index:
             
             # Pega os dados da linha
