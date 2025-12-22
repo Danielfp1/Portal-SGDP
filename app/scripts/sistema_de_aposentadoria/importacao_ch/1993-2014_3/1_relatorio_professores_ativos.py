@@ -44,4 +44,4 @@ if __name__ == "__main__":
                 WHERE cg.id = 1
                 AND v.data_inicio < '2014-05-01'
             """, db.engine, dtype=str)
-        df.to_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\PROFESSORES ATIVOS.xlsx", index=False)
+        df.to_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\Planilhas\PROFESSORES ATIVOS.xlsx", index=False)
