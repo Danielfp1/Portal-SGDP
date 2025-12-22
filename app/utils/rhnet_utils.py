@@ -664,9 +664,16 @@ def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download
         files = os.listdir(download_folder)
         if len(files) == 1 and files[0].endswith(".pdf"):
             break
+        elif len(files) > 1:
+            for f in files:
+                os.remove(os.path.join(download_folder, f))
+            click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
+
     shutil.move(os.path.join(download_folder, files[0]), os.path.join(storage_folder, filename))
     
     # Verifica se o arquivo foi movido
     while not os.path.exists(os.path.join(storage_folder, filename)):
         time.sleep(0.5)
         logging.info("Aguardando o arquivo ser movido...")
+        
+    return True

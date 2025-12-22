@@ -24,7 +24,7 @@ from app.utils.expresso_utils import *
 from app.utils.rhnet_utils import *
 
 # =================================================================================================================================================================
-# Funções
+# Constantes
 # =================================================================================================================================================================
 
 DOWNLOAD_PATH = os.path.abspath(os.path.join("tmp", "Sistema de Aposentadoria", "Fichas Financeiras"))
@@ -47,7 +47,7 @@ if __name__ == "__main__":
         realizar_login(driver)
         acessar_rhnet(driver)
 
-        # Executa o sql e coloca em uma 
+        # Lê o excel com os cpfs e vínculos
         df = pd.read_excel(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\PROFESSORES ATIVOS.xlsx", dtype=str)
         for index in df.index:
             
@@ -62,7 +62,9 @@ if __name__ == "__main__":
             
             # Baixa a ficha financeira
             logging.info(f"Baixando ficha financeira de {cpf} - ({vinculo})...")
-            baixar_ficha_financeira_anual_completa(driver, cpf, DOWNLOAD_PATH, STORAGE_PATH, f"{cpf}_{vinculo}.pdf")
+            while not baixar_ficha_financeira_anual_completa(driver, cpf, DOWNLOAD_PATH, STORAGE_PATH, f"{cpf}_{vinculo}.pdf"):
+                logging.warning(f"Falha ao baixar a ficha financeira de {cpf} - ({vinculo}). Tentando novamente...")
+                time.sleep(2)
             
             
         
