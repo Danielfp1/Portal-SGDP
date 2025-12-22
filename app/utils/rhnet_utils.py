@@ -660,15 +660,24 @@ def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download
     # Gera o relatório e move o arquivo
     click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
     while True:
+        
+        # Aguarda o download finalizar        
         time.sleep(1)
         files = os.listdir(download_folder)
         if len(files) == 1 and files[0].endswith(".pdf"):
             break
+        
+        # Se, por algum erro, baixar mais de um arquivo, deleta todos e tenta gerar o relatório novamente
         elif len(files) > 1:
             for f in files:
                 os.remove(os.path.join(download_folder, f))
             click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
+            
+        # Verifica se houve erro na geração do relatório
+        elif len(driver.find_elements(By.XPATH, "//*[text()='* Adicione um ou mais cpfs válidos a LISTA DE CPFs!']")) > 0:
+            return False
 
+    # Move o arquivo para a pasta de armazenamento com o nome correto
     shutil.move(os.path.join(download_folder, files[0]), os.path.join(storage_folder, filename))
     
     # Verifica se o arquivo foi movido
