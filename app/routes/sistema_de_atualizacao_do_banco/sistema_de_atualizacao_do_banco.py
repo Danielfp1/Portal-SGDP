@@ -134,6 +134,7 @@ def update_all():
     WEBSCRAPING_INFO, PREPROCESSING_INFO, ATUALIZACOES_DIARIAS, ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS, WEBSCRAPING_DEMORADO = buscar_datas_ultima_atualizacao()
     
     # Cria as threads de webscrap
+    logging.info("Iniciando atualizações automáticas do sistema de atualização do banco de dados.")
     processes_webscrap = []
     webscraping_automatico = [info for info in WEBSCRAPING_INFO if info['atualizacao_automatica']]
     for webscrap in webscraping_automatico:
@@ -171,6 +172,7 @@ def update_all():
         socketio.sleep(0.1)
 
     # Realiza o pré-processamento e atualizações diárias
+    logging.info("Iniciando pré-processamento e atualizações diárias do sistema de atualização do banco de dados.")
     for update in PREPROCESSING_INFO + ATUALIZACOES_DIARIAS + ATUALIZACOES_DIARIAS_OUTROS_SISTEMAS + WEBSCRAPING_DEMORADO:
         
         # Verifica a atualização automática
@@ -195,4 +197,5 @@ def update_all():
             raise e
             
     # Retorna uma resposta
+    logging.info("Atualizações automáticas do sistema de atualização do banco de dados concluídas.")
     return {"status": "success", "message": "Atualização iniciada com sucesso."}
