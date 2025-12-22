@@ -655,7 +655,8 @@ def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download
     """, driver.find_element(By.NAME, "frCadastro:anoFim"))
     send_keys(driver, (By.NAME, "frCadastro:txtCpf"), cpf) # Não foi possível utilizar send_keys aqui por algum motivo estranho do sistema
     click(driver, (By.XPATH, "//*[text()='Consultar CPF']"))
-    click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'))
+    if not click(driver, (By.XPATH, '//tbody[@id="frCadastro:tbpessoasFisicas_data"]/tr'), exception=False):
+        return False
     
     # Gera o relatório e move o arquivo
     click(driver, (By.XPATH, "//*[text()='Gerar Relatório']"))
