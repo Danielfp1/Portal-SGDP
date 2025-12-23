@@ -32,6 +32,13 @@
                 </option>
             {% endfor %}
         </select>
+        
+        <!-- Busca por Tipologia -->
+        <input type="text"
+                class="form-control ms-2"
+                placeholder="Buscar Tipologia"
+                name="tipologia"
+                value="{{ request.args.get('tipologia', '') }}">
 
         <!-- Busca por CPF -->
         <input type="text" class="form-control" placeholder="Buscar CPF"
@@ -115,9 +122,14 @@
         <!-- Anterior -->
         <li class="page-item {% if page == 1 %}disabled{% endif %}">
             <a class="page-link"
-               href="{{ url_for('sistema_de_fcs_e_grat.consultar_historico',
-                                mes=mes, busca=busca,
-                                page=page-1) }}">
+               href="{{ url_for(
+                    'sistema_de_fcs_e_grat.consultar_historico',
+                    mes=mes,
+                    ano=ano,
+                    cpf_buscado=cpf_buscado,
+                    tipologia=tipologia,
+                    page=page-1
+                ) }}">
                 &laquo; Página anterior
             </a>
         </li>
@@ -125,9 +137,14 @@
         <!-- Próxima -->
         <li class="page-item {% if page == pages %}disabled{% endif %}">
             <a class="page-link"
-               href="{{ url_for('sistema_de_fcs_e_grat.consultar_historico',
-                                mes=mes, ano=ano, busca=busca,
-                                page=page+1) }}">
+               href="{{ url_for(
+                    'sistema_de_fcs_e_grat.consultar_historico',
+                    mes=mes,
+                    ano=ano,
+                    cpf_buscado=cpf_buscado,
+                    tipologia=tipologia,
+                    page=page+1
+                ) }}">
                 Próxima página &raquo;
             </a>
         </li>

@@ -202,11 +202,12 @@ def consultar_historico():
 
     mes = request.args.get("mes")
     ano = request.args.get("ano")
+    tipologia = request.args.get("tipologia")
     cpf_buscado = request.args.get("cpf_buscado", "").strip()
 
     response = requests_session.get(
         f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_historico',
-        json={"mes": mes, "ano": ano, "cpf_buscado": cpf_buscado, "page": page, "page_size": page_size},
+        json={"mes": mes, "ano": ano, "cpf_buscado": cpf_buscado, "tipologia": tipologia, "page": page, "page_size": page_size},
         headers={"Content-Type": "application/json"}
     )
 
@@ -226,7 +227,8 @@ def consultar_historico():
         mes=mes,
         ano=ano,
         ano_atual=datetime.now().year,
-        cpf_buscado=cpf_buscado
+        cpf_buscado=cpf_buscado,
+        tipologia=tipologia
     )
 
 
