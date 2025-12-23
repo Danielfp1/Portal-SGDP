@@ -32,13 +32,7 @@ import traceback
 import re
 import os
 
-from datetime import date, datetime
-from app.config.requests import requests_session
-import traceback
-import re
-import os
-
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_cre, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, id_bloco=None, lp_processo=None, evento_certidao_aposentadoria=None, despacho_certidao_lp=None, evento_certidao_lp=None, despacho_diligencia_lp=None, evento_diligencia_lp=None):
+def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -46,7 +40,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
         # ==============================================================================
         # 1. PREPARAÇÃO DE TEXTOS COMUNS E LINKS
         # ==============================================================================
-        
+        id_bloco = None
         def clean_html(text):
             if not text: return ""
             t = text.replace('\n', '<br>')
@@ -92,7 +86,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                     "SinRetornarCampos": "",
                     "SinRetornarBlocos": ""
                 }
-                resp = requests_session.post("https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_documento", json=payload)
+                resp = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento", json=payload)
                 if resp.ok:
                     data = resp.json()
                     if data.get("status") == "success" or "LinkAcesso" in data:
@@ -140,7 +134,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                             "ProtocoloDocumento": str(evento_certidao_aposentadoria),
                             "SinRetornarAndamentoGeracao": "", "SinRetornarAssinaturas": "", "SinRetornarPublicacao": "", "SinRetornarCampos": "", "SinRetornarBlocos": ""
                         }
-                        response_evento_certidao = requests_session.post("https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_documento", json=payload_evento_certidao)
+                        response_evento_certidao = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento", json=payload_evento_certidao)
                         if response_evento_certidao.ok:
                             data_resp = response_evento_certidao.json()
                             if data_resp.get("status") == "success" or "LinkAcesso" in data_resp:
@@ -199,33 +193,44 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             }
 
         # ==============================================================================
-        # 2.2 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ CORSET ou SUAP
+        # 2.2 LÓGICA ESPECÍFICA: DESPACHO p/ CORSET ou SUAP
         # ==============================================================================
-        elif tipo_documento == 'diligencia_corset':
+        elif tipo_documento == 'despacho_corset':
             if tipo_certidao == 'aposentadoria':
                 id_unidade_sei = "06631"
+                assunto = "Aposentadoria"
             else:
                 id_unidade_sei = "06631"
+                assunto = "Licença-Prêmio"
 
                 # Gera o texto formatado correto: "Despacho nº (160) 83906181"
-                texto_substituicao = formatar_despacho_evento(evento_diligencia_lp, id_unidade_sei)
+                texto_substituicao = formatar_despacho_evento(evento_despacho_lp, id_unidade_sei)
                 
                 if texto_intro_processado and texto_substituicao:
-                    # 1. Substitui o placeholder padrão
-                    texto_intro_processado = texto_intro_processado.replace("{DESPACHO_DILIGENCIA_LP}", texto_substituicao)
-                    
-                    # 2. Substitui o preview visual que o JS gerou
-                    if evento_diligencia_lp:
-                        # Regex para limpar "Despacho nº [GERADO] (83906181)" e substituir pelo correto
-                        padrao_preview = re.compile(r"Despacho.*?" + re.escape(str(evento_diligencia_lp)) + r"\)?")
-                        texto_intro_processado = padrao_preview.sub(texto_substituicao, texto_intro_processado)
+                    # Substitui o preview visual que o JS gerou
+                    if evento_despacho_lp:
+                        padrao_preview = re.compile(r"Despacho.*?" + re.escape(str(evento_despacho_lp)) + r"\)*")
+
+                        # Se encontrar o padrão complexo, substitui
+                        if padrao_preview.search(texto_intro_processado):
+                            texto_intro_processado = padrao_preview.sub(texto_substituicao, texto_intro_processado)
+                        else:
+                            # Verifica se o placeholder está entre parênteses no texto original
+                            if f"({evento_despacho_lp})" in texto_intro_processado:
+                                texto_intro_processado = texto_intro_processado.replace(f"({evento_despacho_lp})", texto_substituicao)
+                            else:
+                                texto_intro_processado = texto_intro_processado.replace(f"{evento_despacho_lp}", texto_substituicao)
 
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
-            serie_documento = "1125"
-            corpo_texto = f"{html_intro}"
-            data_assinatura = """<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>"""
-            nome_funcao = f"""<br><br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p><br>"""
-            rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p><br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
 
             payload = {
                 "IdUnidade": str(id_unidade_sei),
@@ -234,11 +239,10 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                     "IdProcedimento": str(numero_processo),
                     "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
                     "ConteudoSecoes": [
-                        {"Nome": "Endereçamento-assunto", "Conteudo": "<p class='Texto_Alinhado_Esquerda'>Assunto: APOSENTADORIA</p>"},
+                        {"Nome": "Endereçamento-assunto", "Conteudo": ''},
                         {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
-                        {"Nome": "Data do Documento", "Conteudo": data_assinatura},
-                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": nome_funcao},
-                        {"Nome": "Rodapé", "Conteudo": rodape}
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
                     ]
                 }
             }
@@ -258,7 +262,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                         "IdUnidade": unidade_busca, "ProtocoloProcedimento": str(lp_processo), 
                         "SinRetornarAndamentoGeracao": "", "SinRetornarAssinaturas": "", "SinRetornarPublicacao": "", "SinRetornarCampos": "", "SinRetornarBlocos": ""
                     }
-                    resp_lp = requests_session.post("https://sgdp.dev.educacao.go.gov.br/api/sei_api/consultar_procedimento", json=payload_lp)
+                    resp_lp = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento", json=payload_lp)
                     if resp_lp.ok:
                         data_lp = resp_lp.json()
                         if data_lp.get("status") == "success" or "LinkAcesso" in data_lp:
@@ -323,6 +327,67 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
                 }
             }
 
+        elif tipo_documento == 'oficio_compulsoria':
+            id_unidade_sei = id_unidade
+            serie_documento = "290"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+
+            # Links das Declarações
+            LINK_CARGO = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Declaracao-de-acumulacao-de-cargos-atualizada-3.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de (Não) Acumulação de Cargos</strong></a>'
+            LINK_BENEFICIO = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Declaracao-de-acumulacao-de-beneficios-atualizada-4.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de (Não) Acumulação de Benefícios</strong></a>'
+            LINK_REQ_APOSENTADORIA = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Requerimento-de-Aposentadoria.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de Requerimento de Aposentadoria</strong></a>'
+            LINK_PREV_COMP = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/Declaracao-sobre-previdencia-complementar-Atualizada-2.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração sobre a Opção de que trata o § 16 do art. 40 da Constituição Federal de 1988</strong></a>'
+            LINK_REQ_APOSENTADORIA_PCD = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/02/Requerimento-para-Aposentadoria-pessoa-com-deficiencia.pdf" style="color: blue; text-decoration: underline;"><strong>Declaração de Requerimento de Aposentadoria PcD</strong></a>'
+            LINK_LAUDO_MEDICO = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/RELATORIO-MEDICO-PARA-SOLICITACAO-DE-LICENCA-MEDICA.pdf" style="color: blue; text-decoration: underline;"><strong>Laudo médico especificando o Grau da deficiência</strong></a>'
+            LINK_LAUDO_CID_DATA = '<a target="_blank" href="https://goias.gov.br/educacao/wp-content/uploads/sites/40/2025/08/RELATORIO-MEDICO-PARA-SOLICITACAO-DE-LICENCA-MEDICA.pdf" style="color: blue; text-decoration: underline;"><strong>Laudo médico especificando o CID e data da incapacidade</strong></a>'
+
+            html_declaracoes = ""
+            if detalhes_declaracao:
+                for detalhe in detalhes_declaracao:
+                    if detalhe:
+                        texto_item = detalhe.strip()
+                        if "Requerimento de Aposentadoria" in texto_item: texto_item = texto_item.replace("Declaração de Requerimento de Aposentadoria", LINK_REQ_APOSENTADORIA)
+                        elif "Acumulação de Cargos" in texto_item: texto_item = texto_item.replace("Declaração de (Não) Acumulação de Cargos", LINK_CARGO).replace("Declaração de Acumulação de Cargos", LINK_CARGO)
+                        elif "Acumulação de Benefícios" in texto_item: texto_item = texto_item.replace("Declaração de (Não) Acumulação de Benefícios", LINK_BENEFICIO).replace("Declaração de Acumulação de Benefícios", LINK_BENEFICIO)
+                        elif "Previdência Complementar" in texto_item or "§ 16 do art. 40" in texto_item: texto_item = texto_item.replace("Declaração sobre a Opção de que trata o § 16 do art. 40 da Constituição Federal de 1988", LINK_PREV_COMP)
+                        elif "Requerimento de Aposentadoria PcD" in texto_item: texto_item = texto_item.replace("Declaração de Requerimento de Aposentadoria PcD", LINK_REQ_APOSENTADORIA_PCD)
+                        elif "Laudo médico especificando o Grau da deficiência" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o Grau da deficiência", LINK_LAUDO_MEDICO)
+                        elif "Laudo médico especificando o CID e data da incapacidade" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o CID e data da incapacidade", LINK_LAUDO_CID_DATA)
+                        
+                        html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
+            else:
+                html_declaracoes = "<p class='Texto_Justificado_Recuo_Primeira_Linha'>Nenhuma declaração adicional solicitada.</p>"
+
+            corpo_texto = f"""
+            {html_intro}<br>{html_declaracoes}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Após, ultimadas as providências, retornem-nos para prosseguimento do feito.</p>
+            <br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>
+            <br><br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>
+            <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            # data_assinatura = """<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>"""
+            # nome_funcao = """<br><br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>"""
+            # rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
+            # tipo_aposentadoria_assunto = f"<p class='Texto_Alinhado_Esquerda'>Assunto: {tipo_aposentadoria}</p>"
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Data do Documento", "Conteudo": '' },
+                        {"Nome": "Endereçamento-Vocativo-Destinatario", "Conteudo": corpo_texto},
+                        {"Nome": "Endereçamento-assunto", "Conteudo": ''},
+                        {"Nome": "Vocativo", "Conteudo": ''},
+                        {"Nome": "Endereçamento-assunto", "Conteudo": ''},
+                        {"Nome": "Corpo do Texto", "Conteudo": ''}
+                    ]
+                }
+            }
+
         # ==============================================================================
         # 4. ENVIO PARA API
         # ==============================================================================
@@ -342,7 +407,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, nome_c
             if id_bloco and documento_gerado:
                 try:
                     payload_bloco = {"IdUnidade": str(id_unidade_sei), "IdBloco": str(id_bloco), "ProtocoloDocumento": str(documento_gerado)}
-                    response_bloco = requests_session.post("https://sgdp.dev.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco)
+                    response_bloco = requests_session.post("https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco)
                     if response_bloco.status_code == 200: msg_bloco = " e incluído no bloco com sucesso."
                     else: msg_bloco = f", mas erro ao incluir no bloco: {response_bloco.text}"
                 except Exception as e_bloco: msg_bloco = f", mas erro ao incluir no bloco: {str(e_bloco)}"

@@ -119,8 +119,9 @@
                             <select class="form-select" id="tipo_documento_selecao" name="tipo_documento_selecao" required>
                                 <option value="" selected>Selecione o tipo de documento...</option>
                                 <option value="diligencia">Diligência</option>
-                                <option value="diligencia_corset">Diligência/CORSET</option>
+                                <option value="despacho_corset">Despacho/CORSET</option>
                                 <option value="certidao_corset">Certidão/CORSET</option>
+                                <option value="oficio_compulsoria">Ofício Compulsória</option>
                             </select>
                         </div>
                     </div>
@@ -128,7 +129,7 @@
                     <hr>
                     
                     <!-- ================================================= -->
-                    <!-- ÁREA ESPECÍFICA: DILIGÊNCIA (CORRIGIDA)       -->
+                    <!-- ÁREA ESPECÍFICA: DILIGÊNCIA -->
                     <!-- ================================================= -->
                     <div id="form_diligencia_container" class="d-none p-4 border rounded bg-light">
                         <h5 class="fw-bold mb-3 text-custom-green-1">Detalhes da Diligência</h5>
@@ -143,7 +144,6 @@
                                     <option value="texto_aposentadoria_invalidez">Invalidez</option>
                                     <option value="texto_aposentadoria_incapacidade">Incapacidade</option>
                                     <option value="texto_aposentadoria_pcd">PcD</option>
-                                    <option value="texto_aposentadoria_compulsoria">Compulsória</option>
                                 </select>
                             </div>
                         </div>
@@ -206,13 +206,13 @@
                         <!-- 4. Declarações -->
                         <label class="form-label fw-bold mt-2">Adicionar Requisições</label>
                         <div id="container_declaracoes"></div>
-                        <button type="button" class="btn btn-outline-success w-100 mb-4 border-dashed" onclick="adicionarLinhaDeclaracao()">
+                        <button type="button" class="btn btn-outline-success w-100 mb-4 border-dashed" onclick="adicionarLinhaDeclaracao('container_declaracoes')">
                             <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Requisição
                         </button>
                     </div>
 
                     <!-- ================================================= -->
-                    <!-- ÁREA ESPECÍFICA: CERTIDÃO/CORSET (Completa)   -->
+                    <!-- ÁREA ESPECÍFICA: CERTIDÃO/CORSET -->
                     <!-- ================================================= -->
                     <div id="form_certidao_corset_container" class="d-none p-4 border rounded bg-light">
 
@@ -249,13 +249,9 @@
                             </div>
 
                             <!-- CONTAINER EXTRA (Licença Prêmio) -->
-                            <div class="col-md-7 d-none" id="container_campos_lp">
-                                <div class="row g-2">
-                                    <div class="col-md-5">
-                                        <label class="form-label small fw-bold text-dark">N° Evento (LP)</label>
-                                        <input type="text" class="form-control" id="num_evento_lp" name="num_evento_lp" placeholder="Ex: 123456789" oninput="atualizarCertidaoCorsetIntro()">
-                                    </div>
-                                </div>
+                            <div class="col-md-2 d-none" id="container_campos_lp">
+                                <label class="form-label small fw-bold text-dark">N° Evento (LP)</label>
+                                <input type="text" class="form-control" id="num_evento_lp" name="num_evento_lp" placeholder="Ex: 123456789" oninput="atualizarCertidaoCorsetIntro()">
                             </div>
                         </div>
 
@@ -291,36 +287,31 @@
                     </div>
 
                     <!-- ================================================= -->
-                    <!-- ÁREA ESPECÍFICA: DILIGÊNCIA/CORSET (CORRIGIDA) -->
+                    <!-- ÁREA ESPECÍFICA: DESPACHO/CORSET -->
                     <!-- ================================================= -->
-                    <div id="form_diligencia_corset_container" class="d-none p-4 border rounded bg-light">
-                        <h5 class="fw-bold mb-3 text-dark">Dados Diligência</h5>
+                    <div id="form_despacho_corset_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Despacho</h5>
                         
-                        <!-- TIPO DILIGÊNCIA -->
+                        <!-- TIPO DESPACHO -->
                         <div class="row mb-2">
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold text-dark">Tipo de Diligência</label>
-                                <select class="form-select" id="tipo_diligencia_corset_sub" name="tipo_diligencia_corset_sub" onchange="atualizarDiligenciaCorsetIntro()">
+                                <label class="form-label small fw-bold text-dark">Tipo de Despacho</label>
+                                <select class="form-select" id="tipo_despacho_corset_sub" name="tipo_despacho_corset_sub" onchange="atualizarDespachoCorsetIntro()">
                                     <option value="" disabled selected>Selecione o tipo...</option>
-                                    <option value="aposentadoria">Diligência de Aposentadoria</option>
-                                    <option value="lp">Diligência de Licença Prêmio</option>
+                                    <option value="aposentadoria">Despacho de Aposentadoria</option>
+                                    <option value="lp">Despacho de Licença Prêmio</option>
                                 </select>
                             </div>
 
                             <!-- CONTAINER EXTRA (Licença Prêmio) -->
                             <!-- CORREÇÃO: Agora está DENTRO da ROW -->
-                            <div class="col-md-8 d-none" id="container_campos_diligencia_lp">
-                                <div class="row g-2">
-                                    <div class="col-md-6">
-                                        <label class="form-label small fw-bold text-dark">N° Evento (LP)</label>
-                                        <input type="text" class="form-control" id="num_evento_diligencia_lp" name="num_evento_diligencia_lp" placeholder="Ex: 83876346" oninput="atualizarDiligenciaCorsetIntro()">
-                                    </div>
-                                </div>
+                            <div class="col-md-2 d-none" id="container_campos_despacho_lp">
+                                <label class="form-label small fw-bold text-dark">N° Evento (LP)</label>
+                                <input type="text" class="form-control" id="num_evento_despacho_lp" name="num_evento_despacho_lp" placeholder="Ex: 83876346" oninput="atualizarDespachoCorsetIntro()">
                             </div>
                         </div>
 
-                        <!-- Texto Introdutório DILIGÊNCIA -->
-                        <!-- CORREÇÃO: Agora está DENTRO do container principal -->
+                        <!-- Texto Introdutório DESPACHO -->
                         <div class="mb-4">
                             <div class="d-flex justify-content-between align-items-end mb-1">
                                 <label class="form-label small label-dark">Texto Introdutório</label>
@@ -330,16 +321,49 @@
                                         <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
                                     </div>
                                     {% if exibir_btn_edit_html %}
-                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('diligencia')">
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoCorset('despacho')">
                                         <i class="bi bi-pencil-square"></i> Editar HTML
                                     </button>
                                     {% endif %}
                                 </div>
                             </div>
-                            <div id="div_texto_diligencia_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_diligencia_corset_intro')"></div>
-                            <textarea class="d-none" id="texto_diligencia_corset_intro" name="texto_diligencia_corset_intro"></textarea>
+                            <div id="div_texto_despacho_corset_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_despacho_corset_intro')"></div>
+                            <textarea class="d-none" id="texto_despacho_corset_intro" name="texto_despacho_corset_intro"></textarea>
                         </div>
-                    </div> <!-- Fecha form_diligencia_corset_container -->
+                    </div> <!-- Fecha form_despacho_corset_container -->
+
+                    <div id="form_oficio_compulsoria_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Ofício Compulsória</h5>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoOficio()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_oficio_compulsoria_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_oficio_compulsoria_intro')"></div>
+                            <textarea class="d-none" id="texto_oficio_compulsoria_intro" name="texto_oficio_compulsoria_intro"></textarea>
+                        </div>
+
+                        <hr class="text-muted">
+
+                        <!-- 4. Declarações -->
+                        <label class="form-label fw-bold mt-2">Adicionar Requisições</label>
+                        <div id="container_declaracoes_oficio"></div>
+                        <button type="button" class="btn btn-outline-success w-100 mb-4 border-dashed" onclick="adicionarLinhaDeclaracao('container_declaracoes_oficio')">
+                            <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Requisição
+                        </button>
+
+                    </div>
 
                 </div>
 

@@ -24,9 +24,23 @@
     <form class="input-group my-3" action="{{ url_for('sistema_de_cadastro_de_processos.home_page', **request.args) }}" method="GET">
         <input type="text" class="form-control" placeholder="Pesquisar por processo ou servidor" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+
+        {# --- NOVO BOTÃO: ATUALIZAR MEUS PROCESSOS --- #}
+        {# Nota: Ajuste o 'url_for' para a rota que chamará o novo serviço Python #}
+        {% if exibir_btn_atualizar_html %}
+        <button id="btnAtualizarSEI" type="button" 
+                class="btn btn-warning text-dark fw-bold ms-2"
+                data-bs-toggle="modal"
+                data-bs-target="#modalEscolherUnidadeAtualizacao"
+                onclick="carregarUnidadesAtualizacao()"
+                title="Atualizar Processos SEI">
+            <i class="bi bi-arrow-repeat me-2"></i> Atualizar Processos
+        </button>
+        {% endif %}
+
         {# BOTÃO PARA CRIAR DOCUMENTO MANUALMENTE #}
         {% if exibir_botao_corset %}
-        <button type="button" class="btn btn-outline-primary btn-sm"
+        <button type="button" class="btn btn-outline-primary btn-sm ms-2"
                 onclick="abrirModalDocumentoManual()"
                 data-bs-toggle="modal"
                 data-bs-target="#modalCriarDocumento"
@@ -117,20 +131,117 @@
             <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
             <span>Voltar</span>
         </a>
+    </div>
 
-        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoProcesso">
-            <span>Novo processo</span>
-            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-right.svg') }}" alt="Novo processo" height="20" class="mt-1">
-        </button>
+    {# Modal da Ana att processos #}
+    <div class="modal fade" id="modalEscolherUnidadeAtualizacao" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="bi bi-cloud-download-fill me-2"></i> Atualizar Processos SEI
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    
+                    <!-- PARTE 1: SELEÇÃO DE UNIDADE E BOTÕES -->
+                    <div class="card mb-3 border-0">
+                        <div class="card-body p-0">
+                            <p>Selecione a unidade que deseja consultar:</p>
+
+                            <div class="d-flex justify-content-center mb-3" id="loadingUnidades">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+
+                            <form id="formAtualizarSEI" 
+                                action="{{ url_for('sistema_de_cadastro_de_processos.executar_atualizacao_sei') }}" 
+                                method="POST"
+                                class="d-flex justify-content-between align-items-center gap-2">
+                                
+                                <!-- 1. SELECT -->
+                                <select class="form-select d-none"
+                                    style="width: 250px; max-width: 100%;"
+                                    id="selectUnidadeAtualizacao"
+                                    name="unidade_selecionada"
+                                    required
+                                    onchange="aoSelecionarUnidade(this.value)">
+                                    <option value="" selected disabled>Aguarde...</option>
+                                </select>
+
+                                <!-- 2. BARRA DE PESQUISA (NOVO) - Inicialmente oculta (d-none) -->
+                                <!-- Flex-grow-1 faz ela ocupar o espaço vazio entre o select e os botões -->
+                                <div id="containerBuscaGeral" class="d-none flex-grow-1 mx-2">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" 
+                                            class="form-control border-start-0 ps-0" 
+                                            id="inputBuscaGeral" 
+                                            placeholder="Buscar Processo, Interessado ou Atribuição..."
+                                            onkeyup="filtrarTabelaGeral()">
+                                    </div>
+                                </div>
+
+                                <!-- 3. BOTÕES (Mantidos na direita) -->
+                                <div class="d-flex gap-2 ms-auto" id="containerBotoesAcao">
+                                    <button type="button" class="btn btn-outline-primary fw-bold text-nowrap" 
+                                            id="btnProcessosSemAtribuicao" 
+                                            onclick="alternarModoVisualizacao('pendencias')"
+                                            disabled>
+                                        <i class="bi bi-exclamation-triangle me-2"></i> Sem Atribuição
+                                    </button>
+
+                                    <button type="button" class="btn btn-outline-primary fw-bold text-nowrap" 
+                                            id="btnProcessosGeral" 
+                                            onclick="alternarModoVisualizacao('geral')"
+                                            disabled>
+                                        <i class="bi bi-list-ul me-2"></i> Geral
+                                    </button>
+
+                                    <button type="submit" class="btn btn-warning fw-bold text-nowrap d-flex align-items-center" id="btnConfirmarAtualizacao" disabled>
+                                        <span id="spinner_confirmar_atualizacao" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                                        <i class="bi bi-arrow-repeat me-2 btn-icon"></i>
+                                        <span class="btn-text">Atualizar Dados</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- PARTE 2: TABELA DINÂMICA -->
+                    <div id="containerTabelaPendencias" class="d-none">
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0" id="tituloTabelaDinamico">
+                                <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i> Processos sem Atribuição
+                            </h6>
+                        </div>
+                        
+                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-sm table-striped table-bordered tabela-customizada align-middle">
+                                <!-- ADICIONEI ID AQUI PARA TROCAR OS CABEÇALHOS -->
+                                <thead class="table-light sticky-top" id="theadTabelaDinamica">
+                                    <!-- O conteúdo será injetado via JS -->
+                                </thead>
+                                <tbody id="tbodyPendencias">
+                                    <!-- O JavaScript vai inserir as linhas aqui -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
     </div>
 
     {# Scripts #}
     {% include 'sistema_de_cadastro_de_processos/home/_scripts.html' %}
     
     {# Modais #}
-    {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_modal_novo_processo.html' %}
-    {% include 'sistema_de_cadastro_de_processos/home/_modal_novo_processo/_scripts.html' %}
     {% include 'sistema_de_cadastro_de_processos/home/_modal_criar_documento/_modal_criar_documento.html' %}
     {% include 'sistema_de_cadastro_de_processos/home/_modal_criar_documento/_scripts.html' %}
-    
+
 {% endblock %}
