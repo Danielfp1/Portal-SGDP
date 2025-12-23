@@ -4,6 +4,7 @@ import os
 import traceback
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
 from selenium.common.exceptions import TimeoutException, WebDriverException
+from datetime import datetime
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
@@ -12,8 +13,8 @@ from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_cadastro_de_processos.processos_sei_service import listar_processos_por_unidade_e_atribuicao
 from app.services.sistema_de_cadastro_de_processos.criar_documento import inserir_documento_service
-# from app.services.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import consultar_sei
 from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
+from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -31,6 +32,10 @@ def home_page():
         # Permissões para editar HTML (Editar Template) - lista restrita
         ids_permitidos_editar_html = [36006, 13197, 42446, 39733]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
+
+        # Permissões para atualizar processos
+        ids_permitidos_processos = [36006, 42446, 39733]
+        exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # Calls the service which now calls the API
         resultado = listar_processos_por_unidade_e_atribuicao(
@@ -61,7 +66,71 @@ def home_page():
         total=processos_data["total"],
         assuntos=[],
         exibir_botao_corset=exibir_botao_corset,
-        exibir_btn_edit_html=exibir_btn_edit_html)
+        exibir_btn_edit_html=exibir_btn_edit_html,
+        exibir_btn_atualizar_html=exibir_btn_atualizar_html
+        )
+
+# --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
+@sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def portal_get_unidades_modal():
+    """
+    Rota chamada pelo JavaScript do Modal para listar as unidades.
+    Chama a API /listar_unidades passando o ID do servidor.
+    """
+    try:
+        servidor_id = session["servidor"]["id"]
+        
+        # Chama a API
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_unidades_modal"
+        
+        # Faz o POST para a API
+        resp = requests_session.post(url_api, json={"servidor_id": servidor_id})
+        
+        if resp.ok:
+            data = resp.json()
+            if data.get("status") == "success":
+                # Retorna a lista para o Frontend
+                return jsonify({"status": "success", "unidades": data.get("lista_codigos", [])})
+            else:
+                return jsonify({"status": "error", "message": data.get("message")})
+        else:
+            return jsonify({"status": "error", "message": f"Erro na API: {resp.status_code}"})
+            
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
+@sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def executar_atualizacao_sei():
+    """
+    Rota chamada quando o usuário clica em "Confirmar" no modal.
+    """
+    unidade_selecionada = request.form.get('unidade_selecionada')
+    
+    if not unidade_selecionada:
+        flash("Nenhuma unidade selecionada.", "warning")
+        return redirect(url_for('sistema_de_cadastro_de_processos.home_page'))
+
+    # Chama o serviço de scraping REAL (importado do arquivo atualizar_processos_unidade.py)
+    # Este serviço roda o Selenium e salva no banco
+    try:
+        resultado = executar_atualizacao_sei_por_unidade_service(unidade_selecionada)
+        
+        if resultado['status'] == 'success':
+            flash(f"Sucesso! {resultado['message']}", "success")
+            registrar_log("info", f"Atualizou processos da unidade {unidade_selecionada}")
+        else:
+            flash(f"Erro ao atualizar: {resultado['message']}", "danger")
+            
+    except Exception as e:
+        logging.error(f"Erro crítico na rota de atualização: {e}")
+        flash(f"Erro interno: {str(e)}", "danger")
+        
+    return redirect(url_for('sistema_de_cadastro_de_processos.home_page'))
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
@@ -171,7 +240,7 @@ def home_page_criar_processo_buscar_vinculos():
         return {"status": "error", "message": str(e)}, 500
 
 
-@sistema_de_cadastro_de_processos_blueprint.route("/api/get_ocorrencias_vinculo", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
@@ -201,13 +270,13 @@ def home_page_criar_documento():
     tipo_documento = request.form.get("tipo_documento_selecao")
     
     # Captura genérica dos subtipos (Certidão ou Diligência)
-    # Nota: No HTML, o select da diligência chama 'tipo_diligencia_corset_sub' e da certidão 'tipo_certidao_corset_sub'
+    # Nota: No HTML, o select da diligência chama 'tipo_despacho_corset_sub' e da certidão 'tipo_certidao_corset_sub'
     # Vamos pegar o que estiver preenchido dependendo do tipo_documento
     tipo_certidao = None
     if tipo_documento == "certidao_corset":
         tipo_certidao = request.form.get("tipo_certidao_corset_sub")
-    elif tipo_documento == "diligencia_corset":
-        tipo_certidao = request.form.get("tipo_diligencia_corset_sub")
+    elif tipo_documento == "despacho_corset":
+        tipo_certidao = request.form.get("tipo_despacho_corset_sub")
 
     # --- VARIÁVEIS ESPECÍFICAS (Captura tudo, passa tudo, o Service decide o que usar) ---
     
@@ -220,8 +289,8 @@ def home_page_criar_documento():
     # 3. Certidão/CORSET > Licença Prêmio (Evento)
     evento_certidao_lp_var = request.form.get("num_evento_lp")
 
-    # 4. Diligência/CORSET > Licença Prêmio (Evento)
-    evento_diligencia_lp_var = request.form.get("num_evento_diligencia_lp")
+    # 4. Despacho/CORSET > Licença Prêmio (Evento)
+    evento_despacho_lp_var = request.form.get("num_evento_despacho_lp")
 
     # --- TEXTOS ---
     texto_intro = None
@@ -243,8 +312,10 @@ def home_page_criar_documento():
         texto_status_list = request.form.getlist("texto_situacao_corset[]")
     elif tipo_documento == "diligencia":
         texto_intro = request.form.get("texto_introdutorio_final")
-    elif tipo_documento == "diligencia_corset":
-        texto_intro = request.form.get("texto_diligencia_corset_intro")
+    elif tipo_documento == "despacho_corset":
+        texto_intro = request.form.get("texto_despacho_corset_intro")
+    elif tipo_documento == "oficio_compulsoria":
+        texto_intro = request.form.get("texto_oficio_compulsoria_intro")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
@@ -276,7 +347,6 @@ def home_page_criar_documento():
             id_unidade=id_unidade_processo,
             numero_processo=numero_processo,
             nome_servidor=nome_servidor,
-            nome_cre=nome_cre,
             detalhes_declaracao=detalhes_declaracao,
             texto_intro=texto_intro,
             texto_status=texto_status_final,
@@ -285,12 +355,9 @@ def home_page_criar_documento():
             tipo_certidao=tipo_certidao,
             tipo_aposentadoria=tipo_aposentadoria,
             lp_processo=lp_processo,
-            
-            # CORREÇÃO DOS NOMES DOS ARGUMENTOS:
-            # Nome no Serviço = Variável na Rota
             evento_certidao_aposentadoria=evento_certidao_var, 
             evento_certidao_lp=evento_certidao_lp_var,
-            evento_diligencia_lp=evento_diligencia_lp_var
+            evento_despacho_lp=evento_despacho_lp_var
         )
 
         if resultado['status'] == 'success':
@@ -306,20 +373,21 @@ def home_page_criar_documento():
         flash("Erro interno ao processar documento.", "error")
         return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
 
-@sistema_de_cadastro_de_processos_blueprint.route("/api/templates-declaracao", methods=["GET"])
+@sistema_de_cadastro_de_processos_blueprint.route("/templates-declaracao", methods=["GET"])
 @login_requerido()
 def get_templates_declaracao():
-    # Call API
+    # Call API to retrieve declaration templates
     try:
         response = requests_session.get(f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/templates_declaracao")
         return jsonify(response.json()), response.status_code
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-@sistema_de_cadastro_de_processos_blueprint.route("/api/templates-declaracao", methods=["POST"])
+
+@sistema_de_cadastro_de_processos_blueprint.route("/templates-declaracao", methods=["POST"])
 @login_requerido()
 def save_template_declaracao():
-    # Call API
+    # Call API to save a template
     try:
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/templates_declaracao",
@@ -342,9 +410,9 @@ def get_dados_vinculo_interessado():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-@sistema_de_cadastro_de_processos_blueprint.route("/api/consultar_pad_corset", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/consultar_pad_corset", methods=["POST"])
 @login_requerido()
-def api_consultar_pad_corset():
+def portal_consultar_pad_corset():
     data = request.get_json()
     cpf_raw = data.get("cpf")
     nome_raw = data.get("nome")
@@ -362,4 +430,209 @@ def api_consultar_pad_corset():
 
     except Exception as e:
         logging.error(f"Erro consulta PAD: {str(e)}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route('get_processos_sem_atribuicao', methods=['POST'])
+@login_requerido()
+def get_processos_sem_atribuicao():
+    """
+    Rota AJAX: Busca processos com pendência de atribuição na API.
+    """
+    try:
+        data = request.get_json()
+        # Chama a API que criamos anteriormente
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_processos_sem_atribuicao"
+        
+        resp = requests_session.post(url_api, json=data)
+        if not resp.ok:
+            return jsonify({"status": "error", "message": f"Erro ao buscar processos no banco: {resp.status_code}"})
+
+        dados_db = resp.json()
+        if dados_db.get("status") != "success":
+            return jsonify(dados_db)
+
+        lista_processos = dados_db.get("lista", [])
+        
+        # 2. Ordenação Garantida no Python (Mais Antigo Primeiro)
+        # Convertemos a string 'dd/mm/yyyy' de volta para data para ordenar corretamente
+        def sort_key(item):
+            dt_str = item.get("data_autuacao")
+            if not dt_str or dt_str == "-":
+                return datetime.max # Processos sem data vão para o final
+            try:
+                return datetime.strptime(dt_str, "%d/%m/%Y")
+            except ValueError:
+                return datetime.max
+
+        # reverse=False -> Crescente (Antigo -> Novo)
+        lista_processos.sort(key=sort_key, reverse=False)
+
+        return jsonify({"status": "success", "lista": lista_processos})
+            
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route('get_processos_geral', methods=['POST'])
+@login_requerido()
+def get_processos_geral():
+    """
+    Rota AJAX: Busca processos com pendência de atribuição na API.
+    """
+    try:
+        data = request.get_json()
+        # Chama a API que criamos anteriormente
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_processos_geral"
+        
+        resp = requests_session.post(url_api, json=data)
+        if not resp.ok:
+            return jsonify({"status": "error", "message": f"Erro ao buscar processos no banco: {resp.status_code}"})
+
+        dados_db = resp.json()
+        if dados_db.get("status") != "success":
+            return jsonify(dados_db)
+
+        lista_processos = dados_db.get("lista", [])
+
+        return jsonify({"status": "success", "lista": lista_processos})
+    
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/atribuir_processo_sei", methods=["POST"])
+@login_requerido()
+def atribuir_processo_sei():
+    """
+    1. Chama API Externa para atribuir no SEI.
+    2. Se sucesso, chama API Local para atualizar o banco.
+    """
+    try:
+        data = request.get_json()
+        processo = data.get("processo")
+        id_usuario = data.get("id_usuario") 
+        sigla = data.get("sigla")
+        unidade_completa = data.get("unidade_id")
+
+        if not processo or not id_usuario or not unidade_completa:
+            return jsonify({"status": "error", "message": "Dados incompletos."}), 400
+
+        # Extrai ID da Unidade para o SEI (ex: "15916")
+        id_unidade_sei = ""
+        if "-" in unidade_completa:
+            id_unidade_sei = unidade_completa.split("-")[-1].strip()
+        else:
+            id_unidade_sei = unidade_completa 
+            
+        # 1. Chama API Externa (SEI)
+        payload_api = {
+            "IdUnidade": id_unidade_sei,
+            "ProtocoloProcedimento": processo,
+            "IdUsuario": id_usuario,
+        }
+        
+        resp = requests_session.post(
+            "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+            json=payload_api,
+            timeout=10
+        )
+
+        if resp.ok:
+            # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
+            
+            try:
+                url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+                
+                payload_local = {
+                    "processo": processo,
+                    "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
+                    "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
+                }
+                
+                # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
+                requests_session.post(url_local, json=payload_local, timeout=5)
+                
+            except Exception as e:
+                print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
+                # Não retornamos erro aqui pois o principal (SEI) funcionou
+
+            return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
+        
+        else:
+            return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/listar_usuarios_unidade", methods=["POST"])
+@login_requerido()
+def listar_usuarios_unidade():
+    """
+    Consulta a API do SEI para listar usuários.
+    SE for a unidade 06631, retorna lista fixa.
+    SE for outra, consulta a API externa.
+    """
+    try:
+        data = request.get_json()
+        unidade_completa = data.get("unidade") # Ex: SEDUC/SUAP-06631
+        
+        if not unidade_completa:
+            return jsonify({"status": "error", "message": "Unidade não informada"}), 400
+
+        # Extrai ID da Unidade
+        id_unidade_sei = ""
+        if "-" in unidade_completa:
+            id_unidade_sei = unidade_completa.split("-")[-1].strip()
+        else:
+            id_unidade_sei = unidade_completa
+
+        # --- LÓGICA HÍBRIDA ---
+
+        # CASO 1: Unidade 06631 (Lista Fixa)
+        if id_unidade_sei == "06631":
+            lista_suap_06631 = [
+                {"IdUsuario": "100083843", "Nome": "DYANDRA DE MOURA NOGUEIRA"},
+                {"IdUsuario": "100053304", "Nome": "EMILIA PAULA DE OLIVEIRA"},
+                {"IdUsuario": "100101087", "Nome": "FELIPE MAIA FLORES ESSADO"},
+                {"IdUsuario": "100107776", "Nome": "FLAVIA CRISTIANE SARAIVA DE OLIVEIRA NEVES JALDIN BECKMANN"},
+                {"IdUsuario": "100021697", "Nome": "GLAUCIA PEREIRA SANTOS"},
+                {"IdUsuario": "100117115", "Nome": "GRACE PATRICIA GHANNAM"},
+                {"IdUsuario": "100002915", "Nome": "ILMA APARECIDA TEIXEIRA DE MACEDO AMARAL"},
+                {"IdUsuario": "100073557", "Nome": "JAQUELINE CARDOSO DA CRUZ"},
+                {"IdUsuario": "100008633", "Nome": "KAIQUE OLIVEIRA DE SOUZA"},
+                {"IdUsuario": "100022027", "Nome": "KETRY DE FREITAS BATISTA MONTEFUSCO"},
+                {"IdUsuario": "100022149", "Nome": "LUANA CRISTINA LIMA ALVES"},
+                {"IdUsuario": "100040660", "Nome": "LUCIA MARIA DE MESQUITA"},
+                {"IdUsuario": "100022230", "Nome": "LUZIA FERNANDES SILVA"},
+                {"IdUsuario": "100081037", "Nome": "MARIA BEATRIZ FERREIRA GOMES MARTINS"},
+                {"IdUsuario": "100118257", "Nome": "MARIA DO ESPIRITO SANTO COSTA SOUSA"},
+                {"IdUsuario": "100022394", "Nome": "MARILENE DOS SANTOS SILVA"},
+                {"IdUsuario": "100022420", "Nome": "MARIZA ALVES DA PAIXAO GUILIANI"},
+                {"IdUsuario": "100022845", "Nome": "ROSANY RODRIGUES FIGUEIREDO"},
+                {"IdUsuario": "100095822", "Nome": "ROSILENE ALVES GOMES"},
+                {"IdUsuario": "100105258", "Nome": "RUTH MARCELINE PINTO BAPTISTA"},
+                {"IdUsuario": "100046829", "Nome": "SIMONE COUTINHO HADDAD"}
+            ]
+
+            return jsonify({"status": "success", "usuarios": lista_suap_06631})
+
+        # CASO 2: Outras Unidades (Consulta API)
+        else:
+            payload = {
+                "IdUnidade": id_unidade_sei,
+                "IdUsuario": "" # Traz todos
+            }
+
+            # Chama a API do SEI
+            resp = requests_session.post(
+                "https://sgdp.educacao.go.gov.br/api/sei_api/listar_usuarios",
+                json=payload,
+                timeout=5
+            )
+
+            if resp.ok:
+                dados = resp.json()
+                return jsonify({"status": "success", "usuarios": dados.get("data", [])})
+            else:
+                return jsonify({"status": "error", "message": "Erro ao consultar usuários no SEI"}), 500
+
+    except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
