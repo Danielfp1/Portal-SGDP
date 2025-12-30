@@ -170,6 +170,7 @@ def update_all():
         # Envia o evento de conclusão
         socketio.emit('update', {'btn': webscraping_automatico[i]['id'], 'text': 'Atualizar', 'datetime': datetime.now().strftime("%d/%m/%Y %H:%M:%S")})
         socketio.sleep(0.1)
+        logging.info(f"Atualização automática {webscraping_automatico[i]['action']} concluída com sucesso.")
 
     # Realiza o pré-processamento e atualizações diárias
     logging.info("Iniciando pré-processamento e atualizações diárias do sistema de atualização do banco de dados.")
