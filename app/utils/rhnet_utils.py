@@ -14,6 +14,7 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.common.exceptions import NoSuchElementException, UnexpectedAlertPresentException
 
 # Imports locais
 from app.config.socketio import socketio
@@ -687,3 +688,70 @@ def baixar_ficha_financeira_anual_completa(driver: webdriver, cpf: str, download
         logging.info("Aguardando o arquivo ser movido...")
         
     return True
+
+
+def buscar_lotacoes_rhnet(driver: webdriver, cpf: str, vinculo: str) -> list[dict]:
+    """
+    Busca as lotações do servidor no RHNet.
+    
+    Args:
+        driver: Instância do WebDriver.
+        cpf: CPF a ser consultado.
+        vinculo: Vínculo a ser consultado.
+        
+    Returns:
+        Lista de dicionários com os dados das lotações.
+    """
+    
+    # Verifica as ocorrências
+    ocorrencias = buscar_ocorrencias_por_valor(driver, cpf, vinculo, exception=False)
+    
+    # Verifica a ocorrência de inclusão e de altera lotação
+    tipos_de_ocorrencia = ['Remoção a Pedido, a Critério da Administração', 'Inclusão de Servidor por Contrato Temporário', 'Investidura em Cargo Público de Provimento Efetivo', 'Altera Lotação do Servidor no mesmo Órgão']
+    ocorrencias = [o for o in ocorrencias if o['Tipo_de_Ocorrencia'] in tipos_de_ocorrencia]
+    
+    # Abre os detalhes da ocorrência
+    for ocorrencia in ocorrencias:
+        
+        # Clica na ocorrência
+        click(driver, (By.XPATH, f'//td[text()="{ocorrencia["Identificador"]}"]/../td/input'))
+        click(driver, (By.XPATH, '/html/body/form/center/input[4]'))
+        
+        # Muda para a janela
+        while len(driver.window_handles) < 2:
+            time.sleep(0.1)
+        driver.switch_to.window(driver.window_handles[-1])
+        time.sleep(1)
+
+        # Verifica por alerta
+        if alert_is_present(driver):
+            driver.switch_to.alert.accept()
+        
+        # Pega os dados da lotação
+        def pegar_dados_lotacao():
+            try:
+                ocorrencia['unidade'] = {
+                    'código': driver.find_element(By.NAME, 'txtCodigoUnAdmExerc').get_attribute('value'),
+                    'descrição': driver.find_element(By.NAME, 'txtDescricaoUnAdmExerc').get_attribute('value'),
+                }
+            except NoSuchElementException:
+                ocorrencia['unidade'] = {
+                    'código': driver.find_element(By.NAME, 'txtCodigo').get_attribute('value'),
+                    'descrição': driver.find_element(By.NAME, 'txtDescricao').get_attribute('value'),
+                }
+        
+        try:
+            pegar_dados_lotacao()
+        except UnexpectedAlertPresentException:
+            driver.switch_to.alert.accept()
+            pegar_dados_lotacao()
+        
+        # Volta para a tela de ocorrências
+        driver.execute_script("window.close();")
+        while len(driver.window_handles) > 1:
+            time.sleep(1)
+        driver.switch_to.window(driver.window_handles[0])
+        driver.switch_to.default_content()
+        switch_to_frame(driver, (By.NAME, "principal"))
+        
+    return ocorrencias
