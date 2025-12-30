@@ -74,11 +74,13 @@ def buscar_registros_db():
                 WHERE
                     vinculo.vinculo IS NOT NULL 
                     AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
-                    AND CAST(ocorrencia.atualizado_em AS DATE) <> CAST(GETDATE() AS DATE) -- Filtra os vínculos que já foram atualizados hoje
                 GROUP BY
                     vinculo.id, 
                     vinculo.vinculo, 
                     servidor.cpf
+                HAVING 
+                    MAX(ocorrencia.atualizado_em) IS NULL 
+                    OR MAX(ocorrencia.atualizado_em) < DATEADD(HOUR, -12, GETDATE()) -- Atualiza registros que não foram atualizados nas últimas 24 horas
                 ORDER BY 
                     atualizado_em ASC
                 """)).fetchall()
@@ -100,7 +102,6 @@ def buscar_registros_db():
         #             AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
         #             AND modulacao.data_retirada IS NULL
         #             AND funcao.descricao LIKE '%Vigia%'
-        #             AND ocorrencia.atualizado_em < '2025-12-04 14:00:00' -- Filtra os vínculos que já foram atualizados hoje
         #         GROUP BY
         #             vinculo.id, 
         #             vinculo.vinculo, 
