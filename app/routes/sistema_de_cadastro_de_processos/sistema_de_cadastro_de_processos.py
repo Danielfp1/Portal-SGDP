@@ -278,6 +278,20 @@ def home_page_criar_documento():
     elif tipo_documento == "despacho_corset":
         tipo_certidao = request.form.get("tipo_despacho_corset_sub")
 
+    # Dados para Despacho GOIASPREV
+    artigo_goiasprev_final = None
+    if tipo_documento == "despacho_goiasprev":
+        # Get the select value
+        sel_artigo = request.form.get("tipo_artigo_goiasprev")
+        # Get the text area value (if OUTRO)
+        txt_outro = request.form.get("outro_artigo_goiasprev_texto")
+        
+        # Logic: If OUTRO, use the text area; otherwise use the select
+        if sel_artigo == "OUTRO":
+            artigo_goiasprev_final = txt_outro
+        else:
+            artigo_goiasprev_final = sel_artigo
+
     # --- VARIÁVEIS ESPECÍFICAS (Captura tudo, passa tudo, o Service decide o que usar) ---
     
     # 1. Diligência > Licença Prêmio (Processo)

@@ -122,6 +122,7 @@
                                 <option value="despacho_corset">Despacho/CORSET</option>
                                 <option value="certidao_corset">Certidão/CORSET</option>
                                 <option value="oficio_compulsoria">Ofício Compulsória</option>
+                                <option value="despacho_goiasprev">Despacho Goiásprev</option>
                             </select>
                         </div>
                     </div>
@@ -180,6 +181,8 @@
                                 </div>
                             </div>
                         </div>
+
+            
 
                         <!-- 3. Texto Introdutório -->
                         <div class="mb-4">
@@ -363,6 +366,67 @@
                             <i class="bi bi-plus-circle-fill me-2"></i> Adicionar Requisição
                         </button>
 
+                    </div>
+
+                    <div id="form_despacho_goiasprev_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Despacho GOIASPREV</h5>
+                        
+                        <!-- 1. TIPO DE ARTIGO -->
+                        <div class="mb-3">
+                            <label for="tipo_artigo_goiasprev" class="form-label small fw-bold text-dark">Tipo de Artigo</label>
+                            <select class="form-select" id="tipo_artigo_goiasprev" name="tipo_artigo_goiasprev" onchange="verificarOutroArtigoGoiasprev()">
+                                <option value="" disabled selected>Selecione o artigo...</option>
+                                <option value="Art. 10, § 1º, inciso I da EC nº 103/2019 (voluntária – benefício médio)">Art. 10, § 1º, inciso I da EC nº 103/2019 (voluntária – benefício médio)</option>
+                                <option value="Art. 10, § 1º, inciso II da EC nº 103/2019 (incapacidade permanente)">Art. 10, § 1º, inciso II da EC nº 103/2019 (incapacidade permanente)</option>
+                                <option value="Art. 10, § 1º, inciso III da EC nº 103/2019 (compulsória)">Art. 10, § 1º, inciso III da EC nº 103/2019 (compulsória)</option>
+                                <option value="Art. 10, § 2º, inciso III da EC nº 103/2019 (voluntária – benefício médio – magistério)">Art. 10, § 2º, inciso III da EC nº 103/2019 (voluntária – benefício médio – magistério)</option>
+                                <option value="Art. 4º, § 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos – integralidade e paridade)">Art. 4º, § 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos – integralidade e paridade)</option>
+                                <option value="Art. 4º, §§ 4º, 5º e 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos – integralidade e paridade – magistério)">Art. 4º, §§ 4º, 5º e 6º, inciso I e § 7º, inciso I da EC nº 103/2019 (pontos – integralidade e paridade – magistério)</option>
+                                <option value="Art. 4º, § 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos – benefício médio)">Art. 4º, § 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos – benefício médio)</option>
+                                <option value="Art. 4º, §§ 4º, 5º e 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos – benefício médio – magistério)">Art. 4º, §§ 4º, 5º e 6º, inciso II e § 7º, inciso II da EC nº 103/2019 (pontos – benefício médio – magistério)</option>
+                                <option value="Art. 20, § 2º, inciso I, § 3º, inciso I da EC nº 103/2019 (pedágio – integralidade e paridade)">Art. 20, § 2º, inciso I, § 3º, inciso I da EC nº 103/2019 (pedágio – integralidade e paridade)</option>
+                                <option value="Art. 20, §§ 1º e 2º, inciso I, e § 3º, inciso I da EC nº 103/2019 (pedágio – integralidade e paridade – magistério)">Art. 20, §§ 1º e 2º, inciso I, e § 3º, inciso I da EC nº 103/2019 (pedágio – integralidade e paridade – magistério)</option>
+                                <option value="Art. 20, § 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio – benefício médio)">Art. 20, § 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio – benefício médio)</option>
+                                <option value="Art. 20, §§ 1º e 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio – benefício médio – magistério)">Art. 20, §§ 1º e 2º, inciso II, § 3º, inciso II da EC nº 103/2019 (pedágio – benefício médio – magistério)</option>
+                                <option value="Art. 40, § 1º, inciso I da CF/1988, com redação dada pela EC nº 41/2003 (invalidez permanente)">Art. 40, § 1º, inciso I da CF/1988, com redação dada pela EC nº 41/2003 (invalidez permanente)</option>
+                                <option value="Art. 40, § 1º, inciso II da CF/1988, com redação dada pela EC nº 20/1998 (compulsória)">Art. 40, § 1º, inciso II da CF/1988, com redação dada pela EC nº 20/1998 (compulsória)</option>
+                                <option value="Art. 40, § 1º, inciso III, alínea “a” da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição – benefício médio)">Art. 40, § 1º, inciso III, alínea “a” da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição – benefício médio)</option>
+                                <option value="Art. 40, § 1º, inciso III, alínea “a” e § 5º da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição – benefício médio – magistério)">Art. 40, § 1º, inciso III, alínea “a” e § 5º da CF/1988, com redação dada pela EC nº 20/1998 (por idade e tempo de contribuição – benefício médio – magistério)</option>
+                                <option value="Art. 40, § 1º, inciso III, alínea “b” da CF/1988, com redação dada pela EC nº 20/1998 (proporcional por idade)">Art. 40, § 1º, inciso III, alínea “b” da CF/1988, com redação dada pela EC nº 20/1998 (proporcional por idade)</option>
+                                <option value="Art. 2º da EC nº 41/2003 (pedágio de 20% – benefício médio)">Art. 2º da EC nº 41/2003 (pedágio de 20% – benefício médio)</option>
+                                <option value="Art. 2º, incisos e § 4º da EC nº 41/2003 (pedágio de 20% – benefício médio – magistério)">Art. 2º, incisos e § 4º da EC nº 41/2003 (pedágio de 20% – benefício médio – magistério)</option>
+                                <option value="Art. 6º da EC nº 41/2003 (integralidade e paridade)">Art. 6º da EC nº 41/2003 (integralidade e paridade)</option>
+                                <option value="Art. 6º da EC nº 41/2003 e § 5º do art. 40 da CF/1988, com redação dada pela EC nº 20/1998 (integralidade e paridade – magistério)">Art. 6º da EC nº 41/2003 e § 5º do art. 40 da CF/1988, com redação dada pela EC nº 20/1998 (integralidade e paridade – magistério)</option>
+                                <option value="Art. 3º da EC nº 47/2005 (integralidade e paridade)">Art. 3º da EC nº 47/2005 (integralidade e paridade)</option>
+                                <option value="OUTRO">OUTRO</option>
+                            </select>
+                        </div>
+
+                        <!-- 2. CAMPO LIVRE (OUTRO) -->
+                        <div id="container_outro_artigo_goiasprev" class="mb-3 d-none">
+                            <label for="outro_artigo_goiasprev_texto" class="form-label small fw-bold text-dark">Digite o Artigo/Fundamentação</label>
+                            <textarea class="form-control" id="outro_artigo_goiasprev_texto" name="outro_artigo_goiasprev_texto" rows="2" placeholder="Digite aqui..."></textarea>
+                        </div>
+
+                        <!-- 3. TEXTO INTRODUTÓRIO -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoGoiasprev()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_goiasprev_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_goiasprev_intro')"></div>
+                            <textarea class="d-none" id="texto_goiasprev_intro" name="texto_goiasprev_intro"></textarea>
+                        </div>
                     </div>
 
                 </div>

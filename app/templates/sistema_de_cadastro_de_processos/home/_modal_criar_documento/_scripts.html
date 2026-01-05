@@ -19,9 +19,11 @@
         'despacho_corset': { needs_servidor_data: true, container_id: 'form_despacho_corset_container' },
         'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' },
         'oficio_compulsoria': { needs_servidor_data: true, container_id: 'form_oficio_compulsoria_container' },
+        'despacho_goiasprev': { needs_servidor_data: true, container_id: 'form_despacho_goiasprev_container' },
     };
 
     var CURRENT_OFICIO_KEY = "";
+    var CURRENT_GOIASPREV_INTRO_KEY = ""; 
 
     // --- OPÇÕES (MANTIDAS) ---
     const OPCOES_DECLARACAO = {
@@ -158,13 +160,20 @@
 
             // Change to this:
             modalElement.addEventListener('hidden.bs.modal', function() {
-                // Simply clean up backdrop without resetting fields
+                // Clean up backdrop and reset modal state (unless editor opened)
                 try {
                     const backdrops = document.querySelectorAll('.modal-backdrop');
                     backdrops.forEach(b => b.remove());
                     document.body.classList.remove('modal-open');
                     document.body.style.paddingRight = '';
                 } catch (e) { console.warn('Error cleaning up modal backdrop:', e); }
+
+                try {
+                    if (!skipResetWhenEditorOpen) resetarEstadoModal();
+                } catch (e) { console.warn('Error resetting modal state:', e); }
+
+                // Reset the flag after handling
+                skipResetWhenEditorOpen = false;
             });
         }
     });
@@ -200,6 +209,24 @@
         resetarAposentadoria();
         resetarDeclaracoes();
         configurarVisibilidade(""); // Esconde todos os forms específicos
+
+        // Reset GOIASPREV-specific fields
+        const tipoArt = document.getElementById('tipo_artigo_goiasprev');
+        if (tipoArt) tipoArt.value = "";
+        const contOutro = document.getElementById('container_outro_artigo_goiasprev');
+        if (contOutro) {
+            contOutro.classList.add('d-none');
+            const txtOutro = document.getElementById('outro_artigo_goiasprev_texto');
+            if (txtOutro) txtOutro.value = "";
+        }
+        const divGoias = document.getElementById('div_texto_goiasprev_intro');
+        if (divGoias) divGoias.innerHTML = "";
+        const taGoias = document.getElementById('texto_goiasprev_intro');
+        if (taGoias) taGoias.value = "";
+        const contGoias = document.getElementById('form_despacho_goiasprev_container');
+        if (contGoias) contGoias.classList.add('d-none');
+        // Ensure the current template key is cleared so template reloads on next open
+        try { CURRENT_GOIASPREV_INTRO_KEY = ""; } catch (e) { /* ignore in older contexts */ }
 
         // 5. Esconde Área de Dados
         const areaDados = document.getElementById("area_dados_interessado");
@@ -575,6 +602,7 @@
         const areaCertidaoCorset = document.getElementById('form_certidao_corset_container');
         const areaDespachoCorset = document.getElementById('form_despacho_corset_container');
         const areaOficioCompulsoria = document.getElementById('form_oficio_compulsoria_container'); // <--- NOVO
+        const areaDespachoGoiasprev = document.getElementById('form_despacho_goiasprev_container');
 
         // Esconde tudo
         if (btn) btn.classList.add('d-none');
@@ -582,6 +610,7 @@
         if (areaCertidaoCorset) areaCertidaoCorset.classList.add('d-none');
         if (areaDespachoCorset) areaDespachoCorset.classList.add('d-none');
         if (areaOficioCompulsoria) areaOficioCompulsoria.classList.add('d-none'); // <--- NOVO
+        if (areaDespachoGoiasprev) areaDespachoGoiasprev.classList.add('d-none');
 
         ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
             const el = document.getElementById(id); 
@@ -611,7 +640,21 @@
                 resetarCertidaoCorset();
             } else if (tipoSelecionado === 'despacho_corset') {
                 resetarDespachoCorset();
+            } else if (tipoSelecionado === 'despacho_goiasprev') {
+                // Reset the artigo selection and OUTRO field each time the user selects this document type
+                const tipoArt = document.getElementById('tipo_artigo_goiasprev');
+                if (tipoArt) tipoArt.value = "";
+                const contOutro = document.getElementById('container_outro_artigo_goiasprev');
+                if (contOutro) contOutro.classList.add('d-none');
+                const outroTxt = document.getElementById('outro_artigo_goiasprev_texto');
+                if (outroTxt) outroTxt.value = "";
+                // Reset Texto Introdutório
+                setRichText('texto_goiasprev_intro', "");
+                // Ensure the template is (re)loaded into the visual area
+                try { CURRENT_GOIASPREV_INTRO_KEY = ""; atualizarDespachoGoiasprevIntro(); } catch (e) { console.warn('Erro ao inicializar GOIASPREV:', e); }
             } else if (tipoSelecionado === 'oficio_compulsoria') { // <--- NOVO
+                // Reset Texto Introdutório
+                setRichText('texto_oficio_compulsoria_intro', "");
                 carregarTextoOficioCompulsoria();
             }
         }
@@ -1729,12 +1772,54 @@
     function abrirModalEdicaoIntro() { if (!CURRENT_INTRO_KEY) { alert("Selecione um tipo de aposentadoria primeiro."); return; } prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true); }
     
     function prepararModal(key, idRef, isIntro) { 
-        document.getElementById('edit_template_key').value = key; 
-        document.getElementById('edit_row_id').value = idRef; 
-        document.getElementById('edit_template_text').value = GLOBAL_TEMPLATES[key] || ""; 
+        // Save meta
+        document.getElementById('edit_template_key').value = key;
+        document.getElementById('edit_row_id').value = idRef;
+
+        // Prefer the original template source so the editor shows placeholders
+        // and original HTML (e.g. <p class='...'>). Only if the template is
+        // missing, fall back to reading the DOM-visible content and convert
+        // HTML breaks to newlines for editing comfort.
+        let displayText = "";
+        try {
+            const tpl = GLOBAL_TEMPLATES && GLOBAL_TEMPLATES[key] ? GLOBAL_TEMPLATES[key] : "";
+            if (tpl && tpl.trim()) {
+                // Decode any HTML entities but preserve tags and placeholders
+                displayText = decodeHtmlEntities(tpl);
+            } else {
+                // Fallback: extract visible content from DOM
+                let sourceText = "";
+                const directEl = document.getElementById(idRef);
+                if (directEl) {
+                    const tag = (directEl.tagName || '').toLowerCase();
+                    if (tag === 'textarea' || tag === 'input') sourceText = directEl.value || "";
+                    else sourceText = directEl.innerHTML || directEl.value || "";
+                }
+                if (!sourceText) {
+                    const divEl = document.getElementById('div_' + idRef);
+                    if (divEl) sourceText = divEl.innerHTML || "";
+                }
+                if (!sourceText) {
+                    const detalheDiv = document.getElementById('div_detalhe_' + idRef) || document.getElementById('detalhe_' + idRef);
+                    if (detalheDiv) sourceText = detalheDiv.innerHTML || detalheDiv.value || "";
+                }
+
+                // Decode entities then convert HTML breaks into newlines for textarea
+                displayText = decodeHtmlEntities(sourceText || "");
+                displayText = displayText.replace(/<br\s*\/?/gi, '\n');
+                displayText = displayText.replace(/<\/p>|<\/div>/gi, '\n');
+                displayText = displayText.replace(/<p[^>]*>|<div[^>]*>/gi, '');
+                displayText = displayText.replace(/\n{3,}/g, '\n\n');
+                displayText = displayText.replace(/^\n+|\n+$/g, '');
+            }
+        } catch (e) {
+            displayText = GLOBAL_TEMPLATES[key] || "";
+        }
+
+        document.getElementById('edit_template_text').value = displayText;
 
         const modalEl = document.getElementById('modalEditarTemplate');
-        
+
         // Cria a instância com backdrop 'static' para evitar fechar ao clicar fora
         if (!editorModalInstance) {
             editorModalInstance = new bootstrap.Modal(modalEl, {
@@ -1746,7 +1831,7 @@
         // Indicate to the parent modal that an editor is opening so it should not reset
         skipResetWhenEditorOpen = true;
 
-        editorModalInstance.show(); 
+        editorModalInstance.show();
     }
 
     function fecharModalEditor() {
@@ -1795,6 +1880,11 @@
                     console.debug('Updating certidao corset intro');
                     atualizarCertidaoCorsetIntro(); // ATUALIZA CERTIDÃO
                 }
+                else if (idRef === 'texto_goiasprev_intro' || key === 'texto_despacho_goiasprev') {
+                    console.debug('Updating GOIASPREV intro');
+                    // Force reload the template and apply substitutions so the visual area updates
+                    try { CURRENT_GOIASPREV_INTRO_KEY = ""; atualizarDespachoGoiasprevIntro(); } catch (e) { console.warn('Erro ao atualizar GOIASPREV visual:', e); }
+                }
                 else if (idRef === 'texto_despacho_corset_intro') {
                     console.debug('Updating despacho corset intro');
                     atualizarDespachoCorsetIntro(); // ATUALIZA DILIGÊNCIA/CORSET
@@ -1804,6 +1894,10 @@
                     const idUnico = idRef.replace('texto_situacao_', '');
                     const selectElement = document.getElementById(`select_situacao_${idUnico}`);
                     if (selectElement) atualizarSituacaoCorset(selectElement, idUnico);
+                }
+                else if (idRef === 'texto_oficio_compulsoria_intro' || key === CURRENT_OFICIO_KEY) {
+                    console.debug('Updating oficio compulsoria intro');
+                    try { carregarTextoOficioCompulsoria(); } catch (e) { console.warn('Erro ao atualizar Ofício visual:', e); }
                 }
                 else { 
                     // Declarações comuns
@@ -1890,6 +1984,11 @@
                     DADOS_CACHE.cre = data.nome_cre || "{COORDENACAO_REGIONAL}";
                     DADOS_CACHE.cargo = data.cargo || "{CARGO}";
                     DADOS_CACHE.lotacao = data.lotacao || "{LOTACAO}";
+
+                    DADOS_CACHE.idade = data.idade || "{idade}";
+                    DADOS_CACHE.numero_vinculo = data.numero_vinculo || "{VINCULO}";
+                    DADOS_CACHE.data_inicio = data.data_inicio_vinculo || "{INICIO_VINCULO}";
+
                     // Prefer the CPF value the user typed in the input (unmasked),
                     // fall back to server-provided `cpf_servidor` or older `cpf_mascarado`.
                     try {
@@ -1914,6 +2013,12 @@
                     const tipoDoc = document.getElementById('tipo_documento_selecao').value;
                     if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
                     if (tipoDoc === 'certidao_corset') carregarTextoCorset(); // Adjusted name based on your previous code
+
+                    if (tipoDoc === 'despacho_goiasprev') {
+                        // Reseta a chave para forçar o recarregamento do template com os novos dados (idade, vinculo, etc)
+                        CURRENT_GOIASPREV_INTRO_KEY = ""; 
+                        atualizarDespachoGoiasprevIntro();
+                    }
 
                     // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
                     carregarOcorrencias(vinculoId);
@@ -2545,6 +2650,109 @@
         });
     }
 
+    // --- LÓGICA DESPACHO GOIASPREV ---
+
+    // Adicione este listener fora das funções para garantir que a caixa de texto "OUTRO" atualize em tempo real
+    document.addEventListener("DOMContentLoaded", function() {
+        const txtOutro = document.getElementById('outro_artigo_goiasprev_texto');
+        if (txtOutro) {
+            txtOutro.addEventListener('input', atualizarDespachoGoiasprevIntro);
+        }
+    });
+
+    function verificarOutroArtigoGoiasprev() {
+        const select = document.getElementById('tipo_artigo_goiasprev');
+        const containerOutro = document.getElementById('container_outro_artigo_goiasprev');
+        const txtOutro = document.getElementById('outro_artigo_goiasprev_texto');
+        
+        if (select.value === 'OUTRO') {
+            containerOutro.classList.remove('d-none');
+            txtOutro.focus();
+        } else {
+            containerOutro.classList.add('d-none');
+            // Não limpamos o value imediatamente para não quebrar a lógica visual, 
+            // mas o select terá prioridade na função de atualização.
+        }
+        
+        atualizarDespachoGoiasprevIntro();
+    }
+
+    function atualizarDespachoGoiasprevIntro() {
+        const templateKey = 'texto_despacho_goiasprev'; 
+        
+        // 1. Determina o Texto do Artigo
+        const selectArtigo = document.getElementById('tipo_artigo_goiasprev');
+        let artigoTexto = "__________________"; // Placeholder padrão
+        
+        if (selectArtigo && selectArtigo.value) {
+            if (selectArtigo.value === 'OUTRO') {
+                const outroTexto = document.getElementById('outro_artigo_goiasprev_texto').value;
+                if (outroTexto) artigoTexto = outroTexto;
+            } else {
+                artigoTexto = selectArtigo.value;
+            }
+        }
+
+        // 2. Carrega o Template (Apenas se a chave mudar ou for a primeira vez)
+        if (templateKey !== CURRENT_GOIASPREV_INTRO_KEY) {
+            CURRENT_GOIASPREV_INTRO_KEY = templateKey;
+            
+            // Template Padrão com TODAS as variáveis (wrapped for consistent spacing)
+            let templateHTML = GLOBAL_TEMPLATES[templateKey] || "<p class='Texto_Justificado_Recuo_Primeira_Linha'>Autos em que, <b>{NOME}, {idade}</b>, requer aposentadoria em seu único vínculo ({VINCULO}), com início em {INICIO_VINCULO}, no cargo de {CARGO}, do Quadro de Servidores Públicos da Secretaria de Estado da Educação, com supedâneo no {ARTIGO_SELECT}.</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Após análise criteriosa nos assentamentos funcionais da epigrafada, encaminhem-se os presentes autos à <b>Gerência de Análise de Inatividade da Goiás Previdência-GEAI</b>, a cuja unidade, titularizada por Procurador do Estado, compete a análise de jurisdicidade de feitos da espécie, para pronunciamento e, se favorável, encaminhar à <b>Gerência de Concessão de Aposentadoria - GOIASPREV</b>, para a lavratura da Portaria de aposentadoria.</p>";
+            
+            // Ensure first paragraph is wrapped if template from DB isn't properly wrapped
+            if (templateHTML && !templateHTML.trim().startsWith('<p')) {
+                // Find the position of the first sentence end (after {ARTIGO_SELECT} or the period following it)
+                const firstSentenceEnd = templateHTML.indexOf('.') + 1;
+                if (firstSentenceEnd > 0) {
+                    const firstPara = templateHTML.substring(0, firstSentenceEnd);
+                    const restOfText = templateHTML.substring(firstSentenceEnd);
+                    templateHTML = "<p class='Texto_Justificado_Recuo_Primeira_Linha'>" + firstPara + "</p>" + restOfText;
+                }
+            }
+            
+            // Substitui variáveis do Cache
+            templateHTML = templateHTML
+                .replace(/{NOME}/g, DADOS_CACHE.nome || "__________________")
+                .replace(/{CPF}/g, DADOS_CACHE.cpf_servidor || "__________________")
+                .replace(/{CARGO}/g, DADOS_CACHE.cargo || "__________________")
+                .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "__________________")
+                // Novas Variáveis
+                .replace(/{idade}/g, DADOS_CACHE.idade || "___ anos")
+                .replace(/{VINCULO}/g, DADOS_CACHE.numero_vinculo || "_")
+                .replace(/{INICIO_VINCULO}/g, DADOS_CACHE.data_inicio || "__/__/____");
+
+            // Define o HTML inicial
+            document.getElementById('div_texto_goiasprev_intro').innerHTML = templateHTML;
+        }
+
+        // 3. Substituição Dinâmica do Artigo (Sem recarregar tudo)
+        // Isso permite trocar o select várias vezes sem perder edições manuais no resto do texto
+        let currentContent = document.getElementById('div_texto_goiasprev_intro').innerHTML;
+        
+        // Se ainda tem o placeholder original {ARTIGO_SELECT}
+        if (currentContent.includes('{ARTIGO_SELECT}')) {
+            currentContent = currentContent.replace('{ARTIGO_SELECT}', `<span id="dynamic_artigo" style="font-weight: bold;">${artigoTexto}</span>`);
+        } 
+        // Se já tem o span dinâmico, atualiza apenas o conteúdo dele
+        else if (currentContent.includes('id="dynamic_artigo"')) {
+            // Regex para substituir o conteúdo dentro do span id="dynamic_artigo"
+            currentContent = currentContent.replace(/<span id="dynamic_artigo"[^>]*>.*?<\/span>/, `<span id="dynamic_artigo" style="font-weight: bold;">${artigoTexto}</span>`);
+        }
+
+        document.getElementById('div_texto_goiasprev_intro').innerHTML = currentContent;
+        
+        // Sincroniza com o textarea oculto (para envio do form)
+        syncRichText('texto_goiasprev_intro');
+    }
+
+    function abrirModalEdicaoGoiasprev() {
+        if (!ALLOW_EDIT_HTML) return;
+        const key = CURRENT_GOIASPREV_INTRO_KEY || 'texto_despacho_goiasprev';
+        // Use the shared prepararModal helper to populate and open the editor modal
+        prepararModal(key, 'texto_goiasprev_intro', true);
+    }
+
 </script>
 
 <script>
@@ -2565,4 +2773,5 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (e) { console.warn('Erro ao ativar spinner:', e); }
     });
 });
+
 </script>
