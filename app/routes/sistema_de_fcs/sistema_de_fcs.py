@@ -39,17 +39,17 @@ def menu():
 
 
 
-@sistema_de_fcs_e_grat_blueprint.route("/consultar_categoria")
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_gerais")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def consultar_categoria_fcs():
+def gerenciar_gerais():
 
     status_inativa = request.args.get("status_inativa")
     nome_buscado = request.args.get("nome_buscado")
     page = int(request.args.get("page", 1))
     page_size = 15
     
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/consultar_gerais', json={"page": page, "page_size":page_size, "nome_buscado":nome_buscado, "status_inativa": status_inativa})
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/gerenciar_gerais', json={"page": page, "page_size":page_size, "nome_buscado":nome_buscado, "status_inativa": status_inativa})
     
     data = response.json()
     categorias = data.get("categorias_paginadas", [])
@@ -60,23 +60,56 @@ def consultar_categoria_fcs():
     return render_template('sistema_de_fcs_e_grat/consultar_categorias_fcs/consultar_categorias_fcs.html', nivel_acesso=nivel_acesso, categorias=categorias, page=page, pages=pages, status_inativa=status_inativa, nome_buscado=nome_buscado)
 
 
-@sistema_de_fcs_e_grat_blueprint.route("/get_lista_gerais")
-@login_requerido()
-def get_lista_gerais():
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lista_gerais')
-    data = response.json()
-    if data.get("status") != "success":
-        return ["Erro ao buscar categorias de FCs."]
-    else:
-        categorias = data.get("categorias", [])
-
-    return categorias
-
-
-@sistema_de_fcs_e_grat_blueprint.route("/adicionar_categoria_fcs", methods=["POST"])
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_gerais/<int:geral_id>", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def adicionar_categoria_fcs():
+def detalhes_geral(geral_id):
+    response = requests_session.get(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_fcs/gerenciar_gerais/{geral_id}"
+    )
+
+    data = response.json()
+
+    if data.get("status") != "success":
+        return jsonify({
+            "status": "error",
+            "message": "Erro ao buscar categoria"
+        }), 400
+
+    return data.get("categoria")
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_gerais/editar/<int:geral_id>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def editar_geral(geral_id):
+    dados_json = {
+        "nome": request.form.get("nome"),
+        "tabela_referente": request.form.get("tabela_referente"),
+        "qtde_esperada_vagas": request.form.get("qtde_esperada_vagas"),
+        "valor_total_esperado": request.form.get("valor_total_esperado"),
+        "status_inativa": request.form.get("status_inativa") == "1"
+    }
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_fcs/gerenciar_gerais/editar/{geral_id}",
+        json=dados_json
+    )
+
+    data = response.json()
+
+    if data.get("status") != "success":
+        flash("Erro ao editar categoria.", "danger")
+    else:
+        flash("Categoria atualizada com sucesso.", "success")
+
+    return redirect(url_for("sistema_de_fcs_e_grat.gerenciar_gerais"))
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/criar_geral", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def criar_geral():
     
     corpo_json = {
         "nome": request.form.get("nome"),
@@ -96,6 +129,18 @@ def adicionar_categoria_fcs():
 
     return redirect(url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs'))
 
+
+@sistema_de_fcs_e_grat_blueprint.route("/get_lista_gerais")
+@login_requerido()
+def get_lista_gerais():
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lista_gerais')
+    data = response.json()
+    if data.get("status") != "success":
+        return ["Erro ao buscar categorias de FCs."]
+    else:
+        categorias = data.get("categorias", [])
+
+    return categorias
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs")
@@ -119,7 +164,7 @@ def gerenciar_fcs():
     return render_template('sistema_de_fcs_e_grat/gerenciar_fcs/gerenciar_fcs.html',nivel_acesso=nivel_acesso, FCs=FCs, simbolo=simbolo, status_inativa=status_inativa, page=page, pages=pages)
 
 
-@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs//<int:fc_id>", methods=["GET"])
+@sistema_de_fcs_e_grat_blueprint.route("/gerenciar_fcs/<int:fc_id>", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def detalhes_fc(fc_id):
