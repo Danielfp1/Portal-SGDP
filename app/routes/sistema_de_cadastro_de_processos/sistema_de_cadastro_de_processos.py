@@ -286,6 +286,11 @@ def home_page_criar_documento():
         # Get the text area value (if OUTRO)
         txt_outro = request.form.get("outro_artigo_goiasprev_texto")
         
+        # Validação: Selecione um artigo ou preencha o texto
+        if not sel_artigo or (sel_artigo == "OUTRO" and not txt_outro.strip()):
+            flash("Selecione um artigo ou preencha o texto para 'Outro'.", "warning")
+            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+
         # Logic: If OUTRO, use the text area; otherwise use the select
         if sel_artigo == "OUTRO":
             artigo_goiasprev_final = txt_outro
@@ -330,6 +335,8 @@ def home_page_criar_documento():
         texto_intro = request.form.get("texto_despacho_corset_intro")
     elif tipo_documento == "oficio_compulsoria":
         texto_intro = request.form.get("texto_oficio_compulsoria_intro")
+    elif tipo_documento == "despacho_goiasprev":
+        texto_intro = request.form.get("texto_goiasprev_intro")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
@@ -371,7 +378,8 @@ def home_page_criar_documento():
             lp_processo=lp_processo,
             evento_certidao_aposentadoria=evento_certidao_var, 
             evento_certidao_lp=evento_certidao_lp_var,
-            evento_despacho_lp=evento_despacho_lp_var
+            evento_despacho_lp=evento_despacho_lp_var,
+            artigo_goiasprev=artigo_goiasprev_final
         )
 
         if resultado['status'] == 'success':

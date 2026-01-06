@@ -32,7 +32,7 @@ import traceback
 import re
 import os
 
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None):
+def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None, artigo_goiasprev=None):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -65,7 +65,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
                 text = text.replace(processo_alvo, link_html)
             return text
 
-        # --- NOVA FUNÇÃO AUXILIAR (FORMATO CORRIGIDO) ---
+        # --- FORMATO CORRIGIDO ---
         def formatar_despacho_evento(evento, unidade_busca):
             if not evento:
                 return "" 
@@ -327,6 +327,9 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
                 }
             }
 
+        # ==============================================================================
+        # 2.4 LÓGICA ESPECÍFICA: Ofício compulsória
+        # ==============================================================================
         elif tipo_documento == 'oficio_compulsoria':
             id_unidade_sei = id_unidade
             serie_documento = "290"
@@ -384,6 +387,57 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
                         {"Nome": "Vocativo", "Conteudo": ''},
                         {"Nome": "Endereçamento-assunto", "Conteudo": ''},
                         {"Nome": "Corpo do Texto", "Conteudo": ''}
+                    ]
+                }
+            }
+
+        # ==============================================================================
+        # 2.5 NOVA LÓGICA: DESPACHO GOIÁSPREV
+        # ==============================================================================
+        elif tipo_documento == 'despacho_goiasprev':
+            id_unidade_sei = "06631"  # SUAP
+            serie_documento = "291"   # Série para despachos
+            
+            # Validação do artigo
+            if not artigo_goiasprev or not artigo_goiasprev.strip():
+                return {"status": "error", "message": "Artigo do Goiásprev não informado."}
+            
+            assunto = f"<p class='Texto_Justificado_Esp15'><b>Assunto: Aposentadoria</b></p>"
+
+            # Corpo do texto: Inclui o artigo como destaque
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            
+            corpo_texto = f"""
+                {html_intro}
+            """
+            
+            # Assinatura e rodapé padrão para despachos
+            rodape = f"""
+                <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
+                <p class='Texto_Centralizado'>Supervisora de Aposentadoria</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p>
+                <p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
+                <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+            """
+            
+            # Payload para API SEI (estrutura similar aos despachos)
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
                     ]
                 }
             }
