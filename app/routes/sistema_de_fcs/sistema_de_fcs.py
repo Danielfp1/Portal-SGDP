@@ -127,7 +127,7 @@ def criar_geral():
     if response.status_code != 200:
         flash("Erro ao adicionar FC.", "danger")
 
-    return redirect(url_for('sistema_de_fcs_e_grat.consultar_categoria_fcs'))
+    return redirect(url_for('sistema_de_fcs_e_grat.gerenciar_gerais'))
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/get_lista_gerais")
