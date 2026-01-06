@@ -5,7 +5,7 @@
 
 <div class="row">
     <div class="mb-3 d-flex align-items-center gap-2">
-        <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route') }}" method="GET">
+        <form class="input-group my-3" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento', mes=mes, ano=ano, tipo_ocorrencia=tipo_ocorrencia, tipo_gratificacao=tipo_gratificacao, nome_servidor=nome_servidor, page=1) }}" method="GET">
             <!-- O usuario irá selecionar o Mês -->
 
                 <select name="mes" class="btn border text-start" style="width: 150px;">
@@ -33,10 +33,10 @@
                 </select>
 
             <!-- O usuario irá selecionar o Tipo de ocorrência -->
-            <input type="text" class="form-control" placeholder="Tipo de ocorrência (opcional)" name="tipo_ocorrencia" value="{{ tipo_ocorrencia or '' }}">
+            <input type="text" class="form-control" placeholder="Tipo de ocorrência (opcional)" name="tipo_ocorrencia" value="{{ tipo_ocorrencia }}">
             
             <!-- O usuario pode escrever o nome do servidor Nome do servidor -->
-            <input type="text" class="form-control" placeholder="Nome do servidor (opcional)" name="nome_servidor" value="{{ nome_servidor or '' }}">
+            <input type="text" class="form-control" placeholder="Nome do servidor (opcional)" name="nome_servidor" value="{{ nome_servidor }}">
             
             <!--O usuario clica em procurar para procurar o servidor-->
             <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
@@ -54,80 +54,40 @@
                     <th width="180px" >CPF</th>
                     <th>Nome do Servidor</th>
                     <th>Tipo de Gratificação</th>
-                    <!-- <th>Ocorrência</th> -->
                 </tr>
             </thead>
             <tbody>
                 {% if servidores %}
                 {% for s in servidores %}
-                <tr>
-                    <td role="botton"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalDetalhesServidor"
-                    data-servidor='{{ s | tojson | safe}}'>
-                    {{ s.cpf }}
-                </td>
-                <td role="button"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalDetalhesServidor"
-                    data-servidor='{{ s | tojson | safe}}'>
-                    {{ s.nome }}
-                </td>
-                <td role="button"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalDetalhesServidor"
-                    data-servidor='{{ s | tojson | safe}}'>
-                    {{ s.tipo_grat }}
-                </td>
-                </tr>
-                    <!-- <td>
-                        <ul>
-                            {% for o in s.ocorrencias_com_problema %}
-                            <li>{{ o.tipo_de_ocorrencia }} | {{ o.grupo_de_ocorrencia }} | Início: {{ o.data_de_inicio }} | Fim: {{ o.data_de_termino or "Em aberto" }}</li>
-                            {% endfor %}
-                        </ul>
-                    </td> -->
-                </tr>
+                    <tr>
+                        <td role="botton"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDetalhesServidor"
+                        data-servidor='{{ s | tojson | safe}}'>
+                            {{ s.cpf }}
+                        </td>
+                        <td role="button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDetalhesServidor"
+                        data-servidor='{{ s | tojson | safe}}'>
+                            {{ s.nome }}
+                        </td>
+                        <td role="button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDetalhesServidor"
+                        data-servidor='{{ s | tojson | safe}}'>
+                            {{ s.tipo_grat }}
+                        </td>
+                    </tr>
                 {% endfor %}
                 {% else %}
-                <tr>
-                    <td colspan="4" class="text-center">Nenhum servidor encontrado para os filtros aplicados.</td>
-                </tr>
-                
-                <!-- <script>
-                        console.log("Categorias recebidas:", servidores);
-                    </script>--->
-                    {% endif %}
-                    <script>
-                        function abrirModalServidor(servidor) {
-                            const tbody = document.querySelector('#tabela_ocorrencias_modal tbody');
-                            tbody.innerHTML = '';
-                            servidor.ocorrencias_com_problema.forEach(o => {
-                                const tr = document.createElement('tr');
-                                tr.innerHTML = `
-                                    <td>${o.tipo_de_ocorrencia}</td>
-                                    <td>${o.grupo_de_ocorrencia}</td>
-                                    <td>${o.data_de_inicio}</td>
-                                    <td>${ o.data_de_termino ? o.data_de_termino : "-"}</td>
-                                `;
-                                tbody.appendChild(tr);
-                            });
-
-                            document.getElementById('modal_nome_servidor').innerText = servidor.nome;
-                            document.getElementById('modal_tipo_grat').innerText = servidor.tipo_grat;
-                        }
-
-                        // Adiciona evento para cada td[data-servidor]
-                        document.querySelectorAll('[data-servidor]').forEach(td => {
-                            td.addEventListener('click', function() {
-                                const servidor = JSON.parse(this.dataset.servidor);
-                                abrirModalServidor(servidor);
-                            });
-                        });
-                    </script>
+                    <tr>
+                        <td colspan="4" class="text-center">Nenhum servidor encontrado para os filtros aplicados.</td>
+                    </tr>
+                {% endif %}
             </tbody>
         </table>
-         <form method="GET" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route') }}" class="d-flex justify-content-center align-items-center gap-2 my-2">
+         <form method="GET" action="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento') }}" class="d-flex justify-content-center align-items-center gap-2 my-2">
 
             <input type="hidden" name="mes" value="{{ mes }}">
             <input type="hidden" name="ano" value="{{ ano }}">
@@ -152,19 +112,39 @@
         {% if pages == 0 %}
             {% set pages = 1 %}
         {% endif %}
-        <nav aria-label="Page navigation example">
+        <nav aria-label="Page navigation">
             <ul class="pagination justify-content-center m-0">
                 <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route', mes=mes, ano=ano, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                    <a class="page-link text-custom-green-3" 
+                        href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento', mes=mes, ano=ano, tipo_ocorrencia=tipo_ocorrencia, tipo_gratificacao=tipo_gratificacao, nome_servidor=nome_servidor, page=page-1) }}">
+                        &laquo; Página anterior
+                    </a>
                 </li>
                 <li class="page-item {% if page == pages %}disabled{% endif %}">
-                    <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento_route', mes=mes, ano=ano, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                    <a class="page-link text-custom-green-3"
+                        href="{{ url_for('sistema_de_fcs_e_grat.analise_de_afastamento', mes=mes, ano=ano, tipo_ocorrencia=tipo_ocorrencia, tipo_gratificacao=tipo_gratificacao, nome_servidor=nome_servidor, page=page+1) }}">
+                        Próxima página &raquo;
+                    </a>
                 </li>
             </ul>
         </nav>
         <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
     </div>
 
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_fcs_e_grat.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_do_processo_seletivo_simplificado/criar_solicitacoes/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+    
     {% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_modal_detalhes_cargo.html' %}
     {% include 'sistema_de_fcs_e_grat/analise_de_afastamento/modal_detalhes_servidor/modal_detalhes_servidor.html' %}
         

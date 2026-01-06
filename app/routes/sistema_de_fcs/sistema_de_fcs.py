@@ -299,61 +299,40 @@ def consultar_historico_detalhes(historico_id):
 @sistema_de_fcs_e_grat_blueprint.route("/analise_de_afastamento")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def analise_de_afastamento_route():
+def analise_de_afastamento():
     
     # Os usuario vai escolher e aqui nos vamos pegar os filtros!
     mes = request.args.get("mes", type=int)
     ano = request.args.get("ano", type=int)
-    page = request.args.get('page', default=1, type=int)
-    pages = request.args.get("pages", None)
-    nome_servidor = request.args.get("nome_servidor", "")
     tipo_ocorrencia = request.args.get("tipo_ocorrencia", "")
     tipo_gratificacao = request.args.get("tipo_gratificacao", "")
+    nome_servidor = request.args.get("nome_servidor", "")
+    page = request.args.get('page', default=1, type=int)
 
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
+    dados_json = {
+        "mes": mes,
+        "ano": ano,
+        "tipo_ocorrencia": tipo_ocorrencia,
+        "tipo_gratificacao": tipo_gratificacao,
+        "nome_servidor": nome_servidor,
+        "page": page,
+        "page_size": 20
+    }
 
-    servidores = []
-    gratificacoes = []
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento', json=dados_json, headers={"Content-Type": "application/json"})
+    data = response.json()
     
-    # Buscar todas as gratificações disponiveis
-    gratificacoes_response = requests_session.get(
-        f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
-        json={} #sem filtros, retornará todas
-    )
-    grat_data = gratificacoes_response.json()
-    gratificacoes = grat_data.get("gratificacoes", [])
-    # Só faz a requisição se tiver mês/ano ou tipo_gratificacao
-    if (mes and ano) or tipo_gratificacao:
-        payload = {
-            "mes": mes,
-            "ano": ano,
-            "nome_servidor": nome_servidor,
-            "tipo_ocorrencia": tipo_ocorrencia, 
-            "tipo_gratificacao": tipo_gratificacao,
-            "page": page,
-            "page_size": 15
-        }
-        # remover chaves com valor None para não quebrar a API
-        payload = {chave: valor for chave, valor in payload.items() if valor}
-        
-        response = requests_session.get(
-            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/analise_de_afastamento',
-            json=payload,
-            headers={"Content-Type": "application/json"}
-        )
-        data = response.json()
-        servidores = data.get("servidores", [])
-        gratificacoes = data.get("gratificacoes", [])
-        pages = data.get("paginas_total", 1)
+    servidores = data.get("servidores", [])
+    gratificacoes = data.get("gratificacoes", [])
+    pages = data.get("paginas_total", 1)
         
     return render_template(
         'sistema_de_fcs_e_grat/analise_de_afastamento/analise_de_afastamento.html',
-        nivel_acesso=nivel_acesso,
         servidores=servidores,
         gratificacoes=gratificacoes,
         mes=mes,
         ano=ano,
-        query=nome_servidor,
+        nome_servidor=nome_servidor,
         tipo_ocorrencia=tipo_ocorrencia,
         tipo_gratificacao=tipo_gratificacao,
         current_year=date.today().year,
