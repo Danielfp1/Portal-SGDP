@@ -60,6 +60,9 @@ def gerar_despacho_sei(data):
     # Inicia a instânia do driver (usa depois pra assinar e baixar)
     with iniciar_chrome() as driver:
         
+        # Maximiza a janela do navegador
+        driver.maximize_window()
+
         # Realiza o login no sei
         realizar_login_with_credentials(driver, os.getenv("usuario_SEI"), os.getenv("senha_SEI"))
 
@@ -251,7 +254,7 @@ def gerar_despacho_sei(data):
                 salvar_documento_pdf(driver, processo['documentoConcessao'], rf"{caminhoDespachos}\{processo['nome']}_{processo['cpf']}.pdf")
 
                 # Se a unidade superior for o gabinete, encaminha para a lotação:
-                if '00405' in unidades or '405' in unidades:
+                if '00405' in unidades or '405' in unidades or processo['vinculos'][0]['cre'] == 'CENTRALIZADA':
                     unidades.remove('00405') if '00405' in unidades else unidades.remove('405')
                     unidades.append(f'{processo['vinculos'][0]['mdl']:05}')
                 

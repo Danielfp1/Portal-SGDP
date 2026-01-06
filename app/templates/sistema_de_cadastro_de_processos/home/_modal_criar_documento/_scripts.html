@@ -2775,3 +2775,25 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 </script>
+
+<script>
+// Ensure rich-text editors sync their hidden textareas before the modal form is submitted
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('modalCriarDocumentoForm');
+    if (!form) return;
+    form.addEventListener('submit', function() {
+        try {
+            const ids = [
+                'texto_introdutorio_display',
+                'texto_certidao_corset_intro',
+                'texto_despacho_corset_intro',
+                'texto_oficio_compulsoria_intro',
+                'texto_goiasprev_intro'
+            ];
+            ids.forEach(id => {
+                if (typeof syncRichText === 'function') syncRichText(id);
+            });
+        } catch (e) { console.warn('Erro ao sincronizar rich text antes do submit:', e); }
+    });
+});
+</script>
