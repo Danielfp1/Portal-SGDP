@@ -340,14 +340,10 @@ def analise_de_afastamento():
         pages=pages
     )
     
-@sistema_de_fcs_e_grat_blueprint.route("/atualizacao")
+@sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def atualizacao_dos_sistemas_fcs():
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de FCs e GRAT")
-    
-    return render_template("sistema_de_fcs_e_grat/atualizacao_dos_sistemas_fcs/atualizar_sistemas_fcs.html",
-                           nivel_acesso=nivel_acesso
-                           )
+def atualizar_tabelas():
+    return render_template("sistema_de_fcs_e_grat/atualizar_tabelas/atualizar_tabelas.html")
 
 
