@@ -38,7 +38,7 @@ def _verificar_dados(dados: list):
             .join(Servidor, Servidor.id == Vinculo.servidor_id)\
             .filter(Servidor.cpf == convocacao.inscricao.cpf,
                     Vinculo.situacao_vinculo == "Contratado Temporário",
-                    Vinculo.data_inicio > convocacao.data_convocacao)\
+                    Vinculo.data_inicio >= convocacao.data_convocacao)\
             .first()
         convocacao.vinculo_id = vinculo.id if vinculo else None
 
