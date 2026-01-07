@@ -8,11 +8,12 @@
       </div>
       
       <div class="modal-body">
-        <h1 class="fs-5 mb-3">Ocorreências do Servidor</h1>
+        <h1 class="fs-5 mb-3">Ocorrências do Servidor</h1>
         <!-- Dados do servidor -->
         <div class="card mb-4">
           <div class="card-body">
             <p><strong>NOME:</strong> <span id="modal_nome_servidor"></span></p>
+            <p><strong>CPF:</strong> <span id="modal_cpf_servidor"></span></p>
             <p><strong>GRATIFICAÇÃO:</strong> <span id="modal_tipo_grat"></span></p>
           </div>
         </div>
@@ -26,18 +27,41 @@
             </tr>
           </thead>
           <tbody>
-            
+
           </tbody>
         </table>
       </div>
-        
-      
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
       </div>
-
     </div>
   </div>
 </div>
+<script>
+    function abrirModalServidor(servidor) {
+        const tbody = document.querySelector('#tabela_ocorrencias_modal tbody');
+        tbody.innerHTML = '';
+        servidor.ocorrencias_com_problema.forEach(o => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${o.tipo_de_ocorrencia}</td>
+                <td>${o.grupo_de_ocorrencia}</td>
+                <td>${o.data_de_inicio}</td>
+                <td>${ o.data_de_termino ? o.data_de_termino : "-"}</td>
+            `;
+            tbody.appendChild(tr);
+        });
 
-{% include 'sistema_de_inclusao/alterar_vagas/_modal_detalhes_cargo/_scripts.html' %}
+        document.getElementById('modal_nome_servidor').innerText = servidor.nome;
+        document.getElementById('modal_tipo_grat').innerText = servidor.tipo_grat;
+        document.getElementById('modal_cpf_servidor').innerText = servidor.cpf;
+    }
+
+    // Adiciona evento para cada td[data-servidor]
+    document.querySelectorAll('[data-servidor]').forEach(td => {
+        td.addEventListener('click', function() {
+            const servidor = JSON.parse(this.dataset.servidor);
+            abrirModalServidor(servidor);
+        });
+    });
+</script>
