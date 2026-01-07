@@ -3,7 +3,6 @@ import sys
 import logging
 from datetime import datetime
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 # Imports do Flask e Banco de Dados
 from app.config.db import db
@@ -48,6 +47,7 @@ def enriquecer_processo_individual(p, id_unidade_sei):
                 "SinRetornarProcedimentosAnexados": ""
             }
 
+            # Use the shared requests_session (already has JWT from Flask login context)
             resp_sei = requests_session.post(
                 "https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento", 
                 json=payload_sei,
@@ -140,13 +140,12 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
         if unidade_selecionada and "-" in unidade_selecionada:
             id_unidade_sei = unidade_selecionada.split("-")[-1].strip()
 
-        # --- OTIMIZAÇÃO: EXECUÇÃO PARALELA ---
-        # Em vez de um loop 'for' lento, usamos threads para chamar a API simultaneamente
-        # Max workers = 10 garante que até 10 processos sejam consultados ao mesmo tempo
-        with ThreadPoolExecutor(max_workers=10) as executor:
-            # Mapeia a função auxiliar para cada processo encontrado
-            # O lambda é usado para passar o id_unidade_sei fixo
-            list(executor.map(lambda p: enriquecer_processo_individual(p, id_unidade_sei), processos_encontrados))
+        # --- PROCESSAMENTO SEQUENCIAL (EM PRODUÇÃO, THREADPOOLEXECUTOR CAUSA GREENLET ERRORS) ---
+        # Em produção com múltiplos workers (Gunicorn/Waitress), ThreadPoolExecutor causa
+        # conflitos com o contexto Flask e SQLAlchemy greenlets: "Cannot switch to a different thread".
+        # A solução é processar sequencialmente, que é mais lento mas estável.
+        for p in processos_encontrados:
+            enriquecer_processo_individual(p, id_unidade_sei)
         
         # 4. ENVIA PARA A API LOCAL PARA SALVAR
         url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_atualizar_processos"

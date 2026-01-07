@@ -40,9 +40,9 @@
                 name="tipologia"
                 value="{{ request.args.get('tipologia', '') }}">
 
-        <!-- Busca por CPF -->
-        <input type="text" class="form-control" placeholder="Buscar CPF"
-               name="cpf_buscado" value="{{ request.args.get('cpf_buscado', '') }}">
+        <!-- Busca por nome ou CPF -->
+        <input type="text" class="form-control" placeholder="Buscar por nome ou CPF"
+               name="nome_ou_cpf_buscado" value="{{ request.args.get('nome_ou_cpf_buscado', '') }}">
 
         <button class="btn btn-primary bg-custom-green-1 border-0 px-4 py-2" type="submit">
             Filtrar
@@ -126,7 +126,7 @@
                     'sistema_de_fcs_e_grat.consultar_historico',
                     mes=mes,
                     ano=ano,
-                    cpf_buscado=cpf_buscado,
+                    nome_ou_cpf_buscado=nome_ou_cpf_buscado,
                     tipologia=tipologia,
                     page=page-1
                 ) }}">
@@ -141,7 +141,7 @@
                     'sistema_de_fcs_e_grat.consultar_historico',
                     mes=mes,
                     ano=ano,
-                    cpf_buscado=cpf_buscado,
+                    nome_ou_cpf_buscado=nome_ou_cpf_buscado,
                     tipologia=tipologia,
                     page=page+1
                 ) }}">
