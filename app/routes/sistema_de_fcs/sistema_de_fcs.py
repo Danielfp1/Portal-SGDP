@@ -342,8 +342,60 @@ def analise_de_afastamento():
     
 @sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
-def atualizar_tabelas():
-    return render_template("sistema_de_fcs_e_grat/atualizar_tabelas/atualizar_tabelas.html")
+@acesso_requerido(
+    sistema="Sistema de FCs e GRAT",
+    descricao_nivel_minimo="Usuário"
+)
+def listar_atualizacoes_tabelas():
+    try:
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lista_atualizacoes_tabelas'
+        )
 
+        data = response.json()
+
+        if data.get("status") != "success":
+            flash(data.get("message", "Erro ao carregar dados."), "danger")
+            lista_atualizacoes = []
+        else:
+            lista_atualizacoes = data.get("lista_atualizacoes", [])
+
+        return render_template(
+            "sistema_de_fcs_e_grat/atualizar_tabelas/atualizar_tabelas.html",
+            lista_atualizacoes=lista_atualizacoes
+        )
+
+    except Exception as e:
+        flash("Erro ao comunicar com o backend.", "danger")
+        return render_template(
+            "sistema_de_fcs_e_grat/atualizar_tabelas/atualizar_tabelas.html",
+            lista_atualizacoes=[]
+        )
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas/<int:tabela_id>", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def atualizar_tabela(tabela_id):
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/atualizar_tabela/{tabela_id}'
+        )
+
+        data = response.json()
+
+        if data.get("status") != "success":
+            flash(data.get("message", "Erro ao atualizar tabela."), "danger")
+        else:
+            flash(data.get("message", "Tabela atualizada com sucesso."), "success")
+
+        return redirect(
+            url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
+        )
+
+    except Exception as e:
+        flash("Erro ao comunicar com o backend.", "danger")
+        return redirect(
+            url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
+        )
 
