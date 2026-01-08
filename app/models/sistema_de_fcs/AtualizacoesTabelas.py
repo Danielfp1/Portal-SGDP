@@ -17,12 +17,11 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 class AtualizacoesTabelas(db.Model):
-    # Define o nome da tabela no banco de dados
     __tablename__ = 'SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_ATUALIZACOES_TABELAS'
 
-    # Define as colunas da tabela
     id:                     Mapped[int] = mapped_column(primary_key=True)
-    tabela:                 Mapped[str] = mapped_column(String(500),unique=True)
+    nome_tabela:            Mapped[str] = mapped_column(String(500),unique=True)
+    descricao:              Mapped[str] = mapped_column(String(1000))
     atualizado_em:          Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:              Mapped[datetime] = mapped_column(default=datetime.now)
 

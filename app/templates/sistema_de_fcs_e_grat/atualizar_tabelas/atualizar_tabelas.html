@@ -5,8 +5,7 @@
     <div class="card-body">
         <!-- Tabela  -->
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
+            <table class="table table-hover align-middle my-2">
                 <thead class="table-light">
                     <tr>
                         <th>Tabela</th>
@@ -15,23 +14,21 @@
                         <th class="text-center">Ações</th>
                     </tr>
                 </thead>
-
                 <tbody>
+                    {% for item in lista_atualizacoes %}
                     <tr>
                         <td class="fw-semibold">
-                            Nome
+                            {{ item.nome_tabela }}
                         </td>
 
-                        
                         <td class="text-muted small">
-                            Descrição
+                            {{ item.descricao }}
                         </td>
 
-                        
                         <td class="text-center text-nowrap">
-                            {% if 1 %}
+                            {% if item.atualizado_em %}
                                 <span class="badge bg-light text-dark border">
-                                    Ultima atualização
+                                    {{ item.atualizado_em.strftime('%d/%m/%Y %H:%M') }}
                                 </span>
                             {% else %}
                                 <span class="badge bg-warning text-dark">
@@ -40,18 +37,17 @@
                             {% endif %}
                         </td>
 
-                        
                         <td class="text-center">
                             <button
-                                class="btn btn-primary btn-sm px-3"
-                                data-sistema="nome">
+                                class="btn btn-success btn-sm px-3"
+                                data-tabela="{{ item.nome_tabela }}"
+                                data-id="{{ item.id }}">
                                 Atualizar
                             </button>
                         </td>
-
                     </tr>
+                    {% endfor %}
                 </tbody>
-
             </table>
         </div>
     </div>
