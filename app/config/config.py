@@ -359,7 +359,6 @@ def initialize_models():
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
-    from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
     from app.models.sistema_de_frequencia.DadosServidor import DadosServidor
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_frequencia.ExpressaoCalculoDevolucao import ExpressaoCalculoDevolucao
@@ -371,10 +370,6 @@ def initialize_models():
     from app.models.sistema_de_fcs.Geral import Geral
     from app.models.sistema_de_fcs.Tipada import Tipada
     from app.models.sistema_de_fcs.Variavel import Variavel
-    from app.models.sistema_de_fcs.Especifica import Especifica
-    from app.models.sistema_de_fcs.Ramificada import Ramificada
-    from app.models.sistema_de_fcs.Vaga import Vagas
-    from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
     from app.models.sistema_de_fcs.Historico_FCs import Historico_FCs
     from app.models.base.ProcessosSEI import ProcessosSEI
     from app.models.sistema_de_fcs.Base import Base

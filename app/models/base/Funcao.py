@@ -48,6 +48,6 @@ class Funcao(db.Model):
 
     modulacoes:                 Mapped[List["Modulacao"]] = db.relationship("Modulacao", back_populates='funcao')
     aulas:                      Mapped[List["Aula"]] = db.relationship("Aula", back_populates='funcao')
-    historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='funcao')
+    # historico_vagas:            Mapped[List["Historico_Vagas"]] = db.relationship("Historico_Vagas", back_populates='funcao')
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='funcao')
     alocacoes:                  Mapped[List["Alocacao"]] = db.relationship("Alocacao", back_populates='funcao')
