@@ -356,6 +356,7 @@ def initialize_models():
     from app.models.sistema_de_gestao_de_riscos.Diferenciacao import Diferenciacao
     from app.models.sistema_de_gestao_de_riscos.DiferenciacaoEstabelecimento import DiferenciacaoEstabelecimento
     from app.models.sistema_de_gestao_de_riscos.Alocacao import Alocacao
+    from app.models.sistema_de_fcs.AtualizacoesTabelas import AtualizacoesTabelas
     from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
     from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
