@@ -252,7 +252,7 @@ def criar_mapeamento_fc():
 # Função para Inserir Dados na Tabela
 # =================================================================================================================================================================
 
-def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
+def inserir_dados_na_tabela(dados_processados, mapeamento_fc, mes_atual, ano_atual):
     """
     Insere os dados processados na tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.
     
@@ -270,6 +270,7 @@ def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
     print(f"\n=== INSERINDO DADOS NA TABELA ===")
     print(f"Total de registros para inserir: {len(dados_processados)}")
     
+
     try:
         # Contadores para estatísticas
         registros_inseridos = 0
@@ -294,7 +295,8 @@ def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
                 detalhe_tipo_rubrica,
                 atualizado_em,
                 criado_em,
-                referencia
+                referencia_id,
+                modulacao_id
             ) VALUES (
                 :ocorrencia_id,
                 :cod_fc,
@@ -306,10 +308,14 @@ def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
                 :detalhe_tipo_rubrica,
                 :atualizado_em,
                 :criado_em,     
-                :referencia
+                :referencia_id,
+                :modulacao_id
             )
         """)
         
+        # Buscar referencia_id
+        referencia_id = buscar_referencia_id(mes_atual, ano_atual)
+
         # Processa cada registro
         for i, registro in enumerate(dados_processados):
             if i % 1000 == 0 and i > 0:
@@ -358,9 +364,6 @@ def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
                         registros_usando_rubrica_fallback += 1
                         # Se nem a rubrica da tabela principal tem valor, fica vazio mesmo
 
-                # Gera a referência MMYYYY
-                data_atual = datetime.now()
-                referencia_mmyyyy = f"{data_atual.month:02d}{data_atual.year}"
                 # Prepara os dados para inserção
                 dados_insert = {
                     'ocorrencia_id': registro.get('id'),
@@ -373,7 +376,8 @@ def inserir_dados_na_tabela(dados_processados, mapeamento_fc):
                     'detalhe_tipo_rubrica': registro.get('detalhe_tipo_rubrica', ''),
                     'atualizado_em': datetime.now(),
                     'criado_em': datetime.now(),
-                    'referencia': referencia_mmyyyy
+                    'referencia_id': referencia_id,
+                    'modulacao_id': registro.get('modulacao_id'),
                 }
                 
                 # Executa a inserção
@@ -445,32 +449,60 @@ def extrair_e_inserir_dados_ocorrencias():
         
         # Cria o mapeamento FC a partir dos dados integrados
         mapeamento_fc = criar_mapeamento_fc()
-        
+
         # Query principal para buscar os dados
+        # query_ocorrencias = text("""
+        #     SELECT 
+        #         id,
+        #         vinculo_id,
+        #         identificador,
+        #         rubrica,
+        #         tipo_de_ocorrencia,
+        #         data_de_inicio,
+        #         data_de_termino,
+        #         data_de_invalidacao,
+        #         detalhes
+        #     FROM SGDP_OCORRENCIAS 
+        #     WHERE detalhes IS NOT NULL
+        #     AND (
+        #         data_de_termino IS NULL
+        #         OR (
+        #             data_de_termino >= :primeiro_dia
+        #         )
+        #     )
+        #     AND data_de_inicio <= :ultimo_dia
+        #     AND data_de_invalidacao IS NULL
+        #     ORDER BY vinculo_id, identificador
+        # """)
+        # Query principal para buscar os dados
+
         query_ocorrencias = text("""
             SELECT 
-                id,
-                vinculo_id,
-                identificador,
-                rubrica,
-                tipo_de_ocorrencia,
-                data_de_inicio,
-                data_de_termino,
-                data_de_invalidacao,
-                detalhes
-            FROM SGDP_OCORRENCIAS 
-            WHERE detalhes IS NOT NULL
+                o.id,
+                o.vinculo_id,
+                o.identificador,
+                o.rubrica,
+                o.tipo_de_ocorrencia,
+                o.data_de_inicio,
+                o.data_de_termino,
+                o.data_de_invalidacao,
+                o.detalhes,
+                (SELECT TOP 1 m.id 
+                FROM SGDP_MODULACOES m 
+                WHERE m.vinculo_id = o.vinculo_id 
+                AND (m.data_retirada IS NULL OR m.data_retirada > :primeiro_dia)
+                ORDER BY m.data_aparicao DESC) as modulacao_id
+            FROM SGDP_OCORRENCIAS o
+            WHERE o.detalhes IS NOT NULL
             AND (
-                data_de_termino IS NULL
-                OR (
-                    data_de_termino >= :primeiro_dia
-                )
+                o.data_de_termino IS NULL
+                OR o.data_de_termino >= :primeiro_dia
             )
-            AND data_de_inicio <= :ultimo_dia
-            AND data_de_invalidacao IS NULL
-            ORDER BY vinculo_id, identificador
+            AND o.data_de_inicio <= :ultimo_dia
+            AND o.data_de_invalidacao IS NULL
+            ORDER BY o.vinculo_id, o.identificador
         """)
-        
+
         print("Executando query para buscar ocorrências...")
         resultados = db.session.execute(query_ocorrencias, {
             'primeiro_dia': primeiro_dia,
@@ -516,7 +548,8 @@ def extrair_e_inserir_dados_ocorrencias():
                 'tipo_de_ocorrencia': registro.tipo_de_ocorrencia,
                 'data_de_inicio': registro.data_de_inicio,
                 'data_de_termino': registro.data_de_termino,
-                'data_de_invalidacao': registro.data_de_invalidacao
+                'data_de_invalidacao': registro.data_de_invalidacao,
+                'modulacao_id': registro.modulacao_id
             }
             
             # Extrai dados dos detalhes
@@ -532,7 +565,7 @@ def extrair_e_inserir_dados_ocorrencias():
         print(f"Processamento concluído! {len(dados_processados)} registros processados")
         
         # Insere os dados na tabela
-        estatisticas_insercao = inserir_dados_na_tabela(dados_processados, mapeamento_fc)
+        estatisticas_insercao = inserir_dados_na_tabela(dados_processados, mapeamento_fc, mes_atual, ano_atual)
         
         return estatisticas_insercao
         
@@ -565,6 +598,43 @@ def executar_processo_completo():
         else:
             print("\n=== PROCESSO CONCLUÍDO COM ERROS ===")
             return False
+
+def buscar_referencia_id(mes_atual, ano_atual):
+    """
+    Busca o ID da referência baseado no mês e ano.
+    
+    Args:
+        mes (int): Mês (1-12)
+        ano (int): Ano (ex: 2025)
+        
+    Returns:
+        int: ID da referência encontrada ou None
+    """
+    try:
+        query = text("""
+            SELECT id 
+            FROM SGDP_REFERENCIAS 
+            WHERE mes = :mes AND ano = :ano
+        """)
+        
+        result = db.session.execute(query, {'mes': mes_atual, 'ano': ano_atual})
+        resultado = result.fetchone()
+        result.close()
+        
+        if resultado:
+            referencia_id = resultado.id
+            print(f"Referência ID encontrada: {referencia_id} (Mês: {mes_atual:02d}, Ano: {ano_atual})")
+            return referencia_id
+        else:
+            print(f"ERRO: Referência não encontrada para Mês: {mes_atual:02d}, Ano: {ano_atual}")
+            print(f"DICA: Verifique se existe um registro na tabela SGDP_REFERENCIAS com mes={mes_atual} e ano={ano_atual}")
+            return None
+            
+    except Exception as e:
+        print(f"ERRO ao buscar referencia_id: {e}")
+        import traceback
+        print(f"Traceback: {traceback.format_exc()}")
+        return None
 
 # =================================================================================================================================================================
 # Execução

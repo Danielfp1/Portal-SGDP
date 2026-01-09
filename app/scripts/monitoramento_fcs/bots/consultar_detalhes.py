@@ -93,17 +93,6 @@ def buscar_registros_db(mes_referencia=None):
         ultimo_dia_numero = monthrange(ano_atual, mes_atual)[1]
         ultimo_dia = date(ano_atual, mes_atual, ultimo_dia_numero)
 
-        # WHERE v.data_fim IS NULL
-
-                    # o.tipo_de_ocorrencia LIKE 'Função Comissionada %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação Educacional %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação do Centro %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação de Tutor %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação de Supervisor %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação de Inspetor %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação de Assessor %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação Administrativa %'
-                    # OR o.tipo_de_ocorrencia LIKE 'Gratificação de Dedicação Plena e Integral - GDPI%'
         # Query para Efetivo e Ctr
         rows = db.session.execute(text(f"""
                 SELECT DISTINCT
@@ -145,6 +134,8 @@ def buscar_registros_db(mes_referencia=None):
         
         # o.data_de_termino >= '{primeiro_dia_mes.strftime('%Y-%m-%d')}' 
         # AND o.data_de_termino <= '{ultimo_dia_mes.strftime('%Y-%m-%d')}'
+        qtd_ocorrencias = len(rows)
+        print(f"Detalhes Encontrados: {qtd_ocorrencias} ocorrências para consultar")
 
         # Agrupa identificadores por vínculo
         grouped_data = {}
@@ -543,45 +534,6 @@ def buscar_afastamentos(rows: list, result_queue) -> None:
                 except:
                     driver = finalizar_driver()
 
-# def buscar_afastamentos(rows: list, result_queue) -> None:
-#     """
-#     Função para buscar ocorrências no sistema do RHNet
-#     """
-
-#     # Inicia a variável do driver
-#     driver = None
-
-#     # Percorre a lista de servidores
-#     for row in rows:
-
-#         tentativas = 0
-#         while True:
-                
-#             try:
-
-#                 # Inicia o driver do Chrome e realiza o login no sistema
-#                 if not driver:
-#                     driver = iniciar_driver()
-
-#                 # Busca os afastamentos do servidor e envia para o banco de dados
-#                 detalhes_ocorrencias = consultar_ocorrencias(driver, row, exception=False)
-#                 result_queue.put({"detalhes_ocorrencias": detalhes_ocorrencias})
-#                 break
-
-#             except Exception as e:
-
-#                 # Limita a quantidade de tentativas
-#                 tentativas += 1
-#                 if tentativas >= 5:
-#                     result_queue.put({"row": row})
-#                     break
-
-#                 # Reinicia o driver para uma nova tentativa
-#                 try:
-#                     acessar_rhnet(driver)
-#                 except:
-#                     driver = finalizar_driver()
-
 def atualizar_db(result):
     """
     Atualiza os registros no banco de dados com validação robusta.
@@ -683,72 +635,6 @@ def atualizar_db(result):
         print(f"Tipo do resultado: {type(result)}")
         print(f"Conteúdo do resultado: {result}")
         db.session.rollback()
-
-# def atualizar_db(result):
-#     """
-#     Atualiza os registros no banco de dados.
-#     """
-
-#     try:
-#         # Verifica se houve erro na consulta ao passar apenas row
-#         if result.get('row'):
-#             print(f"Erro na consulta - atualizando observação para {len(result['row']['identificadores'])} identificadores")
-#             for identificador in result['row']['identificadores']:
-#                 try:
-#                     ocorrencia = Ocorrencia.query.filter(Ocorrencia.identificador == identificador).first()
-#                     if ocorrencia:
-#                         ocorrencia.observacao = "Erro durante a consulta da ocorrência."
-#                         db.session.commit()
-#                         print(f"Marcado erro para identificador: {identificador}")
-#                     else:
-#                         print(f"Ocorrência não encontrada para identificador: {identificador}")
-#                 except Exception as e:
-#                     print(f"Erro ao atualizar observação para {identificador}: {str(e)}")
-#                     db.session.rollback()
-#             return
-
-#         # Atualiza os dados do banco de dados com os detalhes das ocorrências
-#         if result.get('detalhes_ocorrencias'):
-#             print(f"Atualizando detalhes para {len(result['detalhes_ocorrencias'])} identificadores")
-            
-#             for identificador, dados in result['detalhes_ocorrencias'].items():
-#                 try:
-#                     ocorrencia = Ocorrencia.query.filter(Ocorrencia.identificador == identificador).first()
-                    
-#                     if ocorrencia:
-#                         # Garante que temos uma string válida para salvar
-#                         detalhes_texto = dados.get('detalhes_texto', '')
-                        
-#                         if not detalhes_texto or not isinstance(detalhes_texto, str):
-#                             detalhes_texto = f"Dados coletados: {str(dados)}"
-                        
-#                         # Limita o tamanho se necessário (ajuste conforme o tamanho da coluna)
-#                         if len(detalhes_texto) > 1000:  # Ajuste conforme necessário
-#                             detalhes_texto = detalhes_texto[:997] + "..."
-                        
-#                         # Salva no banco
-#                         ocorrencia.detalhes = detalhes_texto
-                        
-#                         # Limpa observação se havia erro anterior
-#                         if ocorrencia.observacao and "Erro durante a consulta" in ocorrencia.observacao:
-#                             ocorrencia.observacao = None
-                        
-#                         db.session.commit()
-#                         print(f"Atualizada ocorrência {identificador}: {detalhes_texto[:100]}...")
-                        
-#                     else:
-#                         print(f"Ocorrência não encontrada para identificador: {identificador}")
-                        
-#                 except Exception as e:
-#                     print(f"Erro ao atualizar detalhes para {identificador}: {str(e)}")
-#                     db.session.rollback()
-#                     continue
-#         else:
-#             print("Nenhum detalhe de ocorrência encontrado no resultado")
-            
-#     except Exception as e:
-#         print(f"Erro geral na função atualizar_db: {str(e)}")
-#         db.session.rollback()
 
 def result_writer(result_queue):
 

@@ -45,6 +45,10 @@ class FCsVagas(db.Model):
     natureza:                   Mapped[Optional[str]] = mapped_column(String(50)) # Origem da fc/grat
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
     extinta:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a vaga foi extinta.
+
+    # servidor_id:                
+
+
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

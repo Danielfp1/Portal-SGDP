@@ -509,8 +509,8 @@ def processar_e_inserir_dados(df, mes, ano):
     print(f"Total de registros para processar: {len(df)}")
     
     # Gera referência
-    referencia = f"{mes:02d}{ano}"
-    print(f"Referência: {referencia}")
+    # referencia = f"{mes:02d}{ano}"
+    referencia_id = buscar_referencia_id(mes, ano)
     
     try:
         # Contadores
@@ -536,7 +536,7 @@ def processar_e_inserir_dados(df, mes, ano):
                 tipo_ue,
                 tipo_fc,
                 parte,
-                referencia,
+                referencia_id,
                 atualizado_em,
                 criado_em
             ) VALUES (
@@ -554,7 +554,7 @@ def processar_e_inserir_dados(df, mes, ano):
                 :tipo_ue,
                 :tipo_fc,
                 :parte,
-                :referencia,
+                :referencia_id,
                 :atualizado_em,
                 :criado_em
             )
@@ -610,7 +610,7 @@ def processar_e_inserir_dados(df, mes, ano):
                     'tipo_ue': tratar_valor(row.get('TipoUE', ''), tipo='str', padrao=''),
                     'tipo_fc': tratar_valor(row.get('TipoFC', ''), tipo='str', padrao=''),
                     'parte': tratar_valor(row.get('Parte', ''), tipo='str', padrao=''),
-                    'referencia': referencia,
+                    'referencia_id': referencia_id,
                     'atualizado_em': datetime.now(),
                     'criado_em': datetime.now()
                 }
@@ -642,7 +642,7 @@ def processar_e_inserir_dados(df, mes, ano):
             'registros_inseridos': registros_inseridos,
             'registros_com_erro': registros_com_erro,
             'registros_sem_modulacao': registros_sem_modulacao,
-            'referencia': referencia
+            'referencia_id': referencia_id
         }
         
         print(f"\n=== RELATÓRIO FINAL ===")
@@ -650,7 +650,7 @@ def processar_e_inserir_dados(df, mes, ano):
         print(f"Registros inseridos: {estatisticas['registros_inseridos']}")
         print(f"Registros com erro: {estatisticas['registros_com_erro']}")
         print(f"Registros sem modulação: {estatisticas['registros_sem_modulacao']}")
-        print(f"Referência: {estatisticas['referencia']}")
+        print(f"Referência: {estatisticas['referencia_id']}")
         
         if estatisticas['total_processados'] > 0:
             percentual_sucesso = (estatisticas['registros_inseridos'] / estatisticas['total_processados']) * 100
@@ -690,13 +690,16 @@ def importar_base_calculos():
 
             ano_atual = data_atual.year
             caminho_arquivo = gerar_caminho_arquivo(mes_atual, ano_atual)
+
+            # 2. Busca referencia_id
+            buscar_referencia_id
             
-            # 2. Carrega arquivo Excel
+            # 3. Carrega arquivo Excel
             df = carregar_arquivo_excel(caminho_arquivo)
             if df is None:
                 return False
             
-            # 3. Processa e insere dados
+            # 4. Processa e insere dados
             estatisticas = processar_e_inserir_dados(df, mes_atual, ano_atual)
             
             if estatisticas and estatisticas.get('registros_inseridos', 0) > 0:
@@ -709,6 +712,47 @@ def importar_base_calculos():
         except Exception as e:
             print(f"Erro na importação: {e}")
             return False
+
+# =================================================================================================================================================================
+# Função para Buscar Referencia ID
+# =================================================================================================================================================================
+
+def buscar_referencia_id(mes, ano):
+    """
+    Busca o ID da referência baseado no mês e ano.
+    
+    Args:
+        mes (int): Mês (1-12)
+        ano (int): Ano (ex: 2025)
+        
+    Returns:
+        int: ID da referência encontrada ou None
+    """
+    try:
+        query = text("""
+            SELECT id 
+            FROM SGDP_REFERENCIAS 
+            WHERE mes = :mes AND ano = :ano
+        """)
+        
+        result = db.session.execute(query, {'mes': mes, 'ano': ano})
+        resultado = result.fetchone()
+        result.close()
+        
+        if resultado:
+            referencia_id = resultado.id
+            print(f"Referência ID encontrada: {referencia_id} (Mês: {mes:02d}, Ano: {ano})")
+            return referencia_id
+        else:
+            print(f"ERRO: Referência não encontrada para Mês: {mes:02d}, Ano: {ano}")
+            print(f"DICA: Verifique se existe um registro na tabela SGDP_REFERENCIAS com mes={mes} e ano={ano}")
+            return None
+            
+    except Exception as e:
+        print(f"ERRO ao buscar referencia_id: {e}")
+        import traceback
+        print(f"Traceback: {traceback.format_exc()}")
+        return None
 
 # =================================================================================================================================================================
 # Execução

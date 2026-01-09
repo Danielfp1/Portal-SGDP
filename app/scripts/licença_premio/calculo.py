@@ -79,8 +79,7 @@ def calcular_status(licencas):
         "LAC" : 30,
         "LMB" : 60,
         "LMA" : 90,
-        "DISP" : 30, 
-        "VERIFICAR": 30 
+        "DISP" : 30
     }
 
     total = sum(licencas.values())
@@ -112,7 +111,8 @@ def batched(iterable, n):
 
 def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     """
-    Retorna a quantidade TOTAL de meses completos
+    Retorna a quantidade TOTAL de meses calculados a partir de dias
+    (30 dias = 1 mês, incluindo o dia inicial em cada intervalo)
     """
 
     response = requests_session.post(
@@ -125,7 +125,7 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     # Garante ordenação cronológica
     itens = sorted(itens, key=lambda x: x["data_de_inicio"])
 
-    total_meses = 0
+    total_dias = 0
 
     for item in itens:
         inicio = item["data_de_inicio"]
@@ -136,16 +136,12 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
         if isinstance(fim, str):
             fim = datetime.strptime(fim, "%Y-%m-%d").date()
 
-        marco = inicio
+        # Calcula o total de dias incluindo o dia inicial
+        dias_intervalo = (fim - inicio).days + 1
+        total_dias += dias_intervalo
 
-        while True:
-            proximo_mes = marco + relativedelta(months=1)
-
-            if proximo_mes <= fim:
-                total_meses += 1
-                marco = proximo_mes
-            else:
-                break
+    # Converte dias para meses (30 dias = 1 mês) com arredondamento
+    total_meses = round(total_dias / 30)
 
     return total_meses
 def normalizar_intervalos(lista):
@@ -223,7 +219,7 @@ def normalizar_intervalos(lista):
 def calcular_quinquenios(df,usuario_id):
     try:
         tipo_cargo = None
-        tempo_de_cargo = None
+        tempo_de_servico = None
         inicio_de_cargo = None
         #Percorre o dataframe
         for index,row in df.iterrows(): #df_filtrado
@@ -390,7 +386,7 @@ def calcular_quinquenios(df,usuario_id):
             meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in quinquenio['status_q']]
             meses_adquiridos = len(meses_adquiridos)*3
             diferenca = relativedelta(date.today(), inicio_de_cargo)
-            tempo_de_cargo = diferenca.years + (diferenca.months / 12)
+            tempo_de_servico = diferenca.years + (diferenca.months / 12)
 
 
             yield {
@@ -399,7 +395,7 @@ def calcular_quinquenios(df,usuario_id):
                     'descricao':descricao,
                     "meses_adquiridos": meses_adquiridos,
                     "meses_usufruidos": meses_lp_usufruidos,
-                    "tempo_de_cargo": tempo_de_cargo,
+                    "tempo_de_servico": tempo_de_servico,
                     "tipo_cargo": tipo_cargo,
                     'quinquenios':lista_quinquenios,
             }
@@ -477,155 +473,20 @@ if __name__ == "__main__":
 #     with app.app_context():
 
 
-    #vinculo = 232399 #243838 #23082
-    #lista_vinculos = [254592,239494,243838]
-
-    lista_vinculos = [230662
-        ,230823
-        ,240658
-        ,216745
-        ,226256
-        ,234361
-        ,224623
-        ,233627
-        ,547064
-        ,226406
-        ,249196
-        ,240072
-        ,234240
-        ,254661
-        ,233604
-        ,242736
-        ,254879
-        ,226489
-        ,252859
-        ,225558
-        ,172835
-        ,226484
-        ,243805
-        ,222790
-        ,254752
-        ,239605
-        ,225666
-        ,236962
-        ,238645
-        ,241046
-        ,254735
-        ,227138
-        ,226718
-        ,178140
-        ,229068
-        ,240715
-        ,239442
-        ,226457
-        ,222831
-        ,216309
-        ,233360
-        ,226239
-        ,248547
-        ,236251
-        ,234880
-        ,241717
-        ,245382
-        ,235736
-        ,241640
-        ,235709
-        ,226178
-        ,247554
-        ,233575
-        ,224480
-        ,233546
-        ,235163
-        ,232665
-        ,232935
-        ,235352
-        ,226309
-        ,97968
-        ,232977
-        ,232696
-        ,239577
-        ,225954
-        ,241058
-        ,230364
-        ,235637
-        ,231696
-        ,226671
-        ,254902
-        ,232998
-        ,237941
-        ,244797
-        ,234346
-        ,247657
-        ,291841
-        ,236876
-        ,236619
-        ,226603
-        ,245897
-        ,252658
-        ,230179
-        ,246141
-        ,238398
-        ,242370
-        ,234555
-        ,229914
-        ,248364
-        ,232569
-        ,232764
-        ,246234
-        ,224280
-        ,226782
-        ,228659
-        ,230644
-        ,254584
-        ,252927
-        ,224615
-        ,234652
-        ,225499
-        ,247532
-        ,235281
-        ,221773
-        ,239254
-        ,254630
-        ,242771
-        ,229430
-        ,225744
-        ,166967
-        ,248757
-        ,242186
-        ,224625
-        ,226916
-        ,225433
-        ,232399
-        ,231566
-        ,238892
-        ,232783
-        ,153715
-        ,216889
-        ,228024
-        ,225919
-        ,224407
-        ,223388
-        ,216743
-        ,239955
-        ,229542
-        ,218634
-        ,231811
-        ,222994
-        ,251156
-    ]
-
-    #lista_vinculos = [225744]
-    
+    # lista_vinculos = [221125
+    # ]
+   
     #Filtra o dataframe
 
-    df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
-    #df=df[df['vinculo'] == vinculo]
+    #df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
+    #df=df[df['vinculo'].isin(lista_vinculos)]
 
     usuario_id = 124  #UserID placeholder
     #Envia pacotes de 100 em 100
     tamanho_do_lote = 100
-
-    enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
+    
+    #enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
+    enviar_em_lotes(df, usuario_id, tamanho_do_lote, requests_session)
 
 
 

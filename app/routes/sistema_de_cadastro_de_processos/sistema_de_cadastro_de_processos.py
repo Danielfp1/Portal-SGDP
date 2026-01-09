@@ -15,6 +15,7 @@ from app.services.sistema_de_cadastro_de_processos.processos_sei_service import 
 from app.services.sistema_de_cadastro_de_processos.criar_documento import inserir_documento_service
 from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
 from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
+from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -268,7 +269,28 @@ def home_page_criar_documento():
     cpf_raw = request.form.get("cpf_interessado_doc")
     vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
-    
+    vinculo_id = request.form.get("vinculo_interessado") 
+
+    # Variáveis específicas para Histórico Funcional
+    subtipo_hf = None
+    dados_tabela_hf = None
+
+    if tipo_documento == "historico_funcional":
+        subtipo_hf = request.form.get("tipo_doc_hf") # O valor do select (ex: texto_hf_calculo_media_ch)
+        
+        # Pega o JSON da tabela se necessário
+        json_tabela = request.form.get("historico_funcional_json")
+        if json_tabela:
+            import json
+            try:
+                dados_tabela_hf = json.loads(json_tabela)
+            except:
+                pass
+        
+        if not subtipo_hf:
+            flash("Selecione o tipo de documento do Histórico Funcional.", "warning")
+            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+
     # Captura genérica dos subtipos (Certidão ou Diligência)
     # Nota: No HTML, o select da diligência chama 'tipo_despacho_corset_sub' e da certidão 'tipo_certidao_corset_sub'
     # Vamos pegar o que estiver preenchido dependendo do tipo_documento
@@ -379,7 +401,10 @@ def home_page_criar_documento():
             evento_certidao_aposentadoria=evento_certidao_var, 
             evento_certidao_lp=evento_certidao_lp_var,
             evento_despacho_lp=evento_despacho_lp_var,
-            artigo_goiasprev=artigo_goiasprev_final
+            artigo_goiasprev=artigo_goiasprev_final,
+            subtipo_hf=subtipo_hf,
+            dados_tabela_hf=dados_tabela_hf,
+            vinculo_id_interessado=vinculo_id
         )
 
         if resultado['status'] == 'success':
@@ -657,4 +682,117 @@ def listar_usuarios_unidade():
                 return jsonify({"status": "error", "message": "Erro ao consultar usuários no SEI"}), 500
 
     except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# Histórico funcional:
+@sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def calcular_carga_horaria_page():
+    """
+    Rota para a página de cálculo de carga horária do sistema de aposentadoria.
+    """
+
+    # Pega os parâmetros da URL
+    #vinculo_query = request.args.get("vinculo_query", type=str)
+    vinculo_query = request.form.get("vinculo_interessado")
+    
+    # Calcula a carga horária com base na query
+    if vinculo_query:
+        cargas_horarias, anos, vinculo, erro = calcular_carga_horaria_service(vinculo_query)
+        
+        # Exibe o erro, se houver
+        if erro:
+            flash(erro, "error")
+                    
+        # Renderiza a página com os resultados
+        return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=cargas_horarias, anos=anos, vinculo=vinculo)
+
+    # Renderiza a página
+    return render_template("sistema_de_aposentadoria/calcular_carga_horaria_page/calcular_carga_horaria_page.html", hide_btn_voltar=True, vinculo_query=vinculo_query, cargas_horarias=None, anos=None, vinculo=None)
+
+@sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def calcular_carga_horaria_page_enviar_sei():
+    """
+    Rota para enviar os resultados do cálculo de carga horária para o SEI.
+    """
+    
+    try:
+
+        # Pega os parâmetros da requisição
+        #vinculo = request.json.get("vinculo")
+        #vinculo = request.form.get("vinculo_interessado")
+
+        cargas_horarias = request.json.get("cargas_horarias")
+
+
+        processo = request.form.get("numero_processo_doc")
+        #processo = request.json.get("processo")
+        
+        # Envia os dados para o SEI
+        json_media = enviar_media_carga_horaria_sei_service(cargas_horarias, processo)
+        if json_media.get("status") == "error":
+            return json_media.get("message"), 500
+        json_planilha_de_calculo = enviar_planilha_de_calculo_sei_service(processo)
+        if json_planilha_de_calculo.get("status") == "error":
+            return json_planilha_de_calculo.get("message"), 500
+        json_termo_de_ciencia = enviar_termo_de_ciencia_sei_service(processo)
+        if json_termo_de_ciencia.get("status") == "error":
+            return json_termo_de_ciencia.get("message"), 500
+        
+        # Renderiza a página
+        return json_media, 200
+    
+    except Exception as e:
+        logging.error(f"Erro ao enviar média de carga horária para o SEI: {e}")
+        return jsonify({"status": "error", "message": "Erro ao enviar média de carga horária para o SEI."}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/get_dados_historico_funcional", methods=["POST"])
+@login_requerido()
+def get_dados_historico_funcional():
+    """
+    Rota AJAX para o Modal: 
+    1. Chama API para pegar o número do vínculo.
+    2. Chama serviço local para calcular horas.
+    """
+    try:
+        data = request.get_json()
+
+        # 1. CHAMA A API PARA PEGAR O NÚMERO DO VÍNCULO
+        # Usamos requests_session para manter autenticação/headers se necessário, 
+        # ou requests direto se for API pública interna.
+        # Lembra da correção do URL para produção (rstrip)
+        base_url = os.getenv('API_BASE_URL')
+        url_api = f"{base_url.rstrip('/')}/api/sistema_de_cadastro_de_processos/get_vinculo_historico_funcional"
+        
+        # Payload para a API
+        api_response = requests_session.post(url_api, json=data)
+        
+        if not api_response.ok:
+            return jsonify({"status": "error", "message": f"Erro na API de Vínculo: {api_response.text}"})
+            
+        api_data = api_response.json()
+        
+        if api_data.get("status") != "success":
+            return jsonify({"status": "error", "message": api_data.get("message")})
+            
+        # Pega o número real (ex: 1)
+        numero_vinculo = api_data.get("numero_vinculo")
+
+        # 2. CHAMA O SERVIÇO DE CÁLCULO (Local) PASSANDO O NÚMERO
+        cargas_horarias, anos, _, erro = calcular_carga_horaria_service(numero_vinculo)
+
+        if erro:
+            return jsonify({"status": "error", "message": erro})
+
+        return jsonify({
+            "status": "success",
+            "anos": anos,
+            "cargas_horarias": cargas_horarias
+        })
+
+    except Exception as e:
+        logging.error(f"Erro ao calcular histórico (Modal): {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500

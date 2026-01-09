@@ -39,7 +39,7 @@ if __name__ == "__main__":
         # Busca o usuário
         usuario = Usuario.query\
             .join(Servidor, Servidor.id == Usuario.servidor_id)\
-            .filter(Servidor.cpf == '380.736.091-34')\
+            .filter(Servidor.cpf == '763.242.141-68')\
             .first()
         
         # Atualiza a senha

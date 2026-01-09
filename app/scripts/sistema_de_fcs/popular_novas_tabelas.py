@@ -25,15 +25,10 @@ from app.scripts.sistema_de_fcs.tipologias_fcs import tipologias
 from app.models.base.RubricaVinculo import RubricaVinculo
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.sistema_de_fcs.Geral import Geral
-from app.models.sistema_de_fcs.Especifica import Especifica
-from app.models.sistema_de_fcs.Vaga import Vagas
-from app.models.sistema_de_fcs.Historico_Vaga import Historico_Vagas
-from app.models.sistema_de_fcs.Ramificada import Ramificada
 from app.models.sistema_de_fcs.sistema_de_fcs_geral import FCsGeral
 from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsRamificadas
 from app.models.sistema_de_fcs.sistema_de_fcs_servidores import FCsServidor
 from app.models.sistema_de_fcs.sistema_de_fcs_unificado import FCsUnificado
-from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
 from app.models.sistema_de_fcs.Detalhes import Detalhes
 from app.models.sistema_de_fcs.Tipada import Tipada
 from app.models.sistema_de_fcs.Variavel import Variavel

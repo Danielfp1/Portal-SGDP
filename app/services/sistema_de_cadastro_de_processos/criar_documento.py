@@ -26,13 +26,21 @@ Ante a orientação imprimida, somos pelo encaminhamento dos autos à Coordenaç
 (      ) Estou ciente das informações retromencionadas e faço opção pelo sobrestamento do Processo de Aposentadoria, até que eu usufrua do meu direito do gozo da licença-prêmio a qual me foi concedida.
 """
 
+from flask import session
 from datetime import date, datetime
 from app.config.requests import requests_session
 import traceback
 import re
 import os
+from app.services.sistema_de_cadastro_de_processos.historico_funcional import (
+    enviar_media_carga_horaria_sei_service,
+    enviar_planilha_de_calculo_sei_service,
+    enviar_termo_de_ciencia_sei_service,
+    calcular_carga_horaria_service,
+    classe_mapping
+)
 
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None, artigo_goiasprev=None):
+def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None, artigo_goiasprev=None, subtipo_hf=None, dados_tabela_hf=None, vinculo_id_interessado=None):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -441,6 +449,40 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
                     ]
                 }
             }
+
+        elif tipo_documento == 'historico_funcional':
+            # CHAMADA DAS FUNÇÕES ORIGINAIS
+            try:
+                id_unidade_sei = "06631"  # SUAP
+                payload = None
+                
+                # Nota: As funções originais usam ID fixo 6631 internamente. 
+                # Se você precisar mudar isso, teria que alterar o historico_funcional.py.
+                # Como não podemos alterar, usamos como está.
+                
+                if subtipo_hf == 'texto_hf_calculo_media_ch':
+                    # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
+                    dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
+                    
+                    if not dados_final:
+                        return {"status": "error", "message": "Tabela vazia."}
+                    
+                    # Chama a função original
+                    payload = enviar_media_carga_horaria_sei_service(dados_final, numero_processo, id_unidade_sei)
+                    
+                elif subtipo_hf == 'texto_hf_planilha_calculo':
+                    # Chama a função original
+                    payload = enviar_planilha_de_calculo_sei_service(numero_processo, id_unidade_sei)
+                    
+                elif subtipo_hf == 'texto_hf_termo_ciencia':
+                    # Chama a função original
+                    payload = enviar_termo_de_ciencia_sei_service(numero_processo, id_unidade_sei)
+                
+                else:
+                    return {"status": "error", "message": "Tipo de documento inválido."}
+
+            except Exception as e:
+                return {"status": "error", "message": f"Erro na geração: {str(e)}"}
 
         # ==============================================================================
         # 4. ENVIO PARA API

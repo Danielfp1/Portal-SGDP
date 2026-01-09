@@ -12,7 +12,6 @@ from datetime import datetime, date
 
 if TYPE_CHECKING:
     from app.models.sistema_de_fcs.sistema_de_fcs_ramificado import FCsGeral
-    from app.models.sistema_de_fcs.sistema_de_fcs_vagas import FCsVagas
 
 
 # =================================================================================================================================================================
@@ -48,5 +47,4 @@ class FCsUnificado(db.Model):
 # =================================================================================================================================================================
     
     fcs_geral:            Mapped[List["FCsGeral"]] = db.relationship("FCsGeral")
-    vagas:                Mapped[List["FCsVagas"]] = db.relationship("FCsVagas", back_populates='id_fc_unificado')
 

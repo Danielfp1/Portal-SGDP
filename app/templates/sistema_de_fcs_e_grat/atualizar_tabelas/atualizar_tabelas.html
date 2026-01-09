@@ -4,94 +4,106 @@
 <div class="card shadow-sm">
     <div class="card-body">
 
-        <!-- Abas + botão atualizar tudo -->
-        <ul class="nav nav-tabs mb-4 align-items-center">
-
-            <li class="nav-item">
-                <a class="nav-link active" href="#">Webscraping</a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="#">Pré-processamento</a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="#">Atualizações diárias</a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="#">Atualizações diárias dos outros sistemas</a>
-            </li>
-
-            <li class="nav-item">
-                <a class="nav-link" href="#">Webscraping demorado</a>
-            </li>
-
-            <!-- Botão à direita -->
-            <li class="nav-item ms-auto">
-                <button class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
-                    <i class="bi bi-arrow-repeat"></i>
-                    Atualizar tudo
-                </button>
-            </li>
-
-        </ul>
-
-        <!-- Tabela 
+        <!-- Tabela -->
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
+            <table class="table table-hover align-middle my-3">
+                
                 <thead class="table-light">
-                    <tr>
-                        <th>Sistema</th>
-                        <th>Descrição</th>
-                        <th class="text-center">Última atualização</th>
-                        <th class="text-center">Ações</th>
+                    <tr class="align-middle">
+                        <th class="py-3 fs-6">
+                            Tabela
+                        </th>
+                        <th class="py-3 fs-6">
+                            Descrição
+                        </th>
+                        <th class="py-3 fs-6 text-center">
+                            Última atualização
+                        </th>
+                        <th class="py-3 fs-6 text-center">
+                            Ações
+                        </th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {% for row in atualizacoes_diarias %}
-                    <tr>
-
+                    {% for item in lista_atualizacoes %}
+                    <tr class="align-middle">
                         
-                        <td class="fw-semibold">
-                            {{ row.nome }}
+                        <td class="fw-semibold py-3">
+                            {{ item.nome_tabela }}
                         </td>
 
-                        
-                        <td class="text-muted small">
-                            {{ row.descricao }}
+                        <td class="text-muted small py-3">
+                            {{ item.descricao }}
                         </td>
 
-                        
-                        <td class="text-center text-nowrap">
-                            {% if row.ultima_atualizacao %}
-                                <span class="badge bg-light text-dark border">
-                                    {{ row.ultima_atualizacao }}
+                        <td class="text-center text-nowrap py-3">
+                            {% if item.atualizado_em %}
+                                <span class="badge bg-light text-dark border px-3 py-2">
+                                    {{ item.atualizado_em }}
                                 </span>
                             {% else %}
-                                <span class="badge bg-warning text-dark">
+                                <span class="badge bg-warning text-dark px-3 py-2">
                                     Nunca atualizado
                                 </span>
                             {% endif %}
                         </td>
 
-                        
-                        <td class="text-center">
-                            <button
-                                class="btn btn-primary btn-sm px-3"
-                                data-sistema="{{ row.nome }}">
-                                Atualizar
-                            </button>
+                        <td class="text-center py-3">
+                            <form
+                                method="POST"
+                                action="{{ url_for('sistema_de_fcs_e_grat.atualizar_tabela', tabela_id=item.id) }}"
+                                class="form-atualizar-tabela d-inline"
+                            >
+                                <button
+                                    type="submit"
+                                    class="btn btn-success btn-sm px-4 btn-atualizar"
+                                >
+                                    <span class="label-text">
+                                        Atualizar
+                                    </span>
+                                    <span class="spinner-border spinner-border-sm ms-2 d-none"
+                                        role="status"
+                                        aria-hidden="true">
+                                    </span>
+                                </button>
+                            </form>
                         </td>
-
                     </tr>
                     {% endfor %}
                 </tbody>
 
             </table>
-        </div> -->
+        </div>
+
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const forms = document.querySelectorAll('.form-atualizar-tabela');
+
+        forms.forEach(form => {
+            form.addEventListener('submit', function () {
+
+                const button = form.querySelector('.btn-atualizar');
+                const spinner = button.querySelector('.spinner-border');
+                const label = button.querySelector('.label-text');
+
+                // desabilita botão
+                button.disabled = true;
+
+                // troca texto
+                label.textContent = 'Atualizando...';
+
+                // mostra spinner
+                spinner.classList.remove('d-none');
+
+            });
+        });
+
+    });
+</script>
+
 {% endblock %}
