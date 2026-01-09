@@ -323,7 +323,9 @@ def calcular_quinquenios(df,usuario_id):
                             break
                         else:
                             total_dias = sum(licencas.values())
-                            fim = fim + relativedelta(days=total_dias)
+                   
+                    if not status=="INTERROMPIDO":
+                        fim = fim + relativedelta(days=total_dias)
 
                     #print(ordem,"º quinquenio")
                     #print(afast_cont," afastamento(s)")
@@ -473,7 +475,7 @@ if __name__ == "__main__":
 #     with app.app_context():
 
 
-    # lista_vinculos = [221125
+    # lista_vinculos = [247728 #255115
     # ]
    
     #Filtra o dataframe
