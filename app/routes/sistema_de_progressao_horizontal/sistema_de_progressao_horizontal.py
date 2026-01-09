@@ -24,6 +24,8 @@ from app.services.sistema_de_progressao_horizontal.bots.tempo_afastamento import
 from app.services.sistema_de_progressao_horizontal.bots.sql_server_db import get_engine
 from app.services.sistema_de_progressao_horizontal.bots.calculo_impacto import menu_impacto
 from app.services.sistema_de_progressao_horizontal.bots.registro_bots import get_record_count, get_tempo_afastamento_count, get_busca_manual_count, get_busca_manual_total, get_tempo_afastamento_total, get_calculo_impacto_count, get_calculo_impacto_total
+from app.services.sistema_de_progressao_horizontal.bots.retificacoes import analyze_irregular_progressions
+from app.services.sistema_de_progressao_horizontal.bots.buscar_detalhes import buscar_detalhes_selenium
 import pyodbc
 from app.config.requests import requests_session
 from datetime import datetime
@@ -58,6 +60,18 @@ bot_status = {
         'message': '',
         'processed': 0,
         'total': 0
+    },
+    'retificacoes': {
+        'running': False,
+        'message': '',
+        'processed': 0,
+        'total': 100
+    },
+    'buscar_detalhes': {
+        'running': False,
+        'message': '',
+        'processed': 0,
+        'total': 100
     }
 }
 
@@ -285,31 +299,31 @@ def busca_manual():
         conn.commit()
         conn.close()
 
-        Thread(target=run_busca_process).start()
+        # Pass the current app context to the thread
+        from flask import current_app
+        Thread(target=run_busca_process, args=(current_app._get_current_object(),)).start()
         return jsonify({"message": "Busca iniciada!"}), 200
-        # Thread(target=buscar_rh_multiprocessamento).start()
-        # return jsonify({"message": "Busca manual bem sucedida! processo finalizado"}), 200
     except Exception as e:
         return jsonify({"error": f"Erro ao executar: {str(e)}"}), 500
 
-def run_busca_process():
+def run_busca_process(app):
+    """Run the busca process with proper Flask context"""
     global bot_status
     try:
-        with bot_status_lock:
-            bot_status['busca_manual']['running'] = True
-            bot_status['busca_manual']['message'] = "Executando busca manual..."
-            bot_status['busca_manual']['processed'] = 0
+        with app.app_context():  # Use the passed app context
+            with bot_status_lock:
+                bot_status['busca_manual']['running'] = True
+                bot_status['busca_manual']['message'] = "Executando busca manual..."
+                bot_status['busca_manual']['processed'] = 0
 
-        buscar_rh_multiprocessamento()
+            # Now this runs within the Flask context
+            buscar_rh_multiprocessamento()
 
-        with bot_status_lock:
-            bot_status['busca_manual']['running'] = False
-
-            bot_status['busca_manual']['processed'] = get_busca_manual_count()
-
-            bot_status['busca_manual']['total'] = get_busca_manual_total()
-
-            bot_status['busca_manual']['message'] = "Finalizado com sucesso."
+            with bot_status_lock:
+                bot_status['busca_manual']['running'] = False
+                bot_status['busca_manual']['processed'] = get_busca_manual_count()
+                bot_status['busca_manual']['total'] = get_busca_manual_total()
+                bot_status['busca_manual']['message'] = "Finalizado com sucesso."
 
     except Exception as e:
         with bot_status_lock:
@@ -325,10 +339,6 @@ def run_busca_process():
 def check_status():
     bot_name = request.args.get('bot')
     
-    # 🔍 DEBUG temporário
-    print(f"🔍 Checking status for bot: {bot_name}")
-    print(f"🔍 Available bots: {list(bot_status.keys())}")
-
     if bot_name not in bot_status:
         return jsonify({
             "error": "Invalid bot name", 
@@ -349,18 +359,20 @@ def check_status():
             status['processed'] = get_busca_manual_count()
         
         elif bot_name == 'calculo_impacto':
-            # 🔧 CORRIGIR - estava invertido
             status['total'] = get_calculo_impacto_total()
             status['processed'] = get_calculo_impacto_count()
             
-            # 🔍 DEBUG
-            print(f"🔍 Calculo impacto - Total: {status['total']}, Processed: {status['processed']}")
+        elif bot_name == 'retificacoes':
+            pass
+        elif bot_name == 'buscar_detalhes':
+            pass
 
     except Exception as e:
         status['error'] = f"Database error: {str(e)}"
-        print(f"🔍 Error in check_status: {str(e)}")
+        print(f" Error in check_status: {str(e)}")
 
     return jsonify(status)
+
 @sistema_de_progressao_horizontal_blueprint.route("/tempo_afastamento", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
@@ -414,7 +426,7 @@ def run_afastamento_process():
 def calculo_impacto():
     try:
         from threading import Thread
-        Thread(target=run_impacto_process).start()  # 🔧 Usar Thread como os outros
+        Thread(target=run_impacto_process).start()  #  Usar Thread como os outros
         return jsonify({"message": "Cálculo de impacto iniciado!"}), 200
     except Exception as e:
         return jsonify({"error": f"Erro ao executar: {str(e)}"}), 500
@@ -422,14 +434,14 @@ def calculo_impacto():
 def run_impacto_process():
     global bot_status
     try:
-        print("🔍 Starting run_impacto_process...")
+        print(" Starting run_impacto_process...")
         
         with bot_status_lock:
             bot_status['calculo_impacto']['running'] = True
             bot_status['calculo_impacto']['message'] = "Executando cálculo de impacto..."
             bot_status['calculo_impacto']['processed'] = 0
 
-        # 🔧 Executar com parâmetros corretos
+        #  Executar com parâmetros corretos
         engine = get_engine()
         menu_impacto(engine, None)  # Segundo parâmetro = None para processar todos
 
@@ -439,10 +451,10 @@ def run_impacto_process():
             bot_status['calculo_impacto']['total'] = get_calculo_impacto_total()
             bot_status['calculo_impacto']['message'] = "Cálculo de impacto concluído com sucesso."
 
-        print("🔍 run_impacto_process completed successfully")
+        print(" run_impacto_process completed successfully")
 
     except Exception as e:
-        print(f"❌ Error in run_impacto_process: {str(e)}")
+        print(f" Error in run_impacto_process: {str(e)}")
         import traceback
         traceback.print_exc()
         
@@ -481,5 +493,74 @@ def update_counts():
     }
     return jsonify(counts)
 
+@sistema_de_progressao_horizontal_blueprint.route("/retificacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def retificacoes():
+    try:
+        from threading import Thread
+        from flask import current_app
+        
+        # Start the thread passing the app context
+        Thread(target=run_retificacoes_process, args=(current_app._get_current_object(),)).start()
+        return jsonify({"message": "Análise iniciada!"}), 200
+    except Exception as e:
+        return jsonify({"error": f"Erro ao executar: {str(e)}"}), 500
 
+def run_retificacoes_process(app):
+    global bot_status
+    try:
+        with app.app_context():
+            with bot_status_lock:
+                bot_status['retificacoes']['running'] = True
+                bot_status['retificacoes']['message'] = "Analisando progressões irregulares..."
+                bot_status['retificacoes']['processed'] = 0
+                bot_status['retificacoes']['total'] = 100 # Fake total for UI
 
+            # Run the script you created
+            analyze_irregular_progressions()
+
+            with bot_status_lock:
+                bot_status['retificacoes']['running'] = False
+                bot_status['retificacoes']['processed'] = 100
+                bot_status['retificacoes']['total'] = 100
+                bot_status['retificacoes']['message'] = "Relatório gerado na Área de Trabalho."
+
+    except Exception as e:
+        with bot_status_lock:
+            bot_status['retificacoes'] = {
+                'running': False,
+                'message': f"Erro: {str(e)}",
+                'processed': 0,
+                'total': 0,
+                'error': str(e)
+            }
+
+@sistema_de_progressao_horizontal_blueprint.route("/buscar_detalhes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Horizontal", descricao_nivel_minimo="Usuário")
+def buscar_detalhes():
+    try:
+        from threading import Thread
+        from flask import current_app
+        Thread(target=run_buscar_detalhes_process, args=(current_app._get_current_object(),)).start()
+        return jsonify({"message": "Busca de detalhes iniciada!"}), 200
+    except Exception as e:
+        return jsonify({"error": f"Erro: {str(e)}"}), 500
+
+def run_buscar_detalhes_process(app):
+    global bot_status
+    try:
+        with app.app_context():
+            with bot_status_lock:
+                bot_status['buscar_detalhes']['running'] = True
+                bot_status['buscar_detalhes']['message'] = "Buscando detalhes no RHNet..."
+            
+            buscar_detalhes_selenium()
+
+            with bot_status_lock:
+                bot_status['buscar_detalhes']['running'] = False
+                bot_status['buscar_detalhes']['message'] = "Detalhes salvos no banco de dados."
+    except Exception as e:
+        with bot_status_lock:
+            bot_status['buscar_detalhes'] = {'running': False, 'error': str(e)}

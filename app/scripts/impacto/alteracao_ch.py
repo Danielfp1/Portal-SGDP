@@ -399,9 +399,6 @@ def deficit_gerado(df, df_servidores, escola, caracteristica):
         nome_escola_final = ""
         funcao_administrativa = False
 
-        if int(vinculo) == 250220:
-            print("a")
-
         # Filtra a aula do vínculo
         filtro_deficit = df[
             (df['SUBSTITUIÇÃO'] == "Não") &
@@ -1693,14 +1690,14 @@ if __name__ == "__main__":
         hoje = datetime.date.today()
 
         # Busca as aulas que estão em deficit
-        df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\{hoje.strftime('%Y')}\{hoje.strftime('%m')}\C H Matriz x Moduladas - Analitico {hoje.strftime('%d-%m-%Y')}.xlsx")
-        # df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\2025\10\C H Matriz x Moduladas - Analitico 17-10-2025.xlsx")
+        # df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\{hoje.strftime('%Y')}\{hoje.strftime('%m')}\C H Matriz x Moduladas - Analitico {hoje.strftime('%d-%m-%Y')}.xlsx")
+        df = pd.read_excel(fr"Z:\SUPGDP\ASSESSORIA SUPGDP\C H Matriz x Moduladas - Analitico\2025\10\C H Matriz x Moduladas - Analitico 17-10-2025.xlsx")
 
         # servidores_24_com_complementacao(df)
-        # servidores_cepi_7h_24_32(df) # 24/32
+        servidores_cepi_7h_24_32(df) # 24/32
         # servidores_cepi_7h_24_30(df) # 24/30
 
-        reajuste_todas_caracteristicas(df) # 32 / 30
+        # reajuste_todas_caracteristicas(df) # 32 / 30
         # reajuste_integrais(df)
         # # Informções das contratações necessárias
         # contratacoes_necessarias_preenchido = servidores_contratar_preenchido()

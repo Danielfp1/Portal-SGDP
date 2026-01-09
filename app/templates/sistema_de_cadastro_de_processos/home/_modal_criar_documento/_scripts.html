@@ -20,6 +20,7 @@
         'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' },
         'oficio_compulsoria': { needs_servidor_data: true, container_id: 'form_oficio_compulsoria_container' },
         'despacho_goiasprev': { needs_servidor_data: true, container_id: 'form_despacho_goiasprev_container' },
+        'historico_funcional': { needs_servidor_data: true, container_id: 'form_historico_funcional_container' },
     };
 
     var CURRENT_OFICIO_KEY = "";
@@ -2773,6 +2774,103 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (e) { console.warn('Erro ao ativar spinner:', e); }
     });
 });
+
+    // HISTÓRICO FUNCIONAL
+    // Função para buscar dados (AJAX)
+    async function carregarDadosHistoricoFuncional() {
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
+
+        const loading = document.getElementById('loading_historico');
+        const conteudo = document.getElementById('conteudo_historico_funcional');
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+
+        loading.classList.remove('d-none');
+        conteudo.classList.add('d-none');
+        tbody.innerHTML = '';
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_historico_funcional') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId })
+            });
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                renderizarTabelaHistorico(data.anos, data.cargas_horarias);
+                loading.classList.add('d-none');
+                conteudo.classList.remove('d-none');
+            } else {
+                alert("Erro: " + data.message);
+                loading.classList.add('d-none');
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Erro de conexão.");
+            loading.classList.add('d-none');
+        }
+    }
+
+    // Função para desenhar a tabela
+    function renderizarTabelaHistorico(anos, cargasHorarias) {
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        tbody.innerHTML = '';
+
+        anos.forEach(ano => {
+            const dadosAno = cargasHorarias[ano]; 
+            const tr = document.createElement('tr');
+            
+            let html = `<td class="text-center fw-bold bg-light">${ano}</td>`;
+            dadosAno.forEach(valor => {
+                html += `<td class="text-center p-0 align-middle" contenteditable="true">${valor}</td>`;
+            });
+            tr.innerHTML = html;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Função para adicionar ano (Anterior/Posterior)
+    function adicionarPeriodoHistorico(tipo) {
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        if (tbody.rows.length === 0) return;
+
+        const mesesVazios = Array(12).fill("-").map(v => `<td class="text-center p-0 align-middle" contenteditable="true">${v}</td>`).join('');
+        
+        if (tipo === 'anterior') {
+            const anoAtual = parseInt(tbody.firstElementChild.firstElementChild.innerText);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="text-center fw-bold bg-light">${anoAtual - 1}</td>${mesesVazios}`;
+            tbody.insertBefore(tr, tbody.firstElementChild);
+        } else {
+            const anoAtual = parseInt(tbody.lastElementChild.firstElementChild.innerText);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="text-center fw-bold bg-light">${anoAtual + 1}</td>${mesesVazios}`;
+            tbody.appendChild(tr);
+        }
+    }
+
+    // Capturar dados no Submit
+    const form = document.getElementById('modalCriarDocumentoForm');
+    if (form) {
+        form.addEventListener('submit', function() {
+            if (document.getElementById('tipo_documento_selecao').value === 'historico_funcional') {
+                const tbody = document.getElementById('tbody_carga_horaria_modal');
+                const dados = [];
+                
+                for (const row of tbody.rows) {
+                    const ano = parseInt(row.cells[0].innerText);
+                    const meses = [];
+                    for (let i = 1; i < row.cells.length; i++) {
+                        meses.push(row.cells[i].innerText.trim());
+                    }
+                    dados.push({ ano: ano, meses: meses });
+                }
+                // Salva no input hidden para o Python ler
+                document.getElementById('historico_funcional_json').value = JSON.stringify(dados);
+            }
+        });
+    }
 
 </script>
 

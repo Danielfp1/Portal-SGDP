@@ -123,6 +123,7 @@
                                 <option value="certidao_corset">Certidão/CORSET</option>
                                 <option value="oficio_compulsoria">Ofício Compulsória</option>
                                 <option value="despacho_goiasprev">Despacho Goiásprev</option>
+                                <option value="historico_funcional" hidden disabled>Histórico Funcional</option>
                             </select>
                         </div>
                     </div>
@@ -435,6 +436,66 @@
                             <textarea class="d-none" id="texto_goiasprev_intro" name="texto_goiasprev_intro"></textarea>
                         </div>
                     </div>
+
+                    <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: HISTÓRICO FUNCIONAL -->
+                    <!-- ================================================= -->
+                    <div id="form_historico_funcional_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Histórico Funcional / Carga Horária</h5>
+
+                        <!-- 1. Seleção do Subtipo de Documento -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Tipo de Documento</label>
+                                <select class="form-select" id="tipo_doc_hf" name="tipo_doc_hf">
+                                    <option value="" selected disabled>Selecione o tipo...</option>
+                                    <option value="texto_hf_calculo_media_ch">Cálculo da Média de Carga Horária Anual</option>
+                                    <option value="texto_hf_planilha_calculo">Planilha de Cálculo</option>
+                                    <option value="texto_hf_termo_ciencia">Termo de Ciência</option>
+                                    <!-- Removi o "Histórico Funcional" genérico pois parece ser um desses 3 ou a tabela em si -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="text-center mb-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="carregarDadosHistoricoFuncional()">
+                                <i class="bi bi-calculator"></i> Carregar Tabela de Cálculo
+                            </button>
+                        </div>
+                        
+                        <!-- Loading -->
+                        <div id="loading_historico" class="text-center d-none my-3">
+                            <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                            <span class="ms-2">Calculando...</span>
+                        </div>
+
+                        <!-- Área da Tabela (Oculta, mas os dados são usados) -->
+                        <div id="conteudo_historico_funcional" class="d-none">
+                            <div class="d-flex justify-content-end gap-2 mb-2">
+                                <button type="button" class="btn btn-sm btn-success" onclick="adicionarPeriodoHistorico('anterior')"><i class="bi bi-plus-lg"></i> Ano Anterior</button>
+                            </div>
+
+                            <div class="table-responsive bg-white border rounded" style="max-height: 300px; overflow-y: auto;">
+                                <table class="table table-striped table-bordered table-hover mb-0 small" id="tabela_carga_horaria_modal">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th class="text-center">ANO</th>
+                                            <th class="text-center">JAN</th><th class="text-center">FEV</th><th class="text-center">MAR</th>
+                                            <th class="text-center">ABR</th><th class="text-center">MAI</th><th class="text-center">JUN</th>
+                                            <th class="text-center">JUL</th><th class="text-center">AGO</th><th class="text-center">SET</th>
+                                            <th class="text-center">OUT</th><th class="text-center">NOV</th><th class="text-center">DEZ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody_carga_horaria_modal"></tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Input oculto para enviar os dados da tabela ao Python -->
+                            <textarea name="historico_funcional_json" id="historico_funcional_json" class="d-none"></textarea>
+                        </div>
+                    </div>
+
+                        
 
                 </div>
 

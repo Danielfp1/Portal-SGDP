@@ -101,19 +101,33 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
         nome_servidor = session["servidor"]["nome"]
         sigla_atribuicao = _obter_sigla_sei_por_nome(nome_servidor, lista_codigos_sei)
 
-        # PASSO 3: Buscar Processos na API enviando a Sigla
-        url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_processos_sei"
-        
-        payload = {
-            "servidor_id": servidor_id,
-            "page": page,
-            "per_page": per_page,
-            "search_query": search_query,
-            "sigla_atribuicao": sigla_atribuicao # Envia a sigla calculada
-        }
+        ids_ver_tudo = [36006, 39733]
 
+        if servidor_id in ids_ver_tudo:
+            # ROTA NOVA: Busca TUDO da unidade específica
+            url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_todos_processos_sei"
+            payload = {
+                "servidor_id": servidor_id,
+                "unidade_alvo": "SEDUC/SUAP-06631", # Hardcoded conforme solicitado
+                "page": page,
+                "per_page": per_page,
+                "search_query": search_query,
+                "sigla_atribuicao": sigla_atribuicao
+            }
+        else:
+            # ROTA ANTIGA: Comportamento padrão
+            url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_processos_sei"
+            payload = {
+                "servidor_id": servidor_id,
+                "page": page,
+                "per_page": per_page,
+                "search_query": search_query,
+                "sigla_atribuicao": sigla_atribuicao
+            }
+
+        # Executa a requisição (Comum para os dois casos)
         response = requests_session.post(url_processos, json=payload)
-        
+
         if response.ok:
             data = response.json()
             
