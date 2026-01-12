@@ -20,7 +20,7 @@
         'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' },
         'oficio_compulsoria': { needs_servidor_data: true, container_id: 'form_oficio_compulsoria_container' },
         'despacho_goiasprev': { needs_servidor_data: true, container_id: 'form_despacho_goiasprev_container' },
-        'historico_funcional': { needs_servidor_data: true, container_id: 'form_historico_funcional_container' },
+        'carga_horaria': { needs_servidor_data: true, container_id: 'form_carga_horaria_container' },
     };
 
     var CURRENT_OFICIO_KEY = "";
@@ -602,16 +602,20 @@
         const areaDiligencia = document.getElementById('form_diligencia_container');
         const areaCertidaoCorset = document.getElementById('form_certidao_corset_container');
         const areaDespachoCorset = document.getElementById('form_despacho_corset_container');
-        const areaOficioCompulsoria = document.getElementById('form_oficio_compulsoria_container'); // <--- NOVO
+        const areaOficioCompulsoria = document.getElementById('form_oficio_compulsoria_container');
         const areaDespachoGoiasprev = document.getElementById('form_despacho_goiasprev_container');
+        const areaCargaHoraria = document.getElementById('conteudo_carga_horaria');
+        const areaTipoCargaHoraria = document.getElementById('form_carga_horaria_container');
 
         // Esconde tudo
         if (btn) btn.classList.add('d-none');
         if (areaDiligencia) areaDiligencia.classList.add('d-none');
         if (areaCertidaoCorset) areaCertidaoCorset.classList.add('d-none');
         if (areaDespachoCorset) areaDespachoCorset.classList.add('d-none');
-        if (areaOficioCompulsoria) areaOficioCompulsoria.classList.add('d-none'); // <--- NOVO
+        if (areaOficioCompulsoria) areaOficioCompulsoria.classList.add('d-none');
         if (areaDespachoGoiasprev) areaDespachoGoiasprev.classList.add('d-none');
+        if (areaCargaHoraria) areaCargaHoraria.classList.add('d-none');
+        if (areaTipoCargaHoraria) areaTipoCargaHoraria.classList.add('d-none');
 
         ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
             const el = document.getElementById(id); 
@@ -657,6 +661,11 @@
                 // Reset Texto Introdutório
                 setRichText('texto_oficio_compulsoria_intro', "");
                 carregarTextoOficioCompulsoria();
+            } else if (tipoSelecionado === 'historico_funcional') { 
+                // --- NOVO BLOCO ---
+                // Chama a função AJAX. Ela mesma vai mostrar o container ('conteudo_carga_horaria')
+                // quando os dados chegarem.
+                carregarDadosHistoricoFuncional();
             }
         }
     }
@@ -2775,14 +2784,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-    // HISTÓRICO FUNCIONAL
+    // CARGA HORÁRIA
     // Função para buscar dados (AJAX)
     async function carregarDadosHistoricoFuncional() {
         const vinculoId = document.getElementById('vinculo_interessado').value;
         if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
 
-        const loading = document.getElementById('loading_historico');
-        const conteudo = document.getElementById('conteudo_historico_funcional');
+        const loading = document.getElementById('loading_ch');
+        const conteudo = document.getElementById('conteudo_carga_horaria');
         const tbody = document.getElementById('tbody_carga_horaria_modal');
 
         loading.classList.remove('d-none');
@@ -2801,6 +2810,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 renderizarTabelaHistorico(data.anos, data.cargas_horarias);
                 loading.classList.add('d-none');
                 conteudo.classList.remove('d-none');
+                // ALSO Show the wrapper container if it exists
+                const containerWrapper = document.getElementById('form_carga_horaria_container');
+                if (containerWrapper) containerWrapper.classList.remove('d-none');
             } else {
                 alert("Erro: " + data.message);
                 loading.classList.add('d-none');
@@ -2854,7 +2866,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('modalCriarDocumentoForm');
     if (form) {
         form.addEventListener('submit', function() {
-            if (document.getElementById('tipo_documento_selecao').value === 'historico_funcional') {
+            if (document.getElementById('tipo_documento_selecao').value === 'carga_horaria') {
                 const tbody = document.getElementById('tbody_carga_horaria_modal');
                 const dados = [];
                 
@@ -2867,7 +2879,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     dados.push({ ano: ano, meses: meses });
                 }
                 // Salva no input hidden para o Python ler
-                document.getElementById('historico_funcional_json').value = JSON.stringify(dados);
+                document.getElementById('carga_horaria_json').value = JSON.stringify(dados);
             }
         });
     }
