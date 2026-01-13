@@ -23,10 +23,10 @@ class OcorrenciaParaAtualizar(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     
     # Dados
-    id_ocorrencia: Mapped[int] = mapped_column(db.ForeignKey("SGDP_OCORRENCIAS.id"))
+    id_ocorrencia: Mapped[int] = mapped_column(db.ForeignKey("SGDP_OCORRENCIAS.id"), nullable=False)
     
     # Controle
-    status: Mapped[str] = mapped_column(String(50), default=False)
+    status: Mapped[str] = mapped_column(String(50), default="PENDENTE", nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em: Mapped[datetime] = mapped_column(default=datetime.now)
 
@@ -34,4 +34,4 @@ class OcorrenciaParaAtualizar(db.Model):
 # Relacionamentos
 # =================================================================================================================================================================
     
-    ocorrencias: Mapped[List["Ocorrencia"]] = db.relationship("Ocorrencia")
+    ocorrencia: Mapped["Ocorrencia"] = db.relationship("Ocorrencia")
