@@ -40,7 +40,28 @@ from app.services.sistema_de_cadastro_de_processos.historico_funcional import (
     classe_mapping
 )
 
-def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalhes_declaracao, texto_intro=None, texto_status=None, nome_analista=None, tipo_documento='diligencia', tipo_certidao=None, tipo_aposentadoria=None, lp_processo=None, evento_certidao_aposentadoria=None, evento_certidao_lp=None, evento_despacho_lp=None, artigo_goiasprev=None, subtipo_hf=None, dados_tabela_hf=None, vinculo_id_interessado=None):
+def inserir_documento_service(
+        id_unidade, 
+        numero_processo, 
+        nome_servidor, 
+        detalhes_declaracao, 
+        texto_intro=None, 
+        texto_status=None, 
+        nome_analista=None, 
+        tipo_documento='diligencia', 
+        tipo_certidao=None, 
+        tipo_aposentadoria=None, 
+        lp_processo=None, 
+        evento_certidao_aposentadoria=None, 
+        evento_certidao_lp=None, 
+        evento_despacho_lp=None, 
+        artigo_goiasprev=None,
+        dados_tabela_hf=None, 
+        vinculo_id_interessado=None,
+        cargo_servidor=None,
+        nivel_progressao=None,
+        cargo_id=None
+    ):
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -259,13 +280,13 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
         # 2.3 LÓGICA ESPECÍFICA: DILIGÊNCIA p/ SUAP
         # ==============================================================================
         elif tipo_documento == 'diligencia':
-            id_unidade_sei = id_unidade
+            id_unidade_sei = "06631"
             serie_documento = "1125"
 
             link_processo_lp = None
             if lp_processo:
                 try:
-                    unidade_busca = str(id_unidade) if id_unidade else "16095"
+                    unidade_busca = "15916"
                     payload_lp = {
                         "IdUnidade": unidade_busca, "ProtocoloProcedimento": str(lp_processo), 
                         "SinRetornarAndamentoGeracao": "", "SinRetornarAssinaturas": "", "SinRetornarPublicacao": "", "SinRetornarCampos": "", "SinRetornarBlocos": ""
@@ -315,7 +336,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
             corpo_texto = f"""{html_intro}<br>{html_declaracoes}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Após, ultimadas as providências, retornem-nos para prosseguimento do feito.</p>"""
 
             data_assinatura = """<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Ciente da Servidora:__________________________________________</p><p class='Texto_Justificado_Recuo_Primeira_Linha'>Data:_____/_____/_____</p>"""
-            nome_funcao = """<br><br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>"""
+            nome_funcao = """<br><br><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>Elisangela Silva Moreira</b></p><p class='Texto_Centralizado'>Supervisora de Aposentadoria</p><br><p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p><p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p><br>"""
             rodape = """<p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>"""
             tipo_aposentadoria_assunto = f"<p class='Texto_Alinhado_Esquerda'>Assunto: {tipo_aposentadoria}</p>"
 
@@ -339,7 +360,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
         # 2.4 LÓGICA ESPECÍFICA: Ofício compulsória
         # ==============================================================================
         elif tipo_documento == 'oficio_compulsoria':
-            id_unidade_sei = id_unidade
+            id_unidade_sei = "06631"
             serie_documento = "290"
 
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
@@ -423,7 +444,7 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
             rodape = f"""
                 <p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
                 <br>
-                <p class='Texto_Centralizado'><b>{nome_analista}</b></p>
+                <p class='Texto_Centralizado'><b>Elisângela Silva Moreira</b></p>
                 <p class='Texto_Centralizado'>Supervisora de Aposentadoria</p>
                 <br>
                 <p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p>
@@ -450,37 +471,218 @@ def inserir_documento_service(id_unidade, numero_processo, nome_servidor, detalh
                 }
             }
 
-        elif tipo_documento == 'historico_funcional':
+        elif tipo_documento == 'tabela_carga_horaria':
             # CHAMADA DAS FUNÇÕES ORIGINAIS
             try:
                 id_unidade_sei = "06631"  # SUAP
                 payload = None
                 
-                # Nota: As funções originais usam ID fixo 6631 internamente. 
-                # Se você precisar mudar isso, teria que alterar o historico_funcional.py.
-                # Como não podemos alterar, usamos como está.
-                
-                if subtipo_hf == 'texto_hf_calculo_media_ch':
-                    # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
-                    dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
-                    
-                    if not dados_final:
-                        return {"status": "error", "message": "Tabela vazia."}
-                    
-                    # Chama a função original
-                    payload = enviar_media_carga_horaria_sei_service(dados_final, numero_processo, id_unidade_sei)
-                    
-                elif subtipo_hf == 'texto_hf_planilha_calculo':
-                    # Chama a função original
-                    payload = enviar_planilha_de_calculo_sei_service(numero_processo, id_unidade_sei)
-                    
-                elif subtipo_hf == 'texto_hf_termo_ciencia':
-                    # Chama a função original
-                    payload = enviar_termo_de_ciencia_sei_service(numero_processo, id_unidade_sei)
-                
-                else:
-                    return {"status": "error", "message": "Tipo de documento inválido."}
+                # --- LOGIC TO SPLIT CARGO AND LEVEL ---
+                cargo = ""
+                classe_cargo = ""
 
+                if cargo_servidor and "-" in cargo_servidor:
+                    parts = cargo_servidor.split("-")
+                    cargo = parts[0].strip()  # "Professor"
+                    classe_cargo = "-".join(parts[1:]).strip() # "IV"
+                else:
+                    cargo = cargo_servidor and " - " and nivel_progressao
+                    classe_cargo = "" 
+
+                # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
+                dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
+                
+                if not dados_final:
+                    return {"status": "error", "message": "Tabela vazia."}
+                
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt;'
+
+                if cargo_id in [1, 2, 3, 4]: 
+                    html_header = f"""
+                    <div style="{style_calibri}">
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME</strong>:&nbsp;{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>CLASSE</strong>:&nbsp {classe_cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
+                    </div>
+                    """
+                else:
+                    html_header = f"""
+                    <div style="{style_calibri}">
+                    <p class="Espaco_topo"><b>NOME:</b> {nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
+                    </div>
+                    """
+
+
+                # --- 2. CONVERT LIST TO HTML TABLE ---
+                html_table = (
+                    '<table align="center" border="1" cellspacing="0" cellpadding="3" '
+                    'style="border-collapse:collapse; width:55%; margin-left: auto; margin-right: auto; font-family:Calibri, sans-serif; font-size:10pt; text-align:center;">'
+                    '<thead>'
+                    '<tr style="background-color:#f0f0f0;">'
+                    
+                    # --- CÉLULA ANO/MÊS SIMULADA ---
+                    # Usamos uma tabela interna para posicionar "MÊS" no topo-direita e "ANO" no base-esquerda.
+                    # O background-image é um truque: um gradiente linear para fazer a linha diagonal.
+                    # Se o SEI remover o gradiente, os textos ainda estarão lá posicionados corretamente.
+                    '<th width="6%" style="padding:0; vertical-align:middle; background-image: linear-gradient(to top right, transparent 48%, #aaa 50%, transparent 52%);">'
+                        '<div style="display:flex; justify-content:space-between; flex-direction:column; height:100%; min-height:30px; padding:5px;">'
+                            '<div style="text-align:right; font-size:8pt; margin-bottom:5px;">MÊS</div>'
+                            '<div style="text-align:left; font-size:8pt; margin-top:5px;">ANO</div>'
+                        '</div>'
+                    '</th>'
+                    
+                    '<th width="6%">JAN</th><th width="6%">FEV</th><th width="6%">MAR</th>'
+                    '<th width="6%">ABR</th><th width="6%">MAI</th><th width="6%">JUN</th>'
+                    '<th width="6%">JUL</th><th width="6%">AGO</th><th width="6%">SET</th>'
+                    '<th width="6%">OUT</th><th width="6%">NOV</th><th width="6%">DEZ</th>'
+                    '</tr>'
+                    '</thead>'
+                    '<tbody>'
+                )
+
+                for row in dados_final:
+                    ano = row.get('ano', '-')
+                    meses = row.get('meses', [])
+                    
+                    while len(meses) < 12:
+                        meses.append('-')
+
+                    html_table += f'<tr><td style="font-weight:bold; background-color:#fafafa;">{ano}</td>'
+
+                    for mes_val in meses:
+                        val_display = str(mes_val) if mes_val else '-'
+                        bg_style = ''
+                        
+                        if mes_val:
+                            valor_str = str(mes_val)
+
+
+                            # Lógica de Formatação Numérica
+                            # Verifica se é um número (ignora 'LIP', 'LAC', etc)
+                            if valor_str.replace('.', '', 1).isdigit():
+                                try:
+                                    valor_float = float(valor_str)
+                                    # Regra: Se for inteiro (ex: 200.0), mostra sem decimais
+                                    if valor_float.is_integer():
+                                        val_display = f"{int(valor_float)}"
+                                    else:
+                                        # Regra: Se tem decimais (ex: 157.5), formata com vírgula e 2 casas
+                                        val_display = f"{valor_float:.2f}".replace('.', ',')
+                                except:
+                                    val_display = valor_str # Fallback
+                            else:
+                                val_display = valor_str # Mantém textos como LIP, LAC
+
+                        # Lógica de Cores
+                        if val_display == 'LIP':
+                            bg_style = 'background-color:#cfe2ff;' 
+                        elif val_display == 'LAC':
+                            bg_style = 'background-color:#d1e7dd;' 
+                        elif val_display == 'LPF':
+                            bg_style = 'background-color:#fff3cd;' 
+                            
+                        html_table += f'<td style="{bg_style}">{val_display}</td>'
+                    html_table += "</tr>"
+
+                html_table += "</tbody></table>"
+                html_table += "</tbody></table>"
+                
+                # --- 3. LEGEND HTML (Subtitle) ---
+                # ALTERAÇÃO: Adicionado 'text-align: center;' para centralizar a legenda também
+                html_legend = (
+                    '<div style="font-family:Calibri, sans-serif; font-size:9pt; margin-top:5px; text-align:center;">'
+                    '<span style="background-color:#cfe2ff; border:1px solid #ccc; padding:0px 4px;"><b>LIP</b></span> Licença por interesse particular &nbsp; '
+                    '<span style="background-color:#d1e7dd; border:1px solid #ccc; padding:0px 4px;"><b>LAC</b></span> Licença por afastamento de cônjuge &nbsp; '
+                    '<span style="background-color:#fff3cd; border:1px solid #ccc; padding:0px 4px;"><b>LPF</b></span> Licença para acompanhamento de pessoa da família sem remuneração'
+                    '</div>'
+                )
+                
+                html_data = f"""
+                <br><br>
+                <div style="{style_calibri}">
+                <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</strong>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, data da assinatura eletrônica.</p>
+                </div>
+                """
+
+                # --- 3. FOOTER HTML ---
+                html_footer = f"""
+                <br><br>
+                <div style="{style_calibri}">
+                <p class="Texto_Centralizado"><b>Elisangela Silva Moreira</b></p>
+                <p class="Texto_Centralizado">Supervisora de Aposentadoria</p>
+                <br>
+                <p class="Texto_Centralizado"><b>Jaqueline Batista Lago</b></p>
+                <p class="Texto_Centralizado">Gerente de Direitos e Vantagens</p>
+                </div>
+                """
+
+                # --- 4. COMBINE ---
+                corpo_texto = html_header + html_table + html_legend
+                
+                # IMPORTANT: Ensure it's a clean string
+                corpo_texto = corpo_texto.replace('\n', '').strip()
+
+                # Chama a função original
+                # payload = enviar_media_carga_horaria_sei_service(dados_final, numero_processo, id_unidade_sei)
+
+                # Payload
+                payload = {
+                        "IdUnidade": id_unidade_sei,
+                        "Documento": {
+                            "IdProcedimento": numero_processo,
+                            "Tipo": "G",
+                            "IdSerie": 5840,
+                            "Descricao": "Documento inserido via API",
+                            "NivelAcesso": "1",
+                            "IdHipoteseLegal": "19",
+                            "ConteudoSecoes": [
+                                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                                {"Nome": "Data do documento", "Conteudo": html_data},
+                                {"Nome": "Rodapé", "Conteudo": html_footer}
+                            ]
+                        }
+                    }
+        # elif tipo_documento == 'planilha_calculo':
+
+                # elif subtipo_hf == 'texto_hf_planilha_calculo':
+                #     # Chama a função original
+                #     # payload = enviar_planilha_de_calculo_sei_service(numero_processo, id_unidade_sei)
+
+                #     # Payload
+                #     payload = {
+                #             "IdUnidade": IdUnidade,
+                #             "Documento": {
+                #                 "IdProcedimento": numero_processo,
+                #                 "Tipo": "G",
+                #                 "IdSerie": IdSerie,
+                                # "NomeArvore": "Tabela de Carga Horária Anual",
+                #                 "Descricao": "Documento inserido via API",
+                #                 "NivelAcesso": NivelAcesso,
+                #                 "IdHipoteseLegal": IdHipoteseLegal,
+                #                 "ConteudoSecoes": ConteudoSecoes
+                #             }
+                #         }
+
+        # elif tipo_documento == 'termo_ciencia':
+                # elif subtipo_hf == 'texto_hf_termo_ciencia':
+                #     # Chama a função original
+                #     # payload = enviar_termo_de_ciencia_sei_service(numero_processo, id_unidade_sei)
+
+                #     # Payload
+                #     payload = {
+                #         "IdUnidade": IdUnidade,
+                #         "Documento": {
+                #             "IdProcedimento": numero_processo,
+                #             "Tipo": "G",
+                #             "IdSerie": IdSerie,
+                            # "NomeArvore": "Tabela de Carga Horária Anual",
+                #             "Descricao": "Documento inserido via API",
+                #             "NivelAcesso": NivelAcesso,
+                #             "IdHipoteseLegal": IdHipoteseLegal,
+                #             "ConteudoSecoes": ConteudoSecoes
+                #         }
+                #     }
+                
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração: {str(e)}"}
 

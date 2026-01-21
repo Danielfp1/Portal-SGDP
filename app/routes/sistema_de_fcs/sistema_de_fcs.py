@@ -11,6 +11,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.scripts.monitoramento_fcs.bots.processar_ocorrencias import processar_lote
 
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 ################################################################################################################################################################################################
@@ -385,13 +386,17 @@ def atualizar_tabela(tabela_id):
         data = response.json()
 
         if data.get("status") != "success":
-            flash(data.get("message", "Erro ao atualizar tabela."), "danger")
-        else:
-            flash(data.get("message", "Tabela atualizada com sucesso."), "success")
+            flash(data.get("message", "Erro ao iniciar atualização."), "danger")
+            return redirect(
+                url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
+            )
+        
+        if data.get("tabela") == "Coluna Detalhes na Ocorrencia":
+            # redireciona pra rota que vai disparar os lotes
+            return redirect(
+                url_for("sistema_de_fcs_e_grat.atualizar_ocorrencias_por_lote")
+            )
 
-        return redirect(
-            url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
-        )
 
     except Exception as e:
         flash("Erro ao comunicar com o backend.", "danger")
@@ -399,3 +404,25 @@ def atualizar_tabela(tabela_id):
             url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
         )
 
+
+@sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas/atualizar_ocorrencias_por_lote", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def atualizar_ocorrencias_por_lote():
+    while True:
+        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 5}).json()
+
+        if not lote["ocorrencias"]:
+            flash("Atualização de ocorrências concluída com sucesso.", "success")
+            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+        resultados = processar_lote(lote["ocorrencias"])
+
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
+        data = response.json()
+
+        if data.get("status") != "success":
+            flash("Erro ao processar lote de ocorrências.", "danger")
+            return redirect(
+                url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
+            )

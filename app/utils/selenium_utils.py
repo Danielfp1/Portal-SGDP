@@ -615,7 +615,7 @@ def select_option(driver: webdriver, locator: tuple, option_text: str = None, op
 
             # Seleciona a opção pelo texto
             else:
-                select.find_element(By.XPATH, f"//*[contains(text(),'{option_text}')]").click()
+                select.find_element(By.XPATH, f".//*[contains(text(),'{option_text}')]").click()
 
             # Retorna True se a opção foi selecionada com sucesso
             return True

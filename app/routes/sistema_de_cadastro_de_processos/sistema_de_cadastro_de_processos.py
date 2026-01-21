@@ -269,27 +269,36 @@ def home_page_criar_documento():
     cpf_raw = request.form.get("cpf_interessado_doc")
     vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
-    vinculo_id = request.form.get("vinculo_interessado") 
+
+    nivel_progressao = None
+    cargo_servidor = None
+    cargo_id = None
+
+    if tipo_documento == "tabela_carga_horaria":
+        response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_letra_servidor",
+                json={"vinculo_id": vinculo_id} 
+            )
+        data_resp = response.json()
+        nivel_progressao = data_resp.get("nivel_progressao", None)
+
+        cargo_servidor = data_resp.get("cargo", None)
+
+        cargo_id = data_resp.get("cargo_id", None)
 
     # Variáveis específicas para Histórico Funcional
-    subtipo_hf = None
     dados_tabela_hf = None
 
-    if tipo_documento == "historico_funcional":
-        subtipo_hf = request.form.get("tipo_doc_hf") # O valor do select (ex: texto_hf_calculo_media_ch)
+    if tipo_documento == "tabela_carga_horaria":
         
         # Pega o JSON da tabela se necessário
-        json_tabela = request.form.get("historico_funcional_json")
+        json_tabela = request.form.get("tabela_carga_horaria_json")
         if json_tabela:
             import json
             try:
                 dados_tabela_hf = json.loads(json_tabela)
             except:
                 pass
-        
-        if not subtipo_hf:
-            flash("Selecione o tipo de documento do Histórico Funcional.", "warning")
-            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
 
     # Captura genérica dos subtipos (Certidão ou Diligência)
     # Nota: No HTML, o select da diligência chama 'tipo_despacho_corset_sub' e da certidão 'tipo_certidao_corset_sub'
@@ -402,9 +411,11 @@ def home_page_criar_documento():
             evento_certidao_lp=evento_certidao_lp_var,
             evento_despacho_lp=evento_despacho_lp_var,
             artigo_goiasprev=artigo_goiasprev_final,
-            subtipo_hf=subtipo_hf,
             dados_tabela_hf=dados_tabela_hf,
-            vinculo_id_interessado=vinculo_id
+            vinculo_id_interessado=vinculo_id,
+            cargo_servidor=cargo_servidor,
+            nivel_progressao=nivel_progressao,
+            cargo_id=cargo_id
         )
 
         if resultado['status'] == 'success':
@@ -656,7 +667,8 @@ def listar_usuarios_unidade():
                 {"IdUsuario": "100022845", "Nome": "ROSANY RODRIGUES FIGUEIREDO"},
                 {"IdUsuario": "100095822", "Nome": "ROSILENE ALVES GOMES"},
                 {"IdUsuario": "100105258", "Nome": "RUTH MARCELINE PINTO BAPTISTA"},
-                {"IdUsuario": "100046829", "Nome": "SIMONE COUTINHO HADDAD"}
+                {"IdUsuario": "100046829", "Nome": "SIMONE COUTINHO HADDAD"},
+                {"IdUsuario": "100081881", "Nome": "ENELY CANEDO GUIMARAES DOS SANTOS PINHEIRO"}
             ]
 
             return jsonify({"status": "success", "usuarios": lista_suap_06631})
@@ -796,3 +808,95 @@ def get_dados_historico_funcional():
     except Exception as e:
         logging.error(f"Erro ao calcular histórico (Modal): {str(e)}")
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/get_dados_vencimento_ch", methods=["POST"])
+@login_requerido()
+def get_dados_vencimento_ch():
+    # 1. CORREÇÃO: Ler JSON vindo do JavaScript (fetch)
+    data_input = request.get_json()
+    
+    # 2. CORREÇÃO: Usar a chave correta enviada pelo JS ('vinculo_id')
+    vinculo_id = data_input.get("vinculo_id")
+
+    if not vinculo_id:
+        return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
+
+    try:
+        # Chama a API interna
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_financeiros_planilha_ch",
+            json={"vinculo_id": vinculo_id} 
+        )
+        
+        # Pega a resposta da API
+        data_resp = response.json()
+
+        # Retorna o JSON completo para o Frontend (JavaScript) usar
+        return jsonify(data_resp), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# @sistema_de_cadastro_de_processos_blueprint.route("/atribuir_processo_sei", methods=["POST"])
+# @login_requerido()
+# def atribuir_processo_sei():
+#     """
+#     1. Chama API Externa para atribuir no SEI.
+#     2. Se sucesso, chama API Local para atualizar o banco.
+#     """
+#     try:
+#         data = request.get_json()
+#         processo = data.get("processo")
+#         id_usuario = data.get("id_usuario") 
+#         sigla = data.get("sigla")
+#         unidade_completa = data.get("unidade_id")
+
+#         if not processo or not id_usuario or not unidade_completa:
+#             return jsonify({"status": "error", "message": "Dados incompletos."}), 400
+
+#         # Extrai ID da Unidade para o SEI (ex: "15916")
+#         id_unidade_sei = ""
+#         if "-" in unidade_completa:
+#             id_unidade_sei = unidade_completa.split("-")[-1].strip()
+#         else:
+#             id_unidade_sei = unidade_completa 
+            
+#         # 1. Chama API Externa (SEI)
+#         payload_api = {
+#             "IdUnidade": id_unidade_sei,
+#             "ProtocoloProcedimento": processo,
+#             "IdUsuario": id_usuario,
+#         }
+        
+#         resp = requests_session.post(
+#             "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+#             json=payload_api,
+#             timeout=10
+#         )
+
+#         if resp.ok:
+#             # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
+            
+#             try:
+#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+                
+#                 payload_local = {
+#                     "processo": processo,
+#                     "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
+#                     "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
+#                 }
+                
+#                 # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
+#                 requests_session.post(url_local, json=payload_local, timeout=5)
+                
+#             except Exception as e:
+#                 print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
+#                 # Não retornamos erro aqui pois o principal (SEI) funcionou
+
+#             return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
+        
+#         else:
+#             return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
+
+#     except Exception as e:
+#         return jsonify({"status": "error", "message": str(e)}), 500

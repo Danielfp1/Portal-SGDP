@@ -1,32 +1,100 @@
 <script>
-    // --- VARIÁVEIS GLOBAIS ---
-    if (typeof GLOBAL_TEMPLATES === 'undefined') { var GLOBAL_TEMPLATES = {}; }
-    if (typeof DADOS_CACHE === 'undefined') { var DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_servidor: "{CPF_SERVIDOR}" }; }
+    // ============================================================================
+    // MÓDULO PRINCIPAL - GERENCIAMENTO DE DOCUMENTOS (Flask Application)
+    // ============================================================================
+    // Este script controla a criação dinâmica de documentos em um sistema Flask
+    // Inclui funcionalidades para: Diligências, Certidões, Despachos, Ofícios, etc.
+    // Autor: [Seu Nome]
+    // Data: [Data da Refatoração]
+    // ============================================================================
+
+    // --- VARIÁVEIS GLOBAIS E CONFIGURAÇÕES ---
+    /**
+     * Cache global de templates carregados do servidor
+     * @type {Object}
+     */
+    if (typeof GLOBAL_TEMPLATES === 'undefined') {
+        var GLOBAL_TEMPLATES = {};
+    }
+
+    /**
+     * Cache de dados do servidor/interessado
+     * @type {Object}
+     */
+    if (typeof DADOS_CACHE === 'undefined') {
+        var DADOS_CACHE = {
+            nome: "{NOME}",
+            cre: "{COORDENACAO_REGIONAL}",
+            cargo: "{CARGO}",
+            lotacao: "{LOTACAO}",
+            cpf_servidor: "{CPF_SERVIDOR}"
+        };
+    }
+
+    /**
+     * Controla qual template está sendo usado atualmente
+     */
+    var MODO_CRIACAO_MANUAL = false;
     var CURRENT_INTRO_KEY = "";
     var CURRENT_CORSET_INTRO_KEY = "";
     var CURRENT_CERTIDAO_INTRO_KEY = "";
-    var CURRENT_DILIGENCIA_CORSET_INTRO_KEY = "";
-    // Instance for the editor modal (declared to avoid ReferenceError when checked)
+    var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
+    var CURRENT_OFICIO_KEY = "";
+    var CURRENT_GOIASPREV_INTRO_KEY = "";
+
+    /**
+     * Instância do modal de edição de templates
+     */
     var editorModalInstance = null;
-    // Flag to avoid resetting the parent modal when opening the editor modal
+
+    /**
+     * Flag para evitar reset do modal pai quando o editor está aberto
+     */
     var skipResetWhenEditorOpen = false;
-    // Permission flag injected from server (controls visibility of Editar HTML)
-    //var ALLOW_EDIT_HTML = {{ exibir_btn_edit_html | tojson }};
+
+    /**
+     * Permissão para editar HTML (injetada do servidor)
+     */
     var ALLOW_EDIT_HTML = JSON.parse('{{ exibir_btn_edit_html | tojson }}');
 
+    /**
+     * Configuração dos tipos de documentos suportados
+     * Define quais dados são necessários e qual container mostrar
+     */
     const DOC_CONFIG = {
-        'diligencia': { needs_servidor_data: true, container_id: 'form_diligencia_container' },
-        'despacho_corset': { needs_servidor_data: true, container_id: 'form_despacho_corset_container' },
-        'certidao_corset': { needs_servidor_data: true, container_id: 'form_certidao_corset_container' },
-        'oficio_compulsoria': { needs_servidor_data: true, container_id: 'form_oficio_compulsoria_container' },
-        'despacho_goiasprev': { needs_servidor_data: true, container_id: 'form_despacho_goiasprev_container' },
-        'historico_funcional': { needs_servidor_data: true, container_id: 'form_historico_funcional_container' },
+        'diligencia': {
+            needs_servidor_data: true,
+            container_id: 'form_diligencia_container'
+        },
+        'despacho_corset': {
+            needs_servidor_data: true,
+            container_id: 'form_despacho_corset_container'
+        },
+        'certidao_corset': {
+            needs_servidor_data: true,
+            container_id: 'form_certidao_corset_container'
+        },
+        'oficio_compulsoria': {
+            needs_servidor_data: true,
+            container_id: 'form_oficio_compulsoria_container'
+        },
+        'despacho_goiasprev': {
+            needs_servidor_data: true,
+            container_id: 'form_despacho_goiasprev_container'
+        },
+        'tabela_carga_horaria': {
+            needs_servidor_data: true,
+            container_id: 'form_tabela_carga_horaria_container'
+        },
+        'planilha_carga_horaria': {
+            needs_servidor_data: true,
+            container_id: 'form_planilha_carga_horaria_container'
+        }
     };
 
-    var CURRENT_OFICIO_KEY = "";
-    var CURRENT_GOIASPREV_INTRO_KEY = ""; 
-
-    // --- OPÇÕES (MANTIDAS) ---
+    /**
+     * Opções de declarações por tipo de aposentadoria
+     */
     const OPCOES_DECLARACAO = {
         'texto_aposentadoria_voluntaria': [
             { value: 'diligencia_requerimento_aposentadoria', label: 'Requerimento de Aposentadoria' },
@@ -104,6 +172,9 @@
         ],
     };
 
+    /**
+     * Opções de situação para CORSET
+     */
     const OPCOES_SITUACAO_CORSET = [
         { value: 'corset_consta_primeiro', label: 'CONSTA (PAD)', class: 'text-danger fw-bold' },
         { value: 'corset_nada_consta_primeiro', label: 'NADA CONSTA (PAD)', class: 'text-success fw-bold' },
@@ -113,245 +184,97 @@
         { value: 'corset_nada_consta_segundo', label: 'NADA CONSTA (TAC)', class: 'text-success fw-bold' }
     ];
 
-    // --- INIT ---
+    // ============================================================================
+    // INICIALIZAÇÃO DO SISTEMA
+    // ============================================================================
+
+    /**
+     * Inicializa o sistema quando o DOM está completamente carregado
+     */
     document.addEventListener("DOMContentLoaded", async function() {
         try {
-            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_templates_declaracao') }}");
-            if (response.ok) GLOBAL_TEMPLATES = await response.json();
-        } catch (error) { console.error(error); }
+            // Carrega templates do servidor
+            await carregarTemplatesGlobais();
+            
+            // Configura listeners para campos dinâmicos
+            configurarListenersCamposAposentadoria();
+            
+            // Configura listener para seleção de tipo de documento
+            configurarListenerTipoDocumento();
+            
+            // Inicializa validação de CPF
+            inicializarListenerCPF();
+            
+            // Configura consulta SEI
+            configurarConsultaSEI();
+            
+            // Configura comportamento do modal principal
+            configurarModalPrincipal();
+            
+        } catch (error) {
+            console.error("Erro na inicialização:", error);
+        }
+    });
 
-        const idsMonitorados = ['tipo_aposentadoria', 'lp_sim', 'lp_nao', 'lp_data_inicio', 'lp_data_fim', 'lp_processo'];
+    /**
+     * Carrega templates do endpoint do servidor
+     */
+    async function carregarTemplatesGlobais() {
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_templates_declaracao') }}");
+            if (response.ok) {
+                GLOBAL_TEMPLATES = await response.json();
+            }
+        } catch (error) {
+            console.error("Erro ao carregar templates:", error);
+        }
+    }
+
+    /**
+     * Configura listeners para campos relacionados à aposentadoria
+     */
+    function configurarListenersCamposAposentadoria() {
+        const idsMonitorados = [
+            'tipo_aposentadoria',
+            'lp_sim',
+            'lp_nao',
+            'lp_data_inicio',
+            'lp_data_fim',
+            'lp_processo'
+        ];
+        
         idsMonitorados.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
+            const elemento = document.getElementById(id);
+            if (elemento) {
                 if (id === 'tipo_aposentadoria') {
-                    el.addEventListener('change', function() {
+                    elemento.addEventListener('change', function() {
                         atualizarLogicaAposentadoria();
                         resetarDeclaracoes();
                     });
                 } else {
-                    el.addEventListener('change', atualizarLogicaAposentadoria);
-                    el.addEventListener('input', atualizarLogicaAposentadoria);
+                    elemento.addEventListener('change', atualizarLogicaAposentadoria);
+                    elemento.addEventListener('input', atualizarLogicaAposentadoria);
                 }
             }
         });
-
-        const selectDoc = document.getElementById('tipo_documento_selecao');
-        if (selectDoc) selectDoc.addEventListener('change', function() { configurarVisibilidade(this.value); });
-        
-        inicializarListenerCPF();
-
-        const btnConsultarSei = document.getElementById('btn_consultar_sei');
-        if (btnConsultarSei) {
-            btnConsultarSei.addEventListener('click', consultarPadCorset);
-        }
-        
-        // ADD THIS: Reset modal when it's hidden
-        const modalElement = document.getElementById('modalCriarDocumento');
-        if (modalElement) {
-            // Ensure focus is moved out of modal before it is hidden to avoid aria-hidden issues
-            modalElement.addEventListener('hide.bs.modal', function() {
-                try {
-                    const active = document.activeElement;
-                    if (active && modalElement.contains(active)) {
-                        active.blur();
-                    }
-                } catch (e) { console.warn('Error blurring active element before hide:', e); }
-            });
-
-            // Change to this:
-            modalElement.addEventListener('hidden.bs.modal', function() {
-                // Clean up backdrop and reset modal state (unless editor opened)
-                try {
-                    const backdrops = document.querySelectorAll('.modal-backdrop');
-                    backdrops.forEach(b => b.remove());
-                    document.body.classList.remove('modal-open');
-                    document.body.style.paddingRight = '';
-                } catch (e) { console.warn('Error cleaning up modal backdrop:', e); }
-
-                try {
-                    if (!skipResetWhenEditorOpen) resetarEstadoModal();
-                } catch (e) { console.warn('Error resetting modal state:', e); }
-
-                // Reset the flag after handling
-                skipResetWhenEditorOpen = false;
-            });
-        }
-    });
-
-    function resetarEstadoModal() {
-        const idsParaLimpar = ['cpf_interessado_doc', 'cre_interessado_doc', 'lotacao_interessado_doc']
-        idsParaLimpar.forEach(id => {
-            const el = document.getElementById(id);
-            if(el) {
-                el.value = "";
-            }
-        })
-
-        const headerNome = document.getElementById("header_nome_interessado")
-            if (headerNome) {
-                headerNome.innerText = "";
-                headerNome.classList.add('d-none');
-            }
-
-        // Limpar visuais
-        document.getElementById('display_cre_interessado').innerText = ""
-        document.getElementById('display_lotacao_interessado').innerText = ""
-
-        // Resetar Selects
-        const vinculoSelect = document.getElementById("vinculo_interessado");
-        if (vinculoSelect) vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
-
-        const selectDoc = document.getElementById('tipo_documento_selecao');
-        if (selectDoc) selectDoc.value = "";
-
-        // 4. Reseta Sub-Formulários
-        resetarSituacoesCorset();
-        resetarAposentadoria();
-        resetarDeclaracoes();
-        configurarVisibilidade(""); // Esconde todos os forms específicos
-
-        // Reset GOIASPREV-specific fields
-        const tipoArt = document.getElementById('tipo_artigo_goiasprev');
-        if (tipoArt) tipoArt.value = "";
-        const contOutro = document.getElementById('container_outro_artigo_goiasprev');
-        if (contOutro) {
-            contOutro.classList.add('d-none');
-            const txtOutro = document.getElementById('outro_artigo_goiasprev_texto');
-            if (txtOutro) txtOutro.value = "";
-        }
-        const divGoias = document.getElementById('div_texto_goiasprev_intro');
-        if (divGoias) divGoias.innerHTML = "";
-        const taGoias = document.getElementById('texto_goiasprev_intro');
-        if (taGoias) taGoias.value = "";
-        const contGoias = document.getElementById('form_despacho_goiasprev_container');
-        if (contGoias) contGoias.classList.add('d-none');
-        // Ensure the current template key is cleared so template reloads on next open
-        try { CURRENT_GOIASPREV_INTRO_KEY = ""; } catch (e) { /* ignore in older contexts */ }
-
-        // 5. Esconde Área de Dados
-        const areaDados = document.getElementById("area_dados_interessado");
-        if(areaDados) areaDados.classList.add('d-none');
-        
-        // 6. Hide tipo selector
-        const containerTipo = document.getElementById('container_tipo_documento');
-        if(containerTipo) containerTipo.classList.add('d-none');
-    };
-
-    function filtrarOpcoesDocumento(modo) {
-        const select = document.getElementById('tipo_documento_selecao');
-        if (!select) return;
-
-        if (!select.dataset.originalHtml) {
-            select.dataset.originalHtml = select.innerHTML;
-        }
-        select.innerHTML = select.dataset.originalHtml;
-
-        if (modo === 'manual') {
-            const options = select.querySelectorAll('option');
-            options.forEach(opt => {
-                if (opt.value !== 'certidao_corset' && opt.value !== '') opt.remove();
-            });
-            // Auto-select certidao_corset
-            select.value = 'certidao_corset';
-        } else if (modo === 'tabela') {
-            const options = select.querySelectorAll('option');
-            options.forEach(opt => {
-                if (opt.value === 'certidao_corset') opt.remove();
-            });
-            // Don't auto-select anything
-            select.value = "";
-        }
     }
 
-    // Botão Modal Certidão...
-    function abrirModalDocumentoManual() {
-        resetarEstadoModal();
-
-        // 2. Filtra para mostrar apenas Certidão
-        filtrarOpcoesDocumento('manual');
-
-        // 3. Define valor padrão para Unidade
-        const campoIdUnidade = document.getElementById('id_unidade_processo');
-        if (campoIdUnidade) campoIdUnidade.value = "16095";
-        
-        // 4. Limpa o campo Processo (já que é manual)
-        const campoProcesso = document.getElementById('numero_processo_doc');
-        if (campoProcesso) {
-            campoProcesso.value = "";
-            campoProcesso.readOnly = false;
-            campoProcesso.classList.remove('bg-light');
-        }
-
-        // 5. ESCONDE O SELETOR DE TIPO (Pois já sabemos que é Certidão)
-        const containerTipo = document.getElementById('container_tipo_documento');
-        if(containerTipo) containerTipo.classList.add('d-none'); 
-
-        // 6. Seleciona Automaticamente e Prepara Formulário
+    /**
+     * Configura listener para seleção de tipo de documento
+     */
+    function configurarListenerTipoDocumento() {
         const selectDoc = document.getElementById('tipo_documento_selecao');
         if (selectDoc) {
-            selectDoc.value = 'certidao_corset';
-            // Força a visibilidade do formulário de Certidão
-            configurarVisibilidade('certidao_corset');
+            selectDoc.addEventListener('change', function() {
+                configurarVisibilidade(this.value);
+            });
         }
     }
-    
-    function setDocumentoItem(numeroProcesso, interessados, unidadeRaw) {
 
-        // 1. Limpa tudo primeiro
-        resetarEstadoModal();
+    /**
+     * Inicializa validação e busca por CPF
+     */
 
-        // 2. Filtra para remover Certidão (mantém Diligência)
-        filtrarOpcoesDocumento('tabela');
-
-        // 3. PREENCHIMENTO COM PROCESSO E NOME
-        const campoProcesso = document.getElementById('numero_processo_doc');
-        if (campoProcesso) {
-            campoProcesso.value = numeroProcesso;
-            campoProcesso.readOnly = true;
-            campoProcesso.classList.add('bg-light');
-        }
-
-        // B. Preenche Unidade ID
-        const campoIdUnidade = document.getElementById('id_unidade_processo');
-        if (campoIdUnidade && unidadeRaw) {
-            const partes = unidadeRaw.toString().split('-');
-            if (partes.length > 1) campoIdUnidade.value = partes[partes.length - 1].trim();
-            else campoIdUnidade.value = unidadeRaw.toString().replace(/\D/g, '');
-        }
-        
-        // C. Preenche Nome no Header se existir
-        const headerNome = document.getElementById("header_nome_interessado");
-        if (headerNome && interessados && interessados !== 'None') {
-            headerNome.innerText = interessados;
-            headerNome.classList.remove('d-none');
-        }
-        
-        // 4. MOSTRA O SELETOR DE TIPO IMEDIATAMENTE (Table mode)
-        const containerTipo = document.getElementById('container_tipo_documento');
-        if(containerTipo) {
-            containerTipo.classList.remove('d-none');
-        } else {
-        }
-
-        // 5. Abre o modal programaticamente (garante que os campos já estejam preenchidos)
-        try {
-            const modalEl = document.getElementById('modalCriarDocumento');
-            if (modalEl) {
-                const modal = new bootstrap.Modal(modalEl);
-                modal.show();
-            } else {
-                console.warn('modalCriarDocumento element not found');
-            }
-        } catch (err) {
-            console.error('Erro ao abrir modal programaticamente:', err);
-        }
-        
-        // 6. Ativa o listener CPF para buscar vínculos quando CPF for preenchido
-        // O listener já está inicializado, só precisa funcionar
-    }
-
-    // --- 3. LISTENER CPF (CORRIGIDO) ---
     function inicializarListenerCPF() {
         const inputCpfDoc = document.getElementById("cpf_interessado_doc"); 
         const headerNome = document.getElementById("header_nome_interessado");
@@ -467,26 +390,735 @@
         }
     }
 
-    // ... (FUNÇÕES RICH TEXT E VISIBILIDADE MANTIDAS) ...
-    function execCmd(command) { document.execCommand(command, false, null); }
-    function decodeHtmlEntities(str) { if (!str) return ""; var txt = document.createElement("textarea"); txt.innerHTML = str; return txt.value; }
+    /**
+     * Configura o botão de consulta SEI
+     */
+    function configurarConsultaSEI() {
+        const btnConsultarSei = document.getElementById('btn_consultar_sei');
+        if (btnConsultarSei) {
+            btnConsultarSei.addEventListener('click', consultarPadCorset);
+        }
+    }
+
+    /**
+     * Configura comportamentos do modal principal
+     */
+    function configurarModalPrincipal() {
+        const modalElement = document.getElementById('modalCriarDocumento');
+        if (!modalElement) return;
+        
+        // Remove foco de elementos ativos antes de esconder o modal
+        modalElement.addEventListener('hide.bs.modal', function() {
+            try {
+                const activeElement = document.activeElement;
+                if (activeElement && modalElement.contains(activeElement)) {
+                    activeElement.blur();
+                }
+            } catch (e) {
+                console.warn('Erro ao remover foco antes de esconder modal:', e);
+            }
+        });
+        
+        // --- CRITICAL: THE RESET LOGIC ---
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            limparBackdropModal();
+            
+            if (!skipResetWhenEditorOpen) {
+                // 1. Reset General State
+                resetarEstadoModal();
+                
+                // 2. Reset Carga Horária Specifically
+                // (We check if the function exists to avoid errors)
+                if (typeof resetarCargaHoraria === 'function') {
+                    resetarCargaHoraria();
+                }
+
+                // 3. Reset Global Flag
+                // Default back to false for safety
+                MODO_CRIACAO_MANUAL = false; 
+
+                // 4. Clear Validation Visuals (Red borders)
+                const invalidInputs = modalElement.querySelectorAll('.is-invalid, .border-danger');
+                invalidInputs.forEach(input => {
+                    input.classList.remove('is-invalid', 'border-danger');
+                });
+            }
+            
+            skipResetWhenEditorOpen = false;
+        });
+    }
+
+    /**
+     * Reseta o formulário de carga horária
+     */ 
+    function resetarCargaHoraria() {
+        const containerWrapper = document.getElementById('form_tabela_carga_horaria_container');
+        const conteudo = document.getElementById('conteudo_carga_horaria');
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        const jsonInput = document.getElementById('tabela_carga_horaria_json');
+        const loading = document.getElementById('loading_ch');
+
+        if (containerWrapper) containerWrapper.classList.add('d-none');
+        if (conteudo) conteudo.classList.add('d-none');
+        if (tbody) tbody.innerHTML = '';
+        if (jsonInput) jsonInput.value = '';
+        if (loading) loading.classList.add('d-none');
+    }
+
+    /**
+     * Remove backdrop do modal (correção Bootstrap)
+     */
+    function limparBackdropModal() {
+        try {
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            backdrops.forEach(backdrop => backdrop.remove());
+            document.body.classList.remove('modal-open');
+            document.body.style.paddingRight = '';
+        } catch (e) {
+            console.warn('Erro ao limpar backdrop:', e);
+        }
+    }
+
+    /**
+     * Reseta completamente o estado do modal
+     */
+    function resetarEstadoModal() {
+        limparCamposFormulario();
+        limparVisualizacoes();
+        resetarSelects();
+        resetarFormulariosEspecificos();
+        resetarCamposGoiasprev();
+        ocultarAreasDados();
+        
+        // Remove red borders
+        const invalidInputs = document.querySelectorAll('.is-invalid, .border-danger');
+        invalidInputs.forEach(el => el.classList.remove('is-invalid', 'border-danger'));
+    }
+
+    /**
+     * Limpa campos do formulário principal
+     */
+    function limparCamposFormulario() {
+        const idsParaLimpar = [
+            'cpf_interessado_doc',
+            'cre_interessado_doc',
+            'lotacao_interessado_doc'
+        ];
+        
+        idsParaLimpar.forEach(id => {
+            const elemento = document.getElementById(id);
+            if (elemento) {
+                elemento.value = "";
+            }
+        });
+    }
+
+    /**
+     * Limpa visualizações de dados do interessado
+     */
+    function limparVisualizacoes() {
+        const headerNome = document.getElementById("header_nome_interessado");
+        if (headerNome) {
+            headerNome.innerText = "";
+            headerNome.classList.add('d-none');
+        }
+        
+        document.getElementById('display_cre_interessado').innerText = "";
+        document.getElementById('display_lotacao_interessado').innerText = "";
+        document.getElementById('display_servico_publico_interessado').innerText = "";
+        document.getElementById('display_idade_interessado').innerText = "";
+    }
+
+    /**
+     * Reseta selects para estado inicial
+     */
+    function resetarSelects() {
+        const vinculoSelect = document.getElementById("vinculo_interessado");
+        if (vinculoSelect) {
+            vinculoSelect.innerHTML = "<option value='' selected>Preencha o CPF para buscar os vínculos</option>";
+        }
+        
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) {
+            selectDoc.value = "";
+        }
+    }
+
+    /**
+     * Reseta formulários específicos de cada tipo de documento
+     */
+    function resetarFormulariosEspecificos() {
+        resetarSituacoesCorset();
+        resetarAposentadoria();
+        resetarDeclaracoes();
+        configurarVisibilidade(""); // Esconde todos os forms específicos
+    }
+
+    /**
+     * Reseta formulários específicos de cada tipo de documento
+     */
+    function resetarSituacoesCorset() { 
+        const container = document.getElementById('container_situacoes_corset'); 
+        if (container) { 
+            container.innerHTML = ""; adicionarSituacaoCorset(); 
+        } 
+    }
+
+    /**
+     * Reseta formulários específicos de cada tipo de documento
+     */
+    function resetarAposentadoria() {
+        const elTipo = document.getElementById('tipo_aposentadoria');
+        const areaLicenca = document.getElementById('area_licenca_premio');
+        const camposLicenca = document.getElementById('campos_licenca_premio');
+        const radioNao = document.getElementById('lp_nao');
+
+        if(elTipo) elTipo.value = "";
+        
+        // Esconde a área da pergunta e os campos extras
+        if(areaLicenca) areaLicenca.classList.add('d-none');
+        if(camposLicenca) camposLicenca.classList.add('d-none');
+        
+        // Reseta o rádio para "Não"
+        if(radioNao) radioNao.checked = true;
+        setRichText('texto_introdutorio_display', "");
+        setRichText('texto_corset_intro', "");
+        DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_servidor: "{CPF_SERVIDOR}" };
+    }
+
+    /**
+     * Reseta campos específicos do GOIASPREV
+     */
+    function resetarCamposGoiasprev() {
+        const tipoArt = document.getElementById('tipo_artigo_goiasprev');
+        if (tipoArt) tipoArt.value = "";
+        
+        const contOutro = document.getElementById('container_outro_artigo_goiasprev');
+        if (contOutro) {
+            contOutro.classList.add('d-none');
+            const txtOutro = document.getElementById('outro_artigo_goiasprev_texto');
+            if (txtOutro) txtOutro.value = "";
+        }
+        
+        const divGoias = document.getElementById('div_texto_goiasprev_intro');
+        if (divGoias) divGoias.innerHTML = "";
+        
+        const taGoias = document.getElementById('texto_goiasprev_intro');
+        if (taGoias) taGoias.value = "";
+        
+        const contGoias = document.getElementById('form_despacho_goiasprev_container');
+        if (contGoias) contGoias.classList.add('d-none');
+        
+        CURRENT_GOIASPREV_INTRO_KEY = "";
+    }
+
+    /**
+     * Oculta áreas de dados do interessado
+     */
+    function ocultarAreasDados() {
+        const areaDados = document.getElementById("area_dados_interessado");
+        if (areaDados) areaDados.classList.add('d-none');
+        
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if (containerTipo) containerTipo.classList.add('d-none');
+    }
+    
+    // ============================================================================
+    // FUNÇÕES DE RICH TEXT EDITOR
+    // ============================================================================
+
+    /**
+     * Executa comando de formatação no editor
+     * @param {string} command - Comando execCommand (bold, italic, etc)
+     */
+    function execCmd(command) {
+        document.execCommand(command, false, null);
+    }
+
+    /**
+     * Decodifica entidades HTML
+     * @param {string} str - String com entidades HTML
+     * @returns {string} String decodificada
+     */
+    function decodeHtmlEntities(str) {
+        if (!str) return "";
+        const textarea = document.createElement("textarea");
+        textarea.innerHTML = str;
+        return textarea.value;
+    }
+
+    /**
+     * Define conteúdo em um editor rich text
+     * @param {string} baseId - ID base do editor (sem prefixos)
+     * @param {string} htmlContent - Conteúdo HTML
+     */
     function setRichText(baseId, htmlContent) {
         const div = document.getElementById('div_' + baseId);
         const textarea = document.getElementById(baseId);
-        if (div && textarea) {
-            let content = htmlContent || "";
-            if (content.includes('&lt;') && !content.includes('&lt;')) content = decodeHtmlEntities(content);
-            if (!content.includes('<p>') && !content.includes('<br>') && !content.includes('<div>')) content = content.replace(/\n/g, '<br>');
-            div.innerHTML = content;
-            textarea.value = content;
+        
+        if (!div || !textarea) return;
+        
+        let content = htmlContent || "";
+        
+        // Decodifica entidades se necessário
+        if (content.includes('&lt;') && !content.includes('<')) {
+            content = decodeHtmlEntities(content);
         }
+        
+        // Converte quebras de linha para <br> se necessário
+        if (!content.includes('<p>') && !content.includes('<br>') && !content.includes('<div>')) {
+            content = content.replace(/\n/g, '<br>');
+        }
+        
+        div.innerHTML = content;
+        textarea.value = content;
     }
+
+    /**
+     * Sincroniza conteúdo do editor visual para o textarea oculto
+     * @param {string} baseId - ID base do editor
+     */
     function syncRichText(baseId) {
         const div = document.getElementById('div_' + baseId);
         const textarea = document.getElementById(baseId);
-        if (div && textarea) textarea.value = div.innerHTML;
+        
+        if (div && textarea) {
+            textarea.value = div.innerHTML;
+        }
     }
 
+    // ============================================================================
+    // FUNÇÕES DE VISIBILIDADE E CONFIGURAÇÃO
+    // ============================================================================
+
+    /**
+     * Configura visibilidade dos formulários baseado no tipo de documento selecionado
+     * @param {string} tipoSelecionado - Tipo de documento selecionado
+     */
+    function configurarVisibilidade(tipoSelecionado) {
+        const elementos = {
+            btn: document.getElementById('btn_submit_geral'),
+            diligencia: document.getElementById('form_diligencia_container'),
+            certidaoCorset: document.getElementById('form_certidao_corset_container'),
+            despachoCorset: document.getElementById('form_despacho_corset_container'),
+            oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
+            despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
+            areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
+            areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container')
+        };
+        
+        // Esconde todos os elementos
+        Object.values(elementos).forEach(el => {
+            if (el) el.classList.add('d-none');
+        });
+        
+        // Remove required dos campos de servidor
+        ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.required = false;
+        });
+        
+        if (!tipoSelecionado) return;
+        
+        const config = DOC_CONFIG[tipoSelecionado];
+        if (!config) return;
+        
+
+        // Mostra botão de submit
+        if (elementos.btn) elementos.btn.classList.remove('d-none');
+        
+        // Configura campos obrigatórios
+        if (config.needs_servidor_data) {
+            ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.required = true;
+            });
+        }
+        
+        // Mostra container específico
+        const containerEspecifico = document.getElementById(config.container_id);
+        if (containerEspecifico) {
+            containerEspecifico.classList.remove('d-none');
+        }
+        
+        // Executa lógica específica para cada tipo de documento
+        executarLogicaEspecificaDocumento(tipoSelecionado);
+    }
+
+    /**
+     * Executa lógica específica para cada tipo de documento
+     * @param {string} tipoSelecionado - Tipo de documento
+     */
+    function executarLogicaEspecificaDocumento(tipoSelecionado) {
+        switch (tipoSelecionado) {
+            case 'diligencia':
+                carregarTextoDiligencia();
+                break;
+                
+            case 'certidao_corset':
+                resetarCertidaoCorset();
+                break;
+                
+            case 'despacho_corset':
+                resetarDespachoCorset();
+                break;
+                
+            case 'despacho_goiasprev':
+                resetarConfiguracaoGoiasprev();
+                break;
+                
+            case 'oficio_compulsoria':
+                resetarConfiguracaoOficioCompulsoria();
+                break;
+            
+            case 'tabela_carga_horaria':
+                // 1. Reset internal state (clear table, hide content)
+                resetarCargaHoraria();
+                
+                // 2. Check if we have a Vinculo selected
+                const vinculo = document.getElementById('vinculo_interessado');
+                const selectDoc = document.getElementById('tipo_documento_selecao');
+                
+                if (vinculo && vinculo.value) {
+                    // 3. Show the main container explicitly (just in case)
+                    const container = document.getElementById('form_tabela_carga_horaria_container');
+                    if(container) container.classList.remove('d-none');
+                    
+                    // 4. Trigger the load automatically
+                    carregarDadosCargaHoraria();
+                } else {
+                    // Error handling
+                    alert("Por favor, selecione um Vínculo (CPF) antes de escolher este documento.");
+                    marcarCampoInvalido(vinculo);
+                    if(selectDoc) selectDoc.value = ""; // Reset selection
+                    configurarVisibilidade(""); // Hide everything
+                }
+                break;
+                    // --- ADDED THIS BLOCK ---
+            case 'planilha_carga_horaria':
+                const vinculoPlanilha = document.getElementById('vinculo_interessado');
+                const selectDocPlanilha = document.getElementById('tipo_documento_selecao');
+
+                if (vinculoPlanilha && vinculoPlanilha.value) {
+                    // Call the calculation function
+                    calcularPlanilhaMediaGlobal();
+                } else {
+                    alert("Por favor, selecione um Vínculo (CPF) antes de escolher este documento.");
+                    marcarCampoInvalido(vinculoPlanilha);
+                    if(selectDocPlanilha) selectDocPlanilha.value = ""; 
+                    configurarVisibilidade(""); 
+                }
+                break;
+        }
+    }
+
+    /**
+     * Carrega texto para diligência
+     */
+    function carregarTextoDiligencia() {
+        if (!validarCamposObrigatorios(['cpf_interessado_doc', 'vinculo_interessado'])) {
+            return;
+        }
+        
+        const container = document.getElementById('container_declaracoes');
+        if (container) container.innerHTML = "";
+        
+        setRichText('texto_introdutorio_display', "");
+    }
+
+    /**
+     * Valida campos obrigatórios
+     * @param {string[]} idsCampos - IDs dos campos a validar
+     * @returns {boolean} True se todos os campos são válidos
+     */
+    function validarCamposObrigatorios(idsCampos) {
+        let todosValidos = true;
+        
+        idsCampos.forEach(id => {
+            const campo = document.getElementById(id);
+            if (!campo || !campo.value.trim()) {
+                marcarCampoInvalido(campo);
+                todosValidos = false;
+            }
+        });
+        
+        return todosValidos;
+    }
+
+    /**
+     * Marca campo como inválido e adiciona listener para remover marcação
+     * @param {HTMLElement} campo - Elemento do campo
+     */
+    function marcarCampoInvalido(campo) {
+        if (!campo) return;
+        campo.classList.add('is-invalid', 'border-danger');
+        
+        // Remove the red border as soon as the user types/changes
+        const eventType = campo.tagName === 'SELECT' ? 'change' : 'input';
+        campo.addEventListener(eventType, function() {
+            this.classList.remove('is-invalid', 'border-danger');
+        }, {once: true});
+        
+        campo.focus();
+    }
+
+    /**
+     * Valida campos obrigatórios
+     * 
+     * 
+     */
+    function resetarCertidaoCorset() {
+        const select = document.getElementById('tipo_certidao_corset_sub');
+        if(select) select.value = "";
+        setRichText('texto_certidao_corset_intro', "");
+        resetarSituacoesCorset();
+    }
+
+    /**
+     * Valida campos obrigatórios
+     * 
+     * 
+     */
+    function resetarDespachoCorset() {
+        const select = document.getElementById('tipo_despacho_corset_sub');
+        if(select) select.value = "";
+        setRichText('texto_despacho_corset_intro', "");
+    }
+
+    /**
+     * Reseta configuração do GOIASPREV
+     */
+    function resetarConfiguracaoGoiasprev() {
+        const tipoArt = document.getElementById('tipo_artigo_goiasprev');
+        if (tipoArt) tipoArt.value = "";
+        
+        const contOutro = document.getElementById('container_outro_artigo_goiasprev');
+        if (contOutro) contOutro.classList.add('d-none');
+        
+        const outroTxt = document.getElementById('outro_artigo_goiasprev_texto');
+        if (outroTxt) outroTxt.value = "";
+        
+        setRichText('texto_goiasprev_intro', "");
+        
+        CURRENT_GOIASPREV_INTRO_KEY = "";
+        atualizarDespachoGoiasprevIntro();
+    }
+
+    /**
+     * Reseta configuração do Oficio Compulsória
+     */
+    function resetarConfiguracaoOficioCompulsoria() {
+        // Reset Texto Introdutório
+        setRichText('texto_oficio_compulsoria_intro', "");
+        carregarTextoOficioCompulsoria();
+    }
+
+    /**
+     * Carrega o texto do Oficio Compulsória
+     */
+    function carregarTextoOficioCompulsoria() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+        const processoInput = document.getElementById('numero_processo_doc'); 
+        const selectPrincipal = document.getElementById('tipo_documento_selecao');
+
+        // 1. Validação de PROCESSO (Apenas Modo Manual)
+        if (MODO_CRIACAO_MANUAL) {
+            if (!processoInput || !processoInput.value.trim()) {
+                marcarCampoInvalido(processoInput);
+                // Reset the dropdown so the user stays on the form to fix it
+                if (selectPrincipal) selectPrincipal.value = ""; 
+                return; 
+            }
+        }
+
+        // 2. Validação de CPF (Sempre)
+        if (!cpfInput || !cpfInput.value.trim()) {
+            marcarCampoInvalido(cpfInput);
+            if (selectPrincipal) selectPrincipal.value = "";
+            return;
+        }
+        
+        // 3. Validação de Vínculo (Sempre)
+        if (vinculoSelect && !vinculoSelect.value) {
+            marcarCampoInvalido(vinculoSelect);
+            if (selectPrincipal) selectPrincipal.value = "";
+            return;
+        }
+
+        // --- SUCCESS: Load the text ---
+        const key = 'texto_aposentadoria_compulsoria'; 
+        CURRENT_OFICIO_KEY = key;
+        
+        let texto = GLOBAL_TEMPLATES[key] || "";
+        
+        texto = texto.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                     .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF")
+                     .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                     .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                     .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                     .replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre || "CRE")
+                     .replace(/{NUMERO_PROCESSO}/g, processoInput.value || "{PROCESSO}");
+
+        setRichText('texto_oficio_compulsoria_intro', texto);
+        
+        // Reset and Add Line
+        const containerDecl = document.getElementById('container_declaracoes_oficio');
+        if(containerDecl) {
+            containerDecl.innerHTML = ""; 
+            if (typeof adicionarLinhaDeclaracao === 'function') {
+                adicionarLinhaDeclaracao('container_declaracoes_oficio');
+            }
+        }
+    }
+
+    /*
+    * Função para resetar o formulário de carga horária
+    */
+    function resetarCargaHoraria() {
+        const conteudo = document.getElementById('conteudo_carga_horaria');
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        const jsonInput = document.getElementById('tabela_carga_horaria_json');
+        const loading = document.getElementById('loading_ch');
+
+        // Hide inner content (table) so we can show loading spinner
+        if (conteudo) conteudo.classList.add('d-none');
+        
+        // Clear data
+        if (tbody) tbody.innerHTML = '';
+        if (jsonInput) jsonInput.value = '';
+        
+        // Hide spinner (it will be shown by carregarDadosCargaHoraria)
+        if (loading) loading.classList.add('d-none');
+        
+        // NOTE: We do NOT hide 'form_tabela_carga_horaria_container' here because
+        // configurarVisibilidade() handles the main container visibility.
+    }
+
+    /*
+     * Função para filtrar opções do seletor de tipo de documento
+     * @param {string} modo - 'manual' para Certidão Corset, 'tabela' para Diligência
+     */
+    function filtrarOpcoesDocumento(modo) {
+        const select = document.getElementById('tipo_documento_selecao');
+        if (!select) return;
+
+        if (!select.dataset.originalHtml) {
+            select.dataset.originalHtml = select.innerHTML;
+        }
+        select.innerHTML = select.dataset.originalHtml;
+
+        if (modo === 'manual') {
+            const options = select.querySelectorAll('option');
+            options.forEach(opt => {
+                if (opt.value !== 'certidao_corset' && opt.value !== '') opt.remove();
+            });
+            // Auto-select certidao_corset
+            select.value = 'certidao_corset';
+        } else if (modo === 'tabela') {
+            const options = select.querySelectorAll('option');
+            options.forEach(opt => {
+                if (opt.value === 'certidao_corset') opt.remove();
+            });
+            // Don't auto-select anything
+            select.value = "";
+        }
+    }
+
+    /*
+     * Função para abrir o modal de criação de documento em modo manual (Certidão Corset)
+     */
+    function abrirModalDocumentoManual() {
+        MODO_CRIACAO_MANUAL = true;
+        resetarEstadoModal();
+
+        // 2. Filtra para mostrar apenas Certidão
+        filtrarOpcoesDocumento('manual');
+
+        // 3. Define valor padrão para Unidade
+        const campoIdUnidade = document.getElementById('id_unidade_processo');
+        if (campoIdUnidade) campoIdUnidade.value = "16095";
+        
+        // 4. Limpa o campo Processo (já que é manual)
+        const campoProcesso = document.getElementById('numero_processo_doc');
+        if (campoProcesso) {
+            campoProcesso.value = "";
+            campoProcesso.readOnly = false;
+            campoProcesso.classList.remove('bg-light');
+        }
+
+        // 5. ESCONDE O SELETOR DE TIPO (Pois já sabemos que é Certidão)
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if(containerTipo) containerTipo.classList.add('d-none'); 
+
+        // 6. Seleciona Automaticamente e Prepara Formulário
+        const selectDoc = document.getElementById('tipo_documento_selecao');
+        if (selectDoc) {
+            selectDoc.value = 'certidao_corset';
+            // Força a visibilidade do formulário de Certidão
+            configurarVisibilidade('certidao_corset');
+        }
+    }
+    
+    /*
+     * Função para abrir o modal de criação de documento com dados preenchidos
+     * @param {string} numeroProcesso - Número do processo a ser preenchido
+     * @param {string} interessados - Nome dos interessados a ser preenchido
+     * @param {string} unidadeRaw - Unidade bruta (ex: "Unidade XYZ - 12345")
+     */
+    function setDocumentoItem(numeroProcesso, interessados, unidadeRaw) {
+        MODO_CRIACAO_MANUAL = false;
+        // 1. Limpa tudo primeiro
+        resetarEstadoModal();
+
+        // 2. Filtra para remover Certidão (mantém Diligência)
+        filtrarOpcoesDocumento('tabela');
+
+        // 3. PREENCHIMENTO COM PROCESSO E NOME
+        const campoProcesso = document.getElementById('numero_processo_doc');
+        if (campoProcesso) {
+            campoProcesso.value = numeroProcesso;
+            campoProcesso.readOnly = true;
+            campoProcesso.classList.add('bg-light');
+        }
+
+        // B. Preenche Unidade ID
+        const campoIdUnidade = document.getElementById('id_unidade_processo');
+        if (campoIdUnidade && unidadeRaw) {
+            const partes = unidadeRaw.toString().split('-');
+            if (partes.length > 1) campoIdUnidade.value = partes[partes.length - 1].trim();
+            else campoIdUnidade.value = unidadeRaw.toString().replace(/\D/g, '');
+        }
+        
+        // C. Preenche Nome no Header se existir
+        const headerNome = document.getElementById("header_nome_interessado");
+        if (headerNome && interessados && interessados !== 'None') {
+            headerNome.innerText = interessados;
+            headerNome.classList.remove('d-none');
+        }
+        
+        // 4. MOSTRA O SELETOR DE TIPO IMEDIATAMENTE (Table mode)
+        const containerTipo = document.getElementById('container_tipo_documento');
+        if(containerTipo) {
+            containerTipo.classList.remove('d-none');
+        } else {
+        }
+
+        // 5. Abre o modal programaticamente (garante que os campos já estejam preenchidos)
+        try {
+            const modalEl = document.getElementById('modalCriarDocumento');
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            } else {
+                console.warn('modalCriarDocumento element not found');
+            }
+        } catch (err) {
+            console.error('Erro ao abrir modal programaticamente:', err);
+        }
+    }
+
+    // Atualiza o texto do Despacho Corset
     function atualizarDespachoCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_despacho_corset_sub');
         const cpfInput = document.getElementById('cpf_interessado_doc');
@@ -584,84 +1216,7 @@
         setRichText('texto_despacho_corset_intro', textoBase);
     }
 
-    function resetarDespachoCorset() {
-        const select = document.getElementById('tipo_despacho_corset_sub');
-        if(select) select.value = "";
-        setRichText('texto_despacho_corset_intro', "");
-    }
-
-    function resetarCertidaoCorset() {
-        const select = document.getElementById('tipo_certidao_corset_sub');
-        if(select) select.value = "";
-        setRichText('texto_certidao_corset_intro', "");
-        resetarSituacoesCorset();
-    }
-
-    function configurarVisibilidade(tipoSelecionado) {
-        const btn = document.getElementById('btn_submit_geral');
-        const areaDiligencia = document.getElementById('form_diligencia_container');
-        const areaCertidaoCorset = document.getElementById('form_certidao_corset_container');
-        const areaDespachoCorset = document.getElementById('form_despacho_corset_container');
-        const areaOficioCompulsoria = document.getElementById('form_oficio_compulsoria_container'); // <--- NOVO
-        const areaDespachoGoiasprev = document.getElementById('form_despacho_goiasprev_container');
-
-        // Esconde tudo
-        if (btn) btn.classList.add('d-none');
-        if (areaDiligencia) areaDiligencia.classList.add('d-none');
-        if (areaCertidaoCorset) areaCertidaoCorset.classList.add('d-none');
-        if (areaDespachoCorset) areaDespachoCorset.classList.add('d-none');
-        if (areaOficioCompulsoria) areaOficioCompulsoria.classList.add('d-none'); // <--- NOVO
-        if (areaDespachoGoiasprev) areaDespachoGoiasprev.classList.add('d-none');
-
-        ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
-            const el = document.getElementById(id); 
-            if (el) el.required = false; 
-        });
-
-        if (!tipoSelecionado) return;
-
-        const config = DOC_CONFIG[tipoSelecionado];
-        if (config) {
-            if (btn) btn.classList.remove('d-none');
-            
-            if (config.needs_servidor_data) {
-                ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => { 
-                    const el = document.getElementById(id); 
-                    if (el) el.required = true; 
-                });
-            }
-
-            const containerEspecifico = document.getElementById(config.container_id);
-            if (containerEspecifico) containerEspecifico.classList.remove('d-none');
-            
-            // Lógica Específica por Tipo
-            if (tipoSelecionado === 'diligencia') {
-                carregarTextoDiligencia();
-            } else if (tipoSelecionado === 'certidao_corset') {
-                resetarCertidaoCorset();
-            } else if (tipoSelecionado === 'despacho_corset') {
-                resetarDespachoCorset();
-            } else if (tipoSelecionado === 'despacho_goiasprev') {
-                // Reset the artigo selection and OUTRO field each time the user selects this document type
-                const tipoArt = document.getElementById('tipo_artigo_goiasprev');
-                if (tipoArt) tipoArt.value = "";
-                const contOutro = document.getElementById('container_outro_artigo_goiasprev');
-                if (contOutro) contOutro.classList.add('d-none');
-                const outroTxt = document.getElementById('outro_artigo_goiasprev_texto');
-                if (outroTxt) outroTxt.value = "";
-                // Reset Texto Introdutório
-                setRichText('texto_goiasprev_intro', "");
-                // Ensure the template is (re)loaded into the visual area
-                try { CURRENT_GOIASPREV_INTRO_KEY = ""; atualizarDespachoGoiasprevIntro(); } catch (e) { console.warn('Erro ao inicializar GOIASPREV:', e); }
-            } else if (tipoSelecionado === 'oficio_compulsoria') { // <--- NOVO
-                // Reset Texto Introdutório
-                setRichText('texto_oficio_compulsoria_intro', "");
-                carregarTextoOficioCompulsoria();
-            }
-        }
-    }
-
-    // --- HELPER PARA APLICAR TEMPLATE (MANTIDO, MAS REVISADO) ---
+    // --- HELPER PARA APLICAR TEMPLATE ---
     function aplicarTemplate(key, targetId) {
         // Verifica se a chave existe nos templates carregados
         let texto = "";
@@ -697,80 +1252,63 @@
         setRichText(targetId, texto);
     }
 
+    // Listener for the Despacho Input
+    const inputDespachoCertidao = document.getElementById('num_despacho_certidao');
+    if (inputDespachoCertidao) {
+        inputDespachoCertidao.addEventListener('input', function() {
+            // Remove error style
+            this.classList.remove('is-invalid', 'border-danger');
+            // Update text to replace {N°_EVENTO_DESPACHO} with the typed value
+            atualizarCertidaoCorsetIntro();
+        });
+    }
+
+    // Listener for the LP Event Input
+    const inputEventoLP = document.getElementById('num_evento_lp');
+    if (inputEventoLP) {
+        inputEventoLP.addEventListener('input', function() {
+            // Remove error style
+            this.classList.remove('is-invalid', 'border-danger');
+            // Update text to replace placeholder with typed value
+            atualizarCertidaoCorsetIntro();
+        });
+    }
+
+    // Função principal para atualizar o texto de introdução da Certidão Corset
     function atualizarCertidaoCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_certidao_corset_sub');
         const cpfInput = document.getElementById('cpf_interessado_doc');
         const vinculoSelect = document.getElementById('vinculo_interessado');
-        const processoInput = document.getElementById('numero_processo_doc'); // <--- NOVO
+        const processoInput = document.getElementById('numero_processo_doc');
+        
+        // Inputs specific to subtypes
+        const inputDespacho = document.getElementById('num_despacho_certidao');
+        const inputEventoLP = document.getElementById('num_evento_lp'); // <--- NEW
         
         const containerPadrao = document.getElementById('container_despacho_padrao');
         const containerLP = document.getElementById('container_campos_lp');
 
         // 1. Validação de CPF
         if (!cpfInput || !cpfInput.value.trim()) {
-            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
-            cpfInput.classList.add('is-invalid', 'border-danger');
-            
-            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
-            cpfInput.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
-
-            // 3. Reseta o select que disparou a função
+            marcarCampoInvalido(cpfInput);
             if (elSubTipo) elSubTipo.value = "";
-            
-            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
-            cpfInput.focus();
-            
-            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
-            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
-            
             return;
         }
         
         // 2. Validação de Vínculo
         if (vinculoSelect && !vinculoSelect.value) {
-            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
-            vinculoSelect.classList.add('is-invalid', 'border-danger');
-            
-            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
-            vinculoSelect.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
-
-            // 3. Reseta o select que disparou a função
+            marcarCampoInvalido(vinculoSelect);
             if (elSubTipo) elSubTipo.value = "";
-            
-            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
-            vinculoSelect.focus();
-            
-            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
-            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
-            
             return;
         }
 
-        // 3. Validação de Processo (Exclusivo para Certidão)
-
-        if (!processoInput || !processoInput.value.trim()) {
-            // 1. Deixa a borda vermelha e adiciona ícone de erro (padrão Bootstrap)
-            processoInput.classList.add('is-invalid', 'border-danger');
-            
-            // 2. Adiciona um listener para REMOVER o vermelho assim que o usuário digitar algo
-            processoInput.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true}); // {once: true} faz o listener se autodestruir após o primeiro uso
-
-            // 3. Reseta o select que disparou a função
-            if (elSubTipo) elSubTipo.value = "";
-            
-            // 4. Foca no campo e faz uma pequena animação de "shake" (opcional, mas legal)
-            processoInput.focus();
-            
-            // (Opcional) Se você quiser MUITO um alerta de texto, use SweetAlert2 se tiver:
-            // Swal.fire('Atenção', 'Preencha o número do Processo antes de continuar.', 'error');
-            
-            return;
+        // 3. Validação de Processo (Exclusivo para Certidão Manual)
+        if (MODO_CRIACAO_MANUAL) { 
+            if (!processoInput || !processoInput.value.trim()) {
+                marcarCampoInvalido(processoInput);
+                if (elSubTipo) elSubTipo.value = "";
+                return;
+            }
         }
 
         if (!elSubTipo) return;
@@ -780,14 +1318,30 @@
         if (subTipo === 'lp') {
             if(containerPadrao) containerPadrao.classList.add('d-none');
             if(containerLP) containerLP.classList.remove('d-none');
-            document.getElementById('num_despacho_certidao').value = "";
+            if(inputDespacho) inputDespacho.value = ""; // Clear the other input
         } else {
             if(containerPadrao) containerPadrao.classList.remove('d-none');
             if(containerLP) containerLP.classList.add('d-none');
-            document.getElementById('num_evento_lp').value = "";
+            if(inputEventoLP) inputEventoLP.value = ""; // Clear the other input
         }
 
-        // --- Seleção da Chave (tenta várias chaves possíveis para compatibilidade)
+        // --- VALIDATION BLOCKS (Non-Blocking) ---
+        
+        // A. Validation for Aposentadoria (Despacho)
+        if (subTipo === 'aposentadoria') {
+            if (inputDespacho && !inputDespacho.value.trim()) {
+                marcarCampoInvalido(inputDespacho);
+            }
+        }
+        
+        // B. Validation for Licença Prêmio (Evento LP) <--- NEW BLOCK
+        if (subTipo === 'lp') {
+            if (inputEventoLP && !inputEventoLP.value.trim()) {
+                marcarCampoInvalido(inputEventoLP);
+            }
+        }
+
+        // --- Seleção da Chave ---
         let templateKey = "";
         const preferMap = {
             'aposentadoria': ['certidao_texto_aposentadoria_fixo', 'certidao_corset'],
@@ -805,7 +1359,6 @@
 
         // --- Recupera Texto ---
         let textoBase = GLOBAL_TEMPLATES && GLOBAL_TEMPLATES[templateKey] ? GLOBAL_TEMPLATES[templateKey] : "";
-        // Se por algum motivo não encontrou no primeiro conjunto, tenta chaves alternativas adicionais
         if (!textoBase) {
             if (subTipo === 'aposentadoria' && GLOBAL_TEMPLATES['certidao_corset']) textoBase = GLOBAL_TEMPLATES['certidao_corset'];
             else if (subTipo === 'lp' && GLOBAL_TEMPLATES['certidao_corset_lp']) textoBase = GLOBAL_TEMPLATES['certidao_corset_lp'];
@@ -821,13 +1374,14 @@
 
         // --- Substituições Específicas ---
         if (subTipo === 'aposentadoria') {
-            const numDespacho = document.getElementById('num_despacho_certidao').value;
+            const numDespacho = inputDespacho ? inputDespacho.value : "";
             const textoSubstituicao = numDespacho ? numDespacho : "{N°_EVENTO_DESPACHO}";
             textoBase = textoBase.replace(/{N°_EVENTO_DESPACHO}/g, textoSubstituicao);
             textoBase = textoBase.replace(/{NUM_DESPACHO}/g, textoSubstituicao);
         } 
         else if (subTipo === 'lp') {
-            const eventoLP = document.getElementById('num_evento_lp').value;
+            const eventoLP = inputEventoLP ? inputEventoLP.value : "";
+            // If empty, show placeholder. If typed, show formatted text.
             const textoSubstituicao = eventoLP ? `Despacho nº [GERADO] (${eventoLP})` : "{DESPACHO_CERTIDAO_LP}";
             textoBase = textoBase.replace(/{DESPACHO_CERTIDAO_LP}/g, textoSubstituicao);
         }
@@ -842,7 +1396,7 @@
         });
     }
 
-    // CORSET MANTIDO
+    // Atualiza o texto introdutório do CORSET
     function atualizarCorsetIntro() {
         const elSubTipo = document.getElementById('tipo_corset_sub');
         if (!elSubTipo) return;
@@ -861,6 +1415,7 @@
         situacoes.forEach(select => { const idUnico = select.id.replace('select_situacao_', ''); atualizarSituacaoCorset(select, idUnico); });
     }
 
+    // Adiciona uma nova situação ao CORSET
     function adicionarSituacaoCorset() {
         const container = document.getElementById('container_situacoes_corset');
         if (!container) return;
@@ -931,6 +1486,7 @@
         container.insertAdjacentHTML('beforeend', html);
     }
 
+    // Atualiza o texto da situação do CORSET
     function atualizarSituacaoCorset(selectElement, idUnico) {
         const templateKey = selectElement.value;
         const btnEditHtml = document.getElementById(`btn_edit_html_${idUnico}`);
@@ -1000,8 +1556,13 @@
         setRichText(`texto_situacao_${idUnico}`, texto);
     }
     
-    function removerSituacaoCorset(idUnico) { const box = document.getElementById(`box_situacao_${idUnico}`); if (box) box.remove(); }
-    function resetarSituacoesCorset() { const container = document.getElementById('container_situacoes_corset'); if (container) { container.innerHTML = ""; adicionarSituacaoCorset(); } }
+    // Reseta todas as situação do CORSET
+    function removerSituacaoCorset(idUnico) {
+        const box = document.getElementById(`box_situacao_${idUnico}`);
+        if (box) box.remove();
+    }
+    
+    // Carregar texto inicial do CORSET
     function carregarTextoCorset() { 
         // Ajustado para trabalhar com a Certidão/CORSET
         const selectCorset = document.getElementById('tipo_certidao_corset_sub');
@@ -1013,117 +1574,7 @@
         resetarSituacoesCorset(); 
     }
 
-    function carregarTextoDiligencia() {
-        const cpfInput = document.getElementById('cpf_interessado_doc');
-        const vinculoSelect = document.getElementById('vinculo_interessado');
-        const selectPrincipal = document.getElementById('tipo_documento_selecao');
-
-        // 1. Validação de CPF
-        if (!cpfInput || !cpfInput.value.trim()) {
-            cpfInput.classList.add('is-invalid', 'border-danger');
-            cpfInput.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true});
-
-            if (selectPrincipal) selectPrincipal.value = "";
-            configurarVisibilidade("");
-            cpfInput.focus();
-            return;
-        }
-
-        // 2. Validação de Vínculo
-        if (vinculoSelect && !vinculoSelect.value) {
-            vinculoSelect.classList.add('is-invalid', 'border-danger');
-            vinculoSelect.addEventListener('change', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true});
-
-            if (selectPrincipal) selectPrincipal.value = "";
-            configurarVisibilidade("");
-            vinculoSelect.focus();
-            return;
-        }
-
-        // 3. Se passou nas validações, reseta o formulário
-        const container = document.getElementById('container_declaracoes');
-        if (container) container.innerHTML = "";
-        setRichText('texto_introdutorio_display', "");
-    }
-
-    function carregarTextoOficioCompulsoria() {
-        const cpfInput = document.getElementById('cpf_interessado_doc');
-        const vinculoSelect = document.getElementById('vinculo_interessado');
-        const processoInput = document.getElementById('numero_processo_doc'); // Adicionei validação de processo também, se quiser
-        
-        // O elemento que deve ser resetado se der erro é o seletor principal
-        const selectPrincipal = document.getElementById('tipo_documento_selecao');
-
-        // 1. Validação de PROCESSO (Recomendado adicionar também)
-        if (!processoInput || !processoInput.value.trim()) {
-            processoInput.classList.add('is-invalid', 'border-danger');
-            processoInput.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true});
-
-            if (selectPrincipal) selectPrincipal.value = ""; // Reseta para "Selecione..."
-            configurarVisibilidade(""); // Esconde o formulário
-            processoInput.focus();
-            return;
-        }
-
-        // 2. Validação de CPF
-        if (!cpfInput || !cpfInput.value.trim()) {
-            cpfInput.classList.add('is-invalid', 'border-danger');
-            cpfInput.addEventListener('input', function() {
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true});
-
-            if (selectPrincipal) selectPrincipal.value = "";
-            configurarVisibilidade("");
-            cpfInput.focus();
-            return;
-        }
-        
-        // 3. Validação de Vínculo
-        if (vinculoSelect && !vinculoSelect.value) {
-            vinculoSelect.classList.add('is-invalid', 'border-danger');
-            vinculoSelect.addEventListener('change', function() { // Change para select
-                this.classList.remove('is-invalid', 'border-danger');
-            }, {once: true});
-
-            if (selectPrincipal) selectPrincipal.value = "";
-            configurarVisibilidade("");
-            vinculoSelect.focus();
-            return;
-        }
-
-        // --- Se passou nas validações, carrega o texto ---
-
-        const key = 'texto_aposentadoria_compulsoria'; 
-        CURRENT_OFICIO_KEY = key;
-        
-        let texto = GLOBAL_TEMPLATES[key] || "";
-        
-        texto = texto.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
-                     .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF")
-                     .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
-                     .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
-                     .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
-                     .replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre || "CRE")
-                     .replace(/{NUMERO_PROCESSO}/g, processoInput.value || "{PROCESSO}");
-
-        setRichText('texto_oficio_compulsoria_intro', texto);
-        
-        // Reseta e ADICIONA UMA LINHA PADRÃO
-        const containerDecl = document.getElementById('container_declaracoes_oficio');
-        if(containerDecl) {
-            containerDecl.innerHTML = ""; // Limpa anteriores
-            // Adiciona uma linha nova automaticamente
-            adicionarLinhaDeclaracao('container_declaracoes_oficio');
-        }
-    }
-
-    // --- AJUSTE NO MODAL DE EDIÇÃO ---
+    // Modal de Edição do Texto Introdutório do CORSET
     function abrirModalEdicaoCorset(tipo) { 
         // Support multiple contexts: certidao, despacho, diligencia
         // Helper: check select element for required subtype when multiple options exist
@@ -1180,13 +1631,20 @@
         }
     }
 
-    function abrirModalEdicaoSituacao(idUnico) { const select = document.getElementById(`select_situacao_${idUnico}`); const key = select.value; if (!key) return; prepararModal(key, `texto_situacao_${idUnico}`, true); }
+    // Modal de Edição de Situação do CORSET
+    function abrirModalEdicaoSituacao(idUnico) {
+        const select = document.getElementById(`select_situacao_${idUnico}`);
+        const key = select.value; if (!key) return;
+        prepararModal(key, `texto_situacao_${idUnico}`, true);
+    }
 
+    // Modal de Edição de Ofício
     function abrirModalEdicaoOficio() {
         if(!CURRENT_OFICIO_KEY) return;
         prepararModal(CURRENT_OFICIO_KEY, 'texto_oficio_compulsoria_intro', true);
     }
 
+    // Adicionar Nova caixa de seleção de Declaração
     function adicionarLinhaDeclaracao(containerId) {
         // Se não passar ID, usa o padrão antigo (Diligência)
         if (!containerId) containerId = 'container_declaracoes';
@@ -1365,6 +1823,7 @@
         setRichText('texto_introdutorio_display', textoBase);
     }
 
+    // Gera o texto automático para Atos de Disposição
     function gerarTextoAtos(idUnico) {
         const lista = document.getElementById(`lista_anos_atos_${idUnico}`);
         const inputOrgao = document.getElementById(`orgao_atos_${idUnico}`);
@@ -1399,6 +1858,7 @@
         setRichText(`detalhe_${idUnico}`, textoFinal);
     }
 
+    // Adiciona um novo ano na lista de Atos
     function adicionarAnoAtos(idUnico) {
         const lista = document.getElementById(`lista_anos_atos_${idUnico}`);
         if(!lista) return;
@@ -1424,6 +1884,7 @@
         gerarTextoAtos(idUnico);
     }
 
+    // Cria a área de controle de Atos dinamicamente
     function criarAreaControleAtos(selectElement, idUnico) {
         // Procura onde inserir (após o row do select)
         const cardBody = selectElement.closest('.card-body');
@@ -1456,6 +1917,7 @@
         adicionarAnoAtos(idUnico);
     }
 
+    // Atualiza o detalhe da declaração com base na seleção
     function atualizarDetalheDeclaracao(selectElement, idUnico) {
         const btnEdit = document.getElementById(`btn_edit_${idUnico}`);
         const areaFreq = document.getElementById(`area_freq_${idUnico}`);
@@ -1503,6 +1965,7 @@
 
     // FUNÇÕES DE FREQUÊNCIA COLETIVA
 
+    // Adiciona uma nova linha de ano com seleção de meses
     function adicionarAnoFreq(idUnico) {
         const lista = document.getElementById(`lista_anos_${idUnico}`);
         if(!lista) return;
@@ -1564,6 +2027,7 @@
         gerarTextoFrequencia(idUnico);
     }
 
+    // Mostra ou esconde os checkboxes de meses conforme a seleção
     function toggleMesesFreq(idAno) {
         const linha = document.getElementById(`linha_ano_${idAno}`);
         const select = linha.querySelector('select');
@@ -1576,6 +2040,7 @@
         }
     }
 
+    // Gera o texto descritivo baseado nos anos e meses selecionados
     function gerarTextoFrequencia(idUnico) {
         const lista = document.getElementById(`lista_anos_${idUnico}`);
         if(!lista) return;
@@ -1762,7 +2227,7 @@
         setRichText(`detalhe_${idUnico}`, textoFinal);
     }
 
-    // RESTO DAS FUNÇÕES MANTIDAS: abrirModalEdicao, salvarTemplate, etc.
+    // FUNÇÃO PARA ABRIR O MODAL DE EDIÇÃO
     function abrirModalEdicao(idUnico) {
         const select = document.getElementById(`select_${idUnico}`);
         const tipo = select.value;
@@ -1770,8 +2235,16 @@
         prepararModal(tipo, idUnico, false);
     }
 
-    function abrirModalEdicaoIntro() { if (!CURRENT_INTRO_KEY) { alert("Selecione um tipo de aposentadoria primeiro."); return; } prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true); }
+    // FUNÇÃO PARA ABRIR O MODAL DE EDIÇÃO DO TEXTO INTRODUTÓRIO
+    function abrirModalEdicaoIntro() {
+        if (!CURRENT_INTRO_KEY) {
+            alert("Selecione um tipo de aposentadoria primeiro.");
+            return;
+        }
+        prepararModal(CURRENT_INTRO_KEY, 'texto_introdutorio_display', true);
+    }
     
+    // FUNÇÃO PARA PREPARAR E ABRIR O MODAL DE EDIÇÃO
     function prepararModal(key, idRef, isIntro) { 
         // Save meta
         document.getElementById('edit_template_key').value = key;
@@ -1835,6 +2308,7 @@
         editorModalInstance.show();
     }
 
+    // FUNÇÃO PARA FECHAR O MODAL DE EDIÇÃO
     function fecharModalEditor() {
         if (editorModalInstance) {
             editorModalInstance.hide();
@@ -1846,6 +2320,7 @@
         }
     }   
 
+    // FUNÇÃO PARA SALVAR TEMPLATE PERSONALIZADO
     async function salvarTemplatePersonalizado() {
         const key = document.getElementById('edit_template_key').value;
         const idRef = document.getElementById('edit_row_id').value;
@@ -1927,30 +2402,35 @@
         }
     }
 
-    function autoResizeTextarea(element) { if(element && element.style) { element.style.height = 'auto'; element.style.height = element.scrollHeight + 'px'; } }
-    function removerLinhaDeclaracao(id) { const box = document.getElementById(`box_${id}`); if (box) box.remove(); }
-    function resetarDeclaracoes() { const container = document.getElementById('container_declaracoes'); if (container) { container.innerHTML = ""; adicionarLinhaDeclaracao(); } }
-    
-
-    function resetarAposentadoria() {
-        const elTipo = document.getElementById('tipo_aposentadoria');
-        const areaLicenca = document.getElementById('area_licenca_premio');
-        const camposLicenca = document.getElementById('campos_licenca_premio');
-        const radioNao = document.getElementById('lp_nao');
-
-        if(elTipo) elTipo.value = "";
-        
-        // Esconde a área da pergunta e os campos extras
-        if(areaLicenca) areaLicenca.classList.add('d-none');
-        if(camposLicenca) camposLicenca.classList.add('d-none');
-        
-        // Reseta o rádio para "Não"
-        if(radioNao) radioNao.checked = true;
-        setRichText('texto_introdutorio_display', "");
-        setRichText('texto_corset_intro', "");
-        DADOS_CACHE = { nome: "{NOME}", cre: "{COORDENACAO_REGIONAL}", cargo: "{CARGO}", lotacao: "{LOTACAO}", cpf_servidor: "{CPF_SERVIDOR}" };
+    /**
+     * Auto-ajusta altura de textarea
+     * @param {HTML TextAreaElement} element - Elemento textarea
+     */ 
+    function autoResizeTextarea(element) {
+        if(element && element.style) {
+            element.style.height = 'auto';
+            element.style.height = element.scrollHeight + 'px';
+        }
     }
 
+    // FUNÇÃO PARA ADICIONAR LINHA DE DECLARAÇÃO
+    function removerLinhaDeclaracao(id) {
+        const box = document.getElementById(`box_${id}`);
+        if (box) box.remove();
+    }
+
+    // FUNÇÃO PARA RESETAR TODAS AS DECLARAÇÕES
+    function resetarDeclaracoes() {
+        const container = document.getElementById('container_declaracoes');
+        if (container) {
+            container.innerHTML = "";
+            adicionarLinhaDeclaracao();
+        }
+    }
+
+
+
+    // EVENTO DE MUDANÇA DO VÍNCULO DO INTERESSADO
     const vinculoSelect = document.getElementById('vinculo_interessado');
     if (vinculoSelect) {
         vinculoSelect.addEventListener('change', async function() {
@@ -1963,7 +2443,13 @@
                 
                 document.getElementById('display_lotacao_interessado').innerText = "";
                 document.getElementById('lotacao_interessado_doc').value = "";
+
+                document.getElementById('display_servico_publico_interessado').innerText = "";
+                document.getElementById('servico_publico_interessado_doc').value = "";
                 
+                document.getElementById('display_idade_interessado').innerText = "";
+                document.getElementById('idade_interessado_doc').value = "";
+
                 // >>> 1. LIMPA O CONTAINER DE OCORRÊNCIAS SE LIMPAR O VÍNCULO <<<
                 const containerOc = document.getElementById('container_ocorrencias_vinculo');
                 if(containerOc) containerOc.innerHTML = '';
@@ -2010,6 +2496,22 @@
                     document.getElementById('display_lotacao_interessado').innerText = nomeLotacao; 
                     document.getElementById('lotacao_interessado_doc').value = nomeLotacao;         
 
+                    // 3.1 UPDATE IDADE E TEMPO DE SERVIÇO (Visual + Hidden)
+                    try {
+                        const idadeVal = data.idade || data.age || "";
+                        const tempoVal = data.tempo_de_servico || data.tempo_servico || data.tempo_servico_publico || data.tempo || "";
+
+                        const spanIdade = document.getElementById('display_idade_interessado');
+                        const inputIdade = document.getElementById('idade_interessado_doc');
+                        if (spanIdade) spanIdade.innerText = idadeVal ? String(idadeVal) : '-';
+                        if (inputIdade) inputIdade.value = idadeVal ? String(idadeVal) : '';
+
+                        const spanTempo = document.getElementById('display_servico_publico_interessado');
+                        const inputTempo = document.getElementById('servico_publico_interessado_doc');
+                        if (spanTempo) spanTempo.innerText = tempoVal ? String(tempoVal) : '-';
+                        if (inputTempo) inputTempo.value = tempoVal ? String(tempoVal) : '';
+                    } catch (e) { console.warn('Erro ao aplicar idade/tempo de serviço:', e); }
+
                     // 4. Update Document Texts
                     const tipoDoc = document.getElementById('tipo_documento_selecao').value;
                     if (tipoDoc === 'diligencia') atualizarLogicaAposentadoria();
@@ -2019,6 +2521,11 @@
                         // Reseta a chave para forçar o recarregamento do template com os novos dados (idade, vinculo, etc)
                         CURRENT_GOIASPREV_INTRO_KEY = ""; 
                         atualizarDespachoGoiasprevIntro();
+                    }
+
+                    const inputCargo = document.getElementById('cargo_servidor_hidden');
+                    if (inputCargo) {
+                        inputCargo.value = DADOS_CACHE.cargo;
                     }
 
                     // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
@@ -2134,8 +2641,7 @@
         resultsContainer.innerHTML = htmlContent;
     }
 
-    // --- FUNÇÕES DE OCORRÊNCIAS (NOVO) ---
-
+    // FUNÇÃO PARA CARREGAR OCORRÊNCIAS DO VÍNCULO SELECIONADO
     async function carregarOcorrencias(vinculoId) {
         const container = document.getElementById('container_ocorrencias_vinculo');
         if (!container) return;
@@ -2164,6 +2670,7 @@
         }
     }
 
+    // FUNÇÃO PARA RENDERIZAR AS TABELAS DE OCORRÊNCIAS
     function renderizarTabelasOcorrencias(dados) {
         const container = document.getElementById('container_ocorrencias_vinculo');
         if (!container) return;
@@ -2288,10 +2795,11 @@
         container.innerHTML = html;
     }
 
+    // VARIÁVEL DE CONTROLE DE CARGA
     let carregandoUnidades = false;
 
     /**
-     * FUNÇÃO 1: Carrega as unidades no Select
+     * Carrega as unidades no Select
      */
     async function carregarUnidadesAtualizacao() {
         if (carregandoUnidades) return;
@@ -2432,9 +2940,13 @@
     // LÓGICA UNIFICADA: TABELA DE PROCESSOS (SEM ATRIBUIÇÃO & GERAL)
     // ==========================================================================
 
+    // Variáveis de controle
     let UNIDADE_ATUAL = "";
+
+    // Modo inicial é pendências
     let MODO_ATUAL = "pendencias"; 
 
+    // Função ao selecionar unidade
     function aoSelecionarUnidade(unidade) {
         if (!unidade) return;
         UNIDADE_ATUAL = unidade;
@@ -2448,6 +2960,7 @@
         carregarTabelaUnificada();
     }
 
+    // Função para alternar modo de visualização
     function alternarModoVisualizacao(novoModo) {
         if (MODO_ATUAL === novoModo) return;
         MODO_ATUAL = novoModo;
@@ -2455,6 +2968,7 @@
         carregarTabelaUnificada();
     }
 
+    // Função para atualizar estilo dos botões e títulos
     function atualizarEstiloBotoes() {
         const btnPend = document.getElementById('btnProcessosSemAtribuicao');
         const btnGeral = document.getElementById('btnProcessosGeral');
@@ -2491,6 +3005,7 @@
         }
     }
 
+    // Função para carregar a tabela unificada
     async function carregarTabelaUnificada() {
         const container = document.getElementById('containerTabelaPendencias');
         const tbody = document.getElementById('tbodyPendencias');
@@ -2500,6 +3015,29 @@
 
         container.classList.remove('d-none');
         tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Carregando dados...</td></tr>';
+
+        // ADD: filtro UI (Ano>Mes>Dia) — será criado/atualizado aqui
+        let filtroWrapper = document.getElementById('filtroDataWrapper');
+        if (!filtroWrapper) {
+            filtroWrapper = document.createElement('div');
+            filtroWrapper.id = 'filtroDataWrapper';
+            filtroWrapper.className = 'd-flex gap-2 mb-2 align-items-center';
+            filtroWrapper.innerHTML = `
+                <div class="small text-muted">Filtrar Data Autuação:</div>
+                <select id="filtroAno" class="form-select form-select-sm" style="width:150px;"></select>
+                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:140px;"></select>
+                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:120px;"></select>
+                <button type="button" id="btnLimparFiltroDatas" class="btn btn-sm btn-outline-secondary ms-2 d-none">Limpar</button>
+                <div id="contadorFiltro" class="ms-3 small text-primary fw-bold"></div>
+            `;
+            container.insertBefore(filtroWrapper, container.querySelector('.table-responsive'));
+        }
+
+        const filtroAno = document.getElementById('filtroAno');
+        const filtroMes = document.getElementById('filtroMes');
+        const filtroDia = document.getElementById('filtroDia');
+        const btnLimparFiltro = document.getElementById('btnLimparFiltroDatas');
+        const contadorFiltro = document.getElementById('contadorFiltro');
 
         // 1. DEFINE CABEÇALHOS E ROTA
         let urlRota = "";
@@ -2511,8 +3049,9 @@
                 <tr>
                     <th style="width: 10%;" class="text-center">Data Autuação</th>
                     <th style="width: 15%;" class="text-center">Processo</th>
-                    <th style="width: 35%;">Interessados</th>
-                    <th style="width: 30%;">Selecione o Servidor</th>
+                    <th style="width: 25%;">Interessados</th>
+                    <th style="width: 15%;" class="text-center">Marcadores</th>
+                    <th style="width: 25%;">Selecione o Servidor</th>
                     <th style="width: 10%;" class="text-center">Ações</th>
                 </tr>`;
         } else {
@@ -2522,8 +3061,9 @@
                 <tr>
                     <th style="width: 10%;" class="text-center">Data Autuação</th>
                     <th style="width: 15%;" class="text-center">Processo</th>
-                    <th style="width: 50%;">Interessados</th>
-                    <th style="width: 25%;">Atribuição</th>
+                    <th style="width: 40%;">Interessados</th>
+                    <th style="width: 15%;" class="text-center">Marcadores</th>
+                    <th style="width: 20%;">Atribuição</th>
                 </tr>`;
         }
 
@@ -2557,61 +3097,189 @@
             const data = await response.json();
 
             if (data.status === 'success' && Array.isArray(data.lista)) {
+                // cache for filtering
+                window.LAST_TABLE_DATA = data.lista;
+
                 tbody.innerHTML = ''; 
 
                 if (data.lista.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="${MODO_ATUAL === 'pendencias' ? 5 : 4}" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Nenhum processo encontrado.</td></tr>`;
+                    contadorFiltro.innerText = '';
                     return;
                 }
 
-                data.lista.forEach(p => {
-                    const interessadosLimpo = (p.interessados === 'null' || !p.interessados) ? '' : p.interessados;
-                    const tr = document.createElement('tr');
-
-                    if (MODO_ATUAL === 'pendencias') {
-                        // --- RENDERIZAÇÃO PENDÊNCIAS (Com Select e Botão) ---
-                        const safeId = p.processo.replace(/[^a-zA-Z0-9]/g, '_');
-                        const selectId = `select_servidor_${safeId}`;
-                        
-                        tr.innerHTML = `
-                            <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
-                            <td class="fw-bold text-center align-middle text-nowrap">${p.processo}</td>
-                            <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                            <td class="align-middle">
-                                <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
-                            </td>
-                            <td class="text-center align-middle">
-                                <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', '${selectId}', this)" title="Atribuir Processo">
-                                    <i class="bi bi-check-lg"></i>
-                                </button>
-                            </td>
-                        `;
-                    } else {
-                        // --- RENDERIZAÇÃO GERAL (Apenas Texto e Atribuição) ---
-                        
-                        // 1. TRATAMENTO ROBUSTO DE STRING
-                        let textoAtribuicao = p.atribuicao;
-
-                        // Se existir texto, substitui o \xa0 (u00A0) por espaço normal e remove excessos
-                        if (textoAtribuicao) {
-                            textoAtribuicao = textoAtribuicao.replace(/\u00A0/g, ' ').trim();
-                        }
-
-                        // 2. LÓGICA DE EXIBIÇÃO
-                        // Se depois do trim() sobrou algo, usa o texto. Se ficou vazio, usa o HTML de "Sem atribuição".
-                        const atribuicaoDisplay = textoAtribuicao 
-                            ? textoAtribuicao 
-                            : '<span class="text-muted fst-italic">Sem atribuição</span>';
-                        
-                        tr.innerHTML = `
-                            <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
-                            <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
-                            <td class="align-middle"><div class="busca-interessado" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                            <td class="align-middle fw-bold text-primary buscar-atribuicao">${atribuicaoDisplay}</td>
-                        `;
+                // build date index { year: { month: Set(days) } }
+                const dateIndex = {};
+                function parseToYMD(str) {
+                    if (!str) return null;
+                    str = String(str).trim();
+                    // ISO YYYY-MM-DD
+                    const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (iso) return { y: iso[1], m: iso[2], d: iso[3] };
+                    // BR DD/MM/YYYY
+                    const br = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+                    if (br) return { y: br[3], m: br[2], d: br[1] };
+                    // fallback Date
+                    const dt = new Date(str);
+                    if (!isNaN(dt.getTime())) {
+                        const y = dt.getFullYear();
+                        const m = (`0${dt.getMonth()+1}`).slice(-2);
+                        const d = (`0${dt.getDate()}`).slice(-2);
+                        return { y: String(y), m, d };
                     }
-                    tbody.appendChild(tr);
+                    return null;
+                }
+
+                data.lista.forEach(p => {
+                    const ymd = parseToYMD(p.data_autuacao);
+                    if (!ymd) return;
+                    if (!dateIndex[ymd.y]) dateIndex[ymd.y] = {};
+                    if (!dateIndex[ymd.y][ymd.m]) dateIndex[ymd.y][ymd.m] = new Set();
+                    dateIndex[ymd.y][ymd.m].add(ymd.d);
                 });
+
+                // populate year select
+                const years = Object.keys(dateIndex).sort((a,b)=>b-a);
+                filtroAno.innerHTML = '<option value="" selected>Todos os anos</option>' + years.map(y=>`<option value="${y}">${y}</option>`).join('');
+                filtroMes.innerHTML = '';
+                filtroDia.innerHTML = '';
+                filtroMes.classList.add('d-none');
+                filtroDia.classList.add('d-none');
+                btnLimparFiltro.classList.add('d-none');
+                contadorFiltro.innerText = '';
+
+                // render helper
+                function renderRows(rows) {
+                    tbody.innerHTML = '';
+                    rows.forEach(p => {
+                        const interessadosLimpo = (p.interessados === 'null' || !p.interessados) ? '' : p.interessados;
+                        const tr = document.createElement('tr');
+
+                        if (MODO_ATUAL === 'pendencias') {
+                            const safeId = p.processo.replace(/[^a-zA-Z0-9]/g, '_');
+                            const selectId = `select_servidor_${safeId}`;
+                            tr.innerHTML = `
+                                <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
+                                <td class="fw-bold text-center align-middle text-nowrap">${p.processo}</td>
+                                <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
+                                <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${p.marcadores || ''}</div></td>
+                                <td class="align-middle">
+                                    <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', '${selectId}', this)" title="Atribuir Processo">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </td>
+                            `;
+                        } else {
+                            let textoAtribuicao = p.atribuicao;
+                            if (textoAtribuicao) textoAtribuicao = textoAtribuicao.replace(/\u00A0/g, ' ').trim();
+                            const atribuicaoDisplay = textoAtribuicao ? textoAtribuicao : '<span class="text-muted fst-italic">Sem atribuição</span>';
+                            tr.innerHTML = `
+                                <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
+                                <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
+                                <td class="align-middle"><div class="busca-interessado" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
+                                <td class="align-middle"><div class="busca-marcadores" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${p.marcadores || ''}</div></td>
+                                <td class="align-middle fw-bold text-primary buscar-atribuicao">${atribuicaoDisplay}</td>
+                            `;
+                        }
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // initial render (all rows)
+                renderRows(window.LAST_TABLE_DATA);
+                contadorFiltro.innerText = `${window.LAST_TABLE_DATA.length} registro${window.LAST_TABLE_DATA.length !== 1 ? 's' : ''}`;
+
+                // filter application
+                function applyDateFilters() {
+                    const selY = filtroAno.value;
+                    const selM = filtroMes.value;
+                    const selD = filtroDia.value;
+
+                    let filtrados = window.LAST_TABLE_DATA.slice();
+                    if (selY) filtrados = filtrados.filter(p => {
+                        const ymd = parseToYMD(p.data_autuacao);
+                        return ymd && ymd.y === selY;
+                    });
+                    if (selM) filtrados = filtrados.filter(p => {
+                        const ymd = parseToYMD(p.data_autuacao);
+                        return ymd && ymd.m === selM;
+                    });
+                    if (selD) filtrados = filtrados.filter(p => {
+                        const ymd = parseToYMD(p.data_autuacao);
+                        return ymd && ymd.d === selD;
+                    });
+
+                    renderRows(filtrados);
+                    contadorFiltro.innerText = `${filtrados.length} registro${filtrados.length !== 1 ? 's' : ''}`;
+                }
+
+                // events
+                filtroAno.onchange = function() {
+                    const y = this.value;
+                    filtroMes.innerHTML = '';
+                    filtroDia.innerHTML = '';
+                    filtroMes.classList.add('d-none');
+                    filtroDia.classList.add('d-none');
+                    btnLimparFiltro.classList.add('d-none');
+
+                    if (!y) {
+                        applyDateFilters();
+                        return;
+                    }
+
+                    const months = Object.keys(dateIndex[y] || {}).sort();
+                    if (months.length === 0) {
+                        applyDateFilters();
+                        return;
+                    }
+
+                    filtroMes.innerHTML = '<option value="" selected>Todos os meses</option>' + months.map(m=>{
+                        const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+                        const idx = parseInt(m,10)-1;
+                        const label = monthNames[idx] ? `${m} - ${monthNames[idx]}` : m;
+                        return `<option value="${m}">${label}</option>`;
+                    }).join('');
+
+                    filtroMes.classList.remove('d-none');
+                    btnLimparFiltro.classList.remove('d-none');
+                    applyDateFilters();
+                };
+
+                filtroMes.onchange = function() {
+                    const y = filtroAno.value;
+                    const m = this.value;
+                    filtroDia.innerHTML = '';
+                    filtroDia.classList.add('d-none');
+
+                    if (!m) {
+                        applyDateFilters();
+                        return;
+                    }
+
+                    const daysSet = dateIndex[y] && dateIndex[y][m] ? Array.from(dateIndex[y][m]).sort() : [];
+                    if (daysSet.length === 0) { applyDateFilters(); return; }
+
+                    filtroDia.innerHTML = '<option value="" selected>Todos os dias</option>' + daysSet.map(d=>`<option value="${d}">${d}</option>`).join('');
+                    filtroDia.classList.remove('d-none');
+                    applyDateFilters();
+                };
+
+                filtroDia.onchange = function() { applyDateFilters(); };
+
+                btnLimparFiltro.onclick = function() {
+                    filtroAno.value = '';
+                    filtroMes.value = '';
+                    filtroDia.value = '';
+                    filtroMes.classList.add('d-none');
+                    filtroDia.classList.add('d-none');
+                    btnLimparFiltro.classList.add('d-none');
+                    contadorFiltro.innerText = '';
+                    renderRows(window.LAST_TABLE_DATA);
+                };
+
             } else {
                 tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Erro ao carregar dados.</td></tr>`;
             }
@@ -2621,7 +3289,7 @@
         }
     }
 
-    // --- FUNÇÃO DE FILTRO (CLIENT-SIDE) ---
+    // Função para filtrar a tabela geral
     function filtrarTabelaGeral() {
         const input = document.getElementById('inputBuscaGeral');
         if (!input) return; // Segurança caso o input não exista
@@ -2661,6 +3329,7 @@
         }
     });
 
+    // Variável de controle para evitar recarga desnecessária
     function verificarOutroArtigoGoiasprev() {
         const select = document.getElementById('tipo_artigo_goiasprev');
         const containerOutro = document.getElementById('container_outro_artigo_goiasprev');
@@ -2678,6 +3347,7 @@
         atualizarDespachoGoiasprevIntro();
     }
 
+    // Texto introdutório do Despacho GOIASPREV
     function atualizarDespachoGoiasprevIntro() {
         const templateKey = 'texto_despacho_goiasprev'; 
         
@@ -2747,6 +3417,7 @@
         syncRichText('texto_goiasprev_intro');
     }
 
+    // Função para abrir o modal de edição do Despacho GOIASPREV
     function abrirModalEdicaoGoiasprev() {
         if (!ALLOW_EDIT_HTML) return;
         const key = CURRENT_GOIASPREV_INTRO_KEY || 'texto_despacho_goiasprev';
@@ -2754,35 +3425,37 @@
         prepararModal(key, 'texto_goiasprev_intro', true);
     }
 
-</script>
+    // Spinner behavior for the "Atualizar Dados" submit button inside the update modal
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('formAtualizarSEI');
+        const btn = document.getElementById('btnConfirmarAtualizacao');
+        const spinner = document.getElementById('spinner_confirmar_atualizacao');
 
-<script>
-// Spinner behavior for the "Atualizar Dados" submit button inside the update modal
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('formAtualizarSEI');
-    const btn = document.getElementById('btnConfirmarAtualizacao');
-    const spinner = document.getElementById('spinner_confirmar_atualizacao');
+        if (!form || !btn) return;
 
-    if (!form || !btn) return;
-
-    form.addEventListener('submit', function () {
-        try {
-            btn.disabled = true;
-            if (spinner) spinner.classList.remove('d-none');
-            const icon = btn.querySelector('.btn-icon'); if (icon) icon.classList.add('d-none');
-            const text = btn.querySelector('.btn-text'); if (text) text.textContent = 'Atualizando...';
-        } catch (e) { console.warn('Erro ao ativar spinner:', e); }
+        form.addEventListener('submit', function () {
+            try {
+                btn.disabled = true;
+                if (spinner) spinner.classList.remove('d-none');
+                const icon = btn.querySelector('.btn-icon'); if (icon) icon.classList.add('d-none');
+                const text = btn.querySelector('.btn-text'); if (text) text.textContent = 'Atualizando...';
+            } catch (e) { console.warn('Erro ao ativar spinner:', e); }
+        });
     });
-});
 
-    // HISTÓRICO FUNCIONAL
-    // Função para buscar dados (AJAX)
-    async function carregarDadosHistoricoFuncional() {
+    // ============================================================================
+    // MÓDULO CARGA HORÁRIA (separado por funcionalidade)
+    // ============================================================================
+
+    /**
+     * Carrega dados do histórico funcional para carga horária
+     */
+    async function carregarDadosCargaHoraria() {
         const vinculoId = document.getElementById('vinculo_interessado').value;
         if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
 
-        const loading = document.getElementById('loading_historico');
-        const conteudo = document.getElementById('conteudo_historico_funcional');
+        const loading = document.getElementById('loading_ch');
+        const conteudo = document.getElementById('conteudo_carga_horaria');
         const tbody = document.getElementById('tbody_carga_horaria_modal');
 
         loading.classList.remove('d-none');
@@ -2801,6 +3474,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 renderizarTabelaHistorico(data.anos, data.cargas_horarias);
                 loading.classList.add('d-none');
                 conteudo.classList.remove('d-none');
+                // ALSO Show the wrapper container if it exists
+                const containerWrapper = document.getElementById('form_tabela_carga_horaria_container');
+                if (containerWrapper) containerWrapper.classList.remove('d-none');
             } else {
                 alert("Erro: " + data.message);
                 loading.classList.add('d-none');
@@ -2823,11 +3499,31 @@ document.addEventListener('DOMContentLoaded', function() {
             
             let html = `<td class="text-center fw-bold bg-light">${ano}</td>`;
             dadosAno.forEach(valor => {
-                html += `<td class="text-center p-0 align-middle" contenteditable="true">${valor}</td>`;
+                let valorFormatado = valor;
+                if (valor && !isNaN(parseFloat(valor)) && valor !== '-') {
+                     let v = parseFloat(valor);
+                     if (Number.isInteger(v)) valorFormatado = v.toString();
+                     else valorFormatado = v.toFixed(2).replace('.', ',');
+                }
+
+                // ADICIONADO: onfocus="limparTracoAoFocar(this)"
+                html += `<td class="text-center p-0 align-middle" contenteditable="true" 
+                            onfocus="limparTracoAoFocar(this)" 
+                            onblur="formatarCelulaCargaHoraria(this)">${valorFormatado}</td>`;
             });
             tr.innerHTML = html;
             tbody.appendChild(tr);
         });
+    }
+
+    /**
+     * Limpa a célula se tiver apenas um traço quando o usuário clica
+     */
+    function limparTracoAoFocar(celula) {
+        const valor = celula.innerText.trim();
+        if (valor === '-') {
+            celula.innerText = ''; // Limpa para digitar
+        }
     }
 
     // Função para adicionar ano (Anterior/Posterior)
@@ -2835,8 +3531,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const tbody = document.getElementById('tbody_carga_horaria_modal');
         if (tbody.rows.length === 0) return;
 
-        const mesesVazios = Array(12).fill("-").map(v => `<td class="text-center p-0 align-middle" contenteditable="true">${v}</td>`).join('');
-        
+        const mesesVazios = Array(12).fill("-").map(v => 
+            `<td class="text-center p-0 align-middle" contenteditable="true" 
+                 onfocus="limparTracoAoFocar(this)" 
+                 onblur="formatarCelulaCargaHoraria(this)">${v}</td>`
+        ).join('');
+
         if (tipo === 'anterior') {
             const anoAtual = parseInt(tbody.firstElementChild.firstElementChild.innerText);
             const tr = document.createElement('tr');
@@ -2850,11 +3550,56 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    /**
+     * Formata o valor da célula ao sair do campo (onblur) e valida mínimo de 100
+     */
+    function formatarCelulaCargaHoraria(celula) {
+        let valorTexto = celula.innerText.trim();
+        
+        // Se o usuário deixou vazio, volta o traço "-" para ficar bonito na tabela
+        if (valorTexto === '') {
+            celula.innerText = '-';
+            celula.classList.remove('bg-danger', 'text-white'); // Remove erro se houver
+            return;
+        }
+
+        // 1. Limpa estilos anteriores de erro
+        celula.classList.remove('bg-danger', 'text-white', 'border-danger');
+        celula.title = ""; // Remove tooltip de erro
+
+        // Ignora textos especiais, vazio ou traço
+        if (!valorTexto || valorTexto === '-' || ['LIP', 'LAC', 'LPF'].includes(valorTexto.toUpperCase())) {
+            return;
+        }
+
+        // 2. Converte para número (aceita tanto ponto quanto vírgula)
+        let valorNumerico = parseFloat(valorTexto.replace(',', '.'));
+
+        if (!isNaN(valorNumerico)) {
+            // --- VALIDAÇÃO: MÍNIMO 100 ---
+            if (valorNumerico < 100) {
+                // Aplica estilo de erro visual
+                celula.classList.add('bg-danger', 'text-white');
+                celula.title = "Atenção: Carga horária inferior a 100 horas!";
+                
+                // Opcional: Alerta sonoro ou foco de volta (cuidado para não travar o usuário)
+                // alert("Atenção: O valor mínimo permitido é 100."); 
+            }
+
+            // --- FORMATAÇÃO VISUAL ---
+            if (Number.isInteger(valorNumerico)) {
+                celula.innerText = valorNumerico.toString(); // Ex: 200
+            } else {
+                celula.innerText = valorNumerico.toFixed(2).replace('.', ','); // Ex: 157,50
+            }
+        }
+    }
+
     // Capturar dados no Submit
     const form = document.getElementById('modalCriarDocumentoForm');
     if (form) {
         form.addEventListener('submit', function() {
-            if (document.getElementById('tipo_documento_selecao').value === 'historico_funcional') {
+            if (document.getElementById('tipo_documento_selecao').value === 'tabela_carga_horaria') {
                 const tbody = document.getElementById('tbody_carga_horaria_modal');
                 const dados = [];
                 
@@ -2867,31 +3612,380 @@ document.addEventListener('DOMContentLoaded', function() {
                     dados.push({ ano: ano, meses: meses });
                 }
                 // Salva no input hidden para o Python ler
-                document.getElementById('historico_funcional_json').value = JSON.stringify(dados);
+                document.getElementById('tabela_carga_horaria_json').value = JSON.stringify(dados);
             }
         });
     }
 
-</script>
-
-<script>
-// Ensure rich-text editors sync their hidden textareas before the modal form is submitted
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('modalCriarDocumentoForm');
-    if (!form) return;
-    form.addEventListener('submit', function() {
-        try {
-            const ids = [
-                'texto_introdutorio_display',
-                'texto_certidao_corset_intro',
-                'texto_despacho_corset_intro',
-                'texto_oficio_compulsoria_intro',
-                'texto_goiasprev_intro'
-            ];
-            ids.forEach(id => {
-                if (typeof syncRichText === 'function') syncRichText(id);
-            });
-        } catch (e) { console.warn('Erro ao sincronizar rich text antes do submit:', e); }
+    /**
+     * Configura sincronização de rich text antes do submit
+     */
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('modalCriarDocumentoForm');
+        if (!form) return;
+        form.addEventListener('submit', function() {
+            try {
+                const ids = [
+                    'texto_introdutorio_display',
+                    'texto_certidao_corset_intro',
+                    'texto_despacho_corset_intro',
+                    'texto_oficio_compulsoria_intro',
+                    'texto_goiasprev_intro'
+                ];
+                ids.forEach(id => {
+                    if (typeof syncRichText === 'function') syncRichText(id);
+                });
+            } catch (e) { console.warn('Erro ao sincronizar rich text antes do submit:', e); }
+        });
     });
-});
+
+    // ============================================================================
+    // MÓDULO PLANILHA DE CÁLCULO (EDITÁVEL)
+    // ============================================================================
+
+    async function calcularPlanilhaMediaGlobal() {
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
+
+        const loading = document.getElementById('loading_planilha_ch');
+        const conteudo = document.getElementById('conteudo_planilha_ch');
+        
+        loading.classList.remove('d-none');
+        conteudo.classList.add('d-none');
+
+        try {
+            console.log("Iniciando busca para vínculo:", vinculoId);
+
+            // 1. BUSCAR HISTÓRICO
+            const respHist = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_historico_funcional') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId })
+            });
+            
+            if (!respHist.ok) throw new Error(`Erro HTTP Histórico: ${respHist.status}`);
+            const dataHist = await respHist.json();
+            console.log("Dados Histórico recebidos:", dataHist);
+
+            // 2. BUSCAR DADOS FINANCEIROS
+            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId })
+            });
+
+            if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
+            const dataFin = await respFin.json();
+            console.log("Dados Financeiros recebidos:", dataFin);
+
+            // 3. VERIFICAÇÃO DE SUCESSO
+            if (dataHist.status === 'success' && dataFin.status === 'success') {
+                
+                // ORDEM IMPORTANTE:
+                // 1º Preenche os hidden inputs financeiros
+                preencherDadosFinanceiros(dataFin);
+
+                // 2º Inicializa a tabela (que vai disparar os cálculos usando os inputs acima)
+                inicializarTabelaEditavel(dataHist.anos, dataHist.cargas_horarias);
+                
+                loading.classList.add('d-none');
+                conteudo.classList.remove('d-none');
+            } else {
+                // Tratamento de erro específico
+                let msg = "Erro na validação dos dados:\n";
+                if (dataHist.status !== 'success') msg += "- Histórico: " + (dataHist.message || 'Erro desconhecido') + "\n";
+                if (dataFin.status !== 'success') msg += "- Financeiro: " + (dataFin.message || 'Erro desconhecido');
+                
+                alert(msg);
+                loading.classList.add('d-none');
+            }
+
+        } catch (e) {
+            console.error("Erro CRÍTICO no JS:", e);
+            alert("Erro técnico: " + e.message);
+            loading.classList.add('d-none');
+        }
+    }
+
+    function preencherDadosFinanceiros(data) {
+        console.log("Preenchendo dados financeiros...", data);
+
+        // Helper seguro
+        const setEl = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) {
+                if (el.tagName === 'SPAN' || el.tagName === 'DIV') el.innerText = val;
+                else el.value = val;
+            } else {
+                console.warn(`Elemento HTML não encontrado: ${id}`);
+            }
+        };
+
+        // 1. Exibir Cargo e Letra
+        const cargoNome = data.cargo_nome || data.cargo || "Não identificado"; // Tenta pegar cargo_nome primeiro
+        const letra = data.letra || "-";
+        
+        setEl('badge_cargo_encontrado', "Cargo: " + cargoNome);
+        setEl('badge_letra_encontrada', "Letra: " + letra);
+        setEl('fin_cargo_nome', cargoNome);
+        setEl('fin_letra', letra);
+
+        // 2. Vencimento Base 200h
+        const base200h = parseFloat(data.vencimento_base_200h) || 0;
+        
+        // Formatar visualmente
+        const elBaseInput = document.getElementById('vencimento_base_200h');
+        if (elBaseInput) {
+            elBaseInput.value = base200h.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+        }
+        
+        setEl('fin_vencimento_base_200h', base200h);
+
+        // 3. Quinquênio
+        const qqPercent = parseFloat(data.quinquenio_percentual) || 0;
+        setEl('qq_porcentagem_display', qqPercent); // Input visível (readonly)
+        setEl('fin_qq_porcentagem', qqPercent);     // Hidden input
+
+        // Dispara o cálculo final (agora seguro)
+        calcularTudoFinanceiro();
+    }
+
+    function calcularTudoFinanceiro() {
+        // --- 1. LEITURA SEGURA ---
+        const getVal = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return 0;
+            return parseFloat(el.value.replace(/\./g, '').replace(',', '.')) || 0;
+        };
+        const getFloat = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return 0;
+            return parseFloat(el.value) || 0;
+        };
+
+        // Inputs
+        const mediaGlobal = getVal('media_carga_horaria'); 
+        const base200h = getFloat('fin_vencimento_base_200h'); 
+        const qqPercent = getFloat('fin_qq_porcentagem'); 
+
+        // --- 2. CÁLCULOS ---
+        
+        // A. Hora Aula
+        let horaAula = 0;
+        if (base200h > 0) horaAula = base200h / 200;
+        
+        // B. Mensal
+        const vencimentoMensal = horaAula * mediaGlobal;
+        const valorQQMensal = vencimentoMensal * (qqPercent / 100);
+        const qtdQQ = Math.floor(qqPercent / 5); 
+
+        // C. Anual (x12)
+        const vencimentoAnual = vencimentoMensal * 12;
+        const valorQQAnual = valorQQMensal * 12;
+
+        // D. Totais
+        const totalGeralAnual = vencimentoAnual + valorQQAnual;
+        const mensalFinal = totalGeralAnual / 12;
+
+        // --- 3. ESCRITA SEGURA ---
+        const setVal = (id, val, decimals = 2) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        };
+        const setHidden = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val; 
+        };
+
+        // Atualiza Visuais
+        setVal('valor_hora_aula', horaAula, 5);
+        
+        // Seção 3 (Mensal)
+        setVal('vencimento_mensal_unico', vencimentoMensal);
+        
+        // Seção 4 (Anual)
+        setVal('vencimento_anual_integral', vencimentoAnual);
+        setVal('valor_quinquenio_anual', valorQQAnual);
+        
+        // Totais
+        setVal('total_geral_anual', totalGeralAnual);
+        setVal('valor_mensal_final', mensalFinal);
+        
+        const elQtd = document.getElementById('qq_qtd_display');
+        if(elQtd) elQtd.innerText = `${qtdQQ} Quinquênios`;
+
+        // Atualiza Hiddens
+        setHidden('fin_valor_hora_aula', horaAula);
+        setHidden('fin_vencimento_mensal', vencimentoMensal.toFixed(2));
+        setHidden('fin_vencimento_anual', vencimentoAnual.toFixed(2));
+        setHidden('fin_qq_valor_anual', valorQQAnual.toFixed(2));
+        setHidden('fin_total_geral', totalGeralAnual.toFixed(2));
+        setHidden('fin_valor_mensal', mensalFinal.toFixed(2));
+        setHidden('qq_quantidade_final', qtdQQ);
+    }
+
+    // --- HELPERS ---
+    function formatarBRL(valor) {
+        if (isNaN(valor)) return "0,00";
+        return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function parseMoeda(valorStr) {
+        if (!valorStr) return 0;
+        // Remove pontos de milhar e troca vírgula por ponto
+        return parseFloat(valorStr.replace(/\./g, '').replace(',', '.')) || 0;
+    }
+
+    function inicializarTabelaEditavel(anos, dadosCargas) {
+        // 1. Agrupar dados iniciais (igual antes)
+        let agrupamento = {};
+        anos.forEach(ano => {
+            const meses = dadosCargas[ano];
+            meses.forEach(valor => {
+                if (valor && !isNaN(parseFloat(valor)) && valor !== '-') {
+                    let num = parseFloat(valor);
+                    let chave = num.toFixed(2);
+                    if (!agrupamento[chave]) agrupamento[chave] = 0;
+                    agrupamento[chave]++;
+                }
+            });
+        });
+
+        // 2. Renderizar Tabela com Inputs
+        const tbody = document.getElementById('tbody_calculo_editavel');
+        tbody.innerHTML = '';
+
+        // Ordenar chaves decrescente
+        const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => parseFloat(b) - parseFloat(a));
+
+        chavesOrdenadas.forEach(ch => {
+            adicionarLinhaCalculo(ch, agrupamento[ch]);
+        });
+
+        // 3. Executar primeiro cálculo
+        recalcularPlanilha();
+    }
+
+    function adicionarLinhaCalculo(valorCH = '', qtdMeses = '') {
+        const tbody = document.getElementById('tbody_calculo_editavel');
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+            <td>
+                <input type="number" class="form-control form-control-sm input-ch" 
+                       value="${valorCH}" step="0.01" placeholder="0.00" oninput="recalcularPlanilha()">
+            </td>
+            <td>
+                <input type="number" class="form-control form-control-sm input-meses text-center" 
+                       value="${qtdMeses}" step="1" placeholder="0" oninput="recalcularPlanilha()">
+            </td>
+            <!-- CHANGE HERE: Added 'R$' -->
+            <td class="text-end align-middle fw-bold text-secondary cell-total">
+                R$ 0,00
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removerLinhaCalculo(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+        if(valorCH !== '') recalcularPlanilha(); 
+    }
+
+    function removerLinhaCalculo(btn) {
+        btn.closest('tr').remove();
+        recalcularPlanilha();
+    }
+
+    /*
+     * Recalcula toda a planilha e atualiza totais e médias
+    */
+    function recalcularPlanilha() {
+        const tbody = document.getElementById('tbody_calculo_editavel');
+        let totalMeses = 0;
+        let totalHoras = 0;
+        let detalhes = [];
+
+        const linhas = tbody.querySelectorAll('tr');
+        
+        linhas.forEach(tr => {
+            const inputCH = tr.querySelector('.input-ch');
+            const inputMeses = tr.querySelector('.input-meses');
+            const cellTotal = tr.querySelector('.cell-total');
+
+            const ch = parseFloat(inputCH.value) || 0;
+            const meses = parseInt(inputMeses.value) || 0;
+            
+            const subtotal = ch * meses;
+
+            // --- FIX 1: Format ROW with R$ ---
+            // "R$ " + value with thousands separator
+            cellTotal.innerText = "R$ " + subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            totalMeses += meses;
+            totalHoras += subtotal;
+
+            if (meses > 0) {
+                detalhes.push({
+                    carga_horaria: ch,
+                    qtd_meses: meses,
+                    total: subtotal
+                });
+            }
+        });
+
+        // --- FIX 2: Format FOOTER with R$ ---
+        document.getElementById('footer_total_meses').innerText = totalMeses;
+        document.getElementById('footer_total_horas').innerText = "R$ " + totalHoras.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // Calculate Media
+        let media = 0;
+        if (totalMeses > 0) {
+            media = totalHoras / totalMeses;
+        }
+
+        document.getElementById('media_carga_horaria').value = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        const dadosParaPython = {
+            detalhes: detalhes,
+            total_meses: totalMeses,
+            total_horas: totalHoras,
+            media_final: media
+        };
+        document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
+
+        calcularTudoFinanceiro(); 
+    }
+
+    // ============================================================================
+    // MÓDULO CÁLCULO FINANCEIRO (VENCIMENTO)
+    // ============================================================================
+
+    /**
+     * Formata input como Moeda BRL (R$ 1.234,56)
+     */
+    function formatarMoeda(elemento) {
+        let valor = elemento.value.replace(/\D/g, ""); // Remove tudo que não é dígito
+        
+        if (valor === "") {
+            elemento.value = "";
+            return;
+        }
+        
+        valor = (parseInt(valor) / 100).toFixed(2) + "";
+        valor = valor.replace(".", ",");
+        valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+        elemento.value = valor;
+    }
+
+    /**
+     * Converte string moeda "1.234,56" para float 1234.56
+     */
+    function parseMoeda(valorStr) {
+        if (!valorStr) return 0;
+        // Remove pontos de milhar e troca vírgula decimal por ponto
+        let limpo = valorStr.replace(/\./g, "").replace(",", ".");
+        return parseFloat(limpo) || 0;
+    }
 </script>

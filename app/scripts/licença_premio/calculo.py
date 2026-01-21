@@ -17,6 +17,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
 from app.config.requests import requests_session
 from app.config.config import create_context
 from app.config.db import db
+from app.models.base.Servidor import Servidor
 
 string_de_conexao = os.getenv('DATABASE_URI')
 engine = create_engine(string_de_conexao)
@@ -218,9 +219,15 @@ def normalizar_intervalos(lista):
 
 def calcular_quinquenios(df,usuario_id):
     try:
+        # Busca todas as datas de nascimento para atribuir idade dias aos servidores
+        cpfs_unicos = df['cpf'].unique().tolist()
+        servidores = Servidor.query.filter(Servidor.cpf.in_(cpfs_unicos)).all()
+        datas_nacimento_por_cpf = {servidor.cpf: servidor.data_nascimento for servidor in servidores}
+        
         tipo_cargo = None
         tempo_de_servico = None
         inicio_de_cargo = None
+        idade_dias = None
         #Percorre o dataframe
         for index,row in df.iterrows(): #df_filtrado
             if "Professor" in row['cargo']:
@@ -323,7 +330,9 @@ def calcular_quinquenios(df,usuario_id):
                             break
                         else:
                             total_dias = sum(licencas.values())
-                            fim = fim + relativedelta(days=total_dias)
+                   
+                    if not status=="INTERROMPIDO":
+                        fim = fim + relativedelta(days=total_dias)
 
                     #print(ordem,"º quinquenio")
                     #print(afast_cont," afastamento(s)")
@@ -385,8 +394,16 @@ def calcular_quinquenios(df,usuario_id):
             meses_lp_usufruidos = checar_lp_meses([vinculo_id])
             meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in quinquenio['status_q']]
             meses_adquiridos = len(meses_adquiridos)*3
-            diferenca = relativedelta(date.today(), inicio_de_cargo)
-            tempo_de_servico = diferenca.years + (diferenca.months / 12)
+            tempo_de_servico = (date.today() - inicio_de_cargo).days 
+            
+            # Idade dias do servidor
+            cpf_servidor = row['cpf']
+            data_nascimento = datas_nacimento_por_cpf.get(cpf_servidor)
+            
+            if data_nascimento:
+                idade_dias = (date.today() - data_nascimento).days
+            else:
+                idade_dias = None 
 
 
             yield {
@@ -396,6 +413,7 @@ def calcular_quinquenios(df,usuario_id):
                     "meses_adquiridos": meses_adquiridos,
                     "meses_usufruidos": meses_lp_usufruidos,
                     "tempo_de_servico": tempo_de_servico,
+                    "idade_dias": idade_dias,
                     "tipo_cargo": tipo_cargo,
                     'quinquenios':lista_quinquenios,
             }
@@ -468,25 +486,24 @@ def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
     
 
 if __name__ == "__main__":
-#     # Cria um contexto do Flask para accessar o banco de dados"
-#     app = create_context()
-#     with app.app_context():
+    # Cria um contexto do Flask para accessar o banco de dados
+    app = create_context()
+    with app.app_context():
 
+        # lista_vinculos = [241037 #255115
+        # ]
+       
+        #Filtra o dataframe
 
-    # lista_vinculos = [221125
-    # ]
-   
-    #Filtra o dataframe
+        #df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
+        #df=df[df['vinculo'].isin(lista_vinculos)]
 
-    #df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
-    #df=df[df['vinculo'].isin(lista_vinculos)]
-
-    usuario_id = 124  #UserID placeholder
-    #Envia pacotes de 100 em 100
-    tamanho_do_lote = 100
-    
-    #enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
-    enviar_em_lotes(df, usuario_id, tamanho_do_lote, requests_session)
+        usuario_id = 124  #UserID placeholder
+        #Envia pacotes de 100 em 100
+        tamanho_do_lote = 100
+        
+        #enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
+        enviar_em_lotes(df, usuario_id, tamanho_do_lote, requests_session)
 
 
 
