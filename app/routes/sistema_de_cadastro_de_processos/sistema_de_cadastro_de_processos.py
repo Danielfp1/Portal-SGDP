@@ -668,7 +668,8 @@ def listar_usuarios_unidade():
                 {"IdUsuario": "100095822", "Nome": "ROSILENE ALVES GOMES"},
                 {"IdUsuario": "100105258", "Nome": "RUTH MARCELINE PINTO BAPTISTA"},
                 {"IdUsuario": "100046829", "Nome": "SIMONE COUTINHO HADDAD"},
-                {"IdUsuario": "100081881", "Nome": "ENELY CANEDO GUIMARAES DOS SANTOS PINHEIRO"}
+                {"IdUsuario": "100081881", "Nome": "ENELY CANEDO GUIMARAES DOS SANTOS PINHEIRO"},
+                {"IdUsuario": "100021490", "Nome": "ELISANGELA SILVA MOREIRA"}
             ]
 
             return jsonify({"status": "success", "usuarios": lista_suap_06631})
@@ -837,9 +838,9 @@ def get_dados_vencimento_ch():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/atribuir_processo_sei", methods=["POST"])
+# @sistema_de_cadastro_de_processos_blueprint.route("/definir_marcador_sei", methods=["POST"])
 # @login_requerido()
-# def atribuir_processo_sei():
+# def definir_marcador_sei():
 #     """
 #     1. Chama API Externa para atribuir no SEI.
 #     2. Se sucesso, chama API Local para atualizar o banco.
@@ -863,13 +864,11 @@ def get_dados_vencimento_ch():
             
 #         # 1. Chama API Externa (SEI)
 #         payload_api = {
-#             "IdUnidade": id_unidade_sei,
-#             "ProtocoloProcedimento": processo,
-#             "IdUsuario": id_usuario,
+#             "IdUnidade": id_unidade_sei
 #         }
         
 #         resp = requests_session.post(
-#             "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+#             "https://sgdp.dev.educacao.go.gov.br/api/sei_api/listar_marcadores_unidade", # <<<<<< RETIRAR o .dev
 #             json=payload_api,
 #             timeout=10
 #         )
@@ -878,7 +877,7 @@ def get_dados_vencimento_ch():
 #             # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
             
 #             try:
-#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/definir_marcador"
                 
 #                 payload_local = {
 #                     "processo": processo,
