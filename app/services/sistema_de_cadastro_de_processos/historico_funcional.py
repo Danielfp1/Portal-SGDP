@@ -87,7 +87,7 @@ def enviar_media_carga_horaria_sei_service(cargas_horarias: list, processo: str,
                 "IdHipoteseLegal": "19",
                 "ConteudoSecoes": [
                     {"Nome": "Corpo do Texto", "Conteudo": template_limpo},
-                    {"Nome": "Data do Documento", "Conteudo": ''},
+                    {"Nome": "Data do documento", "Conteudo": ""},
                     {"Nome": 'Rodapé', 'Conteudo': ""}
                 ]
             }
