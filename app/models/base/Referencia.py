@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
+    from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
 
 # =================================================================================================================================================================
 # Model de Referencia
@@ -54,4 +55,5 @@ class Referencia(db.Model):
     convocacoes:                Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='referencia')
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates="referencia")
     cargas_horarias_referencias:Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='referencia')
-    salarios_minimos:          Mapped[List["SalarioMinimo"]] = db.relationship("SalarioMinimo", back_populates='referencia')
+    salarios_minimos:           Mapped[List["SalarioMinimo"]] = db.relationship("SalarioMinimo", back_populates='referencia')
+    estruturas_salariais:       Mapped[List["EstruturaSalarial"]] = db.relationship("EstruturaSalarial", back_populates='referencia')

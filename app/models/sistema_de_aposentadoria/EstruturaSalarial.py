@@ -18,7 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    pass
+    from app.models.base.Referencia import Referencia
     
 # =================================================================================================================================================================
 # Model de Atualizacao
@@ -34,6 +34,7 @@ class EstruturaSalarial(db.Model):
     cargo_id:                           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
     letra:                              Mapped[Optional[str]] = mapped_column(String(1))
     vencimento:                         Mapped[Optional[float]] = mapped_column()
+    referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # referência_id do vencimento.
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now)
 
@@ -41,3 +42,4 @@ class EstruturaSalarial(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
+    referencia:                          Mapped["Referencia"] = db.relationship("Referencia", back_populates='estruturas_salariais')
