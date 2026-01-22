@@ -2973,7 +2973,8 @@
         const btnPend = document.getElementById('btnProcessosSemAtribuicao');
         const btnGeral = document.getElementById('btnProcessosGeral');
         const titulo = document.getElementById('tituloTabelaDinamico');
-        const containerBusca = document.getElementById('containerBuscaGeral');
+        const containerBuscaSemAtribuicao = document.getElementById('containerBuscaSemAtribuicao');
+        const containerBuscaGeral = document.getElementById('containerBuscaGeral');
         const containerBotoes = document.getElementById('containerBotoesAcao');
 
         if (MODO_ATUAL === 'pendencias') {
@@ -2983,9 +2984,15 @@
             
             titulo.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i> Processos sem Atribuição';
             
-            // Esconde busca, remove ms-auto da busca (se tiver) e garante ms-auto nos botões
-            containerBusca.classList.add('d-none');
-            containerBotoes.classList.add('ms-auto'); // Botões vão para a direita
+            // Mostra busca Sem Atribuição, esconde busca Geral
+            containerBuscaSemAtribuicao.classList.remove('d-none');
+            containerBuscaGeral.classList.add('d-none');
+            containerBotoes.classList.remove('ms-auto'); // Remove auto para dividir espaço com a busca
+            
+            // Limpa e foca na busca
+            const inputBusca = document.getElementById('inputBuscaSemAtribuicao');
+            inputBusca.value = '';
+            setTimeout(() => inputBusca.focus(), 100);
             
         } else {
             // --- MODO GERAL ---
@@ -2994,8 +3001,9 @@
 
             titulo.innerHTML = '<i class="bi bi-list-ul text-primary me-2"></i> Todos os Processos (Geral)';
             
-            // Mostra busca e ajusta layout
-            containerBusca.classList.remove('d-none');
+            // Esconde busca Sem Atribuição, mostra busca Geral
+            containerBuscaSemAtribuicao.classList.add('d-none');
+            containerBuscaGeral.classList.remove('d-none');
             containerBotoes.classList.remove('ms-auto'); // Remove auto para dividir espaço com a busca
             
             // Limpa e foca na busca
@@ -3025,8 +3033,8 @@
             filtroWrapper.innerHTML = `
                 <div class="small text-muted">Filtrar Data Autuação:</div>
                 <select id="filtroAno" class="form-select form-select-sm" style="width:150px;"></select>
-                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:140px;"></select>
-                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:120px;"></select>
+                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:150px;"></select>
+                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:150px;"></select>
                 <button type="button" id="btnLimparFiltroDatas" class="btn btn-sm btn-outline-secondary ms-2 d-none">Limpar</button>
                 <div id="contadorFiltro" class="ms-3 small text-primary fw-bold"></div>
             `;
@@ -3160,8 +3168,8 @@
                             const selectId = `select_servidor_${safeId}`;
                             tr.innerHTML = `
                                 <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
-                                <td class="fw-bold text-center align-middle text-nowrap">${p.processo}</td>
-                                <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
+                                <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
+                                <td class="align-middle busca-interessado"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
                                 <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${p.marcadores || ''}</div></td>
                                 <td class="align-middle">
                                     <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
@@ -3311,6 +3319,45 @@
 
                 // Lógica OR (||): Se encontrar em QUALQUER um dos três, mostra a linha
                 if (textoProcesso.includes(termo) || textoInteressado.includes(termo) || textoAtribuicao.includes(termo)) {
+                    linha.classList.remove('d-none');
+                } else {
+                    linha.classList.add('d-none');
+                }
+            }
+        });
+    }
+
+    // Função para filtrar a tabela sem atribuição
+    function filtrarTabelaSemAtribuicao() {
+        const input = document.getElementById('inputBuscaSemAtribuicao');
+        if (!input) return; 
+        
+        const termo = input.value.toLowerCase();
+        const linhas = document.querySelectorAll('#tbodyPendencias tr');
+
+        linhas.forEach(linha => {
+            // 1. Seleciona as células de texto
+            const celulaProcesso = linha.querySelector('.busca-processo');
+            const celulaInteressado = linha.querySelector('.busca-interessado');
+            
+            // 2. IMPORTANTE: Seleciona a célula de atribuição para verificar se está vazia
+            const celulaAtribuicao = linha.querySelector('.buscar-atribuicao'); 
+            
+            if (celulaProcesso && celulaInteressado) {
+                const textoProcesso = celulaProcesso.textContent.toLowerCase();
+                const textoInteressado = celulaInteressado.textContent.toLowerCase();
+                
+                // 3. Verifica se a linha REALMENTE não tem atribuição
+                // (Assumindo que se o texto for vazio, não tem atribuição)
+                const textoAtribuicao = celulaAtribuicao ? celulaAtribuicao.textContent.trim() : '';
+                const ehSemAtribuicao = textoAtribuicao === ''; 
+
+                // 4. Lógica de Filtro:
+                // O texto deve bater com Processo OU Interessado...
+                const textoBate = textoProcesso.includes(termo) || textoInteressado.includes(termo);
+
+                // ...E a linha OBRIGATORIAMENTE deve ser "Sem Atribuição"
+                if (textoBate && ehSemAtribuicao) {
                     linha.classList.remove('d-none');
                 } else {
                     linha.classList.add('d-none');
