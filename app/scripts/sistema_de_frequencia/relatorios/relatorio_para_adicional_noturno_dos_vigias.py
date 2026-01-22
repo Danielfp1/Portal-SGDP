@@ -8,7 +8,7 @@ import sys
 from datetime import datetime, date
 import calendar
 import logging
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o path para importar módulos locais
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
 
 # Imports de terceiros
 import pandas as pd
@@ -53,8 +53,8 @@ if __name__ == "__main__":
             """, db.engine)
         
         # Busca os afastamentos do mês anterior
-        referencia_afastamentos = Referencia.query.filter(Referencia.mes == 11, Referencia.ano == 2025).first() # Afastamentos mes anterior
-        referencia_faltas = '2025-12' # faltas lançadas no mes corrente
+        referencia_afastamentos = Referencia.query.filter(Referencia.mes == 12, Referencia.ano == 2025).first() # Afastamentos mes anterior
+        referencia_faltas = '2026-1' # faltas lançadas no mes corrente
         mes = referencia_afastamentos.mes
         ano = referencia_afastamentos.ano
         num_days = calendar.monthrange(ano, mes)[1]
