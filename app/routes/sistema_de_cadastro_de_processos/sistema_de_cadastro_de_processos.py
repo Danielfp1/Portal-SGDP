@@ -646,32 +646,24 @@ def listar_usuarios_unidade():
 
         # CASO 1: Unidade 06631 (Lista Fixa)
         if id_unidade_sei == "06631":
-            lista_suap_06631 = [
-                {"IdUsuario": "100083843", "Nome": "DYANDRA DE MOURA NOGUEIRA"},
-                {"IdUsuario": "100053304", "Nome": "EMILIA PAULA DE OLIVEIRA"},
-                {"IdUsuario": "100101087", "Nome": "FELIPE MAIA FLORES ESSADO"},
-                {"IdUsuario": "100107776", "Nome": "FLAVIA CRISTIANE SARAIVA DE OLIVEIRA NEVES JALDIN BECKMANN"},
-                {"IdUsuario": "100021697", "Nome": "GLAUCIA PEREIRA SANTOS"},
-                {"IdUsuario": "100117115", "Nome": "GRACE PATRICIA GHANNAM"},
-                {"IdUsuario": "100002915", "Nome": "ILMA APARECIDA TEIXEIRA DE MACEDO AMARAL"},
-                {"IdUsuario": "100073557", "Nome": "JAQUELINE CARDOSO DA CRUZ"},
-                {"IdUsuario": "100008633", "Nome": "KAIQUE OLIVEIRA DE SOUZA"},
-                {"IdUsuario": "100022027", "Nome": "KETRY DE FREITAS BATISTA MONTEFUSCO"},
-                {"IdUsuario": "100022149", "Nome": "LUANA CRISTINA LIMA ALVES"},
-                {"IdUsuario": "100040660", "Nome": "LUCIA MARIA DE MESQUITA"},
-                {"IdUsuario": "100022230", "Nome": "LUZIA FERNANDES SILVA"},
-                {"IdUsuario": "100081037", "Nome": "MARIA BEATRIZ FERREIRA GOMES MARTINS"},
-                {"IdUsuario": "100118257", "Nome": "MARIA DO ESPIRITO SANTO COSTA SOUSA"},
-                {"IdUsuario": "100022394", "Nome": "MARILENE DOS SANTOS SILVA"},
-                {"IdUsuario": "100022420", "Nome": "MARIZA ALVES DA PAIXAO GUILIANI"},
-                {"IdUsuario": "100022845", "Nome": "ROSANY RODRIGUES FIGUEIREDO"},
-                {"IdUsuario": "100095822", "Nome": "ROSILENE ALVES GOMES"},
-                {"IdUsuario": "100105258", "Nome": "RUTH MARCELINE PINTO BAPTISTA"},
-                {"IdUsuario": "100046829", "Nome": "SIMONE COUTINHO HADDAD"},
-                {"IdUsuario": "100081881", "Nome": "ENELY CANEDO GUIMARAES DOS SANTOS PINHEIRO"}
-            ]
+            try:
+                response = requests_session.post(
+                        f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/lista_atribuido_suap"
+                    )
+                
+                # Verifica se deu certo
+                if response.status_code == 200:
+                    # Extrai o JSON da resposta
+                    resposta_api = response.json()
+                    # Pega a lista que veio da API (que já estará ordenada)
+                    lista_usuarios = resposta_api.get("lista", [])
+                    
+                    return jsonify({"status": "success", "usuarios": lista_usuarios})
+                else:
+                    return jsonify({"status": "error", "message": "Erro ao consultar API interna"}), 500
 
-            return jsonify({"status": "success", "usuarios": lista_suap_06631})
+            except Exception as e:
+                return jsonify({"status": "error", "message": str(e)}), 500
 
         # CASO 2: Outras Unidades (Consulta API)
         else:
@@ -837,9 +829,9 @@ def get_dados_vencimento_ch():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/atribuir_processo_sei", methods=["POST"])
+# @sistema_de_cadastro_de_processos_blueprint.route("/definir_marcador_sei", methods=["POST"])
 # @login_requerido()
-# def atribuir_processo_sei():
+# def definir_marcador_sei():
 #     """
 #     1. Chama API Externa para atribuir no SEI.
 #     2. Se sucesso, chama API Local para atualizar o banco.
@@ -863,13 +855,11 @@ def get_dados_vencimento_ch():
             
 #         # 1. Chama API Externa (SEI)
 #         payload_api = {
-#             "IdUnidade": id_unidade_sei,
-#             "ProtocoloProcedimento": processo,
-#             "IdUsuario": id_usuario,
+#             "IdUnidade": id_unidade_sei
 #         }
         
 #         resp = requests_session.post(
-#             "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+#             "https://sgdp.dev.educacao.go.gov.br/api/sei_api/listar_marcadores_unidade", # <<<<<< RETIRAR o .dev
 #             json=payload_api,
 #             timeout=10
 #         )
@@ -878,7 +868,7 @@ def get_dados_vencimento_ch():
 #             # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
             
 #             try:
-#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/definir_marcador"
                 
 #                 payload_local = {
 #                     "processo": processo,

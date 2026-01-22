@@ -169,7 +169,21 @@
                                     <option value="" selected disabled>Aguarde...</option>
                                 </select>
 
-                                <!-- 2. BARRA DE PESQUISA (NOVO) - Inicialmente oculta (d-none) -->
+                                <!-- 2A. BARRA DE PESQUISA PARA "SEM ATRIBUIÇÃO" - Inicialmente oculta (d-none) -->
+                                <div id="containerBuscaSemAtribuicao" class="d-none flex-grow-1 mx-2">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" 
+                                            class="form-control border-start-0 ps-0" 
+                                            id="inputBuscaSemAtribuicao" 
+                                            placeholder="Buscar Processo ou Interessado..."
+                                            onkeyup="filtrarTabelaSemAtribuicao()">
+                                    </div>
+                                </div>
+
+                                <!-- 2B. BARRA DE PESQUISA PARA "GERAL" - Inicialmente oculta (d-none) -->
                                 <!-- Flex-grow-1 faz ela ocupar o espaço vazio entre o select e os botões -->
                                 <div id="containerBuscaGeral" class="d-none flex-grow-1 mx-2">
                                     <div class="input-group">
