@@ -53,6 +53,7 @@ class ProcessosSEI(db.Model):
     data_autuacao:              Mapped[Optional[date]] = mapped_column() # "AndamentoGeracao": {..., "DataHora": "08/10/2024 10:34:51", ...}
     data_envio:                 Mapped[Optional[date]] = mapped_column() # "UltimoAndamento": {..., "DataHora": "16/12/2025 17:11:34", ...}
     unidade_envio:              Mapped[Optional[str]] = mapped_column() # "UltimoAndamento": {..., "Sigla": "SEDUC/SGDP-15916", ...}
+    situacao:                   Mapped[Optional[str]] = mapped_column() # "Situacao": "Excluído", "Concluído".   
 
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
