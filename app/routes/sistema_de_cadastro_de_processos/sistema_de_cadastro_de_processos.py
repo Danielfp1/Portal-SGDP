@@ -2,6 +2,7 @@
 import logging
 import os
 import traceback
+import requests
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
 from selenium.common.exceptions import TimeoutException, WebDriverException
 from datetime import datetime
@@ -270,27 +271,33 @@ def home_page_criar_documento():
     vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
 
+    # Se for o grupo_carga_horaria, pegamos o valor do radio button
+    if tipo_documento == "grupo_carga_horaria":
+        subtipo = request.form.get("subtipo_carga_horaria")
+        if subtipo:
+            tipo_documento = subtipo # 'tabela_carga_horaria' ou 'planilha_carga_horaria'
+        else:
+            flash("Erro: Selecione um modelo de Carga Horária (Tabela ou Planilha).", "error")
+            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+
+    # --- LÓGICA ESPECÍFICA PARA CARGA HORÁRIA (TABELA OU PLANILHA) ---
     nivel_progressao = None
     cargo_servidor = None
     cargo_id = None
+    dados_tabela_hf = None
+    dados_planilha_ch = None # Novo para Planilha
 
-    if tipo_documento == "tabela_carga_horaria":
+    if tipo_documento  in ["tabela_carga_horaria", "planilha_carga_horaria"]:
         response = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_letra_servidor",
                 json={"vinculo_id": vinculo_id} 
             )
         data_resp = response.json()
         nivel_progressao = data_resp.get("nivel_progressao", None)
-
         cargo_servidor = data_resp.get("cargo", None)
-
         cargo_id = data_resp.get("cargo_id", None)
 
-    # Variáveis específicas para Histórico Funcional
-    dados_tabela_hf = None
-
     if tipo_documento == "tabela_carga_horaria":
-        
         # Pega o JSON da tabela se necessário
         json_tabela = request.form.get("tabela_carga_horaria_json")
         if json_tabela:
@@ -299,6 +306,13 @@ def home_page_criar_documento():
                 dados_tabela_hf = json.loads(json_tabela)
             except:
                 pass
+
+    elif tipo_documento == "planilha_carga_horaria":
+        json_planilha = request.form.get("json_memoria_calculo_planilha")
+        if json_planilha:
+            import json
+            try: dados_planilha_ch = json.loads(json_planilha)
+            except: pass
 
     # Captura genérica dos subtipos (Certidão ou Diligência)
     # Nota: No HTML, o select da diligência chama 'tipo_despacho_corset_sub' e da certidão 'tipo_certidao_corset_sub'
@@ -412,6 +426,7 @@ def home_page_criar_documento():
             evento_despacho_lp=evento_despacho_lp_var,
             artigo_goiasprev=artigo_goiasprev_final,
             dados_tabela_hf=dados_tabela_hf,
+            dados_planilha_ch=dados_planilha_ch,
             vinculo_id_interessado=vinculo_id,
             cargo_servidor=cargo_servidor,
             nivel_progressao=nivel_progressao,
@@ -763,43 +778,73 @@ def get_dados_historico_funcional():
     """
     try:
         data = request.get_json()
+        
+        if not data or not data.get("vinculo_id"):
+            return jsonify({"status": "error", "message": "Vínculo não informado"}), 400
 
         # 1. CHAMA A API PARA PEGAR O NÚMERO DO VÍNCULO
-        # Usamos requests_session para manter autenticação/headers se necessário, 
-        # ou requests direto se for API pública interna.
-        # Lembra da correção do URL para produção (rstrip)
         base_url = os.getenv('API_BASE_URL')
         url_api = f"{base_url.rstrip('/')}/api/sistema_de_cadastro_de_processos/get_vinculo_historico_funcional"
         
-        # Payload para a API
-        api_response = requests_session.post(url_api, json=data)
+        logging.info(f"Chamando API: {url_api} com dados: {data}")
+        
+        try:
+            api_response = requests_session.post(url_api, json=data, timeout=15)
+        except requests.exceptions.Timeout:
+            logging.error("Timeout ao chamar API de vínculo")
+            return jsonify({"status": "error", "message": "Timeout ao consultar vínculo"}), 504
+        except requests.exceptions.ConnectionError as conn_err:
+            logging.error(f"Erro de conexão com API: {conn_err}")
+            return jsonify({"status": "error", "message": "Erro de conexão com API"}), 503
         
         if not api_response.ok:
-            return jsonify({"status": "error", "message": f"Erro na API de Vínculo: {api_response.text}"})
-            
-        api_data = api_response.json()
+            error_text = api_response.text[:200] if api_response.text else "Sem resposta"
+            logging.error(f"API retornou erro {api_response.status_code}: {error_text}")
+            return jsonify({
+                "status": "error", 
+                "message": f"Erro ao buscar vínculo (HTTP {api_response.status_code})",
+                "detail": error_text
+            }), api_response.status_code
+        
+        try:
+            api_data = api_response.json()
+        except ValueError as json_err:
+            logging.error(f"Erro ao parsear resposta da API: {json_err}")
+            return jsonify({
+                "status": "error",
+                "message": "Resposta inválida da API"
+            }), 502
         
         if api_data.get("status") != "success":
-            return jsonify({"status": "error", "message": api_data.get("message")})
-            
+            msg = api_data.get("message", "Erro desconhecido")
+            logging.error(f"API retornou status de erro: {msg}")
+            return jsonify({"status": "error", "message": msg}), 400
+        
         # Pega o número real (ex: 1)
         numero_vinculo = api_data.get("numero_vinculo")
+        if not numero_vinculo:
+            logging.error("API não retornou numero_vinculo")
+            return jsonify({"status": "error", "message": "Vínculo não encontrado na resposta"}), 400
 
         # 2. CHAMA O SERVIÇO DE CÁLCULO (Local) PASSANDO O NÚMERO
+        logging.info(f"Calculando carga horária para vínculo: {numero_vinculo}")
         cargas_horarias, anos, _, erro = calcular_carga_horaria_service(numero_vinculo)
 
         if erro:
-            return jsonify({"status": "error", "message": erro})
+            logging.error(f"Erro no cálculo de carga horária: {erro}")
+            return jsonify({"status": "error", "message": erro}), 400
 
+        logging.info(f"Cálculo realizado com sucesso. Anos: {anos}")
         return jsonify({
             "status": "success",
             "anos": anos,
             "cargas_horarias": cargas_horarias
-        })
+        }), 200
 
     except Exception as e:
-        logging.error(f"Erro ao calcular histórico (Modal): {str(e)}")
-        return jsonify({"status": "error", "message": str(e)}), 500
+        error_msg = str(e)
+        logging.error(f"Erro ao calcular histórico (Modal): {error_msg}\n{traceback.format_exc()}")
+        return jsonify({"status": "error", "message": f"Erro interno: {error_msg}"}), 500
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_dados_vencimento_ch", methods=["POST"])
 @login_requerido()
@@ -890,3 +935,58 @@ def get_dados_vencimento_ch():
 
 #     except Exception as e:
 #         return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/atualizar_ch", methods=["POST"])
+@login_requerido()
+def atualizar_ch():
+    """
+    Rota AJAX para atualizar os dados de carga horária na API.
+    Recebe: { "vinculo_id": "...", "anos": [...], "cargas_horarias": {...} }
+    """
+    try:
+        # 1. Captura dados
+        data = request.get_json()
+        if not data:
+            return jsonify({"status": "error", "message": "Nenhum dado enviado"}), 400
+        
+        # 2. Define URL da API
+        api_base = os.getenv('API_BASE_URL')
+        if not api_base:
+            return jsonify({"status": "error", "message": "API_BASE_URL não configurada"}), 500
+            
+        api_url = f"{api_base}/api/sistema_de_cadastro_de_processos/atualizar_carga_horaria"
+        
+        # 3. Envia para API Interna
+        # timeout=30 é bom para garantir que não trave o worker
+        response = requests_session.post(api_url, json=data, timeout=30)
+        
+        # 4. Tratamento de Resposta Vazia
+        if not response.content:
+            return jsonify({
+                "status": "error", 
+                "message": f"API retornou vazio (HTTP {response.status_code})"
+            }), response.status_code
+        
+        # 5. Parse do JSON
+        try:
+            data_resp = response.json()
+        except ValueError:
+            return jsonify({
+                "status": "error",
+                "message": "Resposta inválida da API (não é JSON)",
+                "detail": response.text[:200]
+            }), 502
+        
+        # 6. Verifica sucesso HTTP
+        if not response.ok:
+            msg = data_resp.get("message", "Erro desconhecido na API")
+            return jsonify({"status": "error", "message": msg}), response.status_code
+        
+        return jsonify(data_resp), 200
+
+    except requests.exceptions.RequestException as e:
+        logging.error(f"Erro de conexão em atualizar_ch: {e}")
+        return jsonify({"status": "error", "message": "Falha na comunicação com a API interna"}), 503
+    except Exception as e:
+        logging.error(f"Erro inesperado em atualizar_ch: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500

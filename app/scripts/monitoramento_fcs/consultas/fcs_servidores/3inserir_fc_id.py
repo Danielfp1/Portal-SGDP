@@ -4,7 +4,7 @@
 
 r"""Script para identificar e atualizar o fc_id correto na tabela SGDP_SISTEMA_DE_FCS_SERVIDORES
    baseado na correspondência entre rubrica, cod_fc, valor e cod_tipo_ocorrencia das ocorrências.
-   VERSÃO ADAPTADA: cod_fc = 0 recebe automaticamente fc_id = 3228."""
+   VERSÃO ADAPTADA: Identifica fc_id através da tabela Detalhes com lógica especial para casos específicos."""
 
 # =================================================================================================================================================================
 # Imports
@@ -31,8 +31,24 @@ except ImportError:
 # Caminho do arquivo Excel com detalhes das ocorrências
 ARQUIVO_DETALHES_EXCEL = r"C:\Users\70462036103\Documents\dados_fcs\sgdp_ocorrencias_detalhes.xlsx"
 
-# MUDANÇA: FC_ID fixo para cod_fc = 0
-FC_ID_PARA_COD_FC_ZERO = 3228
+# Códigos FC especiais que requerem lógica adicional
+CODIGOS_FC_ESPECIAIS = {
+    'FCESECAF': ['330', '331', '332', '333'],
+    'GRATSECAF': ['438', '439', '440', '441'],
+    'FCESECAF-CEPI': ['338', '339', '340', '341'],
+    'GRATSECAF-CEPI': ['442', '443', '444', '445'],
+    'FCEGE': ['326', '327', '328', '329'],
+    'FCEGE-CEPI': ['334', '335', '336', '337'],
+}
+
+# Códigos FC para FCCRE's
+CODIGOS_FCCRE = {
+    '240': 'FC-APED',
+    '241': 'FC-AFIN',
+    '242': 'FC-IESC',
+    '243': 'FC-SAE',
+    '244': 'FC-SAD',
+}
 
 # =================================================================================================================================================================
 # Funções de Carregamento de Dados
@@ -45,7 +61,6 @@ def carregar_detalhes_ocorrencias_excel():
     try:
         print("=== CARREGANDO DETALHES DAS OCORRÊNCIAS ===")
         
-        # Tenta carregar o arquivo
         if not os.path.exists(ARQUIVO_DETALHES_EXCEL):
             print(f"Arquivo não encontrado: {ARQUIVO_DETALHES_EXCEL}")
             return None
@@ -54,7 +69,6 @@ def carregar_detalhes_ocorrencias_excel():
         print(f"Arquivo carregado: {len(df_detalhes)} registros")
         print(f"Colunas disponíveis: {list(df_detalhes.columns)}")
         
-        # Verifica se tem as colunas necessárias
         colunas_necessarias = ['identificador', 'cod_fc', 'cod_tipo_ocorrencia']
         colunas_faltantes = [col for col in colunas_necessarias if col not in df_detalhes.columns]
         
@@ -62,7 +76,6 @@ def carregar_detalhes_ocorrencias_excel():
             print(f"Colunas faltantes: {colunas_faltantes}")
             print("Tentando encontrar colunas similares...")
             
-            # Busca por variações de nomes
             for col_faltante in colunas_faltantes:
                 for col_disponivel in df_detalhes.columns:
                     if col_faltante.lower() in col_disponivel.lower():
@@ -70,13 +83,11 @@ def carregar_detalhes_ocorrencias_excel():
                         df_detalhes = df_detalhes.rename(columns={col_disponivel: col_faltante})
                         break
         
-        # Verifica novamente após renomeação
         colunas_faltantes = [col for col in colunas_necessarias if col not in df_detalhes.columns]
         if colunas_faltantes:
             print(f"Colunas ainda faltantes: {colunas_faltantes}")
             return None
         
-        # Filtra apenas registros com cod_fc válido
         df_com_cod_fc = df_detalhes[
             df_detalhes['cod_fc'].notna() & 
             (df_detalhes['cod_fc'] != '') &
@@ -92,62 +103,135 @@ def carregar_detalhes_ocorrencias_excel():
         traceback.print_exc()
         return None
 
-def processar_detalhes_excel(df_detalhes):
+def buscar_detalhes_da_base(mes_atual, ano_atual):
     """
-    Processa o DataFrame de detalhes usando cod_fc e cod_tipo_ocorrencia diretamente do Excel.
+    Busca os detalhes diretamente da tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.
     """
     try:
-        print("\n=== PROCESSANDO DETALHES DO EXCEL ===")
+        print("\n=== BUSCANDO DETALHES DA BASE DE DADOS ===")
         
-        df_processado = df_detalhes.copy()
+        # Formato da referência: "102025" para outubro/2025
+                # Busca a referência na tabela SGDP_REFERENCIAS
+        query_referencia = text("""
+            SELECT 
+                id as referencia_id,
+                mes,
+                ano
+            FROM SGDP_REFERENCIAS
+            WHERE mes = :mes_atual
+            AND ano = :ano_atual
+        """)
         
-        # Padroniza identificador
-        df_processado['identificador'] = df_processado['identificador'].astype(str).str.strip()
+        resultado = db.session.execute(query_referencia, {
+            'mes_atual': mes_atual,
+            'ano_atual': ano_atual
+        }).first()
         
-        # Usa cod_fc diretamente do Excel
-        print("Processando cod_fc do Excel...")
-        df_processado['cod_fc_extraido'] = df_processado['cod_fc'].astype(str).str.strip()
+        referencia_id = resultado.referencia_id
         
-        # Processa cod_tipo_ocorrencia do Excel
-        print("Processando cod_tipo_ocorrencia do Excel...")
-        df_processado['cod_tipo_ocorrencia_extraido'] = df_processado['cod_tipo_ocorrencia'].astype(str).str.strip()
+        query_detalhes = text("""
+            SELECT 
+                d.id,
+                d.ocorrencia_id,
+                d.referencia_id,
+                d.cod_fc,
+                d.detalhe_cod_rubrica,
+                d.detalhe_nivel_fc,
+                o.vinculo_id,
+                o.identificador
+            FROM SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES d
+            INNER JOIN SGDP_OCORRENCIAS o ON o.id = d.ocorrencia_id
+            WHERE d.referencia_id = :referencia_id
+            ORDER BY o.vinculo_id
+        """)
         
-        # Valor será buscado na tabela SGDP_RUBRICAS_VINCULOS
-        print("Valor será buscado na tabela SGDP_RUBRICAS_VINCULOS...")
-        df_processado['valor_extraido'] = None  # Placeholder
+        resultados = db.session.execute(query_detalhes, {'referencia_id': referencia_id}).fetchall()
         
-        # Estatísticas
-        total_registros = len(df_processado)
-        com_cod_fc = df_processado['cod_fc_extraido'].notna().sum()
-        com_cod_tipo = df_processado['cod_tipo_ocorrencia_extraido'].notna().sum()
+        print(f"Detalhes encontrados: {len(resultados)}")
         
-        print(f"\nEstatísticas do processamento:")
-        print(f"  Total de registros: {total_registros}")
-        print(f"  Com cod_fc válido: {com_cod_fc} ({com_cod_fc/total_registros*100:.1f}%)")
-        print(f"  Com cod_tipo_ocorrencia válido: {com_cod_tipo} ({com_cod_tipo/total_registros*100:.1f}%)")
+        dados_detalhes = []
+        for resultado in resultados:
+            dados_detalhes.append({
+                'detalhe_id': resultado.id,
+                'ocorrencia_id': resultado.ocorrencia_id,
+                'referencia_id': resultado.referencia_id,
+                'cod_fc': resultado.cod_fc,
+                'detalhe_cod_rubrica': resultado.detalhe_cod_rubrica,
+                'detalhe_nivel_fc': resultado.detalhe_nivel_fc,
+                'vinculo_id': resultado.vinculo_id,
+                'identificador': resultado.identificador
+            })
         
-        # MUDANÇA: Mostra estatísticas especiais para cod_fc = 0
-        cod_fc_zero = (df_processado['cod_fc_extraido'] == '0').sum()
-        print(f"  Com cod_fc = 0: {cod_fc_zero} (receberão automaticamente fc_id = {FC_ID_PARA_COD_FC_ZERO})")
+        df_detalhes = pd.DataFrame(dados_detalhes)
         
-        # Mostra alguns exemplos
-        print(f"\nExemplos (primeiros 10):")
-        exemplos = df_processado[df_processado['cod_fc_extraido'].notna()].head(10)
-        
-        for i, (_, row) in enumerate(exemplos.iterrows()):
-            print(f"  {i+1:2d}. ID: {row['identificador']} | cod_fc: {row['cod_fc_extraido']} | cod_tipo: {row['cod_tipo_ocorrencia_extraido']}")
-        
-        return df_processado
+        return df_detalhes
         
     except Exception as e:
-        print(f"Erro ao processar detalhes: {e}")
+        print(f"Erro ao buscar detalhes da base: {e}")
         import traceback
         traceback.print_exc()
         return None
 
-# =================================================================================================================================================================
-# Funções de Busca na Base de Dados
-# =================================================================================================================================================================
+def buscar_base_fcs(mes_atual, ano_atual):
+    """
+    Busca dados da tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_BASE para casos especiais.
+    """
+    try:
+        print("\n=== BUSCANDO BASE FCS ===")
+        
+        query_referencia = text("""
+            SELECT 
+                id as referencia_id,
+                mes,
+                ano
+            FROM SGDP_REFERENCIAS
+            WHERE mes = :mes_atual
+            AND ano = :ano_atual
+        """)
+        
+        resultado = db.session.execute(query_referencia, {
+            'mes_atual': mes_atual,
+            'ano_atual': ano_atual
+        }).first()
+        
+        referencia_id = resultado.referencia_id
+        
+        query_base = text("""
+            SELECT 
+                b.id,
+                b.referencia_id,
+                b.modulacao_id,
+                b.tipologia,
+                m.vinculo_id
+            FROM SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_BASE b
+            INNER JOIN SGDP_MODULACOES m ON m.id = b.modulacao_id
+            WHERE b.referencia_id = :referencia_id
+            ORDER BY m.vinculo_id
+        """)
+        
+        resultados = db.session.execute(query_base, {'referencia_id': referencia_id}).fetchall()
+        
+        print(f"Registros Base encontrados: {len(resultados)}")
+        
+        dados_base = []
+        for resultado in resultados:
+            dados_base.append({
+                'base_id': resultado.id,
+                'referencia_id': resultado.referencia_id,
+                'modulacao_id': resultado.modulacao_id,
+                'tipologia': resultado.tipologia,
+                'vinculo_id': resultado.vinculo_id
+            })
+        
+        df_base = pd.DataFrame(dados_base)
+        
+        return df_base
+        
+    except Exception as e:
+        print(f"Erro ao buscar base FCs: {e}")
+        import traceback
+        traceback.print_exc()
+        return None
 
 def buscar_dados_sistema_fcs_servidores():
     """
@@ -179,7 +263,6 @@ def buscar_dados_sistema_fcs_servidores():
         
         print(f"Registros encontrados: {len(resultados)}")
         
-        # Converte para DataFrame
         dados_servidores = []
         for resultado in resultados:
             dados_servidores.append({
@@ -197,7 +280,6 @@ def buscar_dados_sistema_fcs_servidores():
         
         df_servidores = pd.DataFrame(dados_servidores)
         
-        # Estatísticas
         vinculos_unicos = df_servidores['vinculo_id'].nunique()
         rubricas_unicas = df_servidores['cod_rubrica'].nunique()
         
@@ -219,7 +301,6 @@ def obter_referencia_mes_atual():
     try:
         print(f"\n=== IDENTIFICANDO REFERÊNCIA DO MÊS ATUAL ===")
         
-        # Obtém mês e ano atuais
         data_atual = datetime.now()
         mes_atual = data_atual.month
         ano_atual = data_atual.year
@@ -231,104 +312,6 @@ def obter_referencia_mes_atual():
         import traceback
         traceback.print_exc()
         return None, None
-
-def calcular_periodo_mes_atual(mes_atual, ano_atual):
-    """
-    Calcula o período do mês atual (primeiro e último dia).
-    """
-    try:
-        from calendar import monthrange
-        
-        # Primeiro dia do mês
-        primeiro_dia = date(ano_atual, mes_atual, 1)
-        
-        # Último dia do mês
-        ultimo_dia_numero = monthrange(ano_atual, mes_atual)[1]
-        ultimo_dia = date(ano_atual, mes_atual, ultimo_dia_numero)
-        
-        print(f"Período do mês atual: {primeiro_dia} a {ultimo_dia}")
-        
-        return primeiro_dia, ultimo_dia
-        
-    except Exception as e:
-        print(f"Erro ao calcular período do mês: {e}")
-        return None, None
-
-def buscar_dados_ocorrencias_com_detalhes(primeiro_dia, ultimo_dia):
-    """
-    Busca as ocorrências que têm detalhes e são de função comissionada.
-    """
-    try:
-        print("\n=== BUSCANDO OCORRÊNCIAS COM DETALHES ===")
-        
-        # Só Julho e Agosto
-        query_ocorrencias = text("""
-            SELECT 
-                o.id as ocorrencia_id,
-                o.identificador,
-                o.vinculo_id,
-                o.rubrica,
-                o.tipo_de_ocorrencia,
-                o.data_de_inicio,
-                o.data_de_termino,
-                o.detalhes,
-                r.nome_abreviado as nome_rubrica
-            FROM SGDP_OCORRENCIAS o
-            LEFT JOIN SGDP_RUBRICAS r ON o.rubrica = r.id
-            WHERE o.grupo_de_ocorrencia = 'Pagamentos e Deduções Especiais'
-            AND (
-                o.tipo_de_ocorrencia LIKE 'Função Comissionada %'
-                OR o.tipo_de_ocorrencia LIKE 'Complemento de Vencimento %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação Educacional %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação do Centro %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação de Tutor %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação de Supervisor %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação de Inspetor %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação de Assessor %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação Administrativa %'
-                OR tipo_de_ocorrencia LIKE 'Gratificação de Dedicação Plena e Integral - GDPI%'
-                OR tipo_de_ocorrencia LIKE 'Gratificação do Sistema Estruturador das Redes de Gestão%'
-                )
-            AND (
-                data_de_termino IS NULL 
-                OR data_de_termino > :primeiro_dia
-                )
-            AND data_de_inicio <= :ultimo_dia
-            AND o.data_de_invalidacao IS NULL
-            AND o.detalhes IS NOT NULL
-            ORDER BY o.vinculo_id, o.data_de_inicio DESC
-        """)
-
-        resultados = db.session.execute(query_ocorrencias, {
-            'primeiro_dia': primeiro_dia,
-            'ultimo_dia': ultimo_dia
-        }).fetchall()
-        print(f"Ocorrências encontradas: {len(resultados)}")
-
-        # Converte para DataFrame
-        dados_ocorrencias = []
-        for resultado in resultados:
-            dados_ocorrencias.append({
-                'ocorrencia_id': resultado.ocorrencia_id,
-                'identificador': resultado.identificador,
-                'vinculo_id': resultado.vinculo_id,
-                'rubrica': resultado.rubrica,
-                'tipo_de_ocorrencia': resultado.tipo_de_ocorrencia,
-                'data_de_inicio': resultado.data_de_inicio,
-                'data_de_termino': resultado.data_de_termino,
-                'detalhes': resultado.detalhes,
-                'nome_rubrica': resultado.nome_rubrica
-            })
-        
-        df_ocorrencias = pd.DataFrame(dados_ocorrencias)
-        
-        return df_ocorrencias
-        
-    except Exception as e:
-        print(f"Erro ao buscar ocorrências: {e}")
-        import traceback
-        traceback.print_exc()
-        return None
 
 def buscar_fcs_ramificado():
     """
@@ -346,14 +329,13 @@ def buscar_fcs_ramificado():
                 caracteristica,
                 cod_tipo_ocorrencia
             FROM SGDP_SISTEMA_DE_FCS_RAMIFICADO
-            ORDER BY cod_fc, valor_unitario
+            ORDER BY cod_fc, caracteristica
         """)
         
         resultados = db.session.execute(query_fcs).fetchall()
         
         print(f"FCs encontradas: {len(resultados)}")
         
-        # Converte para DataFrame
         dados_fcs = []
         for resultado in resultados:
             dados_fcs.append({
@@ -367,25 +349,11 @@ def buscar_fcs_ramificado():
         
         df_fcs = pd.DataFrame(dados_fcs)
         
-        # Estatísticas
         cod_fcs_unicos = df_fcs['cod_fc'].nunique()
         rubricas_unicas = df_fcs['rubrica'].nunique()
         
         print(f"Códigos FC únicos: {cod_fcs_unicos}")
         print(f"Rubricas únicas: {rubricas_unicas}")
-        
-        # Verifica se fc_id 3228 existe
-        fc_3228_existe = (df_fcs['fc_id'] == FC_ID_PARA_COD_FC_ZERO).any()
-        print(f"FC ID {FC_ID_PARA_COD_FC_ZERO} existe na tabela: {fc_3228_existe}")
-        
-        if fc_3228_existe:
-            fc_3228_info = df_fcs[df_fcs['fc_id'] == FC_ID_PARA_COD_FC_ZERO].iloc[0]
-            print(f"  Detalhes do FC {FC_ID_PARA_COD_FC_ZERO}:")
-            print(f"    Rubrica: {fc_3228_info['rubrica']}")
-            print(f"    Valor: {fc_3228_info['valor_unitario']}")
-            print(f"    cod_fc: {fc_3228_info['cod_fc']}")
-            print(f"    Característica: {fc_3228_info['caracteristica']}")
-        
         return df_fcs
         
     except Exception as e:
@@ -395,241 +363,268 @@ def buscar_fcs_ramificado():
         return None
 
 # =================================================================================================================================================================
-# Funções de Matching Adaptadas
+# Funções de Matching com Nova Lógica
 # =================================================================================================================================================================
 
-def calcular_tolerancia_valor(valor_base, percentual=10):
+def verificar_cod_fc_especial(cod_fc):
     """
-    Calcula a tolerância para comparação de valores (para lidar com valores proporcionais).
+    Verifica se o cod_fc pertence aos casos especiais.
     """
-    if not valor_base or valor_base == 0:
-        return 0
-    
-    return abs(valor_base * percentual / 100)
+    for nome_grupo, codigos in CODIGOS_FC_ESPECIAIS.items():
+        if str(cod_fc) in codigos:
+            return nome_grupo
+    return None
 
-def verificar_periodo_completo(data_inicio, data_termino):
+def verificar_cod_fc_fccre(cod_fc):
     """
-    Verifica se o período da ocorrência representa um mês completo.
+    Verifica se o cod_fc pertence aos FCCRE's.
     """
-    if not data_inicio:
-        return False
-    
-    if not data_termino:
-        # Se não tem data de término, considera como período incompleto
-        return False
-    
-    try:
-        # Calcula diferença em dias
-        diferenca = (data_termino - data_inicio).days + 1
-        
-        # Considera completo se tem mais de 25 dias (aproximadamente um mês)
-        return diferenca >= 25
-        
-    except Exception:
-        return False
+    return CODIGOS_FCCRE.get(str(cod_fc))
 
-def encontrar_fc_id_por_matching(df_servidores, df_detalhes_processado, df_ocorrencias, df_fcs):
+def encontrar_fc_por_tipologia(df_fcs, cod_fc, tipologia, df_base, vinculo_id):
     """
-    Encontra o fc_id correto através de matching.
-    MUDANÇA: cod_fc = 0 recebe automaticamente fc_id = 3228.
+    Encontra FC usando tipologia da tabela BASE para casos especiais.
     """
     try:
-        print("\n=== EXECUTANDO MATCHING PARA ENCONTRAR FC_ID ===")
-        print(f"REGRA ESPECIAL: cod_fc = 0 → fc_id = {FC_ID_PARA_COD_FC_ZERO} (automático)")
+        print(f"      Buscando FC por tipologia: cod_fc={cod_fc}, tipologia={tipologia}")
         
-        # Merge dos dados
-        print("Fazendo merge dos dados...")
+        # Busca FCs com o cod_fc
+        fcs_candidatos = df_fcs[df_fcs['cod_fc'].astype(str) == str(cod_fc)]
         
-        # Padroniza tipos das colunas identificador antes do merge
-        print("Padronizando tipos de dados...")
+        if fcs_candidatos.empty:
+            print(f"        Nenhuma FC encontrada com cod_fc={cod_fc}")
+            return None
         
-        # Converte identificador para string em ambos DataFrames
-        df_ocorrencias['identificador'] = df_ocorrencias['identificador'].astype(str).str.strip()
-        df_detalhes_processado['identificador'] = df_detalhes_processado['identificador'].astype(str).str.strip()
+        print(f"        {len(fcs_candidatos)} FCs encontradas com cod_fc={cod_fc}")
         
-        # 1. Merge ocorrências com detalhes (para pegar cod_fc e cod_tipo_ocorrencia)
-        print("Executando merge para obter cod_fc e cod_tipo_ocorrencia...")
-        df_ocorr_detalhes = pd.merge(
-            df_ocorrencias,
-            df_detalhes_processado[['identificador', 'cod_fc_extraido', 'cod_tipo_ocorrencia_extraido']],
-            on='identificador',
-            how='left'
-        )
+        # Filtra por tipologia na característica
+        # Exemplo: "FCEGE - FIXO - 1" onde tipologia = 1
+        for _, fc in fcs_candidatos.iterrows():
+            caracteristica = str(fc['caracteristica'])
+            
+            # Extrai o número final da característica
+            match = re.search(r'(\d+)$', caracteristica.strip())
+            if match:
+                numero_caracteristica = int(match.group(1))
+                if numero_caracteristica == tipologia:
+                    print(f"        MATCH por tipologia: {caracteristica}")
+                    return fc
         
-        print(f"Ocorrências após merge: {len(df_ocorr_detalhes)}")
+        print(f"        Nenhuma FC encontrada com tipologia={tipologia}")
+        return None
         
-        # Verifica quantos matches foram encontrados
-        com_cod_fc = df_ocorr_detalhes['cod_fc_extraido'].notna().sum()
-        com_cod_tipo = df_ocorr_detalhes['cod_tipo_ocorrencia_extraido'].notna().sum()
-        print(f"Ocorrências com cod_fc: {com_cod_fc}")
-        print(f"Ocorrências com cod_tipo_ocorrencia: {com_cod_tipo}")
+    except Exception as e:
+        print(f"        Erro ao buscar por tipologia: {e}")
+        return None
+
+def encontrar_fc_por_nivel(df_fcs, cod_fc, detalhe_nivel_fc, nome_fccre):
+    """
+    Encontra FC usando detalhe_nivel_fc para FCCRE's.
+    """
+    try:
+        print(f"      Buscando FC por nível: cod_fc={cod_fc}, nivel={detalhe_nivel_fc}")
         
-        # 2. Merge servidores com ocorrências (para pegar valor da rubrica)
-        print("Fazendo merge com dados de servidores...")
+        # Busca FCs com o cod_fc
+        fcs_candidatos = df_fcs[df_fcs['cod_fc'].astype(str) == str(cod_fc)]
         
-        # Garante que as colunas de merge tenham o mesmo tipo
-        df_servidores['vinculo_id'] = df_servidores['vinculo_id'].astype(int)
-        df_servidores['cod_rubrica'] = df_servidores['cod_rubrica'].astype(int)
+        if fcs_candidatos.empty:
+            print(f"        Nenhuma FC encontrada com cod_fc={cod_fc}")
+            return None
         
-        df_ocorr_detalhes['vinculo_id'] = df_ocorr_detalhes['vinculo_id'].astype(int)
-        df_ocorr_detalhes['rubrica'] = df_ocorr_detalhes['rubrica'].astype(int)
+        print(f"        {len(fcs_candidatos)} FCs encontradas com cod_fc={cod_fc}")
         
-        df_completo = pd.merge(
-            df_servidores,
-            df_ocorr_detalhes,
-            left_on=['vinculo_id', 'cod_rubrica'],
-            right_on=['vinculo_id', 'rubrica'],
-            how='inner',
-            suffixes=('_servidor', '_ocorrencia')
-        )
+        nome_fc_esperado = nome_fccre + detalhe_nivel_fc
+        # Filtra por nível na característica
+        # Exemplo: "Assessor Financeiro - FC-AFIN1" onde detalhe_nivel_fc = 1
+        for _, fc in fcs_candidatos.iterrows():
+            caracteristica = str(fc['caracteristica']).strip()
+            if nome_fc_esperado in caracteristica:
+                return fc
         
-        print(f"Registros após merge completo: {len(df_completo)}")
+        print(f"        Nenhuma FC encontrada com nível={nome_fc_esperado}")
+        return None
         
-        # 3. Encontra matches
+    except Exception as e:
+        print(f"        Erro ao buscar por nível: {e}")
+        return None
+
+def encontrar_fc_id_por_matching_novo(df_servidores, df_detalhes, df_fcs, df_base):
+    """
+    Encontra o fc_id correto através de matching usando a nova lógica.
+    """
+    try:
+        print("\n=== EXECUTANDO MATCHING PARA ENCONTRAR FC_ID (NOVA LÓGICA) ===")
+        
         matches_encontrados = []
         sem_match = []
         
         print("\nProcessando matches...")
         
+        # Merge servidores com detalhes
+        df_completo = pd.merge(
+            df_servidores,
+            df_detalhes,
+            on='vinculo_id',
+            how='inner'
+        )
+        
+        print(f"Registros após merge: {len(df_completo)}")
+        
         for i, row in df_completo.iterrows():
             if i % 100 == 0:
                 print(f"  Processando {i+1}/{len(df_completo)}...")
             
-            # Verifica se tem dados necessários
-            if pd.isna(row['cod_fc_extraido']):
+            vinculo_id = row['vinculo_id']
+            cod_fc = str(row['cod_fc']).strip() if pd.notna(row['cod_fc']) else None
+            detalhe_nivel_fc = row['detalhe_nivel_fc'] if pd.notna(row['detalhe_nivel_fc']) else None
+            rubrica = row['cod_rubrica']
+            valor_rubrica_vinculo = row['valor_rubrica_vinculo']
+            
+            if not cod_fc:
                 sem_match.append({
                     'id': row['id'],
                     'motivo': 'Sem cod_fc nos detalhes'
                 })
                 continue
             
-            # Extrai dados do registro
-            vinculo_id = str(row['vinculo_id']).strip()
-            cod_fc = str(row['cod_fc_extraido']).strip()
-            cod_tipo_ocorrencia = str(row['cod_tipo_ocorrencia_extraido']).strip() if pd.notna(row['cod_tipo_ocorrencia_extraido']) else None
-            rubrica = row['cod_rubrica']
-            valor_rubrica_vinculo = row['valor_rubrica_vinculo']
+            print(f"    Processando: vinculo_id={vinculo_id}, cod_fc={cod_fc}, nivel={detalhe_nivel_fc}")
+            #     continue
             
-            print(f"    Processando: cod_fc={cod_fc}, cod_tipo_ocorrencia={cod_tipo_ocorrencia}, rubrica={rubrica}, valor={valor_rubrica_vinculo}")
-            
-            # MUDANÇA: Tratamento automático para cod_fc = 0
-            if cod_fc == '0':
-                print(f"    CASO ESPECIAL: cod_fc = 0 → fc_id = {FC_ID_PARA_COD_FC_ZERO} (AUTOMÁTICO)")
+            if vinculo_id == 11738:
+                print(f"    Detalhes do registro: {row.to_dict()}")
+
+            # CASO 1: Códigos FC especiais (FCESECAF, GRATSECAF, etc.)
+            grupo_especial = verificar_cod_fc_especial(cod_fc)
+            if grupo_especial:
+                print(f"      CASO ESPECIAL: {grupo_especial}")
                 
-                # Busca informações do FC 3228 para o relatório
-                fc_3228_info = df_fcs[df_fcs['fc_id'] == FC_ID_PARA_COD_FC_ZERO]
+                # Busca tipologia na tabela BASE
+                base_vinculo = df_base[df_base['vinculo_id'] == vinculo_id]
                 
-                if not fc_3228_info.empty:
-                    fc_info = fc_3228_info.iloc[0]
-                    caracteristica = fc_info['caracteristica']
-                    valor_fc = fc_info['valor_unitario']
-                else:
-                    caracteristica = 'N/A'
-                    valor_fc = None
+                if not base_vinculo.empty:
+                    tipologia = base_vinculo.iloc[0]['tipologia']
+                    print(f"        Tipologia encontrada: {tipologia}")
+                    
+                    fc_escolhida = encontrar_fc_por_tipologia(df_fcs, cod_fc, tipologia, df_base, vinculo_id)
+                    
+                    if fc_escolhida is not None:
+                        matches_encontrados.append({
+                            'id': row['id'],
+                            'fc_id_atual': row['fc_id'],
+                            'fc_id_novo': fc_escolhida['fc_id'],
+                            'cod_fc': cod_fc,
+                            'rubrica': rubrica,
+                            'valor_rubrica_vinculo': valor_rubrica_vinculo,
+                            'valor_fc': fc_escolhida['valor_unitario'],
+                            'caracteristica': fc_escolhida['caracteristica'],
+                            'tipo_match': f'ESPECIAL_{grupo_especial}_TIPOLOGIA'
+                        })
+                        print(f"        MATCH por tipologia: FC {fc_escolhida['fc_id']}")
+                        continue
                 
-                matches_encontrados.append({
+                sem_match.append({
                     'id': row['id'],
-                    'fc_id_atual': row['fc_id'],
-                    'fc_id_novo': FC_ID_PARA_COD_FC_ZERO,  # MUDANÇA: FC fixo
-                    'cod_fc': cod_fc,
-                    'cod_tipo_ocorrencia': cod_tipo_ocorrencia,
-                    'rubrica': rubrica,
-                    'valor_rubrica_vinculo': valor_rubrica_vinculo,
-                    'valor_fc': valor_fc,
-                    'caracteristica': caracteristica,
-                    'periodo_completo': verificar_periodo_completo(row['data_de_inicio'], row['data_de_termino']),
-                    'identificador': row['identificador'],
-                    'diferenca_valor': 0,  # Não verifica valor para cod_fc = 0
-                    'tipo_match': 'COD_FC_ZERO_AUTOMATICO'  # MUDANÇA: Novo tipo
+                    'motivo': f'Tipologia não encontrada para {grupo_especial}'
                 })
-                print(f"        MATCH AUTOMÁTICO: FC {FC_ID_PARA_COD_FC_ZERO}")
                 continue
             
-            # Matching normal para cod_fc != 0
-            # Primeiro tenta por rubrica + cod_fc + cod_tipo_ocorrencia
-            fcs_candidatos = df_fcs[
-                (df_fcs['rubrica'] == rubrica) & 
-                (df_fcs['cod_fc'].astype(str).str.strip() == cod_fc)
-            ]
-            
-            # Se tem cod_tipo_ocorrencia, filtra também por ele
-            if cod_tipo_ocorrencia and not fcs_candidatos.empty:
-                fcs_com_tipo = fcs_candidatos[
-                    fcs_candidatos['cod_tipo_ocorrencia'].astype(str).str.strip() == cod_tipo_ocorrencia
-                ]
-                if not fcs_com_tipo.empty:
-                    fcs_candidatos = fcs_com_tipo
-                    print(f"      Filtrado por cod_tipo_ocorrencia: {len(fcs_candidatos)} candidatos")
-            
-            print(f"      FCs candidatos por rubrica+cod_fc: {len(fcs_candidatos)}")
-            
-            if fcs_candidatos.empty:
-                # Tenta apenas por cod_fc
-                fcs_candidatos = df_fcs[df_fcs['cod_fc'].astype(str).str.strip() == cod_fc]
-                print(f"      FCs candidatos apenas por cod_fc: {len(fcs_candidatos)}")
+            # CASO 2: FCCRE's (240-244)
+            nome_fccre = verificar_cod_fc_fccre(cod_fc)
+            if nome_fccre:
+                print(f"      CASO FCCRE: {nome_fccre}")
                 
-                # Se tem cod_tipo_ocorrencia, filtra também
-                if cod_tipo_ocorrencia and not fcs_candidatos.empty:
-                    fcs_com_tipo = fcs_candidatos[
-                        fcs_candidatos['cod_tipo_ocorrencia'].astype(str).str.strip() == cod_tipo_ocorrencia
-                    ]
-                    if not fcs_com_tipo.empty:
-                        fcs_candidatos = fcs_com_tipo
-                        print(f"      Filtrado por cod_tipo_ocorrencia: {len(fcs_candidatos)} candidatos")
+                if detalhe_nivel_fc:
+                    fc_escolhida = encontrar_fc_por_nivel(df_fcs, cod_fc, detalhe_nivel_fc, nome_fccre)
+                    
+                    if fc_escolhida is not None:
+                        matches_encontrados.append({
+                            'id': row['id'],
+                            'fc_id_atual': row['fc_id'],
+                            'fc_id_novo': fc_escolhida['fc_id'],
+                            'cod_fc': cod_fc,
+                            'rubrica': rubrica,
+                            'valor_rubrica_vinculo': valor_rubrica_vinculo,
+                            'valor_fc': fc_escolhida['valor_unitario'],
+                            'caracteristica': fc_escolhida['caracteristica'],
+                            'tipo_match': f'FCCRE_{nome_fccre}_NIVEL'
+                        })
+                        print(f"        MATCH por nível: FC {fc_escolhida['fc_id']}")
+                        continue
+                
+                sem_match.append({
+                    'id': row['id'],
+                    'motivo': f'Nível não encontrado para {nome_fccre}'
+                })
+                continue
+            
+            # CASO 3: Matching normal (cod_fc direto)
+            print(f"      CASO NORMAL: Matching direto por cod_fc")
+            
+            fcs_candidatos = df_fcs[df_fcs['cod_fc'].astype(str) == cod_fc]
             
             if fcs_candidatos.empty:
                 sem_match.append({
                     'id': row['id'],
-                    'motivo': f'Nenhuma FC encontrada para cod_fc={cod_fc}, rubrica={rubrica}, cod_tipo_ocorrencia={cod_tipo_ocorrencia}'
+                    'motivo': f'Nenhuma FC encontrada para cod_fc={cod_fc}'
                 })
                 continue
             
-            # Verifica período da ocorrência
-            periodo_completo = verificar_periodo_completo(row['data_de_inicio'], row['data_de_termino'])
-            
-            # Escolhe FC baseada no valor
-            fc_escolhida = None
-            melhor_diferenca = float('inf')
-            
-            for _, fc in fcs_candidatos.iterrows():
-                if fc['valor_unitario'] and valor_rubrica_vinculo:
-                    diferenca = abs(fc['valor_unitario'] - valor_rubrica_vinculo)
-                    tolerancia = calcular_tolerancia_valor(fc['valor_unitario'], 15 if not periodo_completo else 5)
-                    
-                    print(f"        FC {fc['fc_id']}: valor_fc={fc['valor_unitario']}, diferenca={diferenca}, tolerancia={tolerancia}")
-                    
-                    if diferenca <= tolerancia and diferenca < melhor_diferenca:
-                        fc_escolhida = fc
-                        melhor_diferenca = diferenca
-            
-            # Se não encontrou por valor, pega a primeira
-            if fc_escolhida is None and not fcs_candidatos.empty:
+            # Se tem apenas uma FC, usa ela
+            if len(fcs_candidatos) == 1:
                 fc_escolhida = fcs_candidatos.iloc[0]
-                print(f"        Usando primeira FC disponível: {fc_escolhida['fc_id']}")
-            
-            if fc_escolhida is not None:
                 matches_encontrados.append({
                     'id': row['id'],
                     'fc_id_atual': row['fc_id'],
                     'fc_id_novo': fc_escolhida['fc_id'],
                     'cod_fc': cod_fc,
-                    'cod_tipo_ocorrencia': cod_tipo_ocorrencia,
                     'rubrica': rubrica,
                     'valor_rubrica_vinculo': valor_rubrica_vinculo,
                     'valor_fc': fc_escolhida['valor_unitario'],
                     'caracteristica': fc_escolhida['caracteristica'],
-                    'periodo_completo': periodo_completo,
-                    'identificador': row['identificador'],
-                    'diferenca_valor': melhor_diferenca,
-                    'tipo_match': 'NORMAL'
+                    'tipo_match': 'NORMAL_UNICO'
                 })
-                print(f"        MATCH encontrado: FC {fc_escolhida['fc_id']}")
-            else:
-                sem_match.append({
+                print(f"        MATCH único: FC {fc_escolhida['fc_id']}")
+                continue
+            
+            # Se tem múltiplas, tenta por valor
+            melhor_fc = None
+            melhor_diferenca = float('inf')
+            
+            for _, fc in fcs_candidatos.iterrows():
+                if fc['valor_unitario'] and valor_rubrica_vinculo:
+                    diferenca = abs(fc['valor_unitario'] - valor_rubrica_vinculo)
+                    if diferenca < melhor_diferenca:
+                        melhor_fc = fc
+                        melhor_diferenca = diferenca
+            
+            if melhor_fc is not None:
+                matches_encontrados.append({
                     'id': row['id'],
-                    'motivo': f'Nenhuma FC compatível encontrada (cod_fc={cod_fc}, rubrica={rubrica})'
+                    'fc_id_atual': row['fc_id'],
+                    'fc_id_novo': melhor_fc['fc_id'],
+                    'cod_fc': cod_fc,
+                    'rubrica': rubrica,
+                    'valor_rubrica_vinculo': valor_rubrica_vinculo,
+                    'valor_fc': melhor_fc['valor_unitario'],
+                    'caracteristica': melhor_fc['caracteristica'],
+                    'tipo_match': 'NORMAL_MULTIPLO_VALOR'
                 })
-                print(f"        SEM MATCH")
+                print(f"        MATCH por valor: FC {melhor_fc['fc_id']}")
+            else:
+                # Usa a primeira disponível
+                fc_escolhida = fcs_candidatos.iloc[0]
+                matches_encontrados.append({
+                    'id': row['id'],
+                    'fc_id_atual': row['fc_id'],
+                    'fc_id_novo': fc_escolhida['fc_id'],
+                    'cod_fc': cod_fc,
+                    'rubrica': rubrica,
+                    'valor_rubrica_vinculo': valor_rubrica_vinculo,
+                    'valor_fc': fc_escolhida['valor_unitario'],
+                    'caracteristica': fc_escolhida['caracteristica'],
+                    'tipo_match': 'NORMAL_MULTIPLO_PRIMEIRO'
+                })
+                print(f"        MATCH primeira opção: FC {fc_escolhida['fc_id']}")
         
         print(f"\n=== RESULTADO DO MATCHING ===")
         print(f"Matches encontrados: {len(matches_encontrados)}")
@@ -646,21 +641,8 @@ def encontrar_fc_id_por_matching(df_servidores, df_detalhes_processado, df_ocorr
                 tipos_match[tipo] = tipos_match.get(tipo, 0) + 1
             
             print(f"\nDistribuição por tipo de match:")
-            for tipo, count in tipos_match.items():
+            for tipo, count in sorted(tipos_match.items()):
                 print(f"  {tipo}: {count} matches")
-            
-            # Mostra alguns exemplos
-            print(f"\nExemplos de matches (primeiros 5):")
-            for i, match in enumerate(matches_encontrados[:5]):
-                print(f"  {i+1}. ID: {match['id']} | Tipo: {match['tipo_match']}")
-                print(f"     FC atual: {match['fc_id_atual']} -> FC novo: {match['fc_id_novo']}")
-                print(f"     cod_fc: {match['cod_fc']} | cod_tipo_ocorrencia: {match['cod_tipo_ocorrencia']}")
-                print(f"     rubrica: {match['rubrica']}")
-                print(f"     valor_rubrica_vinculo: {match['valor_rubrica_vinculo']}")
-                print(f"     valor_fc: {match['valor_fc']}")
-                print(f"     diferença: {match['diferenca_valor']}")
-                print(f"     caracteristica: {match['caracteristica']}")
-                print()
         
         return matches_encontrados, sem_match
         
@@ -688,12 +670,10 @@ def atualizar_fc_ids(matches_encontrados, confirmar=True):
         total_updates = len(matches_encontrados)
         print(f"Total de atualizações: {total_updates}")
         
-        # MUDANÇA: Mostra quantos são automáticos (cod_fc = 0)
         automaticos = sum(1 for match in matches_encontrados if match['tipo_match'] == 'COD_FC_ZERO_AUTOMATICO')
         normais = total_updates - automaticos
         
-        print(f"  Automáticos (cod_fc = 0 → fc_id = {FC_ID_PARA_COD_FC_ZERO}): {automaticos}")
-        print(f"  Por matching normal: {normais}")
+        print(f"  Por matching: {normais}")
         
         if confirmar:
             resposta = input(f"\nConfirma a atualização de {total_updates} registros? (s/N): ")
@@ -701,7 +681,6 @@ def atualizar_fc_ids(matches_encontrados, confirmar=True):
                 print("Atualização cancelada pelo usuário")
                 return False
         
-        # Executa atualizações
         atualizados = 0
         erros = 0
         
@@ -723,7 +702,6 @@ def atualizar_fc_ids(matches_encontrados, confirmar=True):
                 else:
                     id_registro = int(id_registro)
 
-                # Query de update
                 query_update = text("""
                     UPDATE SGDP_SISTEMA_DE_FCS_SERVIDORES
                     SET fc_id = :fc_id_novo,
@@ -743,7 +721,6 @@ def atualizar_fc_ids(matches_encontrados, confirmar=True):
                     erros += 1
                     print(f"    Erro: Nenhuma linha afetada para ID {id_registro}")
                 
-                # Commit a cada 100 registros
                 if (i + 1) % 100 == 0:
                     db.session.commit()
                     print(f"    Commit realizado após {i+1} atualizações")
@@ -753,7 +730,6 @@ def atualizar_fc_ids(matches_encontrados, confirmar=True):
                 print(f"    Erro ao atualizar ID {match['id']}: {e}")
                 continue
         
-        # Commit final
         db.session.commit()
         
         print(f"\n=== RESULTADO DA ATUALIZAÇÃO ===")
@@ -787,46 +763,38 @@ def executar_identificacao_fc_id():
     app = create_context()
     with app.app_context():
         
-        print(f"=== SCRIPT DE MATCHING FC_ID ===")
-        print(f"REGRA ESPECIAL: cod_fc = 0 → fc_id = {FC_ID_PARA_COD_FC_ZERO} (automático)")
+        print(f"=== SCRIPT DE MATCHING FC_ID (NOVA LÓGICA) ===")
         print("=" * 60)
         
-        # 1. Carrega detalhes das ocorrências do Excel
-        df_detalhes = carregar_detalhes_ocorrencias_excel()
-        
-        if df_detalhes is None:
-            print("Falha ao carregar detalhes do Excel!")
-            return False
-        
-        # 2. Processa detalhes extraindo cod_fc e cod_tipo_ocorrencia
-        df_detalhes_processado = processar_detalhes_excel(df_detalhes)
-        
-        if df_detalhes_processado is None:
-            print("Falha ao processar detalhes!")
-            return False
-        
-        # Buscar data atual
+        # 1. Obtém mês/ano atual
         mes_atual, ano_atual = obter_referencia_mes_atual()
-        primeiro_dia, ultimo_dia = calcular_periodo_mes_atual(mes_atual, ano_atual)
-
-        # 3. Busca dados da tabela de servidores
-        print("\n3. Buscando dados sistema FCS servidores...")
+        
+        if not mes_atual or not ano_atual:
+            print("Falha ao obter referência!")
+            return False
+        
+        # 2. Busca detalhes da base
+        df_detalhes = buscar_detalhes_da_base(mes_atual, ano_atual)
+        
+        if df_detalhes is None or df_detalhes.empty:
+            print("Falha ao buscar detalhes da base!")
+            return False
+        
+        # 3. Busca base FCs (para casos especiais)
+        df_base = buscar_base_fcs(mes_atual, ano_atual)
+        
+        if df_base is None:
+            print("Aviso: Falha ao buscar base FCs (casos especiais podem não funcionar)")
+            df_base = pd.DataFrame()
+        
+        # 4. Busca dados da tabela de servidores
         df_servidores = buscar_dados_sistema_fcs_servidores()
         
         if df_servidores is None:
             print("Falha ao buscar dados servidores!")
             return False
         
-        # 4. Busca ocorrências com detalhes
-        print("\n4. Buscando ocorrências...")
-        df_ocorrencias = buscar_dados_ocorrencias_com_detalhes(primeiro_dia, ultimo_dia)
-        
-        if df_ocorrencias is None:
-            print("Falha ao buscar ocorrências!")
-            return False
-        
         # 5. Busca FCs ramificado
-        print("\n5. Buscando FCs ramificado...")
         df_fcs = buscar_fcs_ramificado()
         
         if df_fcs is None:
@@ -834,21 +802,15 @@ def executar_identificacao_fc_id():
             return False
         
         # 6. Executa matching
-        print("\n6. Executando matching...")
-        matches_encontrados, sem_match = encontrar_fc_id_por_matching(
-            df_servidores, df_detalhes_processado, df_ocorrencias, df_fcs
+        matches_encontrados, sem_match = encontrar_fc_id_por_matching_novo(
+            df_servidores, df_detalhes, df_fcs, df_base
         )
         
         if not matches_encontrados:
             print("Nenhum match encontrado!")
             return False
 
-        # 8. Confirma atualização
-        print(f"\n8. Confirmação de atualização...")
-        print(f"Matches encontrados: {len(matches_encontrados)}")
-        print(f"Registros sem match: {len(sem_match)}")
-
-        # 9. commit
+        # 7. Atualiza
         atualizar_fc_ids(matches_encontrados, confirmar=False)
 
 # =================================================================================================================================================================

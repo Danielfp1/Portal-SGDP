@@ -140,10 +140,6 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
         if unidade_selecionada and "-" in unidade_selecionada:
             id_unidade_sei = unidade_selecionada.split("-")[-1].strip()
 
-        # --- PROCESSAMENTO SEQUENCIAL (EM PRODUÇÃO, THREADPOOLEXECUTOR CAUSA GREENLET ERRORS) ---
-        # Em produção com múltiplos workers (Gunicorn/Waitress), ThreadPoolExecutor causa
-        # conflitos com o contexto Flask e SQLAlchemy greenlets: "Cannot switch to a different thread".
-        # A solução é processar sequencialmente, que é mais lento mas estável.
         for p in processos_encontrados:
             enriquecer_processo_individual(p, id_unidade_sei)
         
