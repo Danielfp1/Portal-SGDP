@@ -4,7 +4,7 @@
 
 r"""Script MENSAL para atualizar a tabela SGDP_SISTEMA_DE_FCS_SERVIDORES
    com dados do mês atual, incluindo ocorrências ativas E finalizadas no mês atual.
-   VERSÃO COMPLETA: Coleta dados com data_de_termino NULL e com término no mês atual."""
+   VERSÃO COMPLETA: Coleta vinculo_id através da tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES."""
 
 # =================================================================================================================================================================
 # Imports
@@ -143,130 +143,87 @@ def verificar_registros_existentes_mes_atual(referencia_id):
         return 0, 0
 
 # =================================================================================================================================================================
-# Funções de Análise Adaptadas para Mês Atual
+# Funções de Análise Adaptadas para Mês Atual (usando Detalhes)
 # =================================================================================================================================================================
 
-def analisar_ocorrencias_mes_atual(primeiro_dia, ultimo_dia):
+def analisar_detalhes_mes_atual(referencia_id):
     """
-    Analisa ocorrências para o mês atual: ativas (NULL) + finalizadas no mês atual.
+    Analisa detalhes para o mês atual através da tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.
     """
     try:
-        print(f"\n=== ANÁLISE: OCORRÊNCIAS PARA MÊS ATUAL ===")
+        print(f"\n=== ANÁLISE: DETALHES PARA MÊS ATUAL ===")
         
-        # Query para analisar ocorrências do mês atual
-        query_ocorrencias = text("""
+        # Formato da referência: "102025" para outubro/2025
+        
+        # Query para analisar detalhes do mês atual
+        query_detalhes = text("""
             SELECT 
-                COUNT(*) as total_ocorrencias,
-                COUNT(DISTINCT vinculo_id) as vinculos_unicos,
-                COUNT(DISTINCT rubrica) as rubricas_unicas,
-                MIN(data_de_inicio) as data_de_inicio_min,
-                MAX(data_de_inicio) as data_de_inicio_max,
-                COUNT(CASE WHEN data_de_termino IS NULL THEN 1 END) as ativas_sem_termino,
-                COUNT(CASE WHEN data_de_termino BETWEEN :primeiro_dia AND :ultimo_dia THEN 1 END) as finalizadas_no_mes
-            FROM SGDP_OCORRENCIAS
-            WHERE grupo_de_ocorrencia = 'Pagamentos e Deduções Especiais'
-            AND (
-                o.tipo_de_ocorrencia LIKE 'Função Comissionada %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação Educacional %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação do Centro %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Tutor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Supervisor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Inspetor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Assessor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação Administrativa %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Dedicação Plena e Integral - GDPI%'
-                tipo_de_ocorrencia LIKE 'Gratificação do Sistema Estruturador das Redes de Gestão%'
-            )
-            AND (
-                data_de_termino IS NULL
-                OR (
-                    data_de_termino > :primeiro_dia
-                )
-            )
-            AND data_de_inicio <= :ultimo_dia
-            AND data_de_invalidacao IS NULL
-            AND detalhes IS NOT NULL
+                COUNT(*) as total_detalhes,
+                COUNT(DISTINCT o.vinculo_id) as vinculos_unicos,
+                COUNT(DISTINCT d.detalhe_cod_rubrica) as rubricas_unicas
+            FROM SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES d
+            INNER JOIN SGDP_OCORRENCIAS o ON o.id = d.ocorrencia_id
+            WHERE d.referencia_id = :referencia_id
         """)
 
-        stats = db.session.execute(query_ocorrencias, {
-            'primeiro_dia': primeiro_dia,
-            'ultimo_dia': ultimo_dia
+        stats = db.session.execute(query_detalhes, {
+            'referencia_id': referencia_id
         }).first()
         
-        print(f"Estatísticas das ocorrências do mês atual:")
-        print(f"  - Total de ocorrências: {stats.total_ocorrencias}")
+        print(f"Estatísticas dos detalhes do mês atual (ref: {referencia_id}):")
+        print(f"  - Total de detalhes: {stats.total_detalhes}")
         print(f"  - Vínculos únicos: {stats.vinculos_unicos}")
         print(f"  - Rubricas únicas: {stats.rubricas_unicas}")
-        print(f"  - Período: {stats.data_de_inicio_min} a {stats.data_de_inicio_max}")
-        print(f"  - Ativas (sem término): {stats.ativas_sem_termino}")
-        print(f"  - Finalizadas no mês: {stats.finalizadas_no_mes}")
         
         return stats
         
     except Exception as e:
-        print(f"Erro ao analisar ocorrências do mês atual: {e}")
+        print(f"Erro ao analisar detalhes do mês atual: {e}")
         import traceback
         traceback.print_exc()
         return None
 
-def criar_mapeamento_mes_atual(primeiro_dia, ultimo_dia):
+def criar_mapeamento_mes_atual(referencia_id, primeiro_dia, ultimo_dia):
     """
-    Cria mapeamento para ocorrências ativas E finalizadas no mês atual.
+    Cria mapeamento usando a tabela SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.
     """
     try:
-        print(f"\n=== CRIANDO MAPEAMENTO PARA MÊS ATUAL ===")
+        print(f"\n=== CRIANDO MAPEAMENTO PARA MÊS ATUAL (VIA DETALHES) ===")
         
-        # Query para ocorrências ativas + finalizadas no mês atual
+        # Query para buscar dados através da tabela Detalhes
         query_mapeamento = text("""
             SELECT DISTINCT
-                v.id as vinculo_id,
-                o.id as ocorrencia_id,
-                o.rubrica as rubrica_codigo,
+                o.vinculo_id,
+                d.ocorrencia_id,
+                d.detalhe_cod_rubrica as rubrica_codigo,
                 r.id as rubrica_id,
                 r.nome_abreviado as rubrica_nome,
                 o.tipo_de_ocorrencia,
                 o.data_de_inicio,
                 o.data_de_termino,
                 o.detalhes,
+                d.cod_fc,
+                d.detalhe_nivel_fc,
                 CASE 
                     WHEN o.data_de_termino IS NULL THEN 'ATIVA'
                     WHEN o.data_de_termino BETWEEN :primeiro_dia AND :ultimo_dia THEN 'FINALIZADA_NO_MES'
                     ELSE 'OUTRO'
                 END as tipo_ocorrencia_mes
-            FROM SGDP_VINCULOS v
-            INNER JOIN SGDP_OCORRENCIAS o ON v.id = o.vinculo_id
-            INNER JOIN SGDP_RUBRICAS r ON o.rubrica = r.id
-            WHERE o.grupo_de_ocorrencia = 'Pagamentos e Deduções Especiais'
-            AND (
-                o.tipo_de_ocorrencia LIKE 'Função Comissionada %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação Educacional %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação do Centro %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Tutor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Supervisor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Inspetor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Assessor %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação Administrativa %'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação de Dedicação Plena e Integral - GDPI%'
-                OR o.tipo_de_ocorrencia LIKE 'Gratificação do Sistema Estruturador das Redes de Gestão%'
-            )
-            AND (
-                o.data_de_termino IS NULL  -- Ocorrências ativas
-                OR (
-                    data_de_termino > :primeiro_dia
-                )
-            )
-            AND data_de_inicio <= :ultimo_dia
+            FROM SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES d
+            INNER JOIN SGDP_OCORRENCIAS o ON o.id = d.ocorrencia_id
+            INNER JOIN SGDP_RUBRICAS r ON d.detalhe_cod_rubrica = r.id
+            WHERE d.referencia_id = :referencia_id
             AND o.data_de_invalidacao IS NULL
-            AND o.detalhes IS NOT NULL
-            ORDER BY v.id, o.data_de_inicio DESC
+            ORDER BY o.vinculo_id, o.data_de_inicio DESC
         """)
         
         resultados = db.session.execute(query_mapeamento, {
+            'referencia_id': referencia_id,
             'primeiro_dia': primeiro_dia,
             'ultimo_dia': ultimo_dia
         }).fetchall()
         
-        print(f"Ocorrências encontradas: {len(resultados)}")
+        print(f"Detalhes encontrados: {len(resultados)}")
         
         # Organiza os dados
         mapeamento = {}
@@ -293,6 +250,8 @@ def criar_mapeamento_mes_atual(primeiro_dia, ultimo_dia):
                 'data_de_inicio': resultado.data_de_inicio,
                 'data_de_termino': resultado.data_de_termino,
                 'detalhes': resultado.detalhes,
+                'cod_fc': resultado.cod_fc,
+                'detalhe_nivel_fc': resultado.detalhe_nivel_fc,
                 'tipo_ocorrencia_mes': tipo_mes
             }
             
@@ -303,6 +262,7 @@ def criar_mapeamento_mes_atual(primeiro_dia, ultimo_dia):
         print(f"Distribuição por tipo:")
         print(f"  - Ativas (sem término): {tipos_count['ATIVA']}")
         print(f"  - Finalizadas no mês: {tipos_count['FINALIZADA_NO_MES']}")
+        print(f"  - Outros: {tipos_count['OUTRO']}")
         
         # Estatísticas do mapeamento
         total_ocorrencias = sum(len(info['ocorrencias']) for info in mapeamento.values())
@@ -477,14 +437,16 @@ def mapear_dados_mes_atual(mapeamento, referencia_id):
                     'vinculo_id': vinculo_id,
                     'fc_id': None,
                     'rubrica_id': rubrica_id,
-                    'data_fim': ocorrencia['data_de_termino'],  # Pode ser NULL ou data específica
+                    'data_fim': ocorrencia['data_de_termino'],
                     'data_de_inicio': ocorrencia['data_de_inicio'],
                     'ocorrencia_id': ocorrencia['ocorrencia_id'],
                     'referencia_id': ref_id,
                     'valor_rubrica_vinculo': valor,
                     'tipo_ocorrencia': ocorrencia['tipo_de_ocorrencia'],
                     'rubrica_nome': ocorrencia['rubrica_nome'],
-                    'tipo_ocorrencia_mes': ocorrencia['tipo_ocorrencia_mes']
+                    'tipo_ocorrencia_mes': ocorrencia['tipo_ocorrencia_mes'],
+                    'cod_fc': ocorrencia.get('cod_fc'),
+                    'detalhe_nivel_fc': ocorrencia.get('detalhe_nivel_fc')
                 }
                 
                 registros_finais.append(registro_final)
@@ -626,7 +588,7 @@ def executar_atualizacao_mensal():
     app = create_context()
     with app.app_context():
         
-        print("=== ATUALIZAÇÃO MENSAL AUTOMATIZADA ===\n")
+        print("=== ATUALIZAÇÃO MENSAL AUTOMATIZADA (VIA DETALHES) ===\n")
         
         try:
             # 1. Obtém referência do mês atual
@@ -649,17 +611,17 @@ def executar_atualizacao_mensal():
             print("\nETAPA 3: Verificando registros existentes...")
             total_existentes, vinculos_existentes = verificar_registros_existentes_mes_atual(referencia_id)
             
-            # 4. Analisa ocorrências do mês atual
-            print("\nETAPA 4: Analisando ocorrências do mês atual...")
-            stats_ocorr = analisar_ocorrencias_mes_atual(primeiro_dia, ultimo_dia)
+            # 4. Analisa detalhes do mês atual
+            print("\nETAPA 4: Analisando detalhes do mês atual...")
+            stats_detalhes = analisar_detalhes_mes_atual(referencia_id)
             
-            if not stats_ocorr or stats_ocorr.total_ocorrencias == 0:
-                print("Nenhuma ocorrência encontrada para o mês atual!")
+            if not stats_detalhes or stats_detalhes.total_detalhes == 0:
+                print("Nenhum detalhe encontrado para o mês atual!")
                 return False
             
-            # 5. Cria mapeamento para mês atual
-            print("\nETAPA 5: Criando mapeamento para mês atual...")
-            mapeamento = criar_mapeamento_mes_atual(primeiro_dia, ultimo_dia)
+            # 5. Cria mapeamento para mês atual (via Detalhes)
+            print("\nETAPA 5: Criando mapeamento para mês atual (via Detalhes)...")
+            mapeamento = criar_mapeamento_mes_atual(referencia_id, primeiro_dia, ultimo_dia)
             
             if not mapeamento:
                 print("Falha ao criar mapeamento!")
@@ -705,6 +667,6 @@ def executar_atualizacao_mensal():
 # =================================================================================================================================================================
 
 if __name__ == "__main__":
-    print("=== SCRIPT DE ATUALIZAÇÃO MENSAL AUTOMATIZADA ===\n")
+    print("=== SCRIPT DE ATUALIZAÇÃO MENSAL AUTOMATIZADA (VIA DETALHES) ===\n")
     
     executar_atualizacao_mensal()

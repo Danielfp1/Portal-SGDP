@@ -416,7 +416,8 @@ def atualizar_ocorrencias_por_lote():
             flash("Atualização de ocorrências concluída com sucesso.", "success")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
-        resultados = processar_lote(lote["ocorrencias"])
+        # passar a quantidade de threads desejada
+        resultados = processar_lote(lote["ocorrencias"], num_threads=5)
 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
         data = response.json()

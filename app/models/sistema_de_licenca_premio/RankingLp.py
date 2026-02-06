@@ -33,8 +33,9 @@ class RankingLP(db.Model):
     meses_usufruidos: Mapped[int]             = mapped_column(Integer, nullable=False, default=0)
     tempo_de_servico: Mapped[float]           = mapped_column(Float, nullable=False)
 
-    aposentadoria:    Mapped[Optional[str]]   = mapped_column(String(25), nullable=True)  # Sim | Não | Processo em andamento
-    tipo_cargo:       Mapped[str]             = mapped_column(String(5), nullable=False)   # Admin | Prof
+    processo_aposentadoria:    Mapped[Optional[str]]   = mapped_column(String(25), nullable=True)  # Número do Processo
+    aposentado:                Mapped[bool]            = mapped_column(server_default=db.false())
+    tipo_cargo:                Mapped[str]             = mapped_column(String(5), nullable=False)  # Admin | Prof
 
     idade_dias:      Mapped[Optional[int]]   = mapped_column(Integer, nullable=True)
 

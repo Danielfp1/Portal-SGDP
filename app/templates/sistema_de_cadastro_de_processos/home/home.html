@@ -92,10 +92,10 @@
                                 
                                 <td class="align-middle py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    
                                     {# Botão Criar Documento #}
                                     <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
-                                        onclick="setDocumentoItem('{{ processo.numero_processo }}', '{{ processo.interessados }}', '{{ processo.sub_unidade }}')"
+                                        {# Note o uso de aspas simples ' ' no onclick abaixo #}
+                                        onclick='setDocumentoItem({{ processo.numero_processo|tojson }}, {{ processo.interessados|tojson }}, {{ processo.sub_unidade|tojson }})'
                                         title="Criar Documento" 
                                         data-bs-toggle="modal" 
                                         data-bs-target="#modalCriarDocumento">
