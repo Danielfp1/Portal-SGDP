@@ -3797,12 +3797,23 @@
                 }
             }
 
-            console.log("Tentando gerar documento do tipo:", tipoReal); // Debug para conferir no console
+            console.log("Tentando gerar documento do tipo:", tipoReal); 
 
             // 2. VALIDAÇÃO EXCLUSIVA DA PLANILHA
-            // O alerta do QQ só vai disparar se entrar neste IF
             if (tipoReal === 'planilha_carga_horaria') {
                 
+                // --- NOVO: VALIDAÇÃO DO ARTIGO (Igual ao padrão do QQ) ---
+                const artigoSelect = document.getElementById('tipo_artigo_termo_ciência');
+                
+                // Verifica se o elemento existe e se o valor está vazio
+                if (artigoSelect && artigoSelect.value === "") {
+                    e.preventDefault(); // Para o envio
+                    alert('⚠️ ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!\n\nPor favor, selecione um artigo na lista antes de gerar o documento.');
+                    artigoSelect.focus(); // Leva o foco para o select
+                    return false;
+                }
+                // ---------------------------------------------------------
+
                 const qqIsEditableFlag = document.getElementById('qq_is_editable');
                 const qqConfirmedFlag = document.getElementById('qq_confirmed');
                 
@@ -3818,15 +3829,12 @@
                 }
                 
                 // Validação B: Botão Confirmar (Danger Alert)
-                // Se o usuário não clicou em confirmar, o value será "0" e o alerta aparece.
                 if (qqConfirmedFlag && qqConfirmedFlag.value !== "1") {
                     e.preventDefault();
                     alert('⚠️ ATENÇÃO: Você precisa confirmar o valor de QQ (Gratificação Adicional) antes de gerar o documento!\n\nClique no botão "Confirmar QQ" para prosseguir.');
                     return false;
                 }
             }
-            // SE FOR 'tabela_carga_horaria', O CÓDIGO PASSA DIRETO POR AQUI SEM ALERTAS
-            // ==========================================
 
             // 3. COLETA DE DADOS DA TABELA (Apenas se for Tabela)
             if (tipoReal === 'tabela_carga_horaria') {
@@ -3837,13 +3845,11 @@
                     for (const row of tbody.rows) {
                         const ano = parseInt(row.cells[0].innerText);
                         const meses = [];
-                        // Começa do índice 1 porque o 0 é o ANO
                         for (let i = 1; i < row.cells.length; i++) {
                             meses.push(row.cells[i].innerText.trim());
                         }
                         dados.push({ ano: ano, meses: meses });
                     }
-                    // Salva no input hidden para o Python ler
                     const jsonInput = document.getElementById('tabela_carga_horaria_json');
                     if (jsonInput) {
                         jsonInput.value = JSON.stringify(dados);
