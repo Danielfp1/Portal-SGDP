@@ -6,6 +6,7 @@ import requests
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, session, url_for
 from selenium.common.exceptions import TimeoutException, WebDriverException
 from datetime import datetime
+import json
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
@@ -29,7 +30,7 @@ def home_page():
 
     try:
         servidor_id = session["servidor"]["id"]
-        ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733]
+        ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
         # Permissões para editar HTML (Editar Template) - lista restrita
         ids_permitidos_editar_html = [36006, 13197, 42446, 39733]
@@ -301,7 +302,6 @@ def home_page_criar_documento():
         # Pega o JSON da tabela se necessário
         json_tabela = request.form.get("tabela_carga_horaria_json")
         if json_tabela:
-            import json
             try:
                 dados_tabela_hf = json.loads(json_tabela)
             except:
@@ -309,10 +309,29 @@ def home_page_criar_documento():
 
     elif tipo_documento == "planilha_carga_horaria":
         json_planilha = request.form.get("json_memoria_calculo_planilha")
-        if json_planilha:
-            import json
-            try: dados_planilha_ch = json.loads(json_planilha)
-            except: pass
+        # Captura os dados financeiros calculados pelo JS no front
+        dados_financeiros_planilha = {
+            "vencimento_base": request.form.get("fin_vencimento_base_200h"),
+            "hora_aula": request.form.get("fin_valor_hora_aula"),
+            "vencimento_mensal": request.form.get("fin_vencimento_mensal"),
+            "vencimento_anual": request.form.get("fin_vencimento_anual"),
+            "qq_porcentagem": request.form.get("fin_qq_porcentagem"),
+            "qq_valor": request.form.get("fin_qq_valor_anual"),
+            "total_geral": request.form.get("fin_total_geral"),
+            "valor_mensal_final": request.form.get("fin_valor_mensal"),
+            "total_horas": request.form.get("footer_total_horas_hidden"), # Adicione esse hidden no HTML se precisar
+            "media_final": request.form.get("media_carga_horaria"),
+            "qq_quantidade": request.form.get("qq_quantidade_final"),
+            "quadro_permanente": request.form.get("tbody_quadro_permanente"),
+            "quadro_transitorio": request.form.get("tbody_quadro_transitorio")
+        }
+        json_tabela = request.form.get("tabela_carga_horaria_json")
+        try: 
+            dados_planilha_ch = json.loads(json_planilha)
+            # Você pode passar os dados financeiros dentro do dicionário da planilha
+            dados_planilha_ch['financeiro'] = dados_financeiros_planilha
+        except: 
+            pass
 
     # Captura genérica dos subtipos (Certidão ou Diligência)
     # Nota: No HTML, o select da diligência chama 'tipo_despacho_corset_sub' e da certidão 'tipo_certidao_corset_sub'
@@ -402,6 +421,8 @@ def home_page_criar_documento():
             if data_api.get("status") == "success":
                 nome_servidor = data_api.get("nome_servidor", nome_servidor)
                 nome_cre = data_api.get("nome_cre", nome_cre)
+                if nome_cre == "COORDENAÇÃO REGIONAL NÃO IDENTIFICADA":
+                    nome_cre = request.form.get("cre_interessado_doc")
 
         texto_status_final = ""
         if texto_status_list:

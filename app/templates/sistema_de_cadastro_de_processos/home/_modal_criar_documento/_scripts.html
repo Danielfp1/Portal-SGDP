@@ -3783,25 +3783,56 @@
     // Capturar dados no Submit
     const form = document.getElementById('modalCriarDocumentoForm');
     if (form) {
-        form.addEventListener('submit', function() {
-            // Verifica qual tipo de documento está sendo enviado
+        form.addEventListener('submit', function(e) {
+            
+            // 1. IDENTIFICAÇÃO DO TIPO DE DOCUMENTO
             const selectPrincipal = document.getElementById('tipo_documento_selecao');
             let tipoReal = selectPrincipal.value;
 
-            // Se for grupo, pega o valor do radio button selecionado
+            // Se a opção principal for o "Grupo", verificamos qual Radio Button está marcado
             if (tipoReal === 'grupo_carga_horaria') {
                 const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
                 if (radioSelecionado) {
-                    tipoReal = radioSelecionado.value;
+                    tipoReal = radioSelecionado.value; // Pode ser 'tabela_carga_horaria' ou 'planilha_carga_horaria'
                 }
             }
 
-            // Se o tipo real for TABELA, então coletamos os dados
+            console.log("Tentando gerar documento do tipo:", tipoReal); // Debug para conferir no console
+
+            // 2. VALIDAÇÃO EXCLUSIVA DA PLANILHA
+            // O alerta do QQ só vai disparar se entrar neste IF
+            if (tipoReal === 'planilha_carga_horaria') {
+                
+                const qqIsEditableFlag = document.getElementById('qq_is_editable');
+                const qqConfirmedFlag = document.getElementById('qq_confirmed');
+                
+                // Validação A: Campo vazio (apenas se estiver em modo edição)
+                if (qqIsEditableFlag && qqIsEditableFlag.value === "1") {
+                    const qqInput = document.getElementById('qq_qtd_input');
+                    if (!qqInput || !qqInput.value.trim()) {
+                        e.preventDefault();
+                        alert('⚠️ Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório! Por favor, preencha com a quantidade (ex: 5 ou 2/5)');
+                        if(qqInput) qqInput.focus();
+                        return false;
+                    }
+                }
+                
+                // Validação B: Botão Confirmar (Danger Alert)
+                // Se o usuário não clicou em confirmar, o value será "0" e o alerta aparece.
+                if (qqConfirmedFlag && qqConfirmedFlag.value !== "1") {
+                    e.preventDefault();
+                    alert('⚠️ ATENÇÃO: Você precisa confirmar o valor de QQ (Gratificação Adicional) antes de gerar o documento!\n\nClique no botão "Confirmar QQ" para prosseguir.');
+                    return false;
+                }
+            }
+            // SE FOR 'tabela_carga_horaria', O CÓDIGO PASSA DIRETO POR AQUI SEM ALERTAS
+            // ==========================================
+
+            // 3. COLETA DE DADOS DA TABELA (Apenas se for Tabela)
             if (tipoReal === 'tabela_carga_horaria') {
                 const tbody = document.getElementById('tbody_carga_horaria_modal');
                 const dados = [];
                 
-                // Verifica se a tabela existe e tem linhas
                 if (tbody && tbody.rows.length > 0) {
                     for (const row of tbody.rows) {
                         const ano = parseInt(row.cells[0].innerText);
@@ -3816,7 +3847,6 @@
                     const jsonInput = document.getElementById('tabela_carga_horaria_json');
                     if (jsonInput) {
                         jsonInput.value = JSON.stringify(dados);
-                        console.log("JSON Tabela Salvo:", jsonInput.value); // Debug
                     }
                 }
             }
@@ -4052,12 +4082,57 @@
         }
     }
 
-    // ... (inicializarTabelaEditavel remains the same) ...
+    // Função para validar e formatar entrada de QQ no formato X/Y (Y é opcional)
+    function validarFormatoQQ(inputElement) {
+        let valor = inputElement.value;
+        
+        // Remove caracteres que não são números ou /
+        valor = valor.replace(/[^0-9\/]/g, '');
+        
+        // Limita a 1 slash
+        const slashCount = (valor.match(/\//g) || []).length;
+        if (slashCount > 1) {
+            valor = valor.replace(/\//g, '');
+            if (valor.length > 1) {
+                // Reinsere um único slash no meio (opcional)
+                const midPoint = Math.ceil(valor.length / 2);
+                valor = valor.substring(0, midPoint) + '/' + valor.substring(midPoint);
+            }
+        }
+        
+        inputElement.value = valor;
+    }
+
+    // Função auxiliar para verificar a data limite (18/02/1992)
+    function isDataAntiga(dataInicioStr) {
+        if (!dataInicioStr) return false;
+        // Espera formato DD/MM/YYYY ou YYYY-MM-DD
+        let parts = dataInicioStr.split(dataInicioStr.includes('/') ? '/' : '-');
+        
+        // Ajuste para garantir YYYY-MM-DD
+        let dt;
+        if (parts[0].length === 4) {
+            dt = new Date(parts[0], parts[1]-1, parts[2]);
+        } else {
+            dt = new Date(parts[2], parts[1]-1, parts[0]);
+        }
+        
+        const limite = new Date(1992, 1, 18); // Meses em JS são 0-indexados (1 = Fevereiro)
+        return dt < limite;
+    }
+
+    // Variáveis globais
+    
+    let cacheRubricas = {};
+    let cacheDadosFinanceiros = null;
 
     function preencherDadosFinanceiros(data) {
         console.log("Preenchendo dados financeiros...", data);
 
-        // Helper seguro
+        cacheDadosFinanceiros = data;
+        // Salva as rubricas (QQ, Formação, etc.) vindas da API
+        cacheRubricas = data.rubricas_encontradas || {}; 
+
         const setEl = (id, val) => {
             const el = document.getElementById(id);
             if (el) {
@@ -4066,26 +4141,108 @@
             }
         };
 
-        // 1. Exibir Cargo e Letra (Hidden inputs only now, since visuals were removed)
+        // 1. Exibir Cargo e Letra
         const cargoNome = data.cargo_nome || data.cargo || "Não identificado";
         const letra = data.letra || "-";
-        
         setEl('fin_cargo_nome', cargoNome);
         setEl('fin_letra', letra);
 
         // 2. Vencimento Base 200h
-        const base200h = parseFloat(data.vencimento_base_200h) || 0;
+        // Prioridade: valor explícito > Vencimento Efetivo > 0
+        let base200h = parseFloat(data.vencimento_base_200h) || 0;
+        if (base200h === 0 && cacheRubricas['VENCIMENTO EFETIVO']) {
+            base200h = parseFloat(cacheRubricas['VENCIMENTO EFETIVO']);
+        }
         setEl('fin_vencimento_base_200h', base200h);
 
-        // 3. Quinquênio
-        const qqPercent = parseFloat(data.quinquenio_percentual) || 0;
-        setEl('fin_qq_porcentagem', qqPercent);     // Hidden input
-        
-        // Update display spans for Quinquenio
-        setEl('qq_porcentagem_display', qqPercent); 
+        // 3. Preencher Tabelas da Segunda Página (se houver dados)
+        const tabelaVenc = data.tabela_vencimento || data.tabela_vencimentos || null;
+        if (tabelaVenc && typeof preencherTabelasSegundaPagina === 'function') {
+            preencherTabelasSegundaPagina(tabelaVenc);
+        }
 
-        // Dispara o cálculo final
+        // Dispara o cálculo
         calcularTudoFinanceiro();
+    }
+
+    // Função para preencher as tabelas de salários na segunda página
+    // Recebe o objeto completo de vencimentos vindo da API
+    function preencherTabelasSegundaPagina(dadosVencimentos) {
+        console.log("Preenchendo tabelas da segunda página com:", dadosVencimentos);
+
+        const tbodyPermanente = document.getElementById('tbody_quadro_permanente');
+        const tbodyTransitorio = document.getElementById('tbody_quadro_transitorio');
+        
+        // Limpa as tabelas antes de preencher
+        if (tbodyPermanente) tbodyPermanente.innerHTML = '';
+        if (tbodyTransitorio) tbodyTransitorio.innerHTML = '';
+
+        const fmtMoney = (val) => {
+            if (val === undefined || val === null) return "-";
+            return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
+        };
+
+        // --- QUADRO PERMANENTE (Professor - Classes I, II, III, IV) ---
+        // IDs: 1, 2, 3, 4
+        // Vamos iterar pelas LETRAS (linhas) e buscar os valores nas colunas (IDs)
+        
+        // Lista de letras possíveis para o quadro permanente (A até O no seu exemplo)
+        const letrasPerm = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'];
+        
+        if (tbodyPermanente) {
+            letrasPerm.forEach(letra => {
+                let rowHtml = `<tr class="text-center">
+                    <td class="border-dark py-2 fw-bold bg-light">${letra}</td>`;
+                
+                // Colunas: Classe I (1), Classe II (2), Classe III (3), Classe IV (4)
+                // Usamos String(idCargo) para garantir que acessamos a chave correta no objeto JSON
+                [1, 2, 3, 4].forEach(idCargo => {
+                    const idStr = String(idCargo); 
+                    // Acessa dadosVencimentos["1"]["A"], por exemplo
+                    const valor = (dadosVencimentos[idStr] && dadosVencimentos[idStr][letra]) 
+                                  ? dadosVencimentos[idStr][letra] 
+                                  : null;
+                    
+                    const displayVal = valor ? fmtMoney(valor / 200) : "-";
+                    rowHtml += `<td class="border-dark py-2">${displayVal}</td>`;
+                });
+
+                rowHtml += `</tr>`;
+                tbodyPermanente.innerHTML += rowHtml;
+            });
+        }
+
+        // --- QUADRO TRANSITÓRIO (Professor Assistente - A, B, C, D) ---
+        // IDs: 5, 6, 7, 8
+        // Lista de letras possíveis para o quadro transitório (A até G no seu exemplo)
+        const letrasTrans = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+
+        if (tbodyTransitorio) {
+            letrasTrans.forEach(letra => {
+                let rowHtml = `<tr class="text-center">
+                    <td class="border-dark py-2 fw-bold bg-light">${letra}</td>`;
+                
+                // Colunas: P.A - A (5), P.A - B (6), P.A - C (7), P.A - D (8)
+                [5, 6, 7, 8].forEach(idCargo => {
+                    const idStr = String(idCargo);
+                    const valor = (dadosVencimentos[idStr] && dadosVencimentos[idStr][letra]) 
+                                  ? dadosVencimentos[idStr][letra] 
+                                  : null;
+                                  
+                    const displayVal = valor ? fmtMoney(valor / 200) : "-";
+                    rowHtml += `<td class="border-dark py-2">${displayVal}</td>`;
+                });
+
+                rowHtml += `</tr>`;
+                tbodyTransitorio.innerHTML += rowHtml;
+            });
+        }
+
+        // Mostra a div da segunda página (se ela estiver oculta)
+        const tabelaSegunda = document.getElementById('tabela_segunda_pagina');
+        if (tabelaSegunda) {
+            tabelaSegunda.classList.remove('d-none');
+        }
     }
 
     function calcularTudoFinanceiro() {
@@ -4093,7 +4250,6 @@
         const getVal = (id) => {
             const el = document.getElementById(id);
             if (!el) return 0;
-            // Handle both input value and textContent for hidden/span elements
             const val = el.value || el.innerText;
             return parseFloat(val.replace(/\./g, '').replace(',', '.')) || 0;
         };
@@ -4103,77 +4259,146 @@
             return parseFloat(el.value || el.innerText) || 0;
         };
 
-        // Inputs
         const mediaGlobal = getVal('media_carga_horaria'); 
         const base200h = getFloat('fin_vencimento_base_200h'); 
-        const qqPercent = getFloat('fin_qq_porcentagem'); 
 
-        // --- 2. CÁLCULOS ---
-        
-        // A. Hora Aula
+        // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
         if (base200h > 0) horaAula = base200h / 200;
         
-        // B. Mensal
         const vencimentoMensal = horaAula * mediaGlobal;
-        const valorQQMensal = vencimentoMensal * (qqPercent / 100);
-        const qtdQQ = Math.floor(qqPercent / 5); 
-
-        // C. Anual (x12)
         const vencimentoAnual = vencimentoMensal * 12;
-        const valorQQAnual = valorQQMensal * 12;
 
-        // D. Totais
-        const totalGeralAnual = vencimentoAnual + valorQQAnual;
+        // --- 3. GERAÇÃO DINÂMICA DA TABELA ---
+        const tbodyIntegral = document.getElementById('tbody_calculo_integral');
+        
+        // PROTEÇÃO CONTRA O ERRO "NULL"
+        if (!tbodyIntegral) {
+            console.error("ERRO: Elemento 'tbody_calculo_integral' não encontrado no HTML. Verifique se adicionou o ID na tabela.");
+            return; 
+        }
+
+        tbodyIntegral.innerHTML = ''; // Limpa tabela
+
+        let totalGeralAnual = 0;
+        let listaRubricasParaPython = []; 
+
+        const fmtPadrao = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const mediaFmt = mediaGlobal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // A. LINHA FIXA: VENCIMENTO
+        const rowVencimento = `
+            <tr>
+                <td class="border-dark ps-3 py-1">
+                    <span class="fw-bold">VENCIMENTO</span> 
+                    <span class="ms-1 text-primary fw-bold">(${mediaFmt}h)</span>
+                </td>
+                <td class="border-dark text-end pe-3 py-1 fw-bold text-primary">
+                    ${fmtPadrao(vencimentoAnual)}
+                </td>
+            </tr>
+        `;
+        tbodyIntegral.innerHTML += rowVencimento;
+        totalGeralAnual += vencimentoAnual;
+
+        // B. LINHAS DINÂMICAS
+        if (typeof cacheRubricas !== 'undefined') {
+            for (const [nomeRubrica, valorCheio] of Object.entries(cacheRubricas)) {
+                if (nomeRubrica === 'VENCIMENTO EFETIVO') continue;
+
+                const valorFloat = parseFloat(valorCheio);
+                const valorHoraRubrica = valorFloat / 200;
+                const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
+                const valorAnualRubrica = valorMensalRubrica * 12;
+
+                let percentual = 0;
+                if (base200h > 0) percentual = Math.round((valorFloat / base200h) * 100);
+
+                let descExtra = "";
+                let htmlNome = `<span class="fw-bold">${nomeRubrica}</span>`;
+                
+                if (nomeRubrica.includes("GRATIFICAÇÃO ADICIONAL")) {
+                    const qtdQQ = Math.floor(percentual / 5);
+                    descExtra = `
+                        <div class="d-flex justify-content-between align-items-center w-100">
+                            <div>
+                                <span class="fw-bold">GRATIFICAÇÃO ADICIONAL</span> 
+                                <span class="text-primary fw-bold ms-1">(${qtdQQ}) QQ</span>
+                            </div>
+                            <span class="fw-bold text-primary">(${percentual}%)</span>
+                        </div>
+                    `;
+                    htmlNome = ""; 
+                } else {
+                    descExtra = `
+                        <div class="d-flex justify-content-between align-items-center w-100">
+                            <span class="fw-bold text-uppercase">${nomeRubrica}</span>
+                            <span class="fw-bold text-primary">(${percentual}%)</span>
+                        </div>
+                    `;
+                    htmlNome = "";
+                }
+
+                const rowRubrica = `
+                    <tr>
+                        <td class="border-dark ps-3 py-1">
+                            ${htmlNome}
+                            ${descExtra}
+                        </td>
+                        <td class="border-dark text-end pe-3 py-1 fw-bold text-primary">
+                            ${fmtPadrao(valorAnualRubrica)}
+                        </td>
+                    </tr>
+                `;
+                tbodyIntegral.innerHTML += rowRubrica;
+                totalGeralAnual += valorAnualRubrica;
+                
+                listaRubricasParaPython.push({
+                    nome: nomeRubrica,
+                    valor_anual: valorAnualRubrica,
+                    percentual: percentual,
+                    qtd_qq: (nomeRubrica.includes("GRATIFICAÇÃO ADICIONAL")) ? Math.floor(percentual / 5) : 0
+                });
+            }
+        }
+
+        // C. TOTAIS FINAIS
         const mensalFinal = totalGeralAnual / 12;
 
-        // --- 3. ESCRITA SEGURA (FORMATTING FIXES) ---
+        const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+        const setHidden = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+        const fmtHoraAula = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
+        // Tabela 1 (Média)
+        // Tooltip para o (ii) - Mesmo texto usado na tabela anterior
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
         
-        // Helper to format currency tightly: "R$1.234,56" (No space or small space)
-        const fmtMoney = (val) => {
-            return "R$" + val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        };
-        
-        const setTxt = (id, text) => {
-            const el = document.getElementById(id);
-            if (el) el.innerText = text;
-        };
-        const setHidden = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.value = val; 
-        };
+        const cellMedia = document.getElementById('cell_media_ch_display');
+        if (cellMedia) {
+            cellMedia.innerHTML = `
+                ${mediaFmt} 
+                <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipII}">(ii)</sup>
+            `;
+        }
+        setTxt('cell_valor_hora_aula', fmtHoraAula(horaAula));
+        setTxt('cell_vencimento_mensal', fmtPadrao(vencimentoMensal));
+        setTxt('cell_vencimento_mensal_repete', fmtPadrao(vencimentoMensal));
+        setTxt('cell_total_geral', fmtPadrao(totalGeralAnual));
+        setTxt('cell_valor_mensal_final', fmtPadrao(mensalFinal));
 
-        // TABLE 1: CÁLCULO DO VALOR DO VENCIMENTO
-        setTxt('cell_media_ch_display', mediaGlobal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        setTxt('cell_valor_hora_aula', fmtMoney(horaAula)); // Using tight format
-        setTxt('cell_vencimento_mensal', fmtMoney(vencimentoMensal));
-
-        // TABLE 2: CÁLCULO ANUAL DOS PROVENTOS
-        setTxt('cell_vencimento_mensal_repete', fmtMoney(vencimentoMensal));
-
-        // TABLE 3: CÁLCULO ANUAL INTEGRAL
-        // Dynamic Description: VENCIMENTO (151,31h)
-        const mediaFmt = mediaGlobal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        setTxt('txt_vencimento_anual_desc', `(${mediaFmt}h)`);
-        
-        setTxt('cell_vencimento_anual', fmtMoney(vencimentoAnual));
-        
-        // Quinquenio Details
-        setTxt('qq_qtd_display', qtdQQ); // Updates the (X) inside the parentheses
-        setTxt('cell_valor_quinquenio', fmtMoney(valorQQAnual));
-
-        // TABLE 4 & 5: TOTAIS
-        setTxt('cell_total_geral', fmtMoney(totalGeralAnual));
-        setTxt('cell_valor_mensal_final', fmtMoney(mensalFinal));
-
-        // Atualiza Hiddens (para backend)
-        setHidden('fin_valor_hora_aula', horaAula);
+        setHidden('fin_valor_hora_aula', horaAula.toFixed(4));
         setHidden('fin_vencimento_mensal', vencimentoMensal.toFixed(2));
         setHidden('fin_vencimento_anual', vencimentoAnual.toFixed(2));
-        setHidden('fin_qq_valor_anual', valorQQAnual.toFixed(2));
         setHidden('fin_total_geral', totalGeralAnual.toFixed(2));
         setHidden('fin_valor_mensal', mensalFinal.toFixed(2));
-        setHidden('qq_quantidade_final', qtdQQ);
+        
+        const jsonEl = document.getElementById('json_memoria_calculo_planilha');
+        if (jsonEl && jsonEl.value) {
+            try {
+                let dadosAtuais = JSON.parse(jsonEl.value);
+                dadosAtuais.rubricas_calculadas = listaRubricasParaPython;
+                jsonEl.value = JSON.stringify(dadosAtuais);
+            } catch (e) { console.error(e); }
+        }
     }
 
     // --- HELPERS ---
@@ -4211,6 +4436,9 @@
 
         const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => parseFloat(b) - parseFloat(a));
 
+        // Tooltip para o (i)
+        const tooltipI = "Conforme disposto no art. 121 da lei 13.909... valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h.";
+
         chavesOrdenadas.forEach(chStr => {
             const chOriginal = parseFloat(chStr);
             const qtdMeses = agrupamento[chStr];
@@ -4242,34 +4470,42 @@
             const tr = document.createElement('tr');
             
             const chDisplay = chOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-            // Total without decimals
-            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { 
+                minimumFractionDigits: 0, 
+                maximumFractionDigits: 2, 
+                useGrouping: true        
+            });
             
-            let tooltip = "";
             let classeAjuste = "";
+            let indicadorI = "";
 
             if (foiAjustado) {
                 classeAjuste = "text-primary fw-bold";
-                tooltip = `Valor base ajustado (Regra 200/210)`;
+                // AQUI: (i) azul com tooltip, sem ícone
+                indicadorI = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipI}">(i)</sup>`;
             }
 
-            // REMOVED INLINE WIDTH STYLES (Handled by colgroup)
             tr.innerHTML = `
                 <td class="text-start ps-3 text-muted small fst-italic align-middle">
                     CARGA HORÁRIA X QUANTIDADE DE MESES:
                 </td>
-                <td class="text-center ${classeAjuste} align-middle" title="${tooltip}">
-                    ${chDisplay} ${foiAjustado ? '<i class="bi bi-info-circle-fill x-small ms-1"></i>' : ''}
+                <td class="text-center ${classeAjuste} align-middle">
+                    ${chDisplay} ${indicadorI}
                 </td>
                 <td class="text-center align-middle">
                     ${qtdMeses}
                 </td>
-                <td class="text-end pe-3 fw-bold align-middle">
+                <td class="text-end pe-3 fw-bold align-middle cell-total">
                     ${totalDisplay}
                 </td>
             `;
             tbody.appendChild(tr);
         });
+
+        const elTotalMeses = document.getElementById('footer_total_meses');
+        if (elTotalMeses) {
+            elTotalMeses.innerText = totalMeses;
+        }
 
         // --- ATUALIZAÇÃO DO RODAPÉ ---
         let media = 0;
@@ -4277,20 +4513,34 @@
             media = totalHorasPonderadas / totalMeses;
         }
 
-        // Total without decimals
-        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { 
+            minimumFractionDigits: 0, 
+            maximumFractionDigits: 2, 
+            useGrouping: true
+        });
         
-        // Media with decimals
-        document.getElementById('footer_media_final').innerText = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const mediaFormatada = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         
-        document.getElementById('media_carga_horaria').value = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        // Tooltip para o (ii)
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
+
+        // AQUI: (ii) azul com tooltip, sem ícone
+        document.getElementById('footer_media_final').innerHTML = `
+            ${mediaFormatada} 
+            <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipII}">(ii)</sup>
+        `;
+        
+        document.getElementById('media_carga_horaria').value = mediaFormatada;
 
         const dadosParaPython = {
             detalhes: detalhes,
             total_meses: totalMeses,
             total_horas: totalHorasPonderadas,
-            media_final: media
+            media_final: media,
+            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? (cacheDadosFinanceiros.tabela_vencimento || cacheDadosFinanceiros.tabela_vencimentos) : {},
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : ""
         };
+        
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
 
         calcularTudoFinanceiro();
@@ -4303,45 +4553,47 @@
     function recalcularPlanilha() {
         const tbody = document.getElementById('tbody_calculo_editavel');
         let totalMeses = 0;
-        let totalHorasPonderadas = 0; // Soma acumulada para média
+        let totalHorasPonderadas = 0; 
         let detalhes = [];
 
         const linhas = tbody.querySelectorAll('tr');
         
+        // FUNÇÃO AUXILIAR LOCAL PARA FORMATAR SEM PONTOS
+        const formatarSemPontos = (valor) => {
+            // Se for inteiro (ex: 2250), retorna string simples "2250"
+            if (Number.isInteger(valor)) {
+                return valor.toString();
+            }
+            // Se tiver decimal (ex: 2250.5), retorna "2250,50" (troca ponto por vírgula)
+            return valor.toFixed(2).replace('.', ',');
+        };
+
         linhas.forEach(tr => {
             const inputCH = tr.querySelector('.input-ch');
             const inputMeses = tr.querySelector('.input-meses');
             const cellTotal = tr.querySelector('.cell-total');
 
-            // Valor original digitado
             const chOriginal = parseFloat(inputCH.value) || 0;
             const meses = parseInt(inputMeses.value) || 0;
             
-            // --- LÓGICA DE CONVERSÃO (200/210) ---
             let chParaCalculo = chOriginal;
             let foiAjustado = false;
 
-            // Valores alvo que precisam de conversão (com margem de erro pequena para float)
-            // 105 -> 100 | 157.5 -> 150 | 210 -> 200
             if (Math.abs(chOriginal - 105) < 0.1 || 
                 Math.abs(chOriginal - 157.5) < 0.1 || 
                 Math.abs(chOriginal - 210) < 0.1) {
-                
                 chParaCalculo = chOriginal * (200 / 210);
                 foiAjustado = true;
             }
 
-            // O subtotal (Total da Linha) usa a CH ajustada
             const subtotal = chParaCalculo * meses;
 
-            // Formatação Visual
-            // Se foi ajustado, mostra um asterisco ou cor diferente (opcional), aqui mantive limpo
-            cellTotal.innerText = "R$ " + subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            // --- APLICAÇÃO DA FORMATAÇÃO NA CÉLULA TOTAL ---
+            cellTotal.innerText = formatarSemPontos(subtotal);
             
-            // Tooltip para explicar o cálculo se for um valor especial
             if (foiAjustado && meses > 0) {
                 cellTotal.title = `Valor ajustado: ${chOriginal} x (200/210) = ${chParaCalculo.toFixed(2)}`;
-                inputCH.classList.add('text-primary', 'fw-bold'); // Destaque visual
+                inputCH.classList.add('text-primary', 'fw-bold'); 
             } else {
                 cellTotal.title = "";
                 inputCH.classList.remove('text-primary', 'fw-bold');
@@ -4353,31 +4605,39 @@
             if (meses > 0) {
                 detalhes.push({
                     carga_horaria_original: chOriginal,
-                    carga_horaria_calculada: chParaCalculo, // Envia o valor usado no cálculo
+                    carga_horaria_calculada: chParaCalculo, 
                     qtd_meses: meses,
                     total: subtotal
                 });
             }
         });
 
-        // Atualiza Footer
+        // Atualiza Footer (Total Meses)
         document.getElementById('footer_total_meses').innerText = totalMeses;
-        document.getElementById('footer_total_horas').innerText = "R$ " + totalHorasPonderadas.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        
+        // --- APLICAÇÃO DA FORMATAÇÃO NO RODAPÉ TOTAL HORAS ---
+        document.getElementById('footer_total_horas').innerText = formatarSemPontos(totalHorasPonderadas);
 
-        // Calculate Media (Baseada no total ponderado ajustado)
+        // Calcula Média
         let media = 0;
         if (totalMeses > 0) {
             media = totalHorasPonderadas / totalMeses;
         }
 
+        // Média mantém formatação padrão (com vírgula e 2 casas)
+        document.getElementById('footer_media_final').innerText = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         document.getElementById('media_carga_horaria').value = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+        // JSON para Python
         const dadosParaPython = {
             detalhes: detalhes,
             total_meses: totalMeses,
             total_horas: totalHorasPonderadas,
-            media_final: media
+            media_final: media,
+            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? (cacheDadosFinanceiros.tabela_vencimento || cacheDadosFinanceiros.tabela_vencimentos) : {},
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : ""
         };
+        
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
 
         calcularTudoFinanceiro(); 

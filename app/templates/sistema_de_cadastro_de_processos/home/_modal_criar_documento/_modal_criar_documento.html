@@ -144,7 +144,7 @@
                                 <option value="certidao_corset">Certidão/CORSET</option>
                                 <option value="oficio_compulsoria">Ofício Compulsória</option>
                                 <option value="despacho_goiasprev">Despacho Goiásprev</option>
-                                <option value="grupo_carga_horaria">Carga Horária</option>
+                                <option value="grupo_carga_horaria" hidden>Carga Horária</option>
                             </select>
                         </div>
                     </div>
@@ -538,7 +538,7 @@
                     <!-- ÁREA ESPECÍFICA: PLANILHA DE CÁLCULO (MÉDIA + VENCIMENTO) -->
                     <!-- ================================================= -->
                     <div id="form_planilha_carga_horaria_container" class="d-none p-4 border rounded bg-light">
-                        <h5 class="fw-bold mb-3 text-dark">Planilha de Cálculo da Média da Carga Horária Global</h5>
+                        <h5 class="fw-bold mb-2 text-dark">Planilha de Cálculo da Média da Carga Horária Global</h5>
                         
                         <!-- Loading Spinner -->
                         <div id="loading_planilha_ch" class="text-center d-none my-3">
@@ -558,10 +558,10 @@
                                     style="table-layout: fixed; width: 100%; border-color: #000 !important;">
                                     
                                     <colgroup>
-                                        <col style="width: 40%;">
-                                        <col style="width: 20%;">
-                                        <col style="width: 15%;">
-                                        <col style="width: 25%;">
+                                        <col style="width: 40%;"> <!-- Ano/Período -->
+                                        <col style="width: 20%;"> <!-- Meses -->
+                                        <col style="width: 15%;"> <!-- CH -->
+                                        <col style="width: 25%;"> <!-- Total -->
                                     </colgroup>
 
                                     <thead class="d-none">
@@ -572,19 +572,36 @@
                                     
                                     <tfoot class="table-light fw-bold border-dark border-top-0">
                                         <tr>
-                                            <td colspan="3" class="text-start text-uppercase ps-3 align-middle">
+                                            <!-- Coluna 1: Título (40%) -->
+                                            <td class="text-start text-uppercase ps-3 align-middle">
                                                 SOMATÓRIA DA CARGA HORÁRIA GLOBAL
                                             </td>
-                                            <td class="text-end pe-3 align-middle" id="footer_total_horas">0</td>
+                                            
+                                            <!-- Coluna 2: CH (20%) - SEM TOTAL, APENAS TRAÇO -->
+                                            <td class="text-center align-middle">
+                                                -
+                                            </td>
+
+                                            <!-- Coluna 3: Total de Meses (15%) - ID MOVIDO PARA CÁ -->
+                                            <td class="text-center align-middle" id="footer_total_meses">
+                                                0
+                                            </td>
+
+                                            <!-- Coluna 4: Total de Horas (25%) -->
+                                            <td class="text-center pe-3 align-middle" id="footer_total_horas">
+                                                0
+                                            </td>
                                         </tr>
+                                        
+                                        <!-- Linha da Média (Mantida igual) -->
                                         <tr>
-                                            <td colspan="3" class="text-start text-uppercase text-primary ps-3 align-middle">
+                                            <td colspan="3" class="text-center text-primary ps-3 align-middle">
                                                 MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
                                                 <div class="fw-normal text-muted" style="font-size: 0.85em; margin-top: 2px;">
                                                     (somatório da carga horária dividido pelo total de meses)
                                                 </div>
                                             </td>
-                                            <td class="text-end text-primary fs-6 pe-3 align-middle" id="footer_media_final">0,00</td>
+                                            <td class="text-center text-primary fs-6 align-middle" id="footer_media_final">0,00</td>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -602,14 +619,14 @@
                                     </colgroup>
                                     <thead>
                                         <tr>
-                                            <th colspan="3" class="text-center bg-light border-dark fw-bold py-2">
+                                            <th colspan="3" class="text-center bg-light border-dark fw-bold py-1">
                                                 CÁLCULO DO VALOR DO VENCIMENTO
                                             </th>
                                         </tr>
                                         <tr class="text-center bg-white">
-                                            <th class="border-dark py-2">MÉDIA DA CARGA HORÁRIA</th>
-                                            <th class="border-dark py-2">VALOR DA HORA AULA</th>
-                                            <th class="border-dark py-2">
+                                            <th class="border-dark py-2 align-middle">MÉDIA DA CARGA HORÁRIA</th>
+                                            <th class="border-dark py-2 align-middle">VALOR DA HORA AULA</th>
+                                            <th class="border-dark py-2 align-middle">
                                                 VALOR DO VENCIMENTO<br>
                                                 <span class="fw-normal text-muted" style="font-size: 0.85em;">(média da carga horária x valor da hora aula)</span>
                                             </th>
@@ -618,16 +635,16 @@
                                     <tbody>
                                         <tr class="text-center fw-bold fs-6">
                                             <!-- ADDED text-primary -->
-                                            <td class="border-dark py-3 text-primary" id="cell_media_ch_display">-</td>
-                                            <td class="border-dark py-3 text-primary" id="cell_valor_hora_aula">R$ 0,00</td>
-                                            <td class="border-dark py-3 text-primary" id="cell_vencimento_mensal">R$ 0,00</td>
+                                            <td class="border-dark py-1 text-primary" id="cell_media_ch_display">-</td>
+                                            <td class="border-dark py-1 text-primary" id="cell_valor_hora_aula">R$ 0,0000</td>
+                                            <td class="border-dark py-1 text-primary" id="cell_vencimento_mensal">R$ 0,00</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
 
                             <!-- PARTE 3: CÁLCULO ANUAL DOS PROVENTOS -->
-                            <h6 class="fw-bold text-dark mb-2 mt-4">CÁLCULO ANUAL DOS PROVENTOS</h6>
+                            <h5 class="fw-bold text-dark mb-2 mt-4">CÁLCULO ANUAL DOS PROVENTOS</h5>
                             
                             <div class="table-responsive bg-white border rounded mb-4">
                                 <table class="table table-sm table-bordered border-dark mb-0 align-middle small" style="table-layout: fixed; width: 100%; border-color: #000 !important;">
@@ -637,24 +654,24 @@
                                     </colgroup>
                                     <tbody>
                                         <tr>
-                                            <td class="border-dark ps-3 py-2 fw-bold">
+                                            <td class="border-dark ps-3 py-1 fw-bold">
                                                 VALOR DO VENCIMENTO
                                             </td>
                                             <!-- ADDED text-primary -->
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold text-primary" id="cell_vencimento_mensal_repete">
+                                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary" id="cell_vencimento_mensal_repete">
                                                 R$ 0,00
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td class="border-dark ps-3 py-2">
+                                            <td class="border-dark ps-3 py-1">
                                                 <div class="d-flex justify-content-between align-items-center">
-                                                    <span class="fw-bold">VALOR DO SALÁRIO MÍNIMO DE 2024</span>
-                                                    <span class="fst-italic text-end">DECRETO n° 12.342, de 30/12/2024</span>
+                                                    <span class="fw-bold">VALOR DO SALÁRIO MÍNIMO DE 2026</span>
+                                                    <span class="fst-italic text-end">DECRETO n° 12.797, de 23/12/2025</span>
                                                 </div>
                                             </td>
                                             <!-- ADDED text-primary -->
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold text-primary">
-                                                R$ 1.518,00
+                                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary" id ="cell_salario_minimo">
+                                                R$ 0,00
                                             </td>
                                         </tr>
                                     </tbody>
@@ -670,46 +687,21 @@
                                     </colgroup>
                                     <thead>
                                         <tr>
-                                            <th colspan="2" class="text-center bg-light border-dark fw-bold py-2">
+                                            <th colspan="2" class="text-start bg-light border-dark fw-bold py-1 ps-3">
                                                 CÁLCULO ANUAL INTEGRAL
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <!-- Linha 1: Vencimento Anual -->
-                                        <tr>
-                                            <td class="border-dark ps-3 py-2">
-                                                <span class="fw-bold">VENCIMENTO</span> 
-                                                <!-- ADICIONADO: text-primary fw-bold -->
-                                                <span id="txt_vencimento_anual_desc" class="ms-1 text-primary fw-bold"></span>
-                                            </td>
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold text-primary" id="cell_vencimento_anual">
-                                                R$ 0,00
-                                            </td>
-                                        </tr>
-                                        <!-- Linha 2: Gratificação Adicional -->
-                                        <tr>
-                                            <td class="border-dark ps-3 py-2">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <span class="fw-bold">GRATIFICAÇÃO ADICIONAL</span> 
-                                                        <!-- ADICIONADO: Wrapper span com text-primary -->
-                                                        <span class="text-primary fw-bold">
-                                                            (<span id="qq_qtd_display">0</span>) QQ
-                                                        </span>
-                                                    </div>
-                                                    <!-- ADICIONADO: text-primary -->
-                                                    <span class="fw-bold text-primary">
-                                                        (<span id="qq_porcentagem_display">0</span>%)
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold text-primary" id="cell_valor_quinquenio">
-                                                R$ 0,00
-                                            </td>
-                                        </tr>
+                                    <!-- ADICIONE O ID AQUI -->
+                                    <tbody id="tbody_calculo_integral">
+                                        <!-- O conteúdo será gerado dinamicamente pelo JavaScript -->
                                     </tbody>
                                 </table>
+                                
+                                <!-- MOVIDOS PARA FORA DA TABLE, MAS DENTRO DO CONTAINER -->
+                                <!-- ISSO GARANTE QUE ELES EXISTAM SEMPRE -->
+                                <input type="hidden" id="qq_is_editable" value="0">
+                                <input type="hidden" id="qq_confirmed" value="1"> <!-- Valor padrão 1 pois agora vem do banco -->
                             </div>
 
                             <!-- TOTAIS FINAIS -->
@@ -721,11 +713,11 @@
                                     </colgroup>
                                     <tbody>
                                         <tr>
-                                            <td class="border-dark ps-3 py-2 fw-bold bg-light">
+                                            <td class="text-center border-dark ps-3 py-1 fw-bold bg-light">
                                                 TOTAL GERAL
                                             </td>
                                             <!-- ADDED text-primary -->
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold fs-6 bg-light text-primary" id="cell_total_geral">
+                                            <td class="border-dark text-end pe-3 py-1 fw-bold fs-6 bg-light text-primary" id="cell_total_geral">
                                                 R$ 0,00
                                             </td>
                                         </tr>
@@ -741,17 +733,85 @@
                                     </colgroup>
                                     <tbody>
                                         <tr>
-                                            <td class="border-dark ps-3 py-2 fw-bold">
+                                            <td class="text-center border-dark ps-3 py-1 fw-bold">
                                                 VALOR MENSAL
                                             </td>
                                             <!-- ADDED text-primary -->
-                                            <td class="border-dark text-end pe-3 py-2 fw-bold fs-6 text-primary" id="cell_valor_mensal_final">
+                                            <td class="border-dark text-end pe-3 py-1 fw-bold fs-6 text-primary" id="cell_valor_mensal_final">
                                                 R$ 0,00
                                             </td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
+
+                            <div id="rodape_primeira_pagina" class="p-4 border rounded bg-light" style="text-align: justify; hyphens: auto;">
+                                <p class="text-dark mb-2" style="font-size: 0.95rem;"><b>Observação:</b> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
+                                <p class="text-muted mb-2" style="font-size: 0.95rem;">(i) Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
+                                <p class="text-muted" style="font-size: 0.95rem;">(ii) O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.</p>
+                            </div>
+
+                            <br>
+
+                            <div id="tabela_segunda_pagina" class="p-4 border rounded bg-light">
+                            <h5 class="fw-bold mb-4 text-dark">VALOR DA HORA AULA MAGISTÉRIO PARA 200H<br><small class="text-muted" style="font-size: 0.7em;">Vigência: 1° de Janeiro de 2026</small></h5>
+
+                            <!-- QUADRO PERMANENTE: PROFESSOR -->
+                            <div class="mb-5">
+                                <h5 class="fw-bold text-dark mb-3">Quadro Permanente: Professor</h5>
+                                <div class="table-responsive bg-white border rounded d-flex justify-content-center">
+                                    <table class="table table-sm table-bordered border-dark mb-0 align-middle small" style="line-height: 1; table-layout: fixed; width: 50%; border-color: #000 !important;">
+                                        <colgroup>
+                                            <col style="width: 5%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-light">
+                                                <th class="border-dark py-1 text-center fw-bold">Nível</th>
+                                                <th class="border-dark py-1 text-center fw-bold">Classe I</th>
+                                                <th class="border-dark py-1 text-center fw-bold">Classe II</th>
+                                                <th class="border-dark py-1 text-center fw-bold">Classe III</th>
+                                                <th class="border-dark py-1 text-center fw-bold">Classe IV</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody_quadro_permanente">
+                                            <!-- Será preenchido por JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- QUADRO TRANSITÓRIO: PROFESSOR ASSISTENTE -->
+                            <div class="mb-5">
+                                <h5 class="fw-bold text-dark mb-3">Quadro Transitório: Professor Assistente</h5>
+                                <div class="table-responsive bg-white border rounded d-flex justify-content-center">
+                                    <table class="table table-sm table-bordered border-dark mb-0 align-middle small" style="line-height: 1; table-layout: fixed; width: 50%; border-color: #000 !important;">
+                                        <colgroup>
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                            <col style="width: 10%;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-light">
+                                                <th class="border-dark py-1 text-center fw-bold">Referência</th>
+                                                <th class="border-dark py-1 text-center fw-bold">PA - A</th>
+                                                <th class="border-dark py-1 text-center fw-bold">PA - B</th>
+                                                <th class="border-dark py-1 text-center fw-bold">PA - C</th>
+                                                <th class="border-dark py-1 text-center fw-bold">PA - D</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody_quadro_transitorio">
+                                            <!-- Será preenchido por JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
 
                             <!-- INPUTS OCULTOS (Mantidos para envio do formulário) -->
                             <textarea name="json_memoria_calculo_planilha" id="json_memoria_calculo_planilha" class="d-none"></textarea>

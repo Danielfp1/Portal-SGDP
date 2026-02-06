@@ -484,11 +484,11 @@ def inserir_documento_service(
 
                 if cargo_servidor and "-" in cargo_servidor:
                     parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()  # "Professor"
-                    classe_cargo = "-".join(parts[1:]).strip() # "IV"
+                    cargo = parts[0].strip()
+                    classe_cargo = "-".join(parts[1:]).strip()
                 else:
-                    cargo = cargo_servidor and " - " and nivel_progressao
-                    classe_cargo = "" 
+                    cargo = cargo_servidor if cargo_servidor else ""
+                    classe_cargo = nivel_progressao if nivel_progressao else ""
 
                 # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
                 dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
@@ -501,15 +501,15 @@ def inserir_documento_service(
                 if cargo_id in [1, 2, 3, 4]: 
                     html_header = f"""
                     <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME</strong>:&nbsp;{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>CLASSE</strong>:&nbsp {classe_cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
                     </div>
                     """
                 else:
                     html_header = f"""
                     <div style="{style_calibri}">
-                    <p class="Espaco_topo"><b>NOME:</b> {nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
                     </div>
                     """
 
@@ -643,6 +643,7 @@ def inserir_documento_service(
                             ]
                         }
                     }
+                
         # elif tipo_documento == 'planilha_calculo':
 
                 # elif subtipo_hf == 'texto_hf_planilha_calculo':
@@ -686,6 +687,326 @@ def inserir_documento_service(
                 
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração: {str(e)}"}
+
+        elif tipo_documento == 'planilha_carga_horaria':
+            try:
+                id_unidade_sei = "06631" # SUAP
+                
+                # ESTILOS GERAIS ATUALIZADOS (Preto padrão, fonte 10pt, largura 90% centralizada)
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt; color: #000;'
+                style_table = 'border-collapse:collapse; width:80%; margin-left:auto; margin-right:auto; font-family:Calibri, sans-serif; font-size:10pt; color: #000;'
+                style_th = 'background-color:#f0f0f0; font-weight:bold; padding: 4px;'
+                style_td = 'padding: 4px;'
+                
+                fin = dados_planilha_ch.get('financeiro', dados_planilha_ch)
+                rubricas_calculadas = dados_planilha_ch.get('rubricas_calculadas', [])
+
+                tabela_venc = dados_planilha_ch.get('tabela_vencimento') or \
+                              dados_planilha_ch.get('tabela_vencimentos') or \
+                              fin.get('tabela_vencimento') or \
+                              {}
+
+                linhas_memoria = dados_planilha_ch.get('detalhes', [])
+                total_meses_acumulados = dados_planilha_ch.get('total_meses', 0)
+                total_horas_acumuladas = dados_planilha_ch.get('total_horas', 0)
+
+                media_final_val = fin.get('media_final')
+                if not media_final_val or media_final_val == 'None':
+                    val_float = dados_planilha_ch.get('media_final', 0)
+                    media_final_val = f"{float(val_float):.2f}".replace('.', ',') if val_float else "0,00"
+
+                # --- HELPERS ---
+                def formatar_valor(valor, casas=2):
+                    try:
+                        if not valor: return "R$ 0,00"
+                        v_str = str(valor).replace('R$', '').replace(' ', '').strip()
+                        v_float = float(v_str)
+                        if casas == 4: formato_us = f"{v_float:,.4f}"
+                        else: formato_us = f"{v_float:,.2f}"
+                        return f"R$ {formato_us.replace(',', 'X').replace('.', ',').replace('X', '.')}"
+                    except: return str(valor)
+
+                def fmt_total_horas(valor):
+                    try:
+                        v_float = float(valor)
+                        if v_float.is_integer(): return f"{v_float:,.0f}".replace(',', '.')
+                        val_str = f"{v_float:,.2f}"
+                        return val_str.replace(',', 'X').replace('.', ',').replace('X', '.')
+                    except: return str(valor)
+
+                # 1. CABEÇALHO
+                cargo = ""
+                classe_cargo = ""
+                if cargo_servidor and "-" in cargo_servidor:
+                    parts = cargo_servidor.split("-")
+                    cargo = parts[0].strip()
+                    classe_cargo = "-".join(parts[1:]).strip()
+                else:
+                    cargo = cargo_servidor if cargo_servidor else ""
+                    classe_cargo = nivel_progressao if nivel_progressao else ""
+                
+                if str(cargo_id) in ['1', '2', '3', '4']: 
+                    html_header = f"""
+                    <div style="{style_calibri}">
+                        <br>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
+                    </div>
+                    <br>
+                    """
+                else:
+                    html_header = f"""
+                    <div style="{style_calibri}">
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
+                    </div>
+                    <br>
+                    """
+
+                # 2. TABELA 1: MEMÓRIA DE CÁLCULO
+                html_memoria = f"""
+                <table border="1" style="{style_table} text-align:center;">
+                    <tr style="{style_th}">
+                        <th width="40%">DESCRIÇÃO</th>
+                        <th width="20%">CH</th>
+                        <th width="15%">MESES</th>
+                        <th width="25%">TOTAL</th>
+                    </tr>
+                """
+                for row in linhas_memoria:
+                    ch_original = row.get('carga_horaria_original', 0)
+                    ch_calculada = row.get('carga_horaria_calculada', 0)
+                    qtd_meses = row.get('qtd_meses', 0)
+                    total_linha = row.get('total', 0)
+                    
+                    ch_display = f"{float(ch_original):.2f}".replace('.', ',')
+                    style_ch = ""
+                    if abs(float(ch_original) - float(ch_calculada)) > 0.1:
+                        style_ch = "font-weight:bold;"
+                        ch_display += "<sup> (i)</sup>"
+
+                    total_display = fmt_total_horas(total_linha)
+
+                    html_memoria += f"""
+                    <tr>
+                        <td style="text-align:left; padding-left:10px; font-style:italic; {style_td}">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
+                        <td style="{style_ch} {style_td}">{ch_display}</td>
+                        <td style="{style_td}">{qtd_meses}</td>
+                        <td style="{style_td}">{total_display}</td>
+                    </tr>
+                    """
+                
+                total_geral_display = fmt_total_horas(total_horas_acumuladas)
+                media_final_display = f"{media_final_val} <sup>(ii)</sup>"
+
+                html_memoria += f"""
+                    <tr style="font-weight:bold; background-color:#f9f9f9;">
+                        <td style="text-align:left; padding-left:10px; {style_td}">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</td>
+                        <td style="{style_td}">-</td>
+                        <td style="{style_td}">{total_meses_acumulados}</td>
+                        <td style="{style_td}">{total_geral_display}</td>
+                    </tr>
+                    <tr style="font-weight:bold;">
+                        <td colspan="3" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
+                            <div style="font-weight:normal; font-size: 0.85em; margin-top: 2px;">
+                                (somatório da carga horária dividido pelo total de meses)
+                            </div>
+                        </td>
+                        <td style="{style_td}">{media_final_display}</td>
+                    </tr>
+                </table>
+                <br>
+                """
+
+                # 3. TABELA 2: CÁLCULO DO VENCIMENTO
+                val_hora_aula = formatar_valor(fin.get('hora_aula'), casas=4)
+                val_venc_mensal = formatar_valor(fin.get('vencimento_mensal'), casas=2)
+
+                html_vencimento = f"""
+                <table border="1" style="{style_table} text-align:center;">
+                    <tr style="{style_th}"><th colspan="3">CÁLCULO DO VALOR DO VENCIMENTO</th></tr>
+                    <tr>
+                        <th style="{style_td}">MÉDIA CH</th>
+                        <th style="{style_td}">VALOR HORA AULA</th>
+                        <th style="{style_td}">VENCIMENTO MENSAL</th>
+                    </tr>
+                    <tr style="font-weight:bold;">
+                        <td style="{style_td}">{media_final_display}</td>
+                        <td style="{style_td}">{val_hora_aula}</td>
+                        <td style="{style_td}">{val_venc_mensal}</td>
+                    </tr>
+                </table>
+                <br>
+                """
+
+                # 4. TABELA 3: CÁLCULO ANUAL INTEGRAL (Separada)
+                val_venc_anual = formatar_valor(fin.get('vencimento_anual'))
+                val_vencimento = formatar_valor(fin.get('vencimento_mensal'))
+                
+                html_integral = f"""
+                <p class="Texto_Centralizado"><b>CÁLCULO ANUAL DOS PROVENTOS</b></p>
+                <br>
+
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}"><th colspan="2" style="text-align:left;">VALOR DO VENCIMENTO</th></tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td}">VENCIMENTO</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_vencimento}</td>
+                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"></td>
+                    </tr>
+
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}"><th colspan="2" style="text-align:left;">CÁLCULO ANUAL INTEGRAL</th></tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td}"><strong>VENCIMENTO</strong> (Anual)</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_venc_anual}</td>
+                    </tr>
+                """
+
+                for rubrica in rubricas_calculadas:
+                    nome = rubrica.get('nome', '')
+                    valor_anual = formatar_valor(rubrica.get('valor_anual'))
+                    percentual = rubrica.get('percentual', 0)
+                    
+                    desc_extra = ""
+                    if "GRATIFICAÇÃO ADICIONAL" in nome:
+                        qtd_qq = rubrica.get('qtd_qq', 0)
+                        desc_extra = f"({qtd_qq} QQ) -"
+                    
+                    html_integral += f"""
+                    <tr>
+                        <td style="padding-left:10px; {style_td}">
+                            <strong>{nome}</strong> {desc_extra} {percentual}%
+                        </td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">
+                            {valor_anual}
+                        </td>
+                    </tr>
+                    """
+                html_integral += "</table><br>"
+
+                # 5. TABELAS DE TOTAIS (Separadas e Padronizadas)
+                val_total_geral = formatar_valor(fin.get('total_geral'))
+                val_mensal_final = formatar_valor(fin.get('valor_mensal_final'))
+
+                html_totais = f"""
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}">
+                        <td style="text-align:center; {style_td}">TOTAL GERAL ANUAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{val_total_geral}</td>
+                    </tr>
+                </table>
+                <br>
+                <table border="1" style="{style_table}">
+                    <tr style="font-weight:bold;">
+                        <td style="text-align:center; {style_td}">VALOR MENSAL FINAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td}">{val_mensal_final}</td>
+                    </tr>
+                </table>
+                """
+
+                # 6. OBSERVAÇÕES
+                html_obs = f"""
+                <div style="{style_calibri}">
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.</p>
+                </div>
+                """
+
+                # --- SEGUNDA PÁGINA: TABELAS DE REFERÊNCIA ---
+                def fmt_moeda_quadros(val):
+                    try:
+                        if not val: return "-"
+                        valor_float = float(val)
+                        valor_hora_aula = valor_float / 200
+                        return f"R$ {valor_hora_aula:.4f}".replace('.', ',')
+                    except: return "-"
+
+                q_perm = {
+                    'I': tabela_venc.get('1', {}),
+                    'II': tabela_venc.get('2', {}),
+                    'III': tabela_venc.get('3', {}),
+                    'IV': tabela_venc.get('4', {})
+                }
+
+                html_quadro_permanente = f"""
+                <div style="margin-top:30px; {style_calibri}">
+                    <p class="Texto_Centralizado"><b>VALOR DA HORA AULA MAGISTÉRIO PARA 200H</b></p>
+                    <p class="Texto_Centralizado">Vigência: {dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')}</p>
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Permanente: Professor</strong></p>
+                    <table border="1" style="{style_table} text-align:center;">
+                        <tr style="{style_th}">
+                            <th>Nível</th><th>Classe I</th><th>Classe II</th><th>Classe III</th><th>Classe IV</th>
+                        </tr>
+                """
+                letras_perm = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O']
+                for letra in letras_perm:
+                    if any(q_perm[c].get(letra) for c in ['I', 'II', 'III', 'IV']):
+                        html_quadro_permanente += f"""
+                        <tr>
+                            <td>{letra}</td>
+                            <td>{fmt_moeda_quadros(q_perm['I'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['II'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['III'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['IV'].get(letra))}</td>
+                        </tr>
+                        """
+                html_quadro_permanente += "</table></div>"
+
+                q_trans = {
+                    'PA-A': tabela_venc.get('5', {}),
+                    'PA-B': tabela_venc.get('6', {}),
+                    'PA-C': tabela_venc.get('7', {}),
+                    'PA-D': tabela_venc.get('8', {})
+                }
+
+                html_quadro_transitorio = f"""
+                <div style="margin-top:20px; {style_calibri}">
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Transitório: Professor Assistente</strong></p>
+                    <table border="1" style="{style_table} text-align:center;">
+                        <tr style="{style_th}">
+                            <th>Referência</th><th>PA - A</th><th>PA - B</th><th>PA - C</th><th>PA - D</th>
+                        </tr>
+                """
+                letras_trans = ['A', 'B', 'C', 'D', 'E'] 
+                for i, letra in enumerate(letras_trans, 1):
+                    if any(q_trans[c].get(letra) for c in ['PA-A', 'PA-B', 'PA-C', 'PA-D']):
+                        html_quadro_transitorio += f"""
+                        <tr>
+                            <td>{i}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-A'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-B'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-C'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-D'].get(letra))}</td>
+                        </tr>
+                        """
+                html_quadro_transitorio += "</table></div>"
+
+                # MONTAGEM FINAL
+                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br><br><br>" + html_quadro_permanente + html_quadro_transitorio
+                corpo_texto = corpo_texto.replace('\n', '').strip()
+
+                payload = {
+                    "IdUnidade": id_unidade_sei,
+                    "Documento": {
+                        "IdProcedimento": numero_processo,
+                        "Tipo": "G",
+                        "IdSerie": 14433, 
+                        "Descricao": "",
+                        "NivelAcesso": "0",
+                        "ConteudoSecoes": [
+                            {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                            {"Nome": "Data do documento", "Conteudo": ""},
+                            {"Nome": "Rodapé", "Conteudo": ""}
+                        ]
+                    }
+                }
+
+            except Exception as e:
+                return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
         # ==============================================================================
         # 4. ENVIO PARA API
