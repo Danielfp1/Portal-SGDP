@@ -61,8 +61,11 @@ def inserir_documento_service(
         vinculo_id_interessado=None,
         cargo_servidor=None,
         nivel_progressao=None,
-        cargo_id=None
+        cargo_id=None,
+        artigo_termo_ciencia=None,
+        cpf_raw=None
     ):
+
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -758,7 +761,7 @@ def inserir_documento_service(
                     html_header = f"""
                     <div style="{style_calibri}">
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>REFERÊNCIA:&nbsp;</strong>"{nivel_progressao}"</p>
                     </div>
                     <br>
                     """
@@ -818,17 +821,16 @@ def inserir_documento_service(
                 <br>
                 """
 
-                # 3. TABELA 2: CÁLCULO DO VENCIMENTO
+                # 3. TABELA 2: VENCIMENTO (Ajustada para 50/25/25)
                 val_hora_aula = formatar_valor(fin.get('hora_aula'), casas=4)
                 val_venc_mensal = formatar_valor(fin.get('vencimento_mensal'), casas=2)
 
                 html_vencimento = f"""
                 <table border="1" style="{style_table} text-align:center;">
-                    <tr style="{style_th}"><th colspan="3">CÁLCULO DO VALOR DO VENCIMENTO</th></tr>
                     <tr>
-                        <th style="{style_td}">MÉDIA CH</th>
-                        <th style="{style_td}">VALOR HORA AULA</th>
-                        <th style="{style_td}">VENCIMENTO MENSAL</th>
+                        <th style="{style_td} width: 50%;">MÉDIA CH</th>
+                        <th style="{style_td} width: 25%;">VALOR HORA AULA</th>
+                        <th style="{style_td} width: 25%;">VENCIMENTO MENSAL</th>
                     </tr>
                     <tr style="font-weight:bold;">
                         <td style="{style_td}">{media_final_display}</td>
@@ -842,28 +844,44 @@ def inserir_documento_service(
                 # 4. TABELA 3: CÁLCULO ANUAL INTEGRAL (Separada)
                 val_venc_anual = formatar_valor(fin.get('vencimento_anual'))
                 val_vencimento = formatar_valor(fin.get('vencimento_mensal'))
+                val_salario_minimo = formatar_valor(fin.get('salario_minimo', 0)) 
                 
                 html_integral = f"""
                 <p class="Texto_Centralizado"><b>CÁLCULO ANUAL DOS PROVENTOS</b></p>
                 <br>
 
+                <!-- TABELA 1: VENCIMENTO E SALÁRIO MÍNIMO (3 Colunas: 50/25/25) -->
                 <table border="1" style="{style_table}">
-                    <tr style="{style_th}"><th colspan="2" style="text-align:left;">VALOR DO VENCIMENTO</th></tr>
+                    <tr style="{style_th}">
+                        <th style="text-align:left; width: 50%;">VALOR DO VENCIMENTO</th>
+                        <th style="text-align:center; width: 25%;">QTDE</th>
+                        <th style="text-align:right; width: 25%;">VALOR</th>
+                    </tr>
                     <tr>
                         <td style="padding-left:10px; {style_td}">VENCIMENTO</td>
+                        <td style="text-align:center; font-weight:bold; {style_td}">{media_final_val}</td>
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_vencimento}</td>
-                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
-                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"></td>
                     </tr>
-
-                <table border="1" style="{style_table}">
-                    <tr style="{style_th}"><th colspan="2" style="text-align:left;">CÁLCULO ANUAL INTEGRAL</th></tr>
                     <tr>
-                        <td style="padding-left:10px; {style_td}"><strong>VENCIMENTO</strong> (Anual)</td>
-                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_venc_anual}</td>
+                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
+                        <td style="text-align:center; font-weight:bold; {style_td}">-</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>R$ 1.621,00</b></td>
                     </tr>
-                """
+                </table>
+                <br>
 
+                <!-- TABELA 2: CÁLCULO ANUAL INTEGRAL (2 Colunas: 50/50 para alinhar a barra) -->
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}">
+                        <th colspan="2" style="text-align:left;">CÁLCULO ANUAL INTEGRAL</th>
+                    </tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td} width: 50%;"><strong>VENCIMENTO</strong> (anual)</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td} width: 50%;">{val_venc_anual}</td>
+                    </tr>
+                """ 
+
+                # --- LOOP PARA ADICIONAR AS LINHAS DINÂMICAS ---
                 for rubrica in rubricas_calculadas:
                     nome = rubrica.get('nome', '')
                     valor_anual = formatar_valor(rubrica.get('valor_anual'))
@@ -872,36 +890,45 @@ def inserir_documento_service(
                     desc_extra = ""
                     if "GRATIFICAÇÃO ADICIONAL" in nome:
                         qtd_qq = rubrica.get('qtd_qq', 0)
-                        desc_extra = f"({qtd_qq} QQ) -"
+                        # Removemos o traço "-", pois o espaçamento visual já separa os itens
+                        desc_extra = f"({qtd_qq} QQ)"
                     
                     html_integral += f"""
                     <tr>
-                        <td style="padding-left:10px; {style_td}">
-                            <strong>{nome}</strong> {desc_extra} {percentual}%
+                        <!-- Adicionei padding-right:10px para a porcentagem não colar na borda -->
+                        <td style="padding-left:10px; padding-right:10px; {style_td}">
+                            
+                            <!-- Texto alinhado à ESQUERDA (Padrão) -->
+                            <strong>{nome}</strong> {desc_extra}
+                            
+                            <!-- Porcentagem alinhada à DIREITA (Float) -->
+                            <span style="float:right;">{percentual}%</span>
+                            
                         </td>
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">
                             {valor_anual}
                         </td>
                     </tr>
                     """
+
                 html_integral += "</table><br>"
 
-                # 5. TABELAS DE TOTAIS (Separadas e Padronizadas)
+                # 5. TABELAS DE TOTAIS (2 Colunas: 50/50)
                 val_total_geral = formatar_valor(fin.get('total_geral'))
                 val_mensal_final = formatar_valor(fin.get('valor_mensal_final'))
 
                 html_totais = f"""
                 <table border="1" style="{style_table}">
                     <tr style="{style_th}">
-                        <td style="text-align:center; {style_td}">TOTAL GERAL ANUAL</td>
-                        <td style="text-align:right; padding-right:10px; {style_td}">{val_total_geral}</td>
+                        <td style="text-align:center; {style_td} width: 50%;">TOTAL GERAL ANUAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td} width: 50%;">{val_total_geral}</td>
                     </tr>
                 </table>
                 <br>
                 <table border="1" style="{style_table}">
                     <tr style="font-weight:bold;">
-                        <td style="text-align:center; {style_td}">VALOR MENSAL FINAL</td>
-                        <td style="text-align:right; padding-right:10px; {style_td}">{val_mensal_final}</td>
+                        <td style="text-align:center; {style_td} width: 50%;">VALOR MENSAL FINAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td} width: 50%;">{val_mensal_final}</td>
                     </tr>
                 </table>
                 """
@@ -971,12 +998,14 @@ def inserir_documento_service(
                             <th>Referência</th><th>PA - A</th><th>PA - B</th><th>PA - C</th><th>PA - D</th>
                         </tr>
                 """
-                letras_trans = ['A', 'B', 'C', 'D', 'E'] 
-                for i, letra in enumerate(letras_trans, 1):
+                
+                letras_trans = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] 
+                
+                for letra in letras_trans:
                     if any(q_trans[c].get(letra) for c in ['PA-A', 'PA-B', 'PA-C', 'PA-D']):
                         html_quadro_transitorio += f"""
                         <tr>
-                            <td>{i}</td>
+                            <td>{letra}</td>
                             <td>{fmt_moeda_quadros(q_trans['PA-A'].get(letra))}</td>
                             <td>{fmt_moeda_quadros(q_trans['PA-B'].get(letra))}</td>
                             <td>{fmt_moeda_quadros(q_trans['PA-C'].get(letra))}</td>
@@ -1001,6 +1030,65 @@ def inserir_documento_service(
                             {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
                             {"Nome": "Data do documento", "Conteudo": ""},
                             {"Nome": "Rodapé", "Conteudo": ""}
+                        ]
+                    }
+                }
+
+                response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+                if response.status_code != 200:
+                    return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
+
+                data_resp = response.json()
+
+                artigo = artigo_termo_ciencia
+
+                corpo_texto_termo = f"""
+                <div style="margin-top:20px; {style_calibri}">
+                <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°: {numero_processo}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A): {nome_servidor}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>CARGO: {cargo_servidor} VÍNCULO: {vinculo_id_interessado}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>CPF: {cpf_raw}</b></p>
+                </div>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
+                <br>
+                <div style="margin-top:20px; {style_calibri}">
+                <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA: {media_final_val}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS: {val_vencimento}</b></p>
+                </div>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>(  ) o prosseguimento do processo de aposentadoria;</p>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>(  ) o sobrestamento do processo de aposentadoria;</p>
+                <br>
+                """
+
+                data_termo = """
+                <p class='Texto_Alinhado_Direita'>Goiânia, __________ de ________________ de 2026</p>
+                <br>
+                """
+
+                rodape_termo = f"""
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
+                <br>
+                <br>
+                """
+
+                payload = {
+                    "IdUnidade": id_unidade_sei,
+                    "Documento": {
+                        "IdProcedimento": numero_processo,
+                        "Tipo": "G",
+                        "IdSerie": 785, 
+                        "Descricao": "",
+                        "NivelAcesso": "0",
+                        "ConteudoSecoes": [
+                            {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
+                            {"Nome": "Data", "Conteudo": data_termo},
+                            {"Nome": "Rodapé", "Conteudo": rodape_termo}
                         ]
                     }
                 }

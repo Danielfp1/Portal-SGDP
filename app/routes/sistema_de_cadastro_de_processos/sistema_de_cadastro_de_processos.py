@@ -309,6 +309,7 @@ def home_page_criar_documento():
 
     elif tipo_documento == "planilha_carga_horaria":
         json_planilha = request.form.get("json_memoria_calculo_planilha")
+
         # Captura os dados financeiros calculados pelo JS no front
         dados_financeiros_planilha = {
             "vencimento_base": request.form.get("fin_vencimento_base_200h"),
@@ -330,6 +331,9 @@ def home_page_criar_documento():
             dados_planilha_ch = json.loads(json_planilha)
             # Você pode passar os dados financeiros dentro do dicionário da planilha
             dados_planilha_ch['financeiro'] = dados_financeiros_planilha
+            # CAPTURA DO NOVO CAMPO
+            artigo_termo_ciencia = request.form.get("tipo_artigo_termo_ciência")
+            dados_planilha_ch['artigo_termo_ciencia'] = artigo_termo_ciencia
         except: 
             pass
 
@@ -451,7 +455,9 @@ def home_page_criar_documento():
             vinculo_id_interessado=vinculo_id,
             cargo_servidor=cargo_servidor,
             nivel_progressao=nivel_progressao,
-            cargo_id=cargo_id
+            cargo_id=cargo_id,
+            artigo_termo_ciencia=artigo_termo_ciencia,
+            cpf_raw=cpf_raw
         )
 
         if resultado['status'] == 'success':
