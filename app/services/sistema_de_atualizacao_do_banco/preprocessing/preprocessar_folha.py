@@ -41,6 +41,9 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         pd.DataFrame: DataFrame renomeado.
     """
 
+    if "R100046VENCIMENTO EFETIVO" in df_servidores.columns:
+        df_servidores["vencimento"] = df_servidores["R100046VENCIMENTO EFETIVO"]
+
     df_servidores = df_servidores.rename(columns={
         "REFERENCIA": "referencia",
         "IDEN VÍNCULO": "vinculo",
@@ -80,7 +83,7 @@ def _renomear_colunas(df_servidores: pd.DataFrame, df_sem_vinculo: pd.DataFrame)
         "MUNICÍPIO LOTAÇÃO": "municipio_unidade",
         "CH CÁLCULO": "ch_mensal",
         "NÍVEL SALARIAL CARGO EFETIVO": "letra",
-        "R100046VENCIMENTO EFETIVO": "vencimento",
+        # "R100046VENCIMENTO EFETIVO": "vencimento",
         "COD GRUPO CARGO EFETIVO": "cod_grupo_cargo_efetivo",
     })
 
