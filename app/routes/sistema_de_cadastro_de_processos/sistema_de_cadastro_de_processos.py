@@ -272,6 +272,8 @@ def home_page_criar_documento():
     vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
 
+    artigo_termo_ciencia = None
+
     # Se for o grupo_carga_horaria, pegamos o valor do radio button
     if tipo_documento == "grupo_carga_horaria":
         subtipo = request.form.get("subtipo_carga_horaria")
@@ -332,7 +334,7 @@ def home_page_criar_documento():
             # Você pode passar os dados financeiros dentro do dicionário da planilha
             dados_planilha_ch['financeiro'] = dados_financeiros_planilha
             # CAPTURA DO NOVO CAMPO
-            artigo_termo_ciencia = request.form.get("tipo_artigo_termo_ciência")
+            artigo_termo_ciencia = request.form.get("tipo_artigo_termo_ciencia")
             dados_planilha_ch['artigo_termo_ciencia'] = artigo_termo_ciencia
         except: 
             pass
@@ -419,11 +421,13 @@ def home_page_criar_documento():
         
         nome_servidor = "NOME NÃO ENCONTRADO"
         nome_cre = "COORDENAÇÃO REGIONAL NÃO IDENTIFICADA"
+        numero_vinculo = ""
         
         if api_resp.ok:
             data_api = api_resp.json()
             if data_api.get("status") == "success":
                 nome_servidor = data_api.get("nome_servidor", nome_servidor)
+                numero_vinculo = data_api.get("numero_vinculo", numero_vinculo)
                 nome_cre = data_api.get("nome_cre", nome_cre)
                 if nome_cre == "COORDENAÇÃO REGIONAL NÃO IDENTIFICADA":
                     nome_cre = request.form.get("cre_interessado_doc")
@@ -452,7 +456,7 @@ def home_page_criar_documento():
             artigo_goiasprev=artigo_goiasprev_final,
             dados_tabela_hf=dados_tabela_hf,
             dados_planilha_ch=dados_planilha_ch,
-            vinculo_id_interessado=vinculo_id,
+            numero_vinculo=numero_vinculo,
             cargo_servidor=cargo_servidor,
             nivel_progressao=nivel_progressao,
             cargo_id=cargo_id,
@@ -810,13 +814,12 @@ def get_dados_historico_funcional():
             return jsonify({"status": "error", "message": "Vínculo não informado"}), 400
 
         # 1. CHAMA A API PARA PEGAR O NÚMERO DO VÍNCULO
-        base_url = os.getenv('API_BASE_URL')
-        url_api = f"{base_url.rstrip('/')}/api/sistema_de_cadastro_de_processos/get_vinculo_historico_funcional"
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_vinculo_historico_funcional"
         
         logging.info(f"Chamando API: {url_api} com dados: {data}")
         
         try:
-            api_response = requests_session.post(url_api, json=data, timeout=15)
+            api_response = requests_session.post(url_api, json=data)
         except requests.exceptions.Timeout:
             logging.error("Timeout ao chamar API de vínculo")
             return jsonify({"status": "error", "message": "Timeout ao consultar vínculo"}), 504

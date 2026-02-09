@@ -1070,6 +1070,12 @@
             // Força a visibilidade do formulário de Certidão
             configurarVisibilidade('certidao_corset');
         }
+
+        // --- CORREÇÃO: FORÇA A EXIBIÇÃO DO BOTÃO DE SUBMIT ---
+        const btnSubmit = document.getElementById('btn_submit_geral');
+        if (btnSubmit) {
+            btnSubmit.classList.remove('block');
+        }
     }
     
     /*
@@ -3793,54 +3799,63 @@
             if (tipoReal === 'grupo_carga_horaria') {
                 const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
                 if (radioSelecionado) {
-                    tipoReal = radioSelecionado.value; // Pode ser 'tabela_carga_horaria' ou 'planilha_carga_horaria'
+                    tipoReal = radioSelecionado.value; 
                 }
             }
 
             console.log("Tentando gerar documento do tipo:", tipoReal); 
 
-            // 2. VALIDAÇÃO EXCLUSIVA DA PLANILHA
+            // =================================================================
+            // CORREÇÃO: A validação abaixo só deve rodar SE for Planilha
+            // =================================================================
             if (tipoReal === 'planilha_carga_horaria') {
                 
-                // --- NOVO: VALIDAÇÃO DO ARTIGO (Igual ao padrão do QQ) ---
-                const artigoSelect = document.getElementById('tipo_artigo_termo_ciência');
+                // A. VALIDAÇÃO DO ARTIGO
+                const artigoSelect = document.getElementById('tipo_artigo_termo_ciencia');
                 
-                // Verifica se o elemento existe e se o valor está vazio
-                if (artigoSelect && artigoSelect.value === "") {
-                    e.preventDefault(); // Para o envio
-                    alert('⚠️ ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!\n\nPor favor, selecione um artigo na lista antes de gerar o documento.');
-                    artigoSelect.focus(); // Leva o foco para o select
+                // Verifica se o elemento existe E se está visível (para evitar validar algo oculto)
+                // E se o valor está vazio
+                if (artigoSelect && artigoSelect.offsetParent !== null && artigoSelect.value === "") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // Remove classe d-none do alerta
+                    const alertArtigo = document.getElementById('alert_artigo_termo');
+                    if(alertArtigo) alertArtigo.classList.remove('d-none');
+                    
+                    alert('⚠️ ATENÇÃO: O campo "Tipo de Artigo" é obrigatório!');
+                    artigoSelect.focus();
                     return false;
                 }
-                // ---------------------------------------------------------
 
+                // B. VALIDAÇÃO DO QQ (GRATIFICAÇÃO)
                 const qqIsEditableFlag = document.getElementById('qq_is_editable');
                 const qqConfirmedFlag = document.getElementById('qq_confirmed');
                 
-                // Validação A: Campo vazio (apenas se estiver em modo edição)
+                // Validação B1: Campo vazio
                 if (qqIsEditableFlag && qqIsEditableFlag.value === "1") {
                     const qqInput = document.getElementById('qq_qtd_input');
                     if (!qqInput || !qqInput.value.trim()) {
                         e.preventDefault();
-                        alert('⚠️ Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório! Por favor, preencha com a quantidade (ex: 5 ou 2/5)');
+                        alert('⚠️ Campo GRATIFICAÇÃO ADICIONAL (QQ) é obrigatório!');
                         if(qqInput) qqInput.focus();
                         return false;
                     }
                 }
                 
-                // Validação B: Botão Confirmar (Danger Alert)
+                // Validação B2: Confirmação
                 if (qqConfirmedFlag && qqConfirmedFlag.value !== "1") {
                     e.preventDefault();
-                    alert('⚠️ ATENÇÃO: Você precisa confirmar o valor de QQ (Gratificação Adicional) antes de gerar o documento!\n\nClique no botão "Confirmar QQ" para prosseguir.');
+                    alert('⚠️ ATENÇÃO: Confirme o valor de QQ antes de gerar!');
                     return false;
                 }
             }
-
+            
             // 3. COLETA DE DADOS DA TABELA (Apenas se for Tabela)
             if (tipoReal === 'tabela_carga_horaria') {
+                // ... (seu código existente da tabela) ...
                 const tbody = document.getElementById('tbody_carga_horaria_modal');
                 const dados = [];
-                
                 if (tbody && tbody.rows.length > 0) {
                     for (const row of tbody.rows) {
                         const ano = parseInt(row.cells[0].innerText);
@@ -3851,11 +3866,12 @@
                         dados.push({ ano: ano, meses: meses });
                     }
                     const jsonInput = document.getElementById('tabela_carga_horaria_json');
-                    if (jsonInput) {
-                        jsonInput.value = JSON.stringify(dados);
-                    }
+                    if (jsonInput) jsonInput.value = JSON.stringify(dados);
                 }
             }
+
+            // SE NÃO FOR PLANILHA NEM TABELA, O FORMULÁRIO SEGUE NORMALMENTE AQUI
+            return true;
         });
     }
 
@@ -4161,6 +4177,13 @@
         }
         setEl('fin_vencimento_base_200h', base200h);
 
+        const salMinimo = parseFloat(data.salario_minimo) || 0;
+        const elSalMin = document.getElementById('salario_minimo'); // Input Hidden
+        if (elSalMin) {
+            // Formata para o padrão brasileiro (com vírgula) para evitar erros na leitura
+            elSalMin.value = salMinimo.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+        }
+
         // 3. Preencher Tabelas da Segunda Página (se houver dados)
         const tabelaVenc = data.tabela_vencimento || data.tabela_vencimentos || null;
         if (tabelaVenc && typeof preencherTabelasSegundaPagina === 'function') {
@@ -4251,6 +4274,47 @@
         }
     }
 
+    // ============================================================================
+    // VARIÁVEIS E FUNÇÕES PARA EDIÇÃO DO QQ (ADICIONADO)
+    // ============================================================================
+    
+    let currentQQFormat = "0";      // O texto que aparece no input (ex: "3" ou "2/1")
+    let currentQQPercentage = 0;    // A porcentagem calculada (ex: 15)
+    let qqInitialized = false;      // Para saber se já carregamos o valor inicial do banco
+
+    /**
+     * Função chamada quando o usuário altera o input na tabela
+     */
+    function atualizarQQInline(inputElement) {
+        const valor = inputElement.value.trim();
+        
+        // 1. Calcula a nova porcentagem baseada na regra A ou A/B
+        let novaPorcentagem = 0;
+        
+        if (valor.includes('/')) {
+            // Regra A/B: A multiplica por 10, B multiplica por 5
+            const parts = valor.split('/');
+            const a = parseInt(parts[0]) || 0;
+            const b = parseInt(parts[1]) || 0;
+            novaPorcentagem = (a * 10) + (b * 5);
+        } else {
+            // Regra A: Multiplica por 5
+            const a = parseInt(valor) || 0;
+            novaPorcentagem = a * 5;
+        }
+
+        // 2. Atualiza o estado global
+        currentQQFormat = valor;
+        currentQQPercentage = novaPorcentagem;
+
+        // 3. Recalcula a tabela inteira para atualizar os valores monetários
+        calcularTudoFinanceiro();
+    }
+
+    // ============================================================================
+    // FUNÇÃO PRINCIPAL DE CÁLCULO (ADAPTADA)
+    // ============================================================================
+
     function calcularTudoFinanceiro() {
         // --- 1. LEITURA SEGURA ---
         const getVal = (id) => {
@@ -4267,6 +4331,7 @@
 
         const mediaGlobal = getVal('media_carga_horaria'); 
         const base200h = getFloat('fin_vencimento_base_200h'); 
+        const salMin = getVal('salario_minimo');
 
         // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
@@ -4292,6 +4357,9 @@
         const fmtPadrao = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const mediaFmt = mediaGlobal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+        const cellSalMin = document.getElementById('cell_salario_minimo');
+        if (cellSalMin) cellSalMin.innerText = fmtPadrao(salMin);
+
         // A. LINHA FIXA: VENCIMENTO
         const rowVencimento = `
             <tr>
@@ -4312,59 +4380,115 @@
             for (const [nomeRubrica, valorCheio] of Object.entries(cacheRubricas)) {
                 if (nomeRubrica === 'VENCIMENTO EFETIVO') continue;
 
-                const valorFloat = parseFloat(valorCheio);
-                const valorHoraRubrica = valorFloat / 200;
-                const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
-                const valorAnualRubrica = valorMensalRubrica * 12;
-
-                let percentual = 0;
-                if (base200h > 0) percentual = Math.round((valorFloat / base200h) * 100);
-
-                let descExtra = "";
-                let htmlNome = `<span class="fw-bold">${nomeRubrica}</span>`;
-                
+                // =================================================================
+                // 1. LÓGICA ESPECIAL PARA GRATIFICAÇÃO ADICIONAL (QQ)
+                // =================================================================
                 if (nomeRubrica.includes("GRATIFICAÇÃO ADICIONAL")) {
-                    const qtdQQ = Math.floor(percentual / 5);
-                    descExtra = `
-                        <div class="d-flex justify-content-between align-items-center w-100">
-                            <div>
-                                <span class="fw-bold">GRATIFICAÇÃO ADICIONAL</span> 
-                                <span class="text-primary fw-bold ms-1">(${qtdQQ}) QQ</span>
-                            </div>
-                            <span class="fw-bold text-primary">(${percentual}%)</span>
-                        </div>
+                    
+                    // Inicialização única (pega o valor que veio do banco na primeira vez)
+                    if (!qqInitialized) {
+                        const valorFloat = parseFloat(valorCheio);
+                        let percentualInicial = 0;
+                        if (base200h > 0) percentualInicial = Math.round((valorFloat / base200h) * 100);
+                        
+                        // Assume formato simples "A" inicialmente (divide por 5)
+                        const qtdInicial = Math.floor(percentualInicial / 5);
+                        currentQQFormat = qtdInicial.toString();
+                        currentQQPercentage = percentualInicial;
+                        qqInitialized = true;
+                    }
+
+                    // Calcula o valor monetário baseado na porcentagem atual (editada ou original)
+                    // Regra: Porcentagem sobre o Vencimento Anual
+                    const valorAnualRubrica = vencimentoAnual * (currentQQPercentage / 100);
+
+                    // Gera o HTML com o INPUT COLADO NO TEXTO
+                    const rowRubrica = `
+                        <tr>
+                            <td class="border-dark ps-3 py-1 align-middle">
+                                <div class="d-flex justify-content-between align-items-center w-100">
+                                    
+                                    <!-- LADO ESQUERDO: Texto + Input juntos -->
+                                    <div class="d-flex align-items-center">
+                                        <span class="fw-bold me-2">GRATIFICAÇÃO ADICIONAL</span> 
+                                        
+                                        <!-- INPUT INLINE -->
+                                        <input type="text" 
+                                               class="form-control form-control-sm text-center fw-bold border-primary p-0" 
+                                               style="width: 30px; height: 10px; font-size: 0.85rem;"
+                                               value="${currentQQFormat}"
+                                               onchange="atualizarQQInline(this)"
+                                               onkeyup="if(event.key === 'Enter') atualizarQQInline(this)"
+                                               title="Digite '3' (3x5%) ou '2/1' (2x10% + 1x5%)">
+                                        
+                                        <span class="small text-muted ms-1">QQ</span>
+                                    </div>
+
+                                    <!-- LADO DIREITO: Apenas a porcentagem -->
+                                    <span class="fw-bold text-primary">(${currentQQPercentage}%)</span>
+                                </div>
+                            </td>
+                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary align-middle">
+                                ${fmtPadrao(valorAnualRubrica)}
+                            </td>
+                        </tr>
                     `;
-                    htmlNome = ""; 
+                    tbodyIntegral.innerHTML += rowRubrica;
+                    totalGeralAnual += valorAnualRubrica;
+
+                    // Atualiza inputs hidden para envio ao backend
+                    const elQtd = document.getElementById('qq_quantidade_final');
+                    if(elQtd) elQtd.value = currentQQFormat;
+                    
+                    const elPerc = document.getElementById('fin_qq_porcentagem');
+                    if(elPerc) elPerc.value = currentQQPercentage;
+
+                    listaRubricasParaPython.push({
+                        nome: nomeRubrica,
+                        valor_anual: valorAnualRubrica,
+                        percentual: currentQQPercentage,
+                        qtd_qq: currentQQFormat
+                    });
+
                 } else {
-                    descExtra = `
+                    // =================================================================
+                    // 2. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
+                    // =================================================================
+                    const valorFloat = parseFloat(valorCheio);
+                    const valorHoraRubrica = valorFloat / 200;
+                    const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
+                    const valorAnualRubrica = valorMensalRubrica * 12;
+
+                    let percentual = 0;
+                    if (base200h > 0) percentual = Math.round((valorFloat / base200h) * 100);
+
+                    const descExtra = `
                         <div class="d-flex justify-content-between align-items-center w-100">
                             <span class="fw-bold text-uppercase">${nomeRubrica}</span>
                             <span class="fw-bold text-primary">(${percentual}%)</span>
                         </div>
                     `;
-                    htmlNome = "";
-                }
 
-                const rowRubrica = `
-                    <tr>
-                        <td class="border-dark ps-3 py-1">
-                            ${htmlNome}
-                            ${descExtra}
-                        </td>
-                        <td class="border-dark text-end pe-3 py-1 fw-bold text-primary">
-                            ${fmtPadrao(valorAnualRubrica)}
-                        </td>
-                    </tr>
-                `;
-                tbodyIntegral.innerHTML += rowRubrica;
-                totalGeralAnual += valorAnualRubrica;
-                
-                listaRubricasParaPython.push({
-                    nome: nomeRubrica,
-                    valor_anual: valorAnualRubrica,
-                    percentual: percentual,
-                    qtd_qq: (nomeRubrica.includes("GRATIFICAÇÃO ADICIONAL")) ? Math.floor(percentual / 5) : 0
-                });
+                    const rowRubrica = `
+                        <tr>
+                            <td class="border-dark ps-3 py-1">
+                                ${descExtra}
+                            </td>
+                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary">
+                                ${fmtPadrao(valorAnualRubrica)}
+                            </td>
+                        </tr>
+                    `;
+                    tbodyIntegral.innerHTML += rowRubrica;
+                    totalGeralAnual += valorAnualRubrica;
+                    
+                    listaRubricasParaPython.push({
+                        nome: nomeRubrica,
+                        valor_anual: valorAnualRubrica,
+                        percentual: percentual,
+                        qtd_qq: 0
+                    });
+                }
             }
         }
 
@@ -4374,8 +4498,7 @@
         const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
         const setHidden = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
         const fmtHoraAula = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
-        // Tabela 1 (Média)
-        // Tooltip para o (ii) - Mesmo texto usado na tabela anterior
+        
         const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
         
         const cellMedia = document.getElementById('cell_media_ch_display');
@@ -4388,6 +4511,7 @@
         setTxt('cell_valor_hora_aula', fmtHoraAula(horaAula));
         setTxt('cell_vencimento_mensal', fmtPadrao(vencimentoMensal));
         setTxt('cell_vencimento_mensal_repete', fmtPadrao(vencimentoMensal));
+        setTxt('cell_salario_minimo', fmtPadrao(salMin));
         setTxt('cell_total_geral', fmtPadrao(totalGeralAnual));
         setTxt('cell_valor_mensal_final', fmtPadrao(mensalFinal));
 
