@@ -58,7 +58,7 @@ def inserir_documento_service(
         artigo_goiasprev=None,
         dados_tabela_hf=None,
         dados_planilha_ch=None,
-        vinculo_id_interessado=None,
+        numero_vinculo=None,
         cargo_servidor=None,
         nivel_progressao=None,
         cargo_id=None,
@@ -505,17 +505,20 @@ def inserir_documento_service(
                     html_header = f"""
                     <div style="{style_calibri}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
                     </div>
                     """
                 else:
                     html_header = f"""
                     <div style="{style_calibri}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>"{nivel_progressao}"</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
                     </div>
                     """
-
 
                 # --- 2. CONVERT LIST TO HTML TABLE ---
                 html_table = (
@@ -754,6 +757,9 @@ def inserir_documento_service(
                         <br>
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+
                     </div>
                     <br>
                     """
@@ -761,7 +767,9 @@ def inserir_documento_service(
                     html_header = f"""
                     <div style="{style_calibri}">
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>REFERÊNCIA:&nbsp;</strong>"{nivel_progressao}"</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>REFERÊNCIA:&nbsp;</strong>{nivel_progressao}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
                     </div>
                     <br>
                     """
@@ -1047,8 +1055,9 @@ def inserir_documento_service(
                 <div style="margin-top:20px; {style_calibri}">
                 <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°: {numero_processo}</b></p>
                 <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A): {nome_servidor}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>CARGO: {cargo_servidor} VÍNCULO: {vinculo_id_interessado}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>CARGO: {cargo_servidor}</b></p>
                 <p class="Texto_Alinhado_Esquerda"><b>CPF: {cpf_raw}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO: {numero_vinculo}</b></p>
                 </div>
                 <br>
                 <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
@@ -1059,13 +1068,13 @@ def inserir_documento_service(
                 </div>
                 <br>
                 <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>(  ) o prosseguimento do processo de aposentadoria;</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>(  ) o sobrestamento do processo de aposentadoria;</p>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
                 <br>
                 """
 
                 data_termo = """
-                <p class='Texto_Alinhado_Direita'>Goiânia, __________ de ________________ de 2026</p>
+                <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
                 <br>
                 """
 
