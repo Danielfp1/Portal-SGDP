@@ -69,10 +69,15 @@ def _extrair_estruturas_salariais() -> list:
             selectElement.select_by_value(str(cargo.id))
             
             # Seleciona o ano e o mês mais recentes
-            ano = Select(driver.find_element(By.NAME, 'txtAno'))
-            ano.select_by_index(len(ano.options) - 1)
-            mes = Select(driver.find_element(By.NAME, 'txtMes'))
-            mes.select_by_index(len(mes.options) - 1)
+            select_ano = Select(driver.find_element(By.NAME, 'txtAno'))
+            select_ano.select_by_index(len(select_ano.options) - 1)
+            # Pega o texto da opção selecionada (ex: "2026")
+            ano_selecionado = select_ano.first_selected_option.text.strip()
+
+            select_mes = Select(driver.find_element(By.NAME, 'txtMes'))
+            select_mes.select_by_index(len(select_mes.options) - 1)
+            # Pega o texto da opção selecionada (ex: "Janeiro" ou "01")
+            mes_selecionado = select_mes.first_selected_option.text.strip()
             click(driver, (By.XPATH ,'//*[@value="Pesquisar"]'))
 
             # Verifica por modal de alerta
@@ -89,6 +94,8 @@ def _extrair_estruturas_salariais() -> list:
                     "cargo_id": cargo.id,
                     "letra": table_data[2],
                     "vencimento": table_data[3],
+                    "ano": ano_selecionado, # Novo campo
+                    "mes": mes_selecionado  # Novo campo
                 } for table_data in tabela]
             estructuras_salariais.extend(estruturas)
 

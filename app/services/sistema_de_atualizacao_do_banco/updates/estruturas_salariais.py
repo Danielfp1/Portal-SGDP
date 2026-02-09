@@ -29,7 +29,8 @@ def _obter_estruturas_salariais_banco():
         .with_entities(
             EstruturaSalarial.cargo_id,
             EstruturaSalarial.letra,
-            EstruturaSalarial.vencimento))
+            EstruturaSalarial.vencimento,
+            EstruturaSalarial.referencia_id))
     
     # Converte a query para um DataFrame
     df = pd.read_sql(query.statement, con=db.engine, dtype="str")
@@ -50,7 +51,46 @@ def _obter_estruturas_salariais_rhnet():
     # Formata os dados
     df['vencimento'] = df['vencimento'].str.replace('.', '').str.replace(',', '.')
     df['vencimento'] = pd.to_numeric(df['vencimento'], errors='raise')
-    df['letra'] = df['letra'].str.split(':').str[1]
+
+    # Tratamento da letra (ex: "Nível: A" -> "A")
+    # Ajuste o split conforme o formato real do seu Excel. Se já vier limpo, remova esta linha.
+    if df['letra'].str.contains(':').any():
+        df['letra'] = df['letra'].str.split(':').str[1].str.strip()
+    else:
+        df['letra'] = df['letra'].str.strip()
+
+    # --- RESOLUÇÃO DA REFERÊNCIA ID ---
+    # Precisamos converter (mes, ano) do Excel para referencia_id do banco
+    # Vamos criar um mapa de cache para evitar queries repetidas
+    logging.info("Resolvendo IDs de Referência...")
+    
+    # Cria colunas temporárias para garantir unicidade na busca
+    unique_refs = df[['mes', 'ano']].drop_duplicates()
+    
+    ref_map = {}
+    for _, row in unique_refs.iterrows():
+        mes_val = row['mes']
+        ano_val = row['ano']
+        
+        # Busca ou Cria a Referência
+        referencia = Referencia.query.filter_by(mes=mes_val, ano=ano_val).first()
+        if not referencia:
+            logging.info(f"Criando nova referência: {mes_val}/{ano_val}")
+            referencia = Referencia(mes=mes_val, ano=ano_val)
+            db.session.add(referencia)
+            db.session.commit() # Commit necessário para gerar o ID
+        
+        # Chave composta para o mapa
+        key = f"{mes_val}_{ano_val}"
+        ref_map[key] = str(referencia.id) # Convertemos para string para bater com dtype do pandas
+
+    # Aplica o mapa ao DataFrame
+    # Cria uma coluna auxiliar para mapeamento
+    df['ref_key'] = df['mes'].astype(str) + "_" + df['ano'].astype(str)
+    df['referencia_id'] = df['ref_key'].map(ref_map)
+    
+    # Remove colunas auxiliares se não forem mais usadas
+    df = df.drop(columns=['ref_key', 'mes', 'ano'])
 
     # Adiciona a fonte dos dados
     df['source'] = 'rhnet'
@@ -107,7 +147,7 @@ def _calcular_diferencas(df_banco: pd.DataFrame, df_rhnet: pd.DataFrame):
     """
 
     # Retorna as diferenças entre os DataFrames
-    diff = return_updates(df_banco, df_rhnet, "cargo_id", ["letra", "vencimento"], ("_banco", "_rhnet"))
+    diff = return_updates(df_banco, df_rhnet, ["cargo_id", "letra"], ["vencimento"], ("_banco", "_rhnet"))
 
     # Substitui os valores nulos por None
     diff = diff.replace({pd.NA: None, '': None, "-": None})
@@ -133,7 +173,7 @@ def _adicionar_novo_registro(row: pd.Series) -> EstruturaSalarial:
     # Cria e retorna o novo registro
     return EstruturaSalarial(
         cargo_id=row.cargo_id,
-        letra=row.letra_rhnet,
+        letra=row.letra,
         vencimento=row.vencimento_rhnet)
 
 
@@ -146,7 +186,10 @@ def _atualizar_registro(row: pd.Series) -> None:
     """
     
     # Procura o registro no banco de dados
-    estrutura_salarial = EstruturaSalarial.query.filter(EstruturaSalarial.cargo_id == row.cargo_id).first()
+    estrutura_salarial = EstruturaSalarial.query.filter(
+        EstruturaSalarial.cargo_id == row.cargo_id,
+        EstruturaSalarial.letra==row.letra
+    ).first()
     
     # Atualiza o registro
     estrutura_salarial.letra = row.letra_rhnet
