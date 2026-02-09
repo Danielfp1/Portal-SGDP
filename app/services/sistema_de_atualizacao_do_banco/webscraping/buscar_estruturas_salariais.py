@@ -32,9 +32,6 @@ from app.models.base.Vinculo import Vinculo
 def _extrair_estruturas_salariais() -> list:
     """
     Extrai as referencias da folha de pagamento visíveis no RHNet.
-
-    Returns:
-        list: Lista de dicionários com as referencias.
     """
 
     # Inicia um contexto, se não houver
@@ -68,16 +65,35 @@ def _extrair_estruturas_salariais() -> list:
             selectElement = Select(driver.find_element(By.NAME, 'txtEstruturaSalarial'))
             selectElement.select_by_value(str(cargo.id))
             
-            # Seleciona o ano e o mês mais recentes
-            select_ano = Select(driver.find_element(By.NAME, 'txtAno'))
-            select_ano.select_by_index(len(select_ano.options) - 1)
-            # Pega o texto da opção selecionada (ex: "2026")
-            ano_selecionado = select_ano.first_selected_option.text.strip()
+            # --- CORREÇÃO AQUI ---
+            
+            # 1. Encontra o elemento SELECT do Ano
+            ano_element = driver.find_element(By.NAME, 'txtAno')
+            ano_select = Select(ano_element)
+            
+            # 2. Seleciona o último índice (mais recente)
+            ano_select.select_by_index(len(ano_select.options) - 1)
+            
+            # Re-busca o elemento para garantir que não está "stale"
+            ano_element_refresh = driver.find_element(By.NAME, 'txtAno')
+            ano_select_refresh = Select(ano_element_refresh)
 
-            select_mes = Select(driver.find_element(By.NAME, 'txtMes'))
-            select_mes.select_by_index(len(select_mes.options) - 1)
-            # Pega o texto da opção selecionada (ex: "Janeiro" ou "01")
-            mes_selecionado = select_mes.first_selected_option.text.strip()
+            # 3. Pega o texto APENAS da opção selecionada e limpa espaços
+            ano_value = ano_select_refresh.first_selected_option.text.strip()
+
+            # 3. Seleciona o MÊS
+            # Mesmo processo para garantir segurança
+            mes_element = driver.find_element(By.NAME, 'txtMes')
+            mes_select = Select(mes_element)
+            mes_select.select_by_index(len(mes_select.options) - 1)
+            
+            # Re-busca para leitura (caso o select do mês tenha dado refresh)
+            mes_element_refresh = driver.find_element(By.NAME, 'txtMes')
+            mes_select_refresh = Select(mes_element_refresh)
+            mes_value = mes_select_refresh.first_selected_option.text.strip()
+            
+            # ---------------------
+
             click(driver, (By.XPATH ,'//*[@value="Pesquisar"]'))
 
             # Verifica por modal de alerta
@@ -87,15 +103,21 @@ def _extrair_estruturas_salariais() -> list:
                 continue
             
             # Busca a tabela
-            tabela = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table'))[1:]  # Ignora o cabeçalho
+            tabela_data = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table'))
+            
+            # Verifica se a tabela retornou dados antes de tentar fatiar
+            if not tabela_data or len(tabela_data) <= 1:
+                continue
+                
+            tabela = tabela_data[1:]  # Ignora o cabeçalho
 
             # Organiza os dados
             estruturas = [{
                     "cargo_id": cargo.id,
                     "letra": table_data[2],
                     "vencimento": table_data[3],
-                    "ano": ano_selecionado, # Novo campo
-                    "mes": mes_selecionado  # Novo campo
+                    "ano": ano_value, # Valor limpo (ex: "2025")
+                    "mes": mes_value  # Valor limpo (ex: "01")
                 } for table_data in tabela]
             estructuras_salariais.extend(estruturas)
 
