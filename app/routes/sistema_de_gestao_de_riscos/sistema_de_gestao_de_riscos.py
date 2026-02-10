@@ -11,6 +11,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
+from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_aposentadoria import consultar_aposentadoria
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -54,6 +55,7 @@ def alocar_setores_page():
         # Insere as funções dos servidores
         if servidores:
             servidores = importar_funcoes_servidores_service(servidores, setores)
+            servidores = consultar_aposentadoria(servidores)
 
         # Renderiza a página
         return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
