@@ -272,6 +272,8 @@ def home_page_criar_documento():
     vinculo_id = request.form.get("vinculo_interessado")
     tipo_documento = request.form.get("tipo_documento_selecao")
 
+    servidor_id_raw = session["servidor"]["id"]
+
     artigo_termo_ciencia = None
 
     # Se for o grupo_carga_horaria, pegamos o valor do radio button
@@ -461,7 +463,8 @@ def home_page_criar_documento():
             nivel_progressao=nivel_progressao,
             cargo_id=cargo_id,
             artigo_termo_ciencia=artigo_termo_ciencia,
-            cpf_raw=cpf_raw
+            cpf_raw=cpf_raw,
+            servidor_id_raw=servidor_id_raw
         )
 
         if resultado['status'] == 'success':

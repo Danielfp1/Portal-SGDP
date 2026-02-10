@@ -1,11 +1,9 @@
 <script>
     // ============================================================================
-    // MÓDULO PRINCIPAL - GERENCIAMENTO DE DOCUMENTOS (Flask Application)
+    // MÓDULO PRINCIPAL - GERENCIAMENTO DE DOCUMENTOS
     // ============================================================================
-    // Este script controla a criação dinâmica de documentos em um sistema Flask
+    // Este script controla a criação dinâmica de documentos
     // Inclui funcionalidades para: Diligências, Certidões, Despachos, Ofícios, etc.
-    // Autor: [Seu Nome]
-    // Data: [Data da Refatoração]
     // ============================================================================
 
     // --- VARIÁVEIS GLOBAIS E CONFIGURAÇÕES ---
@@ -41,6 +39,7 @@
     var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
+    var CURRENT_RETIFICACAO_CASA_CIVIL_KEY  = "";
 
     /**
      * Instância do modal de edição de templates
@@ -89,6 +88,10 @@
         'planilha_carga_horaria': {
             needs_servidor_data: true,
             container_id: 'form_planilha_carga_horaria_container'
+        },
+        'retificacao_casa_civil': {
+            needs_servidor_data: true,
+            container_id: 'form_retificacao_casa_civil_container'
         }
     };
 
@@ -210,6 +213,11 @@
             
             // Configura comportamento do modal principal
             configurarModalPrincipal();
+
+            // --- CERTIFIQUE-SE DE QUE ESTA LINHA ESTÁ AQUI ---
+            if (typeof configurarListenersRetificacao === 'function') {
+                configurarListenersRetificacao();
+            }
             
         } catch (error) {
             console.error("Erro na inicialização:", error);
@@ -721,7 +729,14 @@
             oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
-            areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container')
+            areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container'),
+            
+            // CORREÇÃO: ID exato do seu HTML
+            retificacaoCasaCivil: document.getElementById('form_retificacao_casa_civil_container'),
+            
+            // Sub-containers específicos da Retificação
+            eventoRetificacao1: document.getElementById('container_retificacao_casa_civil_1'),
+            eventoRetificacao2: document.getElementById('container_retificacao_casa_civil_2')
         };
         
         // 1. LÓGICA DE LIMPEZA (O que esconder?)
@@ -779,6 +794,17 @@
         const containerEspecifico = document.getElementById(config.container_id);
         if (containerEspecifico) {
             containerEspecifico.classList.remove('d-none');
+        }
+
+        // LÓGICA EXTRA: Se for Retificação, mostra os inputs de evento
+        if (tipoSelecionado === 'retificacao_casa_civil') {
+            if (elementos.eventoRetificacao1) elementos.eventoRetificacao1.classList.remove('d-none');
+            if (elementos.eventoRetificacao2) elementos.eventoRetificacao2.classList.remove('d-none');
+            
+            // Carrega o texto inicial
+            if (typeof carregarTextoRetificacaoCasaCivil === 'function') {
+                carregarTextoRetificacaoCasaCivil();
+            }
         }
         
         // Executa lógica específica para cada tipo de documento
@@ -843,6 +869,10 @@
                     radios.forEach(r => r.checked = false);
                     configurarVisibilidade('grupo_carga_horaria', false);
                 }
+                break;
+
+            case 'retificacao_casa_civil':
+                carregarTextoRetificacaoCasaCivil();
                 break;
         }
     }
@@ -1662,6 +1692,17 @@
         prepararModal(CURRENT_OFICIO_KEY, 'texto_oficio_compulsoria_intro', true);
     }
 
+    // Modal de Edição de Retificação Casa Cívil
+    function abrirModalEdicaoRetificacaoCasaCivil() {
+        const TEMPLATE_KEY = 'texto_retificacao_casa_civil';
+        
+        if(!GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
+            alert("Template não disponível para a Retificação Casa Civil.");
+            return;
+        }
+        prepararModal(TEMPLATE_KEY, 'texto_retificacao_casa_civil', true);
+    }
+
     // Adicionar Nova caixa de seleção de Declaração
     function adicionarLinhaDeclaracao(containerId) {
         // Se não passar ID, usa o padrão antigo (Diligência)
@@ -1978,6 +2019,78 @@
             if (valorSelecionado === 'outros') {
                 document.getElementById(`div_detalhe_${idUnico}`).innerText = ""; 
             }
+        }
+    }
+
+    /**
+     * Carrega e processa o texto do Ofício Retificação Casa Civil
+     * Usa o template 'texto_retificacao_casa_civil' vindo do servidor
+     */
+    function carregarTextoRetificacaoCasaCivil() {
+        const TEMPLATE_KEY = 'texto_retificacao_casa_civil'; // CORRECT TEMPLATE NAME
+        
+        // 1. Verifica se os templates globais foram carregados
+        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
+            console.warn(`Template '${TEMPLATE_KEY}' não encontrado em GLOBAL_TEMPLATES.`);
+            console.log("Templates disponíveis:", Object.keys(GLOBAL_TEMPLATES));
+            setRichText('texto_retificacao_casa_civil', ""); 
+            return;
+        }
+
+        // 2. Pega o template cru do servidor
+        let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
+
+        // 3. Pega os valores atuais dos campos com fallback seguro
+        const nomeElement = document.getElementById('header_nome_interessado');
+        const nome = (nomeElement && !nomeElement.classList.contains('d-none')) 
+            ? nomeElement.innerText.replace(/^- /, "").trim() 
+            : "{NOME}";
+        
+        const cpfElement = document.getElementById('cpf_interessado_doc');
+        const cpf = cpfElement ? cpfElement.value : "{CPF}";
+        
+        const evento1Element = document.getElementById('num_evento_retificacao_1');
+        const evento1 = evento1Element ? evento1Element.value : "{EVENTO_1}";
+        
+        const evento2Element = document.getElementById('num_evento_retificacao_2');
+        const evento2 = evento2Element ? evento2Element.value : "{EVENTO_2}";
+
+        // 4. Realiza as substituições
+        texto = texto.replace(/{NOME}/g, nome)
+                    .replace(/{CPF}/g, cpf)
+                    .replace(/{EVENTO_1}/g, evento1)
+                    .replace(/{EVENTO_2}/g, evento2);
+
+        // 5. Define o texto processado no editor
+        setRichText('texto_retificacao_casa_civil', texto);
+        
+        // 6. Store the current key for editing purposes
+        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
+        
+        console.log(`Template '${TEMPLATE_KEY}' carregado com sucesso`);
+    }
+
+    // Configura listeners para atualização dinâmica do texto de Retificação
+    function configurarListenersRetificacao() {
+        const inputs = [
+            'num_evento_retificacao_1', 
+            'num_evento_retificacao_2'
+        ];
+
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', carregarTextoRetificacaoCasaCivil);
+            }
+        });
+        
+        // Also listen to CPF and nome changes
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        if (cpfInput) {
+            cpfInput.addEventListener('input', function() {
+                // Small delay to allow nome to update first
+                setTimeout(carregarTextoRetificacaoCasaCivil, 500);
+            });
         }
     }
 
@@ -4275,47 +4388,111 @@
     }
 
     // ============================================================================
-    // VARIÁVEIS E FUNÇÕES PARA EDIÇÃO DO QQ (ADICIONADO)
+    // VARIÁVEIS E FUNÇÕES PARA EDIÇÃO DO QQ (COMPLETO)
     // ============================================================================
     
-    let currentQQFormat = "0";      // O texto que aparece no input (ex: "3" ou "2/1")
-    let currentQQPercentage = 0;    // A porcentagem calculada (ex: 15)
-    let qqInitialized = false;      // Para saber se já carregamos o valor inicial do banco
+    let currentQQFormat = "0";
+    let currentQQPercentage = 0;
+    let qqInitialized = false;
+    let isQQConfirmed = false; // Flag de controle do botão Gerar
+
+    // ============================================================================
+    // FUNÇÕES DE CONTROLE (CONFIRMAÇÃO E VALIDAÇÃO)
+    // ============================================================================
 
     /**
-     * Função chamada quando o usuário altera o input na tabela
+     * Chamada ao clicar no botão "Confirmar" (dentro da linha da tabela)
      */
+    function confirmarValorQQ() {
+        isQQConfirmed = true;
+        
+        // Atualiza visualmente o botão imediatamente
+        const btn = document.getElementById('btn_acao_qq');
+        if (btn) {
+            btn.className = "btn btn-sm btn-success shadow-sm mx-auto py-0";
+            btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Confirmado';
+            btn.disabled = true;
+            // Mantém estilo consistente
+            btn.style.fontSize = "0.75rem";
+            btn.style.height = "24px";
+        }
+
+        // Tenta liberar o botão de gerar documento
+        verificarLiberacaoBotaoGerar();
+    }
+
+    /**
+     * Reseta a confirmação (chamada sempre que o valor é editado/recalculado)
+     */
+    function resetarConfirmacaoQQ() {
+        isQQConfirmed = false;
+        // Bloqueia o botão "Gerar Documento" imediatamente
+        verificarLiberacaoBotaoGerar();
+    }
+
+    /**
+     * Função Central de Validação (Artigo + QQ)
+     * Certifique-se de chamar essa função também no 'onchange' do Select de Artigo
+     */
+    function verificarLiberacaoBotaoGerar() {
+        const btnGerar = document.getElementById('btn_submit_geral');
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        
+        // 1. Verifica se tem Artigo selecionado
+        const temArtigo = selectArtigo && selectArtigo.value !== "";
+        
+        // 2. Verifica se o QQ foi confirmado (SE houver QQ na tabela)
+        // Se a rubrica QQ não existe para este servidor, consideramos OK.
+        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
+        
+        // Se tem rubrica, precisa estar confirmado. Se não tem, está liberado.
+        const qqOk = !temRubricaQQ || isQQConfirmed;
+
+        if (temArtigo && qqOk) {
+            btnGerar.classList.remove('d-none');
+        } else {
+            btnGerar.classList.add('d-none');
+        }
+    }
+
+    // ============================================================================
+    // LÓGICA DE EDIÇÃO E CÁLCULO
+    // ============================================================================
+
     function atualizarQQInline(inputElement) {
         const valor = inputElement.value.trim();
         
-        // 1. Calcula a nova porcentagem baseada na regra A ou A/B
+        // Regra de cálculo (A ou A/B)
         let novaPorcentagem = 0;
-        
         if (valor.includes('/')) {
-            // Regra A/B: A multiplica por 10, B multiplica por 5
             const parts = valor.split('/');
             const a = parseInt(parts[0]) || 0;
             const b = parseInt(parts[1]) || 0;
             novaPorcentagem = (a * 10) + (b * 5);
         } else {
-            // Regra A: Multiplica por 5
             const a = parseInt(valor) || 0;
             novaPorcentagem = a * 5;
         }
 
-        // 2. Atualiza o estado global
         currentQQFormat = valor;
         currentQQPercentage = novaPorcentagem;
 
-        // 3. Recalcula a tabela inteira para atualizar os valores monetários
+        // Recalcula a tabela (isso vai resetar a confirmação automaticamente)
         calcularTudoFinanceiro();
     }
 
-    // ============================================================================
-    // FUNÇÃO PRINCIPAL DE CÁLCULO (ADAPTADA)
-    // ============================================================================
-
     function calcularTudoFinanceiro() {
+        // --- 0. RESETAR CONFIRMAÇÃO ---
+        // Se estamos recalculando, significa que algo mudou ou carregou agora.
+        // Se o usuário acabou de confirmar (clicou no botão), isQQConfirmed é true.
+        // Se o usuário editou o input, atualizarQQInline chamou calcularTudoFinanceiro.
+        // Precisamos garantir que se foi uma EDIÇÃO, o status volte a falso.
+        
+        // Lógica: Se o botão já estava confirmado e nada mudou, ok. 
+        // Mas se redesenhamos, assumimos pendente a menos que a flag diga o contrário.
+        // Porém, a função atualizarQQInline deve ser a responsável por setar false.
+        // Vamos forçar a verificação do botão Gerar no final desta função.
+
         // --- 1. LEITURA SEGURA ---
         const getVal = (id) => {
             const el = document.getElementById(id);
@@ -4345,7 +4522,7 @@
         
         // PROTEÇÃO CONTRA O ERRO "NULL"
         if (!tbodyIntegral) {
-            console.error("ERRO: Elemento 'tbody_calculo_integral' não encontrado no HTML. Verifique se adicionou o ID na tabela.");
+            console.error("ERRO: Elemento 'tbody_calculo_integral' não encontrado no HTML.");
             return; 
         }
 
@@ -4396,36 +4573,56 @@
                         currentQQFormat = qtdInicial.toString();
                         currentQQPercentage = percentualInicial;
                         qqInitialized = true;
+                        // Nota: isQQConfirmed começa false globalmente
                     }
 
-                    // Calcula o valor monetário baseado na porcentagem atual (editada ou original)
-                    // Regra: Porcentagem sobre o Vencimento Anual
+                    // Calcula o valor monetário baseado na porcentagem atual
                     const valorAnualRubrica = vencimentoAnual * (currentQQPercentage / 100);
 
-                    // Gera o HTML com o INPUT COLADO NO TEXTO
+                    // --- DEFINE O ESTADO DO BOTÃO (AMARELO OU VERDE) ---
+                    let btnHtml = '';
+                    if (isQQConfirmed) {
+                        // Estado Confirmado (Verde)
+                        btnHtml = `
+                            <button type="button" id="btn_acao_qq" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled>
+                                <i class="bi bi-check-circle-fill me-1"></i> Confirmado
+                            </button>
+                        `;
+                    } else {
+                        // Estado Pendente (Amarelo)
+                        btnHtml = `
+                            <button type="button" id="btn_acao_qq" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorQQ()">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar
+                            </button>
+                        `;
+                    }
+
+                    // --- LAYOUT DA LINHA: ESQUERDA | CENTRO (BOTÃO) | DIREITA ---
                     const rowRubrica = `
                         <tr>
                             <td class="border-dark ps-3 py-1 align-middle">
                                 <div class="d-flex justify-content-between align-items-center w-100">
                                     
-                                    <!-- LADO ESQUERDO: Texto + Input juntos -->
-                                    <div class="d-flex align-items-center">
+                                    <!-- 1. LADO ESQUERDO: Label + Input -->
+                                    <div class="d-flex align-items-center" style="min-width: 180px;">
                                         <span class="fw-bold me-2">GRATIFICAÇÃO ADICIONAL</span> 
                                         
-                                        <!-- INPUT INLINE -->
                                         <input type="text" 
-                                               class="form-control form-control-sm text-center fw-bold border-primary p-0" 
-                                               style="width: 30px; height: 10px; font-size: 0.85rem;"
+                                               class="form-control form-control-sm text-center fw-bold border-secondary p-0 bg-light" 
+                                               style="width: 40px; height: 22px; font-size: 0.85rem;"
                                                value="${currentQQFormat}"
-                                               onchange="atualizarQQInline(this)"
-                                               onkeyup="if(event.key === 'Enter') atualizarQQInline(this)"
-                                               title="Digite '3' (3x5%) ou '2/1' (2x10% + 1x5%)">
+                                               onchange="resetarConfirmacaoQQ(); atualizarQQInline(this);" 
+                                               onkeyup="if(event.key === 'Enter') { resetarConfirmacaoQQ(); atualizarQQInline(this); }"
+                                               title="Editar valor">
                                         
-                                        <span class="small text-muted ms-1">QQ</span>
+                                        <span class="small text-muted ms-1 fw-bold">QQ</span>
                                     </div>
 
-                                    <!-- LADO DIREITO: Apenas a porcentagem -->
-                                    <span class="fw-bold text-primary">(${currentQQPercentage}%)</span>
+                                    <!-- 2. CENTRO: Botão de Confirmação -->
+                                    ${btnHtml}
+
+                                    <!-- 3. LADO DIREITO: Porcentagem -->
+                                    <span class="fw-bold text-primary" style="min-width: 50px; text-align: right;">(${currentQQPercentage}%)</span>
                                 </div>
                             </td>
                             <td class="border-dark text-end pe-3 py-1 fw-bold text-primary align-middle">
@@ -4529,6 +4726,10 @@
                 jsonEl.value = JSON.stringify(dadosAtuais);
             } catch (e) { console.error(e); }
         }
+
+        // --- VALIDAÇÃO FINAL ---
+        // Verifica se pode liberar o botão "Gerar Documento"
+        verificarLiberacaoBotaoGerar();
     }
 
     // --- HELPERS ---
