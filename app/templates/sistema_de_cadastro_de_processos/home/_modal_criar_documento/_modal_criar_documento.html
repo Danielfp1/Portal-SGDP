@@ -145,6 +145,7 @@
                                 <option value="oficio_compulsoria">Ofício Compulsória</option>
                                 <option value="despacho_goiasprev">Despacho Goiásprev</option>
                                 <option value="grupo_carga_horaria" hidden>Carga Horária</option>
+                                <option value="retificacao_casa_civil" hidden>Ofício Retificação Casa Cívil</option>
                             </select>
                         </div>
                     </div>
@@ -276,7 +277,7 @@
                             <!-- CONTAINER EXTRA (Licença Prêmio) -->
                             <div class="col-md-2 d-none" id="container_campos_lp">
                                 <label class="form-label small fw-bold text-dark">N° Evento (LP)</label>
-                                <input type="text" class="form-control" id="num_evento_lp" name="num_evento_lp" placeholder="Ex: 123456789" oninput="atualizarCertidaoCorsetIntro()">
+                                <input type="text" class="form-control" id="num_evento_lp" name="num_evento_lp" placeholder="Ex: 86169063" oninput="atualizarCertidaoCorsetIntro()">
                             </div>
                         </div>
 
@@ -852,6 +853,44 @@
                         </div> <!-- Fim Conteúdo Planilha -->
                     </div> <!-- Fim Planilha de Carga Horária -->
 
+                    <!-- ================================================= -->
+                    <!-- Retificação Casa Cívil -->
+                    <!-- ================================================= -->
+
+                    <div id="form_retificacao_casa_civil_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Ofício Retificação Casa Cívil</h5>
+
+                        <!-- CONTAINER PADRÃO (Aposentadoria) -->
+                        <div class="col-md-2 d-none" id="container_retificacao_casa_civil_1">
+                            <label class="form-label small fw-bold text-dark">N° Evento (1)</label>
+                            <input type="text" class="form-control" id="num_evento_retificacao_1" name="num_evento_retificacao_1" placeholder="Ex: 75331957">
+                        </div>
+
+                        <!-- CONTAINER EXTRA (Licença Prêmio) -->
+                        <div class="col-md-2 d-none" id="container_retificacao_casa_civil_2">
+                            <label class="form-label small fw-bold text-dark">N° Evento (2)</label>
+                            <input type="text" class="form-control" id="num_evento_retificacao_2" name="num_evento_retificacao_2" placeholder="Ex: 75331957">
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoRetificacaoCasaCivil()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_retificacao_casa_civil" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_retificacao_casa_civil')"></div>
+                            <textarea class="d-none" id="texto_retificacao_casa_civil" name="texto_retificacao_casa_civil"></textarea>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="modal-footer">

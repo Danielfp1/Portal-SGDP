@@ -412,8 +412,16 @@ def atualizar_ocorrencias_por_lote():
     while True:
         lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 5}).json()
 
-        if not lote["ocorrencias"]:
-            flash("Atualização de ocorrências concluída com sucesso.", "success")
+        ocorrencias = lote.get("ocorrencias", [])
+
+        if not ocorrencias:
+            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_processamento_ocorrencias')
+            data = response.json()
+            
+            if data.get("status") != "success":
+                flash("Erro ao finalizar processamento das ocorrências.", "danger")
+            else:
+                flash("Atualização de ocorrências concluída com sucesso.", "success")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
         # passar a quantidade de threads desejada

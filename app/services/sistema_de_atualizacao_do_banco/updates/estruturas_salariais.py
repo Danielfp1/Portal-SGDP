@@ -192,7 +192,7 @@ def _atualizar_registro(row: pd.Series) -> None:
     ).first()
     
     # Atualiza o registro
-    estrutura_salarial.letra = row.letra_rhnet
+    estrutura_salarial.letra = row.letra
     estrutura_salarial.vencimento = row.vencimento_rhnet
 
 
