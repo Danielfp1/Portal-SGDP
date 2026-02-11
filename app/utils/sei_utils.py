@@ -834,6 +834,7 @@ def salvar_documento_pdf(driver: webdriver, documento, caminho):
 
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
+    driver.execute_script("document.body.style.zoom='50%'")
 
     # Seleciona o documento desejado
     click(driver, (By.XPATH, f"//a[.//span[contains(text(), '{documento}')]]"))
