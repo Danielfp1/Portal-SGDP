@@ -94,19 +94,19 @@ if __name__ == "__main__":
         
         # Filtra pelos registros que ainda precisam ser automatizados
         # df_resultado = df_resultado[df_resultado['cadastro'].isna() | df_resultado['cadastro'] == '' | ~df_resultado.str['cadastro'].str.contains('sucesso', case=False, na=False)]
-        #df_sucesso = df_resultado[df_resultado['anexo'].astype(str).str.contains('sucesso', case=False, na=False)]
-        df_erro = df_resultado[df_resultado['anexo'].str.contains('O termo de efetivo exercicio e posse não foi encontrado no diretório.', case=False, na=False)]
+        df_sucesso = df_resultado[df_resultado['anexo'].astype(str).str.contains('sucesso', case=False, na=False)]
+        # df_erro = df_resultado[df_resultado['anexo'].str.contains('O termo de efetivo exercicio e posse não foi encontrado no diretório.', case=False, na=False)]
 
         # Define o caminho do arquivo que será percorrido e inicia um df
         arquivo = r"C:\Users\06343161171\Desktop\CONTROLE_CADASTRO_POSSE.xlsx"
         df_servidores = pd.read_excel(arquivo)
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[df_servidores['PRONTO'] == 'Sim' ]
+        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (df_servidores['STATUS ANEXO'] == 'Candidato não encontrado no municipio e disciplina informado')]
 
         # Mantém todos o servidores que ainda não foram cadastrados
-        # df_a_anexar = df_servidores[~df_servidores['CPF'].isin(df_sucesso['cpf'])]
-        df_a_anexar = df_servidores[df_servidores['CPF'].isin(df_erro['cpf'])]
+        df_a_anexar = df_servidores[~df_servidores['CPF'].isin(df_sucesso['cpf'])]
+        # df_a_anexar = df_servidores[df_servidores['CPF'].isin(df_erro['cpf'])]
 
         if len(df_a_anexar) > 0:
             logging.info(f"Foram encontrados {len(df_a_anexar)} arquivos a serem anexados.")
@@ -143,6 +143,7 @@ if __name__ == "__main__":
                 cpf = row['CPF']
                 cpf_sem_ponto = str(row['CPF']).zfill(11)
                 cpf_com_ponto = row['CPF FORMATADO']
+                cadastro = row['STATUS CADASTRO']
                 
                 logging.info(f"Iniciando o concursado {nome}")
 
@@ -150,24 +151,26 @@ if __name__ == "__main__":
                     # Cria uma linha com para inserir os dados do servidor  
                     df_resultado.loc[len(df_resultado), ['cpf','anexo']] = [row['CPF'], "A inserir"]
             
-                # Diretório onde os arquivos estão guardados
-                diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
+                # Verifica se já foi feito o cadastro do dossie
+                if not cadastro == 'lancei manualmente e coloquei dossie':
+                    # Diretório onde os arquivos estão guardados
+                    diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\ANEXOS\LISTA4_TURMA1")
 
-                arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
+                    arquivo = procurar_arquivo(cpf_sem_ponto, diretorio)
 
-                if not arquivo: # Salva a resposta 
-                    df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
-                    df_resultado.to_excel(arquivo_resultado, index=False)
-                    continue
+                    if not arquivo: # Salva a resposta 
+                        df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O dossie não foi encontrado no diretório."
+                        df_resultado.to_excel(arquivo_resultado, index=False)
+                        continue
 
-                # Verifica se o anexo está corrompido
-                if pdf_esta_corrompido(arquivo):
-                    # Salva a resposta 
-                    df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O arquivo não está legivel."
-                    df_resultado.to_excel(arquivo_resultado, index=False)
-                    continue
-                
-                arquivos.append(arquivo)
+                    # Verifica se o anexo está corrompido
+                    if pdf_esta_corrompido(arquivo):
+                        # Salva a resposta 
+                        df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = "O arquivo não está legivel."
+                        df_resultado.to_excel(arquivo_resultado, index=False)
+                        continue
+                    
+                    arquivos.append(arquivo)
 
                 diretorio = Path(rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\TURMA 1")
                 
@@ -217,6 +220,11 @@ if __name__ == "__main__":
                     df_resultado.to_excel(arquivo_resultado, index=False)
 
                 except NoSuchElementException as e:
+                    # Aperta o botão de voltar quando necessário
+                    if not "Não foi possivel encontrar localidade do servidor" in str(e):
+                         # Clica em "retornar"
+                        click(driver, (By.XPATH, "//*[contains(@name, 'btnRetornar')]"))
+
                     # Busca o servidor no arquivo e altera o log informando o erro
                     df_resultado.loc[df_resultado['cpf'] == row['CPF'], 'anexo'] = f"{str(e).split(";")[0].split(":")[1]}"
 

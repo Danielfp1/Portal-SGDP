@@ -246,7 +246,7 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Pega o resultado da automação e inicia um df
-        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\Resultados\automacao.xlsx"
+        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\CADASTRO\LISTA4_TURMA1\automacao.xlsx"
         df_resultado = pd.read_excel(arquivo_resultado)
         
         # Filtra pelos registros que ainda precisam ser automatizados
@@ -259,7 +259,7 @@ if __name__ == "__main__":
         df_servidores = pd.read_excel(arquivo)
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[df_servidores['PRONTO'] == 'Sim' ]
+        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (df_servidores['STATUS ANEXO'] == '-')]
 
         # Mantém todos o servidores que ainda não foram cadastrados
         df_a_cadastrar = df_servidores[~df_servidores['CPF'].isin(df_sucesso['cpf'])]
@@ -296,6 +296,7 @@ if __name__ == "__main__":
                 posse = str(row['DATA POSSE']).split(" ")[0]
                 posse = posse.split("-")
                 posse = f"{posse[2]}{posse[1]}{posse[0]}"
+                cpf_sem_ponto = str(row['CPF']).zfill(11)
 
                 try:
                     if not(df_resultado['cpf'] == row['CPF']).any():
@@ -313,7 +314,7 @@ if __name__ == "__main__":
 
                     # Busca o candidato pelo nome
                     logging.info(row['NOME CANDIDATO'])
-                    buscar_candidato(driver, row['NOME CANDIDATO'])
+                    buscar_candidato(driver, cpf_sem_ponto)
                     
                     # Insere os dados do servidor
                     inserir_dados(driver, row)

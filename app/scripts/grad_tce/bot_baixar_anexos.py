@@ -35,7 +35,7 @@ if __name__ == "__main__":
         df_servidores = pd.read_excel(arquivo)
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim' ) & (~df_servidores['PROCESSO'].str.contains("-", na=False))]
+        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim' ) & (~df_servidores['PROCESSO'].str.contains("-", na=False)) & (df_servidores['STATUS CADASTRO'].str.contains("lancei manualmente e coloquei dossie", na=False))]
 
         logging.info(f"Iniciando o navegador.")
 
