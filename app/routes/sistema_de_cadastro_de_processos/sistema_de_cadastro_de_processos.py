@@ -409,6 +409,8 @@ def home_page_criar_documento():
         texto_intro = request.form.get("texto_oficio_compulsoria_intro")
     elif tipo_documento == "despacho_goiasprev":
         texto_intro = request.form.get("texto_goiasprev_intro")
+    elif tipo_documento == "retificacao_casa_civil":
+        texto_intro = request.form.get("texto_retificacao_casa_civil")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
@@ -1022,4 +1024,22 @@ def atualizar_ch():
         return jsonify({"status": "error", "message": "Falha na comunicação com a API interna"}), 503
     except Exception as e:
         logging.error(f"Erro inesperado em atualizar_ch: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+def portal_get_dados_mainframe():
+    try:
+        data = request.get_json()
+        
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_mainframe",
+            json=data
+        )
+        
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500

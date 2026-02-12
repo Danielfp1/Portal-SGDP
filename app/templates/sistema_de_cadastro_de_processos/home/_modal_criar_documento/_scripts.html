@@ -1,9 +1,11 @@
 <script>
     // ============================================================================
-    // MÓDULO PRINCIPAL - GERENCIAMENTO DE DOCUMENTOS
+    // MÓDULO PRINCIPAL - GERENCIAMENTO DE DOCUMENTOS (Flask Application)
     // ============================================================================
-    // Este script controla a criação dinâmica de documentos
+    // Este script controla a criação dinâmica de documentos em um sistema Flask
     // Inclui funcionalidades para: Diligências, Certidões, Despachos, Ofícios, etc.
+    // Autor: [Seu Nome]
+    // Data: [Data da Refatoração]
     // ============================================================================
 
     // --- VARIÁVEIS GLOBAIS E CONFIGURAÇÕES ---
@@ -39,7 +41,6 @@
     var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
-    var CURRENT_RETIFICACAO_CASA_CIVIL_KEY  = "";
 
     /**
      * Instância do modal de edição de templates
@@ -92,6 +93,10 @@
         'retificacao_casa_civil': {
             needs_servidor_data: true,
             container_id: 'form_retificacao_casa_civil_container'
+        },
+        'despacho_ch_cre': {
+            needs_servidor_data: true,
+            container_id: 'form_despacho_ch_cre_container'
         }
     };
 
@@ -213,11 +218,6 @@
             
             // Configura comportamento do modal principal
             configurarModalPrincipal();
-
-            // --- CERTIFIQUE-SE DE QUE ESTA LINHA ESTÁ AQUI ---
-            if (typeof configurarListenersRetificacao === 'function') {
-                configurarListenersRetificacao();
-            }
             
         } catch (error) {
             console.error("Erro na inicialização:", error);
@@ -488,6 +488,43 @@
     }
 
     /**
+     * Limpa a Planilha Financeira e reseta o Artigo para o padrão
+     */
+    function resetarPlanilhaFinanceira() {
+        // 1. Limpa a tabela financeira
+        const tbody = document.getElementById('tbody_calculo_integral');
+        if (tbody) tbody.innerHTML = '';
+
+        // 2. Reseta o Select de Artigo para o padrão
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        if (selectArtigo) {
+            selectArtigo.value = "Art. 4º, § 8º, inciso I, da EC nº 103/2019";
+        }
+
+        // 3. Esconde alerta
+        const alert = document.getElementById('alert_artigo_termo');
+        if (alert) alert.classList.add('d-none');
+        
+        // 4. Esconde o conteúdo principal
+        const conteudoPlanilha = document.getElementById('conteudo_planilha_ch');
+        if (conteudoPlanilha) conteudoPlanilha.classList.add('d-none');
+
+        // --- CRÍTICO: RESETAR VARIÁVEIS GLOBAIS DO QQ ---
+        // Isso força o sistema a recalcular o QQ do zero na próxima vez
+        currentQQFormat = "0";
+        currentQQPercentage = 0;
+        qqInitialized = false; // <--- O MAIS IMPORTANTE
+        isQQConfirmed = false;
+        
+        // 5. Zera totais visuais
+        const totais = ['cell_total_geral', 'cell_valor_mensal_final'];
+        totais.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = "R$ 0,00";
+        });
+    }
+    
+    /**
      * Remove backdrop do modal (correção Bootstrap)
      */
     function limparBackdropModal() {
@@ -567,12 +604,35 @@
     }
 
     /**
+     * Reseta os campos do Ofício Retificação Casa Civil
+     */
+    function resetarRetificacaoCasaCivil() {
+        const ev1 = document.getElementById('num_evento_retificacao_1');
+        const ev2 = document.getElementById('num_evento_retificacao_2');
+        
+        if (ev1) ev1.value = "";
+        if (ev2) ev2.value = "";
+
+        // Limpa o editor de texto se a função existir
+        if (typeof setRichText === 'function') {
+            setRichText('texto_retificacao_casa_civil', "");
+        }
+        
+        if (typeof CURRENT_RETIFICACAO_CASA_CIVIL_KEY !== 'undefined') {
+            CURRENT_RETIFICACAO_CASA_CIVIL_KEY = "";
+        }
+    }
+
+    /**
      * Reseta formulários específicos de cada tipo de documento
      */
     function resetarFormulariosEspecificos() {
         resetarSituacoesCorset();
         resetarAposentadoria();
         resetarDeclaracoes();
+
+        resetarRetificacaoCasaCivil();
+
         configurarVisibilidade(""); // Esconde todos os forms específicos
     }
 
@@ -710,12 +770,67 @@
     }
 
     // ============================================================================
+    // LÓGICA: OFÍCIO RETIFICAÇÃO CASA CIVIL
+    // ============================================================================
+
+    /**
+     * Função principal: Carrega template e aplica substituições
+     */
+    function carregarTextoRetificacaoCasaCivil() {
+        const TEMPLATE_KEY = 'texto_retificacao_casa_civil';
+        
+        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
+
+        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
+            console.warn(`Template '${TEMPLATE_KEY}' não encontrado.`);
+            setRichText('texto_retificacao_casa_civil', ""); 
+            return;
+        }
+
+        let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
+
+        const getVal = (id) => { 
+            const el = document.getElementById(id); 
+            return el ? el.value : ""; 
+        };
+
+        // --- DADOS ---
+        const nome = DADOS_CACHE.nome || "{NOME}";
+        const cpf = DADOS_CACHE.cpf_servidor || "{CPF}";
+        const evento1 = getVal('num_evento_retificacao_1') || "{EVENTO_1}";
+        const evento2 = getVal('num_evento_retificacao_2') || "{EVENTO_2}";
+        
+        // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
+        let secretario = getVal('nome_secretario_casa_civil');
+        if (!secretario) secretario = "Jorge Luis Pinchemel";
+
+        // --- SUBSTITUIÇÕES ---
+        texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
+                     .replace(/{NOME}/g, nome)
+                     .replace(/{CPF}/g, cpf)
+                     .replace(/{CPF_SERVIDOR}/g, cpf)
+                     .replace(/{EVENTO_1}/g, evento1)
+                     .replace(/{EVENTO_2}/g, evento2);
+
+        setRichText('texto_retificacao_casa_civil', texto);
+    }
+    /**
+     * Abre o modal de edição (Igual ao abrirModalEdicaoCorset)
+     */
+    function abrirModalEdicaoRetificacaoCasaCivil() {
+        if(!CURRENT_RETIFICACAO_CASA_CIVIL_KEY) {
+            alert("Erro: Chave do template não definida.");
+            return;
+        }
+        prepararModal(CURRENT_RETIFICACAO_CASA_CIVIL_KEY, 'texto_retificacao_casa_civil', true);
+    }
+
+    // ============================================================================
     // FUNÇÕES DE VISIBILIDADE E CONFIGURAÇÃO
     // ============================================================================
 
     /**
      * Configura visibilidade dos formulários baseado no tipo de documento selecionado
-     * @param {string} tipoSelecionado - Tipo de documento selecionado
      */
     function configurarVisibilidade(tipoSelecionado, isSubtype = false) {
         // Elementos principais
@@ -731,12 +846,9 @@
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
             areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container'),
             
-            // CORREÇÃO: ID exato do seu HTML
+            // --- OBRIGATÓRIO: O container da Retificação deve estar aqui ---
             retificacaoCasaCivil: document.getElementById('form_retificacao_casa_civil_container'),
-            
-            // Sub-containers específicos da Retificação
-            eventoRetificacao1: document.getElementById('container_retificacao_casa_civil_1'),
-            eventoRetificacao2: document.getElementById('container_retificacao_casa_civil_2')
+            despachoCHCre: document.getElementById('form_despacho_ch_cre_container') // Caso tenha adicionado este também
         };
         
         // 1. LÓGICA DE LIMPEZA (O que esconder?)
@@ -750,9 +862,17 @@
             const radios = document.querySelectorAll('input[name="subtipo_carga_horaria"]');
             radios.forEach(r => r.checked = false);
         } else {
-            // Se mudou apenas o radio, esconde apenas os containers de CH
+            // Se mudou apenas o radio (subtipo), esconde apenas os containers de CH
             if (elementos.areaTabelaCargaHoraria) elementos.areaTabelaCargaHoraria.classList.add('d-none');
             if (elementos.areaPlanilhaCargaHoraria) elementos.areaPlanilhaCargaHoraria.classList.add('d-none');
+
+            // --- NOVO: RESETAR AO TROCAR DE ABA ---
+            if (tipoSelecionado === 'planilha_carga_horaria') {
+                if (typeof resetarPlanilhaFinanceira === 'function') resetarPlanilhaFinanceira();
+            }
+            if (tipoSelecionado === 'tabela_carga_horaria') {
+                if (typeof resetarCargaHoraria === 'function') resetarCargaHoraria();
+            }
         }
 
         // Remove required dos campos de servidor (serão readicionados se necessário)
@@ -794,17 +914,6 @@
         const containerEspecifico = document.getElementById(config.container_id);
         if (containerEspecifico) {
             containerEspecifico.classList.remove('d-none');
-        }
-
-        // LÓGICA EXTRA: Se for Retificação, mostra os inputs de evento
-        if (tipoSelecionado === 'retificacao_casa_civil') {
-            if (elementos.eventoRetificacao1) elementos.eventoRetificacao1.classList.remove('d-none');
-            if (elementos.eventoRetificacao2) elementos.eventoRetificacao2.classList.remove('d-none');
-            
-            // Carrega o texto inicial
-            if (typeof carregarTextoRetificacaoCasaCivil === 'function') {
-                carregarTextoRetificacaoCasaCivil();
-            }
         }
         
         // Executa lógica específica para cada tipo de documento
@@ -858,6 +967,11 @@
                 break;
 
             case 'planilha_carga_horaria':
+                // 1. GARANTE LIMPEZA ANTES DE COMEÇAR
+                if (typeof resetarPlanilhaFinanceira === 'function') {
+                    resetarPlanilhaFinanceira();
+                }
+
                 const vinculoPlanilha = document.getElementById('vinculo_interessado');
 
                 if (vinculoPlanilha && vinculoPlanilha.value) {
@@ -874,7 +988,47 @@
             case 'retificacao_casa_civil':
                 carregarTextoRetificacaoCasaCivil();
                 break;
+
+            case 'despacho_ch_cre':
+                if (typeof carregarTextoDespachoCHCre === 'function') {
+                    carregarTextoDespachoCHCre();
+                }
+                break;
         }
+    }
+
+    function carregarTextoDespachoCHCre() {
+                const TEMPLATE_KEY = 'texto_despacho_ch_cre_intro';
+        
+        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
+
+        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
+            console.warn(`Template '${TEMPLATE_KEY}' não encontrado.`);
+            setRichText('texto_despacho_ch_cre_intro', ""); 
+            return;
+        }
+
+        let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
+
+        const getVal = (id) => { 
+            const el = document.getElementById(id); 
+            return el ? el.value : ""; 
+        };
+
+        // --- DADOS ---
+        const nome = DADOS_CACHE.nome || "{NOME}";
+        const cpf = DADOS_CACHE.cpf_servidor || "{CPF}";
+        const evento1 = getVal('num_evento_despacho_ch_cre_1') || "{EVENTO_1}";
+        const evento2 = getVal('num_evento_despacho_ch_cre_2') || "{EVENTO_2}";
+
+        // --- SUBSTITUIÇÕES ---
+        texto = texto.replace(/{NOME}/g, nome)
+                     .replace(/{CPF}/g, cpf)
+                     .replace(/{CPF_SERVIDOR}/g, cpf)
+                     .replace(/{EVENTO_1}/g, evento1)
+                     .replace(/{EVENTO_2}/g, evento2);
+
+        setRichText('texto_despacho_ch_cre_intro', texto);
     }
 
     /**
@@ -1692,17 +1846,6 @@
         prepararModal(CURRENT_OFICIO_KEY, 'texto_oficio_compulsoria_intro', true);
     }
 
-    // Modal de Edição de Retificação Casa Cívil
-    function abrirModalEdicaoRetificacaoCasaCivil() {
-        const TEMPLATE_KEY = 'texto_retificacao_casa_civil';
-        
-        if(!GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
-            alert("Template não disponível para a Retificação Casa Civil.");
-            return;
-        }
-        prepararModal(TEMPLATE_KEY, 'texto_retificacao_casa_civil', true);
-    }
-
     // Adicionar Nova caixa de seleção de Declaração
     function adicionarLinhaDeclaracao(containerId) {
         // Se não passar ID, usa o padrão antigo (Diligência)
@@ -1796,8 +1939,8 @@
     // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA (NORMAL)
     function atualizarLogicaAposentadoria() {
         const selectTipo = document.getElementById('tipo_aposentadoria');
-        const cpfInput = document.getElementById('cpf_interessado_doc'); // <--- NOVO
-        const vinculoSelect = document.getElementById('vinculo_interessado'); // <--- NOVO
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
         
         const areaLicenca = document.getElementById('area_licenca_premio');
         const camposLicenca = document.getElementById('campos_licenca_premio');
@@ -2019,78 +2162,6 @@
             if (valorSelecionado === 'outros') {
                 document.getElementById(`div_detalhe_${idUnico}`).innerText = ""; 
             }
-        }
-    }
-
-    /**
-     * Carrega e processa o texto do Ofício Retificação Casa Civil
-     * Usa o template 'texto_retificacao_casa_civil' vindo do servidor
-     */
-    function carregarTextoRetificacaoCasaCivil() {
-        const TEMPLATE_KEY = 'texto_retificacao_casa_civil'; // CORRECT TEMPLATE NAME
-        
-        // 1. Verifica se os templates globais foram carregados
-        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
-            console.warn(`Template '${TEMPLATE_KEY}' não encontrado em GLOBAL_TEMPLATES.`);
-            console.log("Templates disponíveis:", Object.keys(GLOBAL_TEMPLATES));
-            setRichText('texto_retificacao_casa_civil', ""); 
-            return;
-        }
-
-        // 2. Pega o template cru do servidor
-        let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
-
-        // 3. Pega os valores atuais dos campos com fallback seguro
-        const nomeElement = document.getElementById('header_nome_interessado');
-        const nome = (nomeElement && !nomeElement.classList.contains('d-none')) 
-            ? nomeElement.innerText.replace(/^- /, "").trim() 
-            : "{NOME}";
-        
-        const cpfElement = document.getElementById('cpf_interessado_doc');
-        const cpf = cpfElement ? cpfElement.value : "{CPF}";
-        
-        const evento1Element = document.getElementById('num_evento_retificacao_1');
-        const evento1 = evento1Element ? evento1Element.value : "{EVENTO_1}";
-        
-        const evento2Element = document.getElementById('num_evento_retificacao_2');
-        const evento2 = evento2Element ? evento2Element.value : "{EVENTO_2}";
-
-        // 4. Realiza as substituições
-        texto = texto.replace(/{NOME}/g, nome)
-                    .replace(/{CPF}/g, cpf)
-                    .replace(/{EVENTO_1}/g, evento1)
-                    .replace(/{EVENTO_2}/g, evento2);
-
-        // 5. Define o texto processado no editor
-        setRichText('texto_retificacao_casa_civil', texto);
-        
-        // 6. Store the current key for editing purposes
-        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
-        
-        console.log(`Template '${TEMPLATE_KEY}' carregado com sucesso`);
-    }
-
-    // Configura listeners para atualização dinâmica do texto de Retificação
-    function configurarListenersRetificacao() {
-        const inputs = [
-            'num_evento_retificacao_1', 
-            'num_evento_retificacao_2'
-        ];
-
-        inputs.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('input', carregarTextoRetificacaoCasaCivil);
-            }
-        });
-        
-        // Also listen to CPF and nome changes
-        const cpfInput = document.getElementById('cpf_interessado_doc');
-        if (cpfInput) {
-            cpfInput.addEventListener('input', function() {
-                // Small delay to allow nome to update first
-                setTimeout(carregarTextoRetificacaoCasaCivil, 500);
-            });
         }
     }
 
@@ -2472,45 +2543,39 @@
             });
 
             const result = await response.json();
-            console.debug('salvarTemplatePersonalizado result', result);
 
             if (result.status === 'success') {
-                // 1. Atualiza o cache local
+                // 1. Atualiza o cache local imediatamente
                 GLOBAL_TEMPLATES[key] = novoTexto;
 
                 // 2. Atualiza a interface visual baseada no ID de referência
                 if (idRef === 'texto_introdutorio_display') {
-                    console.debug('Updating intro display');
-                    atualizarLogicaAposentadoria(); // Diligência Normal
+                    atualizarLogicaAposentadoria(); 
                 } 
                 else if (idRef === 'texto_certidao_corset_intro') {
-                    console.debug('Updating certidao corset intro');
-                    atualizarCertidaoCorsetIntro(); // ATUALIZA CERTIDÃO
-                }
-                else if (idRef === 'texto_goiasprev_intro' || key === 'texto_despacho_goiasprev') {
-                    console.debug('Updating GOIASPREV intro');
-                    // Force reload the template and apply substitutions so the visual area updates
-                    try { CURRENT_GOIASPREV_INTRO_KEY = ""; atualizarDespachoGoiasprevIntro(); } catch (e) { console.warn('Erro ao atualizar GOIASPREV visual:', e); }
+                    atualizarCertidaoCorsetIntro(); 
                 }
                 else if (idRef === 'texto_despacho_corset_intro') {
-                    console.debug('Updating despacho corset intro');
-                    atualizarDespachoCorsetIntro(); // ATUALIZA DILIGÊNCIA/CORSET
+                    atualizarDespachoCorsetIntro(); 
                 }
+                else if (idRef === 'texto_oficio_compulsoria_intro') {
+                    carregarTextoOficioCompulsoria();
+                }
+                else if (idRef === 'texto_retificacao_casa_civil') {
+                    console.debug('Atualizando visual Retificação');
+                    // Recarrega o texto usando o novo template + os valores dos inputs atuais
+                    carregarTextoRetificacaoCasaCivil(); 
+                }
+                // --------------------------------
                 else if (idRef.startsWith('texto_situacao_')) {
-                    // Atualiza situações
                     const idUnico = idRef.replace('texto_situacao_', '');
                     const selectElement = document.getElementById(`select_situacao_${idUnico}`);
                     if (selectElement) atualizarSituacaoCorset(selectElement, idUnico);
-                }
-                else if (idRef === 'texto_oficio_compulsoria_intro' || key === CURRENT_OFICIO_KEY) {
-                    console.debug('Updating oficio compulsoria intro');
-                    try { carregarTextoOficioCompulsoria(); } catch (e) { console.warn('Erro ao atualizar Ofício visual:', e); }
                 }
                 else { 
                     // Declarações comuns
                     const inputDetalhe = document.getElementById(`detalhe_${idRef}`); 
                     if (inputDetalhe) { 
-                        console.debug('Updating detalhe for id', idRef);
                         setRichText(`detalhe_${idRef}`, novoTexto);
                         autoResizeTextarea(inputDetalhe); 
                     } 
@@ -2519,7 +2584,6 @@
                 // 3. Fecha o modal
                 fecharModalEditor();
 
-                //alert('Texto padrão atualizado com sucesso!');
             } else { 
                 alert('Erro ao salvar: ' + result.message); 
             }
@@ -2527,9 +2591,7 @@
             console.error(error); 
             alert('Erro de conexão ao salvar template.'); 
         } finally {
-            // Ensure skip flag is cleared shortly after closing
             setTimeout(() => { skipResetWhenEditorOpen = false; }, 400);
-            console.debug('salvarTemplatePersonlizado finished');
         }
     }
 
@@ -2661,9 +2723,96 @@
 
                     // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
                     carregarOcorrencias(vinculoId);
+                    carregarMAINFRAME(vinculoId);
+
                 }
             } catch (error) { console.error(error); }
         });
+    }
+
+    // FUNÇÃO PARA CARREGAR DADOS DO MAINFRAME
+    async function carregarMAINFRAME(vinculoId) {
+        // Aponta para o NOVO container
+        const container = document.getElementById('container_mainframe_vinculo');
+        if (!container) return;
+
+        // Loader
+        container.innerHTML = '<div class="text-center py-2"><span class="spinner-border spinner-border-sm text-secondary"></span> Buscando histórico mainframe...</div>';
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.portal_get_dados_mainframe') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId }) // O backend espera 'vinculo_id'
+            });
+            
+            const data = await response.json();
+
+            if (data.status === 'success' && data.dados && data.dados.length > 0) {
+                // Chama a função de renderização
+                renderizarTabelaMainframe(data.dados);
+            } else {
+                container.innerHTML = '<div class="alert alert-light text-muted small border text-center">Nenhum histórico encontrado no Mainframe.</div>';
+            }
+        } catch (error) {
+            console.error("Erro ao buscar mainframe:", error);
+            container.innerHTML = '<div class="alert alert-warning small py-1">Erro ao carregar dados do mainframe.</div>';
+        }
+    }
+
+    function renderizarTabelaMainframe(listaDados) {
+        const container = document.getElementById('container_mainframe_vinculo');
+        if (!container) return;
+
+        if (!listaDados || listaDados.length === 0) {
+            container.innerHTML = '<p class="text-muted small">Sem dados.</p>';
+            return;
+        }
+
+        // Cria a estrutura da tabela
+        let html = `
+            <div class="table-responsive border rounded bg-white" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0 small align-middle">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th class="ps-3">Data Mod.</th>
+                            <th>Unidade</th>
+                            <th>Função</th>
+                            <th>Carga Horária</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        listaDados.forEach(item => {
+            // Formata Carga Horária (ex: Semanal: 40 / Mensal: 200)
+            let chTexto = "-";
+            if (item.ch_aula_semanal || item.carga_horaria_semanal || item.carga_horaria_mensal) {
+                chTexto = `Mensal: <strong>${item.carga_horaria_mensal || '-'}</strong>`;
+            }
+
+            html += `
+                <tr>
+                    <td class="ps-3 fw-bold text-primary">${item.data_modificacao}</td>
+                    <td>${item.unidade || '-'}</td>
+                    <td>
+                        <div class="fw-bold">${item.cod_funcao || '-'} - ${item.nome_funcao || '-'}</div>
+                    </td>
+                    <td>${chTexto}</td>
+                </tr>
+            `;
+        });
+
+        html += `
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-end mt-1">
+                <small class="text-muted">Total de registros: ${listaDados.length}</small>
+            </div>
+        `;
+
+        container.innerHTML = html;
     }
 
     // FUNÇÕES PARA CONSULTA PAD/CORSET (SEI)
@@ -3505,6 +3654,10 @@
         if (txtOutro) {
             txtOutro.addEventListener('input', atualizarDespachoGoiasprevIntro);
         }
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        if (selectArtigo) {
+            selectArtigo.addEventListener('change', atualizarTabelaPorArtigo);
+        }
     });
 
     // Variável de controle para evitar recarga desnecessária
@@ -4175,8 +4328,7 @@
             
             if (!respHist.ok) throw new Error(`Erro HTTP Histórico: ${respHist.status}`);
             const dataHist = await respHist.json();
-            console.log("Dados Histórico recebidos:", dataHist);
-
+            
             // 2. BUSCAR DADOS FINANCEIROS
             const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
                 method: 'POST',
@@ -4186,26 +4338,26 @@
 
             if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
             const dataFin = await respFin.json();
-            console.log("Dados Financeiros recebidos:", dataFin);
 
             // 3. VERIFICAÇÃO DE SUCESSO
             if (dataHist.status === 'success' && dataFin.status === 'success') {
                 
-                // ORDEM IMPORTANTE:
+                // --- MUDANÇA AQUI ---
+                // Salva o histórico bruto na variável global
+                cacheHistoricoBruto = dataHist;
+
                 // 1º Preenche os hidden inputs financeiros
                 preencherDadosFinanceiros(dataFin);
 
-                // 2º Inicializa a tabela (que vai disparar os cálculos usando os inputs acima)
-                inicializarTabelaEditavel(dataHist.anos, dataHist.cargas_horarias);
+                // 2º Chama a função de filtro (que vai chamar inicializarTabelaEditavel)
+                atualizarTabelaPorArtigo();
                 
                 loading.classList.add('d-none');
                 conteudo.classList.remove('d-none');
             } else {
-                // Tratamento de erro específico
                 let msg = "Erro na validação dos dados:\n";
                 if (dataHist.status !== 'success') msg += "- Histórico: " + (dataHist.message || 'Erro desconhecido') + "\n";
                 if (dataFin.status !== 'success') msg += "- Financeiro: " + (dataFin.message || 'Erro desconhecido');
-                
                 alert(msg);
                 loading.classList.add('d-none');
             }
@@ -4214,6 +4366,59 @@
             console.error("Erro CRÍTICO no JS:", e);
             alert("Erro técnico: " + e.message);
             loading.classList.add('d-none');
+        }
+    }
+
+    /**
+     * Filtra os anos do histórico baseado no Artigo selecionado
+     */
+    function atualizarTabelaPorArtigo() {
+        // Se não tiver dados carregados ainda, não faz nada
+        if (!cacheHistoricoBruto) return;
+
+        const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
+        const alerta = document.getElementById('alert_artigo_termo');
+        
+        if (!selectArtigo) return;
+
+        const artigoSelecionado = selectArtigo.value;
+
+        // Controle do Alerta visual
+        if (alerta) {
+            if (!artigoSelecionado) alerta.classList.remove('d-none');
+            else alerta.classList.add('d-none');
+        }
+
+        // LÓGICA DE FILTRO
+        let anosParaCalculo = [];
+
+        // Verifica se é Art. 6 ou Art. 3 (Lógica de 2019)
+        if (artigoSelecionado.includes("Art. 6") || artigoSelecionado.includes("Art. 3")) {
+            console.log("Filtro Aplicado: Apenas 2019");
+            
+            // Verifica se 2019 existe nos dados
+            if (cacheHistoricoBruto.anos.includes("2019") || cacheHistoricoBruto.anos.includes(2019)) {
+                anosParaCalculo = ["2019"];
+            } else {
+                // Opcional: Alertar se não houver 2019
+                console.warn("Aviso: Artigo pede 2019, mas não há dados de 2019 no histórico.");
+                anosParaCalculo = []; 
+            }
+        } 
+        else {
+            // Padrão (Art. 4 ou qualquer outro): Todos os anos
+            console.log("Filtro Aplicado: Todos os anos");
+            anosParaCalculo = cacheHistoricoBruto.anos;
+        }
+
+        // Chama a função original passando apenas os anos filtrados
+        // Nota: Passamos o objeto completo de cargas_horarias, a função inicializarTabelaEditavel
+        // só vai ler as chaves que estiverem no array 'anosParaCalculo'.
+        inicializarTabelaEditavel(anosParaCalculo, cacheHistoricoBruto.cargas_horarias);
+        
+        // Verifica se libera o botão de gerar
+        if (typeof verificarLiberacaoBotaoGerar === 'function') {
+            verificarLiberacaoBotaoGerar();
         }
     }
 
@@ -4260,6 +4465,7 @@
     
     let cacheRubricas = {};
     let cacheDadosFinanceiros = null;
+    let CACHE_HISTORICO_FUNCIONAL = null;
 
     function preencherDadosFinanceiros(data) {
         console.log("Preenchendo dados financeiros...", data);
@@ -4622,7 +4828,7 @@
                                     ${btnHtml}
 
                                     <!-- 3. LADO DIREITO: Porcentagem -->
-                                    <span class="fw-bold text-primary" style="min-width: 50px; text-align: right;">(${currentQQPercentage}%)</span>
+                                    <span class="fw-bold text-primary" style="min-width: 50px; text-align: right;">( ${currentQQPercentage}% )</span>
                                 </div>
                             </td>
                             <td class="border-dark text-end pe-3 py-1 fw-bold text-primary align-middle">
