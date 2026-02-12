@@ -4912,7 +4912,7 @@
         const setHidden = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
         const fmtHoraAula = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
         
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
         
         const cellMedia = document.getElementById('cell_media_ch_display');
         if (cellMedia) {
@@ -5069,7 +5069,7 @@
         const mediaFormatada = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         
         // Tooltip para o (ii)
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
 
         // AQUI: (ii) azul com tooltip, sem ícone
         document.getElementById('footer_media_final').innerHTML = `
