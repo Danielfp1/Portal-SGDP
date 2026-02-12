@@ -2772,13 +2772,16 @@
         // Cria a estrutura da tabela
         let html = `
             <div class="table-responsive border rounded bg-white" style="max-height: 400px; overflow-y: auto;">
-                <table class="table table-sm table-hover mb-0 small align-middle">
+                <!-- Added 'table-bordered' class here -->
+                <table class="table table-sm table-bordered table-hover mb-0 small align-middle">
                     <thead class="table-light sticky-top">
                         <tr>
-                            <th class="ps-3">Data Mod.</th>
-                            <th>Unidade</th>
-                            <th>Função</th>
-                            <th>Carga Horária</th>
+                            <th class="text-center small py-1">Data Início</th>
+                            <th class="text-center small py-1">Data Fim</th>
+                            <th class="small py-1">Unidade</th>
+                            <th class="small py-1">Função</th>
+                            <th class="text-center small py-1">CH Semanal</th>
+                            <th class="text-center small py-1">CH Mensal</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2787,18 +2790,21 @@
         listaDados.forEach(item => {
             // Formata Carga Horária (ex: Semanal: 40 / Mensal: 200)
             let chTexto = "-";
+            let chTextomes = "-";
             if (item.ch_aula_semanal || item.carga_horaria_semanal || item.carga_horaria_mensal) {
-                chTexto = `Mensal: <strong>${item.carga_horaria_mensal || '-'}</strong>`;
+                chTexto = `${item.ch_aula_semanal || '-'}`;
+                chTextomes = `${item.carga_horaria_mensal || '-'}`;
             }
 
             html += `
                 <tr>
-                    <td class="ps-3 fw-bold text-primary">${item.data_modificacao}</td>
-                    <td>${item.unidade || '-'}</td>
-                    <td>
-                        <div class="fw-bold">${item.cod_funcao || '-'} - ${item.nome_funcao || '-'}</div>
+                    <td class="small py-1 text-primary">${item.data_inicio}</td>
+                    <td class="small py-1 text-primary">${item.data_fim}</td>
+                    <td class="small py-1">${item.unidade || '-'}</td>
+                    <td class="small py-1">${item.cod_funcao || '-'} - ${item.nome_funcao || '-'}
                     </td>
-                    <td>${chTexto}</td>
+                    <td class="text-center small py-1">${chTexto}</td>
+                    <td class="text-center small py-1">${chTextomes}</td>
                 </tr>
             `;
         });
@@ -2985,9 +2991,10 @@
                 return `
                     <tr style="${styleInvalidado}">
                         <td class="small py-1">${textoTipo} ${badgeInvalidado}</td>
-                        <td class="text-center small py-1 text-nowrap">${item.inicio}</td>
-                        <td class="text-center small py-1 text-nowrap">${item.termino}</td>
-                        <td class="text-center small py-1 text-nowrap text-muted">${item.invalidacao}</td>
+                        <!-- Added text-primary and text-nowrap to match Mainframe dates -->
+                        <td class="text-center small py-1 text-primary text-nowrap">${item.inicio}</td>
+                        <td class="text-center small py-1 text-primary text-nowrap">${item.termino}</td>
+                        <td class="text-center small py-1 text-muted text-nowrap">${item.invalidacao}</td>
                     </tr>
                 `;
             }).join('');
@@ -3016,13 +3023,14 @@
                     <h6 class="fw-bold text-danger" style="font-size: 0.85rem;">
                         <i class="bi bi-exclamation-triangle-fill"></i> Afastamentos Sem Remuneração
                     </h6>
-                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                    <!-- Added 'small' and 'align-middle' classes -->
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0 small align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th class="small">Ocorrência (Dias)</th>
-                                <th class="text-center small" style="width: 90px;">Início</th>
-                                <th class="text-center small" style="width: 90px;">Término</th>
-                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                                <th class="small py-1">Ocorrência (Dias)</th>
+                                <th class="text-center small py-1" style="width: 90px;">Início</th>
+                                <th class="text-center small py-1" style="width: 90px;">Término</th>
+                                <th class="text-center small py-1" style="width: 90px;">Invalidação</th>
                             </tr>
                         </thead>
                         <tbody>${gerarLinhas(dados.sem_remuneracao, true)}</tbody>
@@ -3037,13 +3045,14 @@
             html += `
                 <div class="mb-3">
                     <h6 class="fw-bold text-primary" style="font-size: 0.85rem;"><i class="bi bi-clock-history"></i> Averbações</h6>
-                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                    <!-- Added 'small' and 'align-middle' classes -->
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0 small align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th class="small">Tipo de Averbação</th>
-                                <th class="text-center small" style="width: 90px;">Início</th>
-                                <th class="text-center small" style="width: 90px;">Fim</th>
-                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                                <th class="small py-1">Tipo de Averbação</th>
+                                <th class="text-center small py-1" style="width: 90px;">Início</th>
+                                <th class="text-center small py-1" style="width: 90px;">Fim</th>
+                                <th class="text-center small py-1" style="width: 90px;">Invalidação</th>
                             </tr>
                         </thead>
                         <tbody>${gerarLinhas(dados.averbacoes, false)}</tbody>
@@ -3057,13 +3066,14 @@
             html += `
                 <div class="mb-3">
                     <h6 class="fw-bold text-success" style="font-size: 0.85rem;"><i class="bi bi-check-circle-fill"></i> Afastamentos Remunerados</h6>
-                    <table class="table table-sm table-bordered table-hover bg-white mb-0">
+                    <!-- Added 'small' and 'align-middle' classes -->
+                    <table class="table table-sm table-bordered table-hover bg-white mb-0 small align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th class="small">Ocorrência</th>
-                                <th class="text-center small" style="width: 90px;">Início</th>
-                                <th class="text-center small" style="width: 90px;">Término</th>
-                                <th class="text-center small" style="width: 90px;">Invalidação</th>
+                                <th class="small py-1">Ocorrência</th>
+                                <th class="text-center small py-1" style="width: 90px;">Início</th>
+                                <th class="text-center small py-1" style="width: 90px;">Término</th>
+                                <th class="text-center small py-1" style="width: 90px;">Invalidação</th>
                             </tr>
                         </thead>
                         <tbody>${gerarLinhas(dados.remunerados, false)}</tbody>
