@@ -114,7 +114,7 @@
                                     <label class="form-label fw-bold mb-0 text-nowrap">
                                         Lotação:
                                     </label>
-                                    <span id="display_lotacao_interessado" class="fw-bold text-primary text-nowrap" style="font-size: 0.9rem;">-</span>
+                                    <span id="display_lotacao_interessado" class="fw-bold text-primary text-break" style="font-size: 0.9rem; line-height: 1.2;">-</span>
                                     <input type="hidden" id="lotacao_interessado_doc" name="lotacao_interessado_doc">
                                 </div>
                             </div>
@@ -130,6 +130,16 @@
                             </div>
 
                         <div id="container_ocorrencias_vinculo" class="mt-3"></div>
+
+                        <div class="mt-4">
+                            <h6 class="fw-bold text-secondary border-bottom pb-2 mb-3">
+                                <i class="bi bi-clock-history me-2"></i>Mainframe
+                            </h6>
+                            <div id="container_mainframe_vinculo">
+                                <!-- O conteúdo será inserido aqui via JS -->
+                            </div>
+                        </div>
+
                     </div> 
                     <!-- Fim Area Dados -->
 
@@ -144,8 +154,9 @@
                                 <option value="certidao_corset">Certidão/CORSET</option>
                                 <option value="oficio_compulsoria">Ofício Compulsória</option>
                                 <option value="despacho_goiasprev">Despacho Goiásprev</option>
-                                <option value="grupo_carga_horaria" hidden>Carga Horária</option>
-                                <option value="retificacao_casa_civil" hidden>Ofício Retificação Casa Cívil</option>
+                                <option value="grupo_carga_horaria">Carga Horária</option>
+                                <option value="retificacao_casa_civil">Ofício Retificação Casa Cívil</option>
+                                <option value="despacho_ch_cre" hidden>Despacho Carga Horária CRE</option>
                             </select>
                         </div>
                     </div>
@@ -536,6 +547,94 @@
                     </div> <!-- Fim Tabela de Carga Horária -->
 
                     <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: OFÍCIO RETIFICAÇÃO CASA CIVIL -->
+                    <!-- ================================================= -->
+                    <div id="form_retificacao_casa_civil_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Ofício Retificação Casa Cívil</h5>
+
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label for="nome_secretario_casa_civil" class="form-label small fw-bold text-dark">Nome do Secretário</label>
+                                <!-- ADICIONADO: value="Jorge Luis Pinchemel" -->
+                                <input type="text" class="form-control" 
+                                    id="nome_secretario_casa_civil" 
+                                    name="nome_secretario_casa_civil" 
+                                    value="Jorge Luis Pinchemel" 
+                                    placeholder="Ex: Jorge Luis Pinchemel" 
+                                    oninput="carregarTextoRetificacaoCasaCivil()">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="num_evento_retificacao_1" class="form-label small fw-bold text-dark">N° Evento (1)</label>
+                                <input type="text" class="form-control" id="num_evento_retificacao_1" name="num_evento_retificacao_1" placeholder="Ex: 75331957" oninput="carregarTextoRetificacaoCasaCivil()">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="num_evento_retificacao_2" class="form-label small fw-bold text-dark">N° Evento (2)</label>
+                                <input type="text" class="form-control" id="num_evento_retificacao_2" name="num_evento_retificacao_2" placeholder="Ex: 86188922" oninput="carregarTextoRetificacaoCasaCivil()">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoRetificacaoCasaCivil()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_retificacao_casa_civil" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_retificacao_casa_civil')"></div>
+                            <textarea class="d-none" id="texto_retificacao_casa_civil" name="texto_retificacao_casa_civil"></textarea>
+                        </div>
+                    </div>
+                    <!-- FIM DO BLOCO RETIFICACAO -->
+
+                    <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: DESPACHO CH CRE -->
+                    <!-- ================================================= -->
+                    <div id="form_despacho_ch_cre_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-2 text-dark">Dados Despacho CH Cre</h5>
+
+                        <div class="row mb-3">
+                            <div class ="col-md-3">
+                                <label for="num_evento_despacho_ch_cre_1" class="form-label small fw-bold text-dark">N° Evento Tabela CH</label>
+                                <input type="text" class="form-control" id="num_evento_despacho_ch_cre_1" name="num_evento_despacho_ch_cre_1" placeholder="Ex: 75331957" oninput="carregarTextoDespachoCHCRE()">
+                            </div>
+
+                            <div class = "col-md-3">
+                                <label for="num_evento_despacho_ch_cre_2" class="form-label small fw-bold text-dark">N° Evento Média CH</label>
+                                <input type="text" class="form-control" id="num_evento_despacho_ch_cre_2" name="num_evento_despacho_ch_cre_2" placeholder="Ex: 75331958" oninput="carregarTextoDespachoCHCRE()">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoDespachoCHCRE()">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_despacho_ch_cre_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_despacho_ch_cre_intro')"></div>
+                            <textarea class="d-none" id="texto_despacho_ch_cre_intro" name="texto_despacho_ch_cre_intro"></textarea>
+                        </div>
+                    </div>
+                    <!-- FIM DO BLOCO DESPACHO CH CRE-->
+
+                    <!-- ================================================= -->
                     <!-- ÁREA ESPECÍFICA: PLANILHA DE CÁLCULO (MÉDIA + VENCIMENTO) -->
                     <!-- ================================================= -->
                     <div id="form_planilha_carga_horaria_container" class="d-none p-4 border rounded bg-light">
@@ -546,7 +645,8 @@
                             <label for="tipo_artigo_termo_ciencia" class="form-label small fw-bold text-dark">Tipo de Artigo <span class="text-danger">*</span></label>
                             <select class="form-select" id="tipo_artigo_termo_ciencia" name="tipo_artigo_termo_ciencia">
                                 <option value="" disabled selected>Selecione o artigo...</option>
-                                <option value="Art. 4°, § 8º, inciso I, da EC nº 103/2019">Art. 4°, § 8º, inciso I, da EC nº 103/2019</option>
+                                <option value="Art. 4º, § 8º, inciso I, da EC nº 103/2019" selected>Art. 4º, § 8º, inciso I, da EC nº 103/2019</option>
+                                <option value="Art. 20 ">Art. 20º </option>
                                 <option value="Art. 6º ">Art. 6º </option>
                                 <option value="Art. 3º ">Art. 3º </option>
                             </select>
@@ -853,45 +953,7 @@
                         </div> <!-- Fim Conteúdo Planilha -->
                     </div> <!-- Fim Planilha de Carga Horária -->
 
-                    <!-- ================================================= -->
-                    <!-- Retificação Casa Cívil -->
-                    <!-- ================================================= -->
-
-                    <div id="form_retificacao_casa_civil_container" class="d-none p-4 border rounded bg-light">
-                        <h5 class="fw-bold mb-3 text-dark">Dados Ofício Retificação Casa Cívil</h5>
-
-                        <!-- CONTAINER PADRÃO (Aposentadoria) -->
-                        <div class="col-md-2 d-none" id="container_retificacao_casa_civil_1">
-                            <label class="form-label small fw-bold text-dark">N° Evento (1)</label>
-                            <input type="text" class="form-control" id="num_evento_retificacao_1" name="num_evento_retificacao_1" placeholder="Ex: 75331957">
-                        </div>
-
-                        <!-- CONTAINER EXTRA (Licença Prêmio) -->
-                        <div class="col-md-2 d-none" id="container_retificacao_casa_civil_2">
-                            <label class="form-label small fw-bold text-dark">N° Evento (2)</label>
-                            <input type="text" class="form-control" id="num_evento_retificacao_2" name="num_evento_retificacao_2" placeholder="Ex: 75331957">
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-end mb-1">
-                                <label class="form-label small label-dark">Texto Introdutório</label>
-                                <div>
-                                    <div class="btn-group btn-group-sm me-2" role="group">
-                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
-                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
-                                    </div>
-                                    {% if exibir_btn_edit_html %}
-                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoRetificacaoCasaCivil()">
-                                        <i class="bi bi-pencil-square"></i> Editar HTML
-                                    </button>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div id="div_texto_retificacao_casa_civil" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_retificacao_casa_civil')"></div>
-                            <textarea class="d-none" id="texto_retificacao_casa_civil" name="texto_retificacao_casa_civil"></textarea>
-                        </div>
-                    </div>
-                </div>
+                </div> <!-- End of modal-body -->
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

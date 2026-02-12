@@ -906,7 +906,7 @@ def inserir_documento_service(
                     if "GRATIFICAÇÃO ADICIONAL" in nome:
                         qtd_qq = rubrica.get('qtd_qq', 0)
                         # Removemos o traço "-", pois o espaçamento visual já separa os itens
-                        desc_extra = f"({qtd_qq} QQ)"
+                        desc_extra = f"({qtd_qq}) QQ"
                     
                     html_integral += f"""
                     <tr>
@@ -917,7 +917,7 @@ def inserir_documento_service(
                             <strong>{nome}</strong> {desc_extra}
                             
                             <!-- Porcentagem alinhada à DIREITA (Float) -->
-                            <span style="float:right;">{percentual}%</span>
+                            <span style="float:right; margin-right: 20px;">( {percentual}% )</span>
                             
                         </td>
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">
@@ -1056,22 +1056,27 @@ def inserir_documento_service(
 
                 data_resp = response.json()
 
-                artigo = artigo_termo_ciencia
+                if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
+                    # Force the long standard text
+                    artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
+                else:
+                    # Use the value exactly as it came from the HTML (e.g., "Art. 6º" or "Art. 3º")
+                    artigo = artigo_termo_ciencia
 
                 corpo_texto_termo = f"""
                 <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°: {numero_processo}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A): {nome_servidor}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>CARGO: {cargo_servidor}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>CPF: {cpf_raw}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO: {numero_vinculo}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
+                <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
+                <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
+                <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
+                <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
                 </div>
                 <br>
                 <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
                 <br>
                 <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA: {media_final_val}</b></p>
-                <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS: {val_vencimento}</b></p>
+                <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
+                <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
                 </div>
                 <br>
                 <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
@@ -1111,6 +1116,53 @@ def inserir_documento_service(
 
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
+
+        elif tipo_documento == 'retificacao_casa_civil':
+            try:
+                id_unidade_sei = "06631" # SUAP
+
+                html_intro = f"{texto_intro_processado}" if texto_intro_processado else ""
+
+                data_assinatura = """
+                <p class="Tabela_Texto_Alinhado_Direita">Goiânia, data da assinatura eletrônica.</p>
+                """
+
+                corpo_do_texto = """
+                <p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p>
+                <p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
+                <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Aparecida de Fátima Gavioli Soares Pereira</b></p>
+                <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
+                <br>
+                <br>
+                <br>
+                """
+
+                payload = {
+                    "IdUnidade": id_unidade_sei,
+                    "Documento": {
+                        "IdProcedimento": numero_processo,
+                        "Tipo": "G",
+                        "IdSerie": 290, 
+                        "Descricao": "",
+                        "NivelAcesso": "0",
+                        "ConteudoSecoes": [
+                            {"Nome": "Data do Documento", "Conteudo": data_assinatura},
+                            {"Nome": "Endereçamento-Vocativo-Destinatario", "Conteudo": html_intro},
+                            {"Nome": "Endereçamento-assunto", "Conteudo": ""},
+                            {"Nome": "Vocativo", "Conteudo": ""},
+                            {"Nome": "Corpo do Texto", "Conteudo": corpo_do_texto}
+                        ]
+                    }
+                }
+
+            except Exception as e:
+                return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
+
+
 
         # ==============================================================================
         # 4. ENVIO PARA API

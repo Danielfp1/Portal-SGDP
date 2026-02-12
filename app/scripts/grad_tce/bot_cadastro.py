@@ -40,7 +40,7 @@ def acessar_sistema(driver: webdriver):
     except Exception as e:
         raise Exception("Erro ao acessar o sistema")
 
-def buscar_candidato(driver: webdriver, nome_candidato: str):
+def buscar_candidato(driver: webdriver, texto: str):
     """
     Busca o candidato na tela de cadastro
     """
@@ -49,14 +49,14 @@ def buscar_candidato(driver: webdriver, nome_candidato: str):
         click(driver, (By.CSS_SELECTOR, "[title='Pesquisar Aprovados']"))
 
         # Busca pelo nome do candidato
-        elemento = find(driver, (), text=nome_candidato, exception=False, retries=2)
+        elemento = find(driver, (), text=texto, exception=False, retries=2)
         if not elemento:
             # Busca pelo nome do candidato na barra de pesquisa
-            send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtPesquisa')]"), nome_candidato)
+            send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtPesquisa')]"), texto)
             click(driver, (By.XPATH, "//*[contains(@name, 'btnPesquisar')]"))
 
             # Busca pelo nome do candidato
-            elemento = find(driver, (), text=nome_candidato, retries=2)
+            elemento = find(driver, (), text=texto, retries=2)
 
         # Seleciona o candidato
         elemento.click()
