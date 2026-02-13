@@ -917,7 +917,7 @@ def inserir_documento_service(
                             <strong>{nome}</strong> {desc_extra}
                             
                             <!-- Porcentagem alinhada à DIREITA (Float) -->
-                            <span style="float:right; margin-right: 20px;">( {percentual}% )</span>
+                            <span style="float:right; margin-right: 20px;">({percentual}%)</span>
                             
                         </td>
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">
