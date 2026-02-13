@@ -74,15 +74,15 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
         print(f"Erro ao buscar sigla SEI: {str(e)}")
         return None
 
-def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None):
+def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None, filtro_ano=None, filtro_mes=None, filtro_dia=None, filtro_novos=None):
     """
-    Orquestra a busca:
-    1. Pede à API as unidades do servidor (Models).
-    2. Calcula a Sigla localmente (Portal Auth).
-    3. Pede à API os processos filtrados (Models).
+    Orchestrates the search:
+    1. Gets server units.
+    2. Calculates Sigla.
+    3. Calls API with ALL filters.
     """
     try:
-        # PASSO 1: Buscar lista de unidades na API
+        # 1. Get Units
         url_unidades = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_codigos_unidades_servidor"
         resp_unidades = requests_session.post(url_unidades, json={"servidor_id": servidor_id})
         
@@ -92,59 +92,50 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
             if data_u.get("status") == "success":
                 lista_codigos_sei = data_u.get("lista_codigos", [])
         
-        # Se falhou ou vazio, unidade: SEDUC/SUAP-06631 por padrão
         if not lista_codigos_sei:
             lista_codigos_sei = "SEDUC/SUAP-06631"
 
-        # PASSO 2: Calcular Sigla Localmente
-        # Precisamos do nome do servidor. Podemos pegar da sessão do Portal.
+        # 2. Calculate Sigla
         nome_servidor = session["servidor"]["nome"]
         sigla_atribuicao = _obter_sigla_sei_por_nome(nome_servidor, lista_codigos_sei)
 
-        ids_ver_tudo = [36006, 39733]
+        # 3. Choose API Route
+        ids_ver_tudo = [36006, 39733, 42446]
+        
+        # Base Payload (Common)
+        payload = {
+            "servidor_id": servidor_id,
+            "page": page,
+            "per_page": per_page,
+            "search_query": search_query,
+            "sigla_atribuicao": sigla_atribuicao,
+            # --- PASS FILTERS TO API ---
+            "filtro_ano": filtro_ano,
+            "filtro_mes": filtro_mes,
+            "filtro_dia": filtro_dia,
+            "filtro_novos": filtro_novos
+        }
 
         if servidor_id in ids_ver_tudo:
-            # ROTA NOVA: Busca TUDO da unidade específica
             url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_todos_processos_sei"
-            payload = {
-                "servidor_id": servidor_id,
-                "unidade_alvo": "SEDUC/SUAP-06631", # Hardcoded conforme solicitado
-                "page": page,
-                "per_page": per_page,
-                "search_query": search_query,
-                "sigla_atribuicao": sigla_atribuicao
-            }
+            payload["unidade_alvo"] = "SEDUC/SUAP-06631"
         else:
-            # ROTA ANTIGA: Comportamento padrão
             url_processos = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/listar_processos_sei"
-            payload = {
-                "servidor_id": servidor_id,
-                "page": page,
-                "per_page": per_page,
-                "search_query": search_query,
-                "sigla_atribuicao": sigla_atribuicao
-            }
 
-        # Executa a requisição (Comum para os dois casos)
+        # 4. Execute Request
         response = requests_session.post(url_processos, json=payload)
 
         if response.ok:
             data = response.json()
-            
-            # HIGIENIZAÇÃO DOS DADOS
-            # Verifica se existem itens e percorre para limpar "None"
+            # Sanitize None values
             if "processos" in data and "items" in data["processos"]:
                 for processo in data["processos"]["items"]:
                     for key, value in processo.items():
-                        # Se for None (tipo) ou "None" (string), vira vazio
                         if value is None or str(value) == "None":
                             processo[key] = ""
-            # -------------------------------------------------------
-
             return data
         else:
-            return {"status": "error", "message": f"Erro na API de Processos: {response.status_code}"}
+            return {"status": "error", "message": f"Erro na API: {response.status_code}"}
 
     except Exception as e:
-        print(traceback.format_exc())
         return {"status": "error", "message": str(e)}
