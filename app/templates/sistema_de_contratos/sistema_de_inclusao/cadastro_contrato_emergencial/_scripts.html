@@ -1,4 +1,19 @@
 <script>
+    const cargas = {
+        professor: {
+            cargos: ['3290', '3289', '2580', '968', '967'],
+            ch:[
+                ["100","15"],["106,67","16"],["113,33","17"],["120","18"],["126,67","19"],["133,33","20"],["140","21"],["146,67","22"],
+                ["153,33","23"],["160","24"],["166,67","25"],["173,33","26"],["180","27"],["186,67","28"],["193,33","29"],["200","30"]
+            ]
+        },
+        adm: {
+            cargos: ['969', '2587', '3443', '2588', '3444', '3716'],
+            ch:[
+                ["150", "30"],["200", "40"]
+            ]
+        }
+    };
 
     document.getElementById("selectMunicipio").addEventListener('change', async function(){
         const municipio_id = this.value;
@@ -57,6 +72,34 @@
             const grupo = select.dataset.sync; // Busca o data-sync do elemento
             const input = document.querySelector(`.sync-input[data-sync="${grupo}"]`); // Busca o input com base no valor do data sync e classe
             input.value = select.value || ""
+
+            if(grupo == "cargo"){
+                const selectCh = document.getElementById("selectChMensal");
+                let chave = '';
+                
+                if(select.value == ''){
+                    selectCh.innerHTML = ''
+                } else {
+                    
+                    if (cargas['professor']['cargos'].includes(select.value)){
+                        document.getElementById("labelCh").textContent = "CH - Aulas"
+                        chave = "professor";
+                    } else if (cargas['adm']['cargos'].includes(select.value)){
+                        document.getElementById("labelCh").textContent = "CH"
+                        chave = "adm";
+                    }
+                    
+                    if (chave != ''){
+                        selectCh.innerHTML = '<option value="">Selecione....</option>';
+                        cargas[chave]['ch'].forEach(([value, text]) =>{
+                            const option = document.createElement("option");
+                            option.value = value;
+                            option.textContent = text;
+                            selectCh.appendChild(option)
+                        });
+                    }
+                }
+            }
         })
     })
 </script>
