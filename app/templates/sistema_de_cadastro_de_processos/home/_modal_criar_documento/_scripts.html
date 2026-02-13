@@ -3791,11 +3791,15 @@
 
     // Armazena as mudanças: chaves serão "ANO-MES" (ex: "1999-1")
     let alteracoesCargaHoraria = {};
+    let dadosAnosGlobal = [];
+    let dadosCargasHorariasGlobal = {};
 
     /**
      * Carrega dados do histórico funcional para carga horária
      */
     async function carregarDadosCargaHoraria() {
+        resetarEstadoCargaHoraria(); 
+
         const vinculoElement = document.getElementById('vinculo_interessado');
         const vinculoId = vinculoElement ? vinculoElement.value : null;
         
@@ -3861,6 +3865,9 @@
 
             if (data.status === 'success') {
                 console.log('Sucesso! Anos:', data.anos);
+                // SAVE TO GLOBAL VARIABLES
+                dadosAnosGlobal = data.anos;
+                dadosCargasHorariasGlobal = data.cargas_horarias;
                 renderizarTabelaHistorico(data.anos, data.cargas_horarias);
                 loading.classList.add('d-none');
                 conteudo.classList.remove('d-none');
@@ -3887,58 +3894,332 @@
         }
     }
 
-    // Função para desenhar a tabela
+    function resetarEstadoCargaHoraria() {
+        // 1. Clear the changes object
+        alteracoesCargaHoraria = {};
+        
+        // 2. Clear global data arrays (optional but good for safety)
+        dadosAnosGlobal = [];
+        dadosCargasHorariasGlobal = {};
+
+        // 3. Reset the Save Button style
+        const btn = document.getElementById('btn_salvar_ch');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('btn-warning', 'btn-danger');
+            btn.classList.add('btn-success');
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Salvar Alterações';
+        }
+
+        // 4. Hide any alert messages
+        const msgDiv = document.getElementById('msg_salvar_ch');
+        if (msgDiv) {
+            msgDiv.classList.add('d-none');
+            msgDiv.innerHTML = '';
+        }
+        
+        console.log("Estado da Carga Horária resetado.");
+    }
+
+    // Função para desenhar a tabela (COM CHECKBOXES E ORDEM CRESCENTE)
     function renderizarTabelaHistorico(anos, cargasHorarias) {
         const tbody = document.getElementById('tbody_carga_horaria_modal');
         tbody.innerHTML = '';
 
-        anos.forEach(ano => {
+        // 1. ORDENAÇÃO CRESCENTE (Mais antigos primeiro)
+        anos.sort((a, b) => a - b);
+
+        // Atualiza o cabeçalho para incluir o botão de ação em massa
+        atualizarCabecalhoComAcoes();
+
+        anos.forEach((ano, index) => {
             const dadosAno = cargasHorarias[ano]; 
             const tr = document.createElement('tr');
+            tr.id = `row_ano_${ano}`;
             
-            let html = `<td class="text-center fw-bold bg-light">${ano}</td>`;
+            // O ano mais antigo agora é o PRIMEIRO da lista (index 0)
+            const isOldest = index === 0;
+
+            // --- BOTÕES E CHECKBOX ---
+            
+            // Checkbox para seleção múltipla
+            const checkbox = `
+                <input type="checkbox" class="form-check-input me-1 ano-checkbox" 
+                    value="${ano}" 
+                    style="cursor: pointer;">
+            `;
+
+            // Botão Preencher (Individual)
+            const btnFill = `
+                <i class="bi bi-arrow-right-circle-fill text-primary ms-1" 
+                style="cursor: pointer; font-size: 0.9rem;"
+                onclick="preencherAnoTodo(${ano})" 
+                title="Preencher apenas este ano"></i>
+            `;
+
+            // Botão Excluir (Apenas no mais antigo/primeiro)
+            let btnDelete = '';
+            if (isOldest) {
+                btnDelete = `
+                    <i class="bi bi-trash-fill text-danger ms-1" 
+                    style="cursor: pointer; font-size: 0.9rem;"
+                    onclick="removerAno(${ano})" 
+                    title="Excluir ano (Apenas o mais antigo)"></i>
+                `;
+            }
+
+            // Coluna do Ano
+            let html = `
+                <td class="text-start fw-bold bg-light align-middle text-nowrap px-2">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            ${checkbox}
+                            <span>${ano}</span>
+                        </div>
+                        <div>
+                            ${btnFill} ${btnDelete}
+                        </div>
+                    </div>
+                </td>
+            `;
+
+            // Colunas de Dados (Lógica existente mantida)
             dadosAno.forEach(valor => {
                 let valorFormatado = valor;
                 let bgStyle = '';
 
                 if (valor) {
-                    // Converte para string e pega uppercase para comparação
                     let valorStr = String(valor).trim().toUpperCase();
-                    
-                    // Verifica se é um dos textos especiais
-                    if (valorStr === 'LIP' || valorStr === 'LAC' || valorStr === 'LPF') {
+                    if (['LIP', 'LAC', 'LPF', '-'].includes(valorStr)) {
                         valorFormatado = valorStr;
-                    } else if (valorStr === '-') {
-                        valorFormatado = '-';
                     } else if (!isNaN(parseFloat(String(valor).replace(',', '.')))) {
-                        // É um número
                         let v = parseFloat(String(valor).replace(',', '.'));
-                        if (Number.isInteger(v)) valorFormatado = v.toString();
-                        else valorFormatado = v.toFixed(2).replace('.', ',');
+                        valorFormatado = Number.isInteger(v) ? v.toString() : v.toFixed(2).replace('.', ',');
                     } else {
-                        // Mantém o valor como está se não conseguir processar
                         valorFormatado = String(valor);
                     }
                 }
 
-                // Aplicar cores baseado no valor
-                if (valorFormatado === 'LIP') {
-                    bgStyle = 'background-color: #cfe2ff;';
-                } else if (valorFormatado === 'LAC') {
-                    bgStyle = 'background-color: #d1e7dd;';
-                } else if (valorFormatado === 'LPF') {
-                    bgStyle = 'background-color: #fff3cd;';
-                }
+                if (valorFormatado === 'LIP') bgStyle = 'background-color: #cfe2ff;';
+                else if (valorFormatado === 'LAC') bgStyle = 'background-color: #d1e7dd;';
+                else if (valorFormatado === 'LPF') bgStyle = 'background-color: #fff3cd;';
 
-                // ADICIONADO: onfocus="limparTracoAoFocar(this)"
                 html += `<td class="text-center p-0 align-middle" contenteditable="true" 
                             style="${bgStyle}"
+                            data-original-value="${valorFormatado}"
                             onfocus="limparTracoAoFocar(this)" 
                             onblur="formatarCelulaCargaHoraria(this)">${valorFormatado}</td>`;
             });
             tr.innerHTML = html;
             tbody.appendChild(tr);
         });
+    }
+
+    // Função auxiliar para injetar o botão "Preencher Selecionados" no cabeçalho
+    function atualizarCabecalhoComAcoes() {
+        const thead = document.querySelector('#tabela_carga_horaria_modal thead tr th:first-child');
+        if (thead) {
+            thead.innerHTML = `
+                <div class="d-flex flex-column align-items-center">
+                    <span>ANO/MÊS</span>
+                    <div class="btn-group mt-1" role="group">
+                        <!-- type="button" É OBRIGATÓRIO -->
+                        <button type="button" class="btn btn-xs btn-outline-primary py-0" 
+                                style="font-size: 0.7rem;" onclick="preencherAnosSelecionados()"
+                                title="Preencher valores nos anos selecionados">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <button type="button" class="btn btn-xs btn-outline-danger py-0" 
+                                style="font-size: 0.7rem;" onclick="deletarAnosSelecionados()"
+                                title="Excluir anos selecionados">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    function deletarAnosSelecionados() {
+        // 1. Identificar quais checkboxes estão marcados
+        const checkboxes = document.querySelectorAll('.ano-checkbox:checked');
+        
+        if (checkboxes.length === 0) {
+            alert("Selecione pelo menos um ano para excluir.");
+            return;
+        }
+
+        // 2. Pegar anos selecionados, converter para INTEIRO e ordenar CRESCENTE
+        let anosParaExcluir = Array.from(checkboxes).map(cb => parseInt(cb.value, 10));
+        anosParaExcluir.sort((a, b) => a - b);
+
+        // 3. Preparar dados globais para validação
+        // Garante que dadosAnosGlobal sejam números inteiros e estejam ordenados
+        // (Isso corrige o problema de String vs Number e ordem incorreta)
+        let anosGlobaisInt = dadosAnosGlobal.map(a => parseInt(a, 10));
+        anosGlobaisInt.sort((a, b) => a - b);
+        
+        if (anosGlobaisInt.length === 0) return;
+
+        const minAnoDisponivel = anosGlobaisInt[0]; // O verdadeiro ano mais antigo
+
+        console.log("Comparando:", {
+            selecionado: anosParaExcluir[0],
+            disponivel: minAnoDisponivel,
+            tipoSelecionado: typeof anosParaExcluir[0],
+            tipoDisponivel: typeof minAnoDisponivel
+        });
+
+        // 4. VALIDAÇÃO A: O primeiro selecionado DEVE ser igual ao mínimo global
+        if (anosParaExcluir[0] !== minAnoDisponivel) {
+            alert(`Erro: A exclusão deve ser sequencial a partir do ano mais antigo.\n\nAno mais antigo disponível: ${minAnoDisponivel}\nVocê tentou começar por: ${anosParaExcluir[0]}`);
+            return;
+        }
+
+        // 5. VALIDAÇÃO B: Sequência contínua (sem buracos)
+        for (let i = 0; i < anosParaExcluir.length - 1; i++) {
+            if (anosParaExcluir[i] + 1 !== anosParaExcluir[i+1]) {
+                alert(`Erro: A seleção deve ser contínua. Você selecionou ${anosParaExcluir[i]} e ${anosParaExcluir[i+1]}, mas pulou o ano ${anosParaExcluir[i]+1}.`);
+                return;
+            }
+        }
+
+        // 6. Confirmação
+        if (!confirm(`Tem certeza que deseja excluir ${anosParaExcluir.length} ano(s): ${anosParaExcluir.join(", ")}?`)) {
+            return;
+        }
+
+        // 7. EXECUÇÃO
+        anosParaExcluir.forEach(ano => {
+            // Registra exclusão (backend espera string ou int, mas chave deve ser consistente)
+            alteracoesCargaHoraria[`DELETE_YEAR_${ano}`] = "TRUE";
+            
+            // Remove do objeto de dados (opcional, mas bom para limpeza)
+            delete dadosCargasHorariasGlobal[ano];
+        });
+
+        // Atualiza o array global removendo os itens excluídos
+        // Nota: Usamos filter comparando Inteiros para garantir
+        dadosAnosGlobal = dadosAnosGlobal.filter(ano => !anosParaExcluir.includes(parseInt(ano, 10)));
+
+        // 8. Re-renderizar e Atualizar UI
+        renderizarTabelaHistorico(dadosAnosGlobal, dadosCargasHorariasGlobal);
+        
+        const btn = document.getElementById('btn_salvar_ch');
+        if (btn) {
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-warning');
+            btn.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Salvar Alterações *';
+        }
+    }
+
+    /**
+     * Feature: Preencher Múltiplos Anos Selecionados
+     */
+    function preencherAnosSelecionados() {
+        // 1. Identificar quais checkboxes estão marcados
+        const checkboxes = document.querySelectorAll('.ano-checkbox:checked');
+        
+        if (checkboxes.length === 0) {
+            alert("Selecione pelo menos um ano na caixa de seleção ao lado do número do ano.");
+            return;
+        }
+
+        // 2. Pegar a lista de anos selecionados
+        const anosSelecionados = Array.from(checkboxes).map(cb => cb.value);
+        const anosStr = anosSelecionados.join(", ");
+
+        // 3. Pedir o valor
+        const valor = prompt(`Digite o valor para aplicar nos anos: ${anosStr}`, "157,50");
+
+        if (valor !== null && valor.trim() !== "") {
+            let totalAlterados = 0;
+
+            // 4. Iterar sobre cada ano selecionado
+            anosSelecionados.forEach(ano => {
+                const row = document.getElementById(`row_ano_${ano}`);
+                if (row) {
+                    const cells = row.querySelectorAll('td[contenteditable="true"]');
+                    cells.forEach(cell => {
+                        cell.innerText = valor;
+                        // Dispara a formatação para salvar no objeto de alterações
+                        formatarCelulaCargaHoraria(cell);
+                    });
+                    totalAlterados++;
+                }
+            });
+
+            // Feedback visual
+            // Opcional: Desmarcar checkboxes após concluir
+            checkboxes.forEach(cb => cb.checked = false);
+        }
+    }
+
+    /**
+     * Feature: Bulk Fill
+     * Fills all cells in the row with a specific value
+     */
+    function preencherAnoTodo(ano) {
+        // 1. Get value from user
+        const valor = prompt(`Digite o valor para preencher todo o ano de ${ano}:`, "157,50");
+        
+        if (valor !== null && valor.trim() !== "") {
+            // 2. Find the row
+            const row = document.getElementById(`row_ano_${ano}`);
+            if (!row) return;
+
+            // 3. Get all contenteditable cells (indices 1 to 12)
+            const cells = row.querySelectorAll('td[contenteditable="true"]');
+            
+            cells.forEach(cell => {
+                // Update visual value
+                cell.innerText = valor;
+                
+                // Trigger your existing formatting/saving logic
+                // We simulate the 'blur' event or call the function directly
+                formatarCelulaCargaHoraria(cell);
+            });
+            
+            // Optional: Visual feedback
+            // alert(`Ano ${ano} preenchido com ${valor}`);
+        }
+    }
+
+    function removerAno(ano) {
+        const anoInt = parseInt(ano, 10);
+        
+        // Prepara dados globais para validação
+        let anosGlobaisInt = dadosAnosGlobal.map(a => parseInt(a, 10));
+        anosGlobaisInt.sort((a, b) => a - b);
+        const minAno = anosGlobaisInt[0];
+        
+        // Validação
+        if (anoInt !== minAno) {
+            alert(`Erro: Apenas o ano mais antigo (${minAno}) pode ser excluído.`);
+            return;
+        }
+
+        if(!confirm(`Tem certeza que deseja excluir o ano ${anoInt}?`)) {
+            return;
+        }
+
+        // Registra alteração
+        alteracoesCargaHoraria[`DELETE_YEAR_${anoInt}`] = "TRUE";
+
+        // ATUALIZAÇÃO CRÍTICA: Remove do array global
+        dadosAnosGlobal = dadosAnosGlobal.filter(a => parseInt(a, 10) !== anoInt);
+        delete dadosCargasHorariasGlobal[anoInt];
+
+        // Re-renderiza para atualizar os ícones e a ordem
+        renderizarTabelaHistorico(dadosAnosGlobal, dadosCargasHorariasGlobal);
+        
+        // Marca botão salvar
+        const btn = document.getElementById('btn_salvar_ch');
+        if (btn) {
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-warning');
+            btn.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Salvar Alterações *';
+        }
     }
 
     /**
@@ -3948,30 +4229,6 @@
         const valor = celula.innerText.trim();
         if (valor === '-') {
             celula.innerText = ''; // Limpa para digitar
-        }
-    }
-
-    // Função para adicionar ano (Anterior/Posterior)
-    function adicionarPeriodoHistorico(tipo) {
-        const tbody = document.getElementById('tbody_carga_horaria_modal');
-        if (tbody.rows.length === 0) return;
-
-        const mesesVazios = Array(12).fill("-").map(v => 
-            `<td class="text-center p-0 align-middle" contenteditable="true" 
-                 onfocus="limparTracoAoFocar(this)" 
-                 onblur="formatarCelulaCargaHoraria(this)">${v}</td>`
-        ).join('');
-
-        if (tipo === 'anterior') {
-            const anoAtual = parseInt(tbody.firstElementChild.firstElementChild.innerText);
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td class="text-center fw-bold bg-light">${anoAtual - 1}</td>${mesesVazios}`;
-            tbody.insertBefore(tr, tbody.firstElementChild);
-        } else {
-            const anoAtual = parseInt(tbody.lastElementChild.firstElementChild.innerText);
-            const tr = document.createElement('tr');
-            tr.innerHTML = `<td class="text-center fw-bold bg-light">${anoAtual + 1}</td>${mesesVazios}`;
-            tbody.appendChild(tr);
         }
     }
 
@@ -4067,6 +4324,41 @@
     if (form) {
         form.addEventListener('submit', function(e) {
             
+            // =================================================================
+            // 0. NOVA VALIDAÇÃO: VERIFICAR ALTERAÇÕES NÃO SALVAS NA CARGA HORÁRIA
+            // =================================================================
+            // Verifica se o objeto de alterações tem alguma chave (propriedade)
+            if (Object.keys(alteracoesCargaHoraria).length > 0) {
+                e.preventDefault(); // Impede o envio do formulário
+                e.stopPropagation(); // Para a propagação do evento
+
+                // Tenta usar SweetAlert se estiver disponível, senão usa alert nativo
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Alterações Pendentes!',
+                        text: 'Você fez alterações na Tabela de Carga Horária mas não salvou. Clique em "Salvar Alterações" antes de gerar o documento.',
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: 'Entendi, vou salvar'
+                    }).then(() => {
+                        // Opcional: Rolar a tela até o botão de salvar ou focar nele
+                        const btnSalvar = document.getElementById('btn_salvar_ch');
+                        if (btnSalvar) {
+                            btnSalvar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            // Efeito visual opcional
+                            btnSalvar.classList.add('btn-warning'); 
+                            setTimeout(() => btnSalvar.classList.remove('btn-warning'), 2000);
+                        }
+                    });
+                } else {
+                    alert('ERRO: Você possui alterações não salvas na Tabela de Carga Horária.\n\nPor favor, clique no botão "Salvar Alterações" antes de gerar o documento.');
+                    const btnSalvar = document.getElementById('btn_salvar_ch');
+                    if (btnSalvar) btnSalvar.scrollIntoView();
+                }
+                
+                return false; // Garante a parada da execução
+            }
+
             // 1. IDENTIFICAÇÃO DO TIPO DE DOCUMENTO
             const selectPrincipal = document.getElementById('tipo_documento_selecao');
             let tipoReal = selectPrincipal.value;
@@ -4129,17 +4421,31 @@
             
             // 3. COLETA DE DADOS DA TABELA (Apenas se for Tabela)
             if (tipoReal === 'tabela_carga_horaria') {
-                // ... (seu código existente da tabela) ...
                 const tbody = document.getElementById('tbody_carga_horaria_modal');
                 const dados = [];
                 if (tbody && tbody.rows.length > 0) {
                     for (const row of tbody.rows) {
-                        const ano = parseInt(row.cells[0].innerText);
+                        // ADAPTAÇÃO: Buscar o ano de forma segura devido aos novos botões/checkboxes
+                        let ano = 0;
+                        const checkbox = row.cells[0].querySelector('.ano-checkbox');
+                        
+                        if (checkbox) {
+                            ano = parseInt(checkbox.value);
+                        } else {
+                            // Fallback: Tenta limpar o texto (remove letras e ícones)
+                            const textoLimpo = row.cells[0].innerText.replace(/[^0-9]/g, '');
+                            ano = parseInt(textoLimpo);
+                        }
+
                         const meses = [];
+                        // Loop começa em 1 pois 0 é a coluna do Ano
                         for (let i = 1; i < row.cells.length; i++) {
                             meses.push(row.cells[i].innerText.trim());
                         }
-                        dados.push({ ano: ano, meses: meses });
+                        
+                        if (!isNaN(ano)) {
+                            dados.push({ ano: ano, meses: meses });
+                        }
                     }
                     const jsonInput = document.getElementById('tabela_carga_horaria_json');
                     if (jsonInput) jsonInput.value = JSON.stringify(dados);
@@ -4878,7 +5184,7 @@
                     const descExtra = `
                         <div class="d-flex justify-content-between align-items-center w-100">
                             <span class="fw-bold text-uppercase">${nomeRubrica}</span>
-                            <span class="fw-bold text-primary">(${percentual}%)</span>
+                            <span class="fw-bold text-primary">( ${percentual}% )</span>
                         </div>
                     `;
 
@@ -4912,7 +5218,7 @@
         const setHidden = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
         const fmtHoraAula = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4 });
         
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
         
         const cellMedia = document.getElementById('cell_media_ch_display');
         if (cellMedia) {
@@ -5069,7 +5375,7 @@
         const mediaFormatada = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         
         // Tooltip para o (ii)
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380% em valores atuais.";
+        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
 
         // AQUI: (ii) azul com tooltip, sem ícone
         document.getElementById('footer_media_final').innerHTML = `

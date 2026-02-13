@@ -17,16 +17,48 @@
         }
     </style>
 
-    {# Título da coordenação regional #}
+    {# ... Title ... #}
     <h1 class="text-center fw-bold my-3">SISTEMA DE CADASTRO DE PROCESSOS</h1>
 
-    {# Barra de pesquisa #}
-    <form class="input-group my-3" action="{{ url_for('sistema_de_cadastro_de_processos.home_page', **request.args) }}" method="GET">
-        <input type="text" class="form-control" placeholder="Pesquisar por processo ou servidor" aria-label="Procurar" name="query" value="{% if query %}{{ query }}{% endif %}">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    {# --- CONTAINER FOR JS FILTER --- #}
+    <div id="smart-filter-container"></div>
 
-        {# --- NOVO BOTÃO: ATUALIZAR MEUS PROCESSOS --- #}
-        {# Nota: Ajuste o 'url_for' para a rota que chamará o novo serviço Python #}
+    {# --- SEARCH BAR (Keep hidden inputs for JS to read/update) --- #}
+    <form class="input-group my-3 gap-2" id="mainSearchForm" action="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" method="GET">
+        {# FILTROS DE DATA (Selects diretos) #}
+        <select id="jsFiltroAno" name="filtro_ano" class="form-select border-secondary" style="max-width: 110px;">
+            <option value="">Ano</option>
+        </select>
+
+        <select id="jsFiltroMes" name="filtro_mes" class="form-select border-secondary d-none" style="max-width: 110px;">
+            <option value="">Mês</option>
+        </select>
+
+        <select id="jsFiltroDia" name="filtro_dia" class="form-select border-secondary d-none" style="max-width: 90px;">
+            <option value="">Dia</option>
+        </select>
+
+        {# SWITCH NOVOS #}
+        <div class="input-group-text bg-white border-secondary">
+            <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="jsCheckNovos" name="filtro_novos" value="true" {% if filtro_novos == 'true' %}checked{% endif %}>
+                <label class="form-check-label small fw-bold text-danger" for="jsCheckNovos">Novos</label>
+            </div>
+        </div>
+
+        {# CAMPO DE BUSCA #}
+        <input type="text" class="form-control border-secondary" placeholder="Pesquisar Processo ou Interessado" name="query" value="{% if query %}{{ query }}{% endif %}">
+        
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">
+            <b class="bi bi-search"> Pesquisar</b>
+        </button>
+        
+        {# BOTÃO LIMPAR (Aparece via JS) #}
+        <button id="jsBtnLimpar" type="button" class="btn btn-outline-secondary d-none" title="Limpar Filtros">
+            <b class="bi bi-x-lg"> Limpar Filtros</b>
+        </button>
+
+        {# BOTÕES DE AÇÃO (Mantidos) #}
         {% if exibir_btn_atualizar_html %}
         <button id="btnAtualizarSEI" type="button" 
                 class="btn btn-warning text-dark fw-bold ms-2"
@@ -34,23 +66,20 @@
                 data-bs-target="#modalEscolherUnidadeAtualizacao"
                 onclick="carregarUnidadesAtualizacao()"
                 title="Atualizar Processos SEI">
-            <i class="bi bi-arrow-repeat me-2"></i> Atualizar Processos
+            <b class="bi bi-arrow-repeat"> Atualizar Processos</b>
         </button>
         {% endif %}
 
-        {# BOTÃO PARA CRIAR DOCUMENTO MANUALMENTE #}
         {% if exibir_botao_corset %}
         <button type="button" class="btn btn-outline-primary btn-sm ms-2"
                 onclick="abrirModalDocumentoManual()"
                 data-bs-toggle="modal"
                 data-bs-target="#modalCriarDocumento"
                 title="Criar Documento">
-            <b class="bi bi-plus-circle-fill me-2"> Certidão</b>
+            <b class="bi bi-plus-circle-fill"> Certidão</b>
         </button>
         {% endif %}
     </form>
-
-
 
     {# Tabela de processos #}
     <div class="table-responsive my-3">
@@ -58,7 +87,7 @@
         <table class="table table-striped table-bordered tabela-customizada">
             <thead class="container">
                 <tr class="row-cols-auto">
-                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data Autuação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
@@ -76,25 +105,20 @@
                     </tr>
                 {% else %}
                     {% for processo in processos %}
-                            <tr>
+                            {# --- UPDATED ROW STRUCTURE --- #}
+                            <tr class="linha-processo {% if processo.is_novo %}table-primary{% endif %}" 
+                                data-data-autuacao="{{ processo.data_autuacao }}"
+                                data-is-novo="{{ 'true' if processo.is_novo else 'false' }}">
+                                
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
-                                {# --- MUDANÇA 1: Removido 'text-nowrap' de Interessados --- #}
                                 <td class="align-middle py-1" style="min-width: 100px;">{{ processo.descricao }}</td>
-
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
-                                
-                                {# --- MUDANÇA 2: Removido 'text-nowrap' de Interessados --- #}
                                 <td class="align-middle py-1" style="min-width: 200px;">{{ processo.interessados }}</td>
-                                
-                                {# --- MUDANÇA 3: Removido 'text-nowrap' de Marcadores --- #}
                                 <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
-                                
                                 <td class="align-middle py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
-                                    {# Botão Criar Documento #}
                                     <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
-                                        {# Note o uso de aspas simples ' ' no onclick abaixo #}
                                         onclick='setDocumentoItem({{ processo.numero_processo|tojson }}, {{ processo.interessados|tojson }}, {{ processo.sub_unidade|tojson }})'
                                         title="Criar Documento" 
                                         data-bs-toggle="modal" 

@@ -10,7 +10,7 @@ import json
 
 # Imports locais
 from app.utils.formatacoes_utils import formatar_cpf
-from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.utils.acessos_utils import acesso_requerido, login_requerido, get_nivel_acesso_usuario
 from app.config.requests import requests_session
 from app.utils.log_utils import registrar_log
 from app.services.sistema_de_cadastro_de_processos.processos_sei_service import listar_processos_por_unidade_e_atribuicao
@@ -21,31 +21,56 @@ from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
+# @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+# def menu():
+#     """
+#     Página inicial do sistema de ressarcimentos.
+#     """
+
+#     # Busca o nivel de acesso do usuário
+#     nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
+
+#     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
+
+
+# ======================================================================
+# CADASTRO DE PROCESSOS
+# ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page():
+    # 1. Capture Params
     query = request.args.get('query', default='', type=str)
     page = request.args.get("page", 1, type=int)
+    
+    # New Filters
+    filtro_ano = request.args.get('filtro_ano', default='', type=str)
+    filtro_mes = request.args.get('filtro_mes', default='', type=str)
+    filtro_dia = request.args.get('filtro_dia', default='', type=str)
+    filtro_novos = request.args.get('filtro_novos', default='', type=str)
 
     try:
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        # Permissões para editar HTML (Editar Template) - lista restrita
         ids_permitidos_editar_html = [36006, 13197, 42446, 39733]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-
-        # Permissões para atualizar processos
         ids_permitidos_processos = [36006, 42446, 39733]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
-        # Calls the service which now calls the API
+        # 2. Call Service with Filters
         resultado = listar_processos_por_unidade_e_atribuicao(
             servidor_id=servidor_id,
             page=page,
             per_page=15,
-            search_query=query
+            search_query=query,
+            filtro_ano=filtro_ano,
+            filtro_mes=filtro_mes,
+            filtro_dia=filtro_dia,
+            filtro_novos=filtro_novos
         )
 
         if resultado.get("status") == "error":
@@ -60,6 +85,9 @@ def home_page():
         processos_data = {"items": [], "pages": 0, "total": 0}
         exibir_botao_corset = False
     
+    filtros_disponiveis = processos_data.get("filtros_disponiveis", {})
+
+    # 3. Pass filters back to template
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
         processos=processos_data["items"],
         hide_btn_voltar=True,
@@ -70,8 +98,17 @@ def home_page():
         assuntos=[],
         exibir_botao_corset=exibir_botao_corset,
         exibir_btn_edit_html=exibir_btn_edit_html,
-        exibir_btn_atualizar_html=exibir_btn_atualizar_html
-        )
+        exibir_btn_atualizar_html=exibir_btn_atualizar_html,
+
+        # Passa explicitamente para o template
+        filtros_disponiveis=filtros_disponiveis, 
+
+        # FILTERS
+        filtro_ano=filtro_ano,
+        filtro_mes=filtro_mes,
+        filtro_dia=filtro_dia,
+        filtro_novos=filtro_novos
+    )
 
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])

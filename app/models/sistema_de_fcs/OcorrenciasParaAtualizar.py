@@ -26,6 +26,7 @@ class OcorrenciaParaAtualizar(db.Model):
     id_ocorrencia: Mapped[int] = mapped_column(db.ForeignKey("SGDP_OCORRENCIAS.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(50), nullable=False, server_default="PENDENTE")
     status_detalhes: Mapped[str] = mapped_column(String(50), nullable=False, server_default="PENDENTE")
+    erro_detalhes: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     
     # Controle
     atualizado_em: Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)
