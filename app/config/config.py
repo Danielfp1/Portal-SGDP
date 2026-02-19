@@ -391,6 +391,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
     from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
+    from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
 
 
 def configure_db(app) -> None:
