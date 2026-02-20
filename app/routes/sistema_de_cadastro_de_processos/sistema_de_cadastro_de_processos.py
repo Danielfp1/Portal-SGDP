@@ -23,7 +23,7 @@ sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_p
 
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def menu():
     """
     Menu Principal: Consulta API para saber quais cards mostrar.
@@ -64,7 +64,7 @@ def menu():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/goiasprev", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def goiasprev_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -168,7 +168,7 @@ def goiasprev_buscar_servidor_proxy(cpf):
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/aposentadoria", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def aposentadoria_page():
     # 1. Capture Params
     query = request.args.get('query', default='', type=str)
@@ -241,7 +241,7 @@ def aposentadoria_page():
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def portal_get_unidades_modal():
     """
     Rota chamada pelo JavaScript do Modal para listar as unidades.
@@ -272,7 +272,7 @@ def portal_get_unidades_modal():
 # --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
 @sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def executar_atualizacao_sei():
     """
     Rota chamada quando o usuário clica em "Confirmar" no modal.
@@ -302,7 +302,7 @@ def executar_atualizacao_sei():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo():
     """
     Rota para criar um processo (Chama a API).
@@ -355,7 +355,7 @@ def home_page_criar_processo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page_marcar_processo_como_excluido():
     """
     Rota para excluir um processo (Chama a API).
@@ -388,7 +388,7 @@ def home_page_marcar_processo_como_excluido():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo_buscar_vinculos():
     cpf = request.get_json().get("cpf")
     if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
@@ -410,7 +410,7 @@ def home_page_criar_processo_buscar_vinculos():
 
 @sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
     try:
         data = request.get_json()
@@ -428,7 +428,7 @@ def portal_get_ocorrencias_vinculo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
     # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
@@ -539,7 +539,7 @@ def home_page_criar_documento():
     # 1. Diligência > Licença Prêmio (Processo)
     lp_processo = request.form.get("lp_processo")
 
-    # 2. Certidão/CORSET > Aposentadoria (Evento/Despacho Padrão)
+    # 2. Certidão/CORSET > Cadastro de Processos (Evento/Despacho Padrão)
     evento_certidao_var = request.form.get("num_despacho_certidao")
 
     # 3. Certidão/CORSET > Licença Prêmio (Evento)
@@ -907,7 +907,7 @@ def listar_usuarios_unidade():
 # Histórico funcional:
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoriaa", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page():
     """
     Rota para a página de cálculo de carga horária do sistema de aposentadoria.
@@ -933,7 +933,7 @@ def calcular_carga_horaria_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.
@@ -1193,7 +1193,7 @@ def atualizar_ch():
     
 @sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
 def portal_get_dados_mainframe():
     try:
         data = request.get_json()

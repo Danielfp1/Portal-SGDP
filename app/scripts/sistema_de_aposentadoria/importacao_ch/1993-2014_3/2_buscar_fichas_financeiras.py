@@ -27,7 +27,7 @@ from app.utils.rhnet_utils import *
 # Constantes
 # =================================================================================================================================================================
 
-DOWNLOAD_PATH = os.path.abspath(os.path.join("tmp", "Sistema de Aposentadoriaa", "Fichas Financeiras"))
+DOWNLOAD_PATH = os.path.abspath(os.path.join("tmp", "Sistema de Aposentadoria", "Fichas Financeiras"))
 os.makedirs(DOWNLOAD_PATH, exist_ok=True)
 
 STORAGE_PATH = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Aposentadoria\Importação CH\Método Felipe\Fichas Financeiras"
