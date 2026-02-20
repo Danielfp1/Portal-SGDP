@@ -11,7 +11,7 @@
         <form class="needs-validation" action="{{ url_for('sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page') }}" method="POST", id="cadastrarContratoEmergencial">
 
             <div class="row g-3 bg-light border rounded p-3 mb-4">
-                <div class="col-md-10">
+                <div class="col-md-12">
                     <label class="form-label fw-bold" for="selectMunicipio">Município</label>
                     <select class="form-select" id="selectMunicipio" required>
                         <option value="" selected>Selecione um município...</option>
@@ -20,13 +20,7 @@
                         {% endfor %}
                     </select>
                 </div>
-
-                <div class="col-md-2">
-                    <label id="labelCh" class="form-label fw-bold" for="selectChMensal" >CH</label>
-                    <select class="form-select" id="selectChMensal" name="selectChMensal" required>
-                    </select>
-                </div>
-
+                
                 <div class="col-md-2">
                     <label class="form-label fw-bold" for="inputMdl" >Unidade</label>
                     <input type="text" class="form-control sync-input" data-sync="unidade" id="inputMdl" name="inputMdl" placeholder="Mdl" required>
@@ -43,13 +37,19 @@
                     <input type="text" class="form-control sync-input" data-sync="cargo" id="inputCodCargo" name="inputCodCargo" placeholder="Cod. Cargo" required>
                 </div>
 
-                <div class="col-md-10">
+                <div class="col-md-8">
                     <label class="form-label fw-bold invisible" for="selectCargo">Cargo</label>
                     <select class="form-select sync-select" data-sync="cargo" id="selectCargo" name="selectCargo" required>
                         <option value="" selected>Selecione um cargo...</option>
                         {% for cargo in dados.dados.cargos %}
                             <option value="{{cargo.id}}">{{ cargo.descricao}}</option>
                         {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label id="labelCh" class="form-label fw-bold" for="selectChMensal" >CH</label>
+                    <select class="form-select" id="selectChMensal" name="selectChMensal" required>
                     </select>
                 </div>
 

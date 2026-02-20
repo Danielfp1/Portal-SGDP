@@ -75,7 +75,11 @@ def criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_m
             "funcao_id": funcao_id,
             "cargo_id": cargo_id,
             "ch_mensal": ch_mensal,
-            "obs": obs
+            "obs": obs,
+            "usuario": {
+                "usuario_id": session['usuario']['id'],
+                "nome_usuario": session['servidor']['nome']
+            }
         })
 
         # Armazena a resposta da requisição

@@ -105,12 +105,6 @@ def cadastrar_contrato_emergencial_page():
 
         # Executa o serviço de criar um registro de contrato
         resposta = criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_mensal, observacao)
-
-        # Verifica se deu erro
-        if resposta['status'] == 'error':
-            flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
-
-            return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
         
         flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
 
