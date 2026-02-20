@@ -1,0 +1,93 @@
+<div class="modal fade" id="modalNovoAcessoDetalhado" tabindex="-1" aria-labelledby="modalNovoAcessoDetalhadoLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sistema_de_acessos.home_page_criar_acesso_detalhado', **request.args) }}" method="POST" id="modalNovoAcessoDetalhadoForm">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modalNovoAcessoDetalhadoLabel">Liberar Cartão/Dashboard</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    
+                    <label for="cpf_detalhado" class="form-label">Informe o CPF do servidor.</label>
+                    <input type="text" class="form-control" id="cpf_detalhado" name="cpf_detalhado" placeholder="Informe o CPF do servidor" required autocomplete="off">
+                    <div class="position-relative mb-4">
+                        <div id="resultado-pessoas-detalhado" class="list-group shadow" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050; max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+
+                    <label for="sistema_detalhado" class="form-label">Selecione o sistema.</label>
+                    <select class="form-select mb-4" id="sistema_detalhado" name="sistema_detalhado" required>
+                        <option value="" selected>Selecione o sistema.</option>
+                        {% for sistema in sistemas %}
+                            <option value="{{ sistema.id }}">{{ sistema.nome }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="cartao_nome" class="form-label">Nome do Cartão/Dashboard.</label>
+                    <input type="text" class="form-control mb-4" id="cartao_nome" name="cartao_nome" placeholder="Ex: painel_contratos" required>
+                    <small class="text-muted d-block mt-1" style="margin-top: -20px; margin-bottom: 20px;">Digite o identificador exato do cartão que deseja liberar.</small>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="submit" class="btn btn-primary border-0 login-button-hover">Confirmar Liberação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Script to handle the CPF search specifically for this new modal -->
+<script>
+    document.getElementById('cpf_detalhado').addEventListener('input', async function () {
+        const cpfValor = this.value.trim();
+        const resultadoDiv = document.getElementById('resultado-pessoas-detalhado');
+
+        if (cpfValor.length >= 3) {
+            try {
+                const response = await fetch("{{ url_for('sistema_de_acessos.home_page_criar_acessos_opcoes_api') }}", {
+                    method: 'POST',
+                    body: JSON.stringify({ cpf: cpfValor }),
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) throw new Error('Erro ao enviar dados');
+
+                const data = await response.json();
+                resultadoDiv.innerHTML = '';
+
+                if (data.length > 0) {
+                    data.forEach(pessoa => {
+                        const item = document.createElement('a');
+                        item.href = "#";
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
+                        item.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            document.getElementById('cpf_detalhado').value = pessoa.cpf;
+                            resultadoDiv.style.display = 'none';
+                        });
+                        resultadoDiv.appendChild(item);
+                    });
+                    resultadoDiv.style.display = 'block';
+                } else {
+                    resultadoDiv.style.display = 'none';
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        } else {
+            resultadoDiv.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        const cpfInput = document.getElementById('cpf_detalhado');
+        const resultadoDiv = document.getElementById('resultado-pessoas-detalhado');
+        if (cpfInput && resultadoDiv) {
+            if (!cpfInput.contains(e.target) && !resultadoDiv.contains(e.target)) {
+                resultadoDiv.style.display = 'none';
+            }
+        }
+    });
+</script>

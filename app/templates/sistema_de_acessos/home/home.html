@@ -70,16 +70,29 @@
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
     {# Botões do final da página. Substitui o botão de voltar original #}
-    <div class="position-relative mt-auto mb-3">
+    <div class="position-relative mt-auto mb-3" style="min-height: 30px;">
+        
+        <!-- BOTÃO ESQUERDA: Voltar -->
         <a href="{{ url_for('home_page.home') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
             <img src="{{ url_for('static', filename='sistema_de_acessos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
             <span>Voltar</span>
         </a>
 
+        <!-- BOTÃO CENTRO: Liberar Cartão -->
+        <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-50 translate-middle-x p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoAcessoDetalhado">
+            <!-- Ícone na esquerda do texto -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-grid-1x2 mt-1" viewBox="0 0 16 16">
+              <path d="M6 1H1v14h5zm9 0h-5v5h5zm0 9h-5v5h5zM0 1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm9 0a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1zm1 8a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1z"/>
+            </svg>
+            <span>Liberar Cartão</span>
+        </button>
+
+        <!-- BOTÃO DIREITA: Novo acesso -->
         <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" data-bs-toggle="modal" data-bs-target="#modalNovoAcesso" onclick="setCreateItem()">
             <span>Novo acesso</span>
             <img src="{{ url_for('static', filename='sistema_de_acessos/home/arrow-right.svg') }}" alt="Novo acesso" height="20" class="mt-1">
         </button>
+
     </div>
 
     {# Scripts #}
@@ -88,6 +101,9 @@
     {# Modal para criar um novo acesso #}
     {% include 'sistema_de_acessos/home/_modal_novo_acesso/_modal_novo_acesso.html' %}
     {% include 'sistema_de_acessos/home/_modal_novo_acesso/_scripts.html' %}
+
+    {# Modal para criar acesso detalhado (NOVO) #}
+    {% include 'sistema_de_acessos/home/_modal_novo_acesso_detalhado/_modal_novo_acesso_detalhado.html' %}
 
     {# Modal para remover um acesso #}
     {% include 'sistema_de_acessos/home/_modal_remover_acesso/_modal_remover_acesso.html' %}

@@ -32,13 +32,13 @@ def buscar_dados_servidor_vinculo(vinculo_id):
     Busca dados do servidor e vínculo através do vinculo_id.
     Retorna: cpf, nome, cargo_id, cargogrupo_id, funcao_id, unidade_id
     """
+    data_atual = datetime.now()
+    mes_atual = data_atual.month
+    ano_atual = data_atual.year
     try:
-        data_atual = datetime.now()
-        mes_atual = data_atual.month
-        ano_atual = data_atual.year
 
         # Primeiro dia do mês
-        primeiro_dia = date(ano_atual, mes_atual, 1)
+        primeiro_dia = date(ano_atual, "01", 1)
         
         # Último dia do mês
         ultimo_dia_numero = monthrange(ano_atual, mes_atual)[1]

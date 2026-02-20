@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
+    from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -57,6 +58,8 @@ class Usuario(db.Model, UserMixin):
     pendencias_sfr:     Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
     registros_lp:       Mapped[List["RegistrosCalculoLp"]] = db.relationship('RegistrosCalculoLp', back_populates='usuario')
     automacoes:         Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
+    acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='usuario')
+
 
 # =================================================================================================================================================================
 # Métodos da classe

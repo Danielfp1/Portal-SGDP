@@ -17,7 +17,8 @@ from app.services.sistema_de_acessos.sistema_de_acessos import (
     get_acessos_paginated, 
     conceder_acesso_to_usuario, 
     remove_acesso_from_usuario, 
-    get_usuarios_by_cpf_or_nome
+    get_usuarios_by_cpf_or_nome,
+    conceder_acesso_detalhado_to_usuario 
 )
 from app.config.requests import requests_session
 
@@ -153,3 +154,31 @@ def home_page_criar_acessos_opcoes_api():
 
     # Retorna a lista de usuários
     return result
+
+@sistema_de_acessos_blueprint.route("/criar_acesso_detalhado", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
+def home_page_criar_acesso_detalhado():
+    """
+    Rota para conceder acesso detalhado (cartão) a um usuário.
+    """
+    # Busca os dados da requisição
+    cpf = request.form.get("cpf_detalhado")
+    sistema_id = request.form.get("sistema_detalhado")
+    cartao_nome = request.form.get("cartao_nome")
+
+    # Verifica se os dados foram informados
+    if not cpf or not sistema_id or not cartao_nome:
+        flash("Preencha todos os campos para liberar o cartão.", "error")
+        return redirect(url_for("sistema_de_acessos.home_page"))
+    
+    # Formata o CPF
+    cpf = formatar_cpf(cpf)
+
+    # Concede o acesso detalhado
+    result = conceder_acesso_detalhado_to_usuario(cpf, sistema_id, cartao_nome)
+
+    # Exibe resultado
+    flash(result["message"], result["status"])
+
+    return redirect(url_for("sistema_de_acessos.home_page"))

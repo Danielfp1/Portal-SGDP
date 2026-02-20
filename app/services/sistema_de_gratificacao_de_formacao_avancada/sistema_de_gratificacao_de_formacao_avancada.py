@@ -111,11 +111,11 @@ def get_unidades_destino_service(id):
         if len(dados_processo_json['data']['vinculos']) > 1:
             # Verifica se tem mais de uma lotação e define as unidades 
             if dados_processo_json['data']['vinculos'][0]['mdl_superior'] == dados_processo_json['data']['vinculos'][1]['mdl_superior']:
-                unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:05}']
+                unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:04}']
             else:
-                unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:05}', f'{dados_processo_json['data']['vinculos'][1]['mdl_superior']:05}']
+                unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:04}', f'{dados_processo_json['data']['vinculos'][1]['mdl_superior']:04}']
         else:
-            unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:05}']
+            unidades_destino = [f'{dados_processo_json['data']['vinculos'][0]['mdl_superior']:04}']
             
         return unidades_destino
 

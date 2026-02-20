@@ -84,7 +84,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Cadastro de Processos'] = '1.1.1'
+    app.config['Sistema de Aposentadoria'] = '1.2.0'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.0'
@@ -95,7 +95,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
-    app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['Sistema de Aposentadoriaa'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
 
 
@@ -390,6 +390,8 @@ def initialize_models():
     from app.models.sistema_de_progressao_horizontal.DetalhesProgressaoHorizontal import DetalhesProgressaoHorizontal
     from app.models.sistema_de_cadastro_de_processos.TemplateDocumento import TemplateDocumento
     from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
+    from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
+    from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
 
 
 def configure_db(app) -> None:
