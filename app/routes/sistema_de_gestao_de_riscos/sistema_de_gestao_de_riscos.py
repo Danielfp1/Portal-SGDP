@@ -47,15 +47,26 @@ def alocar_setores_page():
     codigo_estabelecimento = request.args.get('query')
 
     try:
-
+        # =========================================================================================================
+        # Old code:
         # Busca os servidores do sistema SGG
-        servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
-        setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+        # servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+        # setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
+        # =========================================================================================================
+        # New code:
+        servidores = importar_servidores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+        setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
 
+        # =========================================================================================================
+        # Old code:
         # Insere as funções dos servidores
         if servidores:
             servidores = importar_funcoes_servidores_service(servidores, setores)
+        # =========================================================================================================
+        # New code:
             servidores = consultar_aposentadoria(servidores)
+            # setores = None
+        # =========================================================================================================
 
         # Renderiza a página
         return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",

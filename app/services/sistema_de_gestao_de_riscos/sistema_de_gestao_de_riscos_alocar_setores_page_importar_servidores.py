@@ -228,3 +228,33 @@ def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:
                 raise Exception(json["message"])    
 
         return {"status": "success", "message": resultado}
+
+
+def importar_servidores_sgg(codigo_estabelecimento: int):
+    codigo_estabelecimento = codigo_estabelecimento
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_servidores_empresa',
+                                params={'id_empresa': codigo_estabelecimento,
+                                            'jsonify': True})
+    response = response.json()
+
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    
+    # Retorna 
+    return response["data"]
+
+
+def importar_setores_sgg(codigo_estabelecimento: int):
+    codigo_estabelecimento = codigo_estabelecimento
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_setores_empresa',
+                                params={'id_empresa': codigo_estabelecimento,
+                                            'jsonify': True})
+    response = response.json()
+
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    
+    # Retorna 
+    return response["data"]
