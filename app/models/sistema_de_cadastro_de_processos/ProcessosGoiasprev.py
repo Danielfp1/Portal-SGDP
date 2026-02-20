@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
+    from app.models.base.Referencia import Referencia
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -40,9 +41,11 @@ class ProcessosGoiasprev(db.Model):
     portaria:                       Mapped[str] = mapped_column(String(255)) # Observação sobre o processo.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='processo_goiasprev')
+    referencia:         Mapped["Referencia"] = db.relationship("Referencia")

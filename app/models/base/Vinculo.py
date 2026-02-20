@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_licenca_premio.RankingLp import RankingLP
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
+    from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -89,6 +90,7 @@ class Vinculo(db.Model):
     registros_lp:                 Mapped[List["RegistrosCalculoLp"]] = db.relationship("RegistrosCalculoLp", back_populates="vinculo_id_calculo")
     ranking_lp:                   Mapped["RankingLP"] = db.relationship("RankingLP", back_populates="vinculo")
     cargas_horarias_referencias: Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
+    processo_goiasprev:          Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
 
 # =================================================================================================================================================================
 # Métodos da classe
