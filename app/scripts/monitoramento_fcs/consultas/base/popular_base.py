@@ -31,7 +31,7 @@ def gerar_caminho_arquivo(mes, ano):
     """
     Gera o caminho do arquivo Excel baseado no mês e ano.
     """
-    mes_formatado = f"{mes:02d}"
+    mes_formatado = f"{int(mes):02d}"
     referencia = f"{mes_formatado}{ano}"
 
     # Usando os.path.join para montar o caminho de forma segura no Windows
@@ -39,7 +39,7 @@ def gerar_caminho_arquivo(mes, ano):
         "Z:\\",                        # drive
         "SUPGDP",
         f"ASSESSORIA SUPGDP\\{ano}",
-        "Gratificações",
+        "Gratificacoes",
         f"mes {mes}",
         f"Base Calculos para Envio {referencia}.xlsx"
     )

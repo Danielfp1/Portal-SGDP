@@ -18,13 +18,13 @@
     </style>
 
     {# ... Title ... #}
-    <h1 class="text-center fw-bold my-3">SISTEMA DE CADASTRO DE PROCESSOS</h1>
+    <h1 class="text-center fw-bold my-3">CADASTRO DE PROCESSOS DE APOSENTADORIA</h1>
 
     {# --- CONTAINER FOR JS FILTER --- #}
     <div id="smart-filter-container"></div>
 
     {# --- SEARCH BAR (Keep hidden inputs for JS to read/update) --- #}
-    <form class="input-group my-3 gap-2" id="mainSearchForm" action="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" method="GET">
+    <form class="input-group my-3 gap-2" id="mainSearchForm" action="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}" method="GET">
         {# FILTROS DE DATA (Selects diretos) #}
         <select id="jsFiltroAno" name="filtro_ano" class="form-select border-secondary" style="max-width: 110px;">
             <option value="">Ano</option>
@@ -140,10 +140,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', page=page-1, query=query) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.home_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', page=page+1, query=query) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

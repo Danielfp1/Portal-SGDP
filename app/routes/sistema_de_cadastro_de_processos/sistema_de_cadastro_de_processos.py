@@ -21,27 +21,155 @@ from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-# def menu():
-#     """
-#     Página inicial do sistema de ressarcimentos.
-#     """
-
-#     # Busca o nivel de acesso do usuário
-#     nivel_acesso = get_nivel_acesso_usuario("Sistema de Ressarcimentos")
-
-#     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
-
-
-# ======================================================================
-# CADASTRO DE PROCESSOS
-# ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
-def home_page():
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def menu():
+    """
+    Menu Principal: Consulta API para saber quais cards mostrar.
+    """
+    try:
+        # 1. Chama a API para pegar os cartoes permitidos
+        servidor_id = session["servidor"]["id"]
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
+        )
+        
+        cartoes_permitidos = []
+        
+        if response.ok:
+            data = response.json()
+            if data.get("status") == "success":
+                cartoes_permitidos = data.get("cartoes", [])
+            else:
+                flash(f"Erro de permissão: {data.get('message')}", "error")
+        else:
+            flash(f"Erro ao consultar API de acessos: {response.status_code}", "error")
+
+        # 2. Renderiza o menu
+        # Passa a lista para o template decidir quais cards mostrar
+        return render_template(
+            "sistema_de_cadastro_de_processos/menu/menu.html",
+            cartoes_permitidos=cartoes_permitidos
+        )
+
+    except Exception as e:
+        flash(f"Erro interno ao carregar menu: {str(e)}", "error")
+        return render_template("sistema_de_cadastro_de_processos/menu/menu.html", dashboards_permitidos=[])
+
+# ======================================================================
+# GOIASPREV
+# ======================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/goiasprev", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def goiasprev_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO (Regra do dia 21)
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Se hoje for depois do dia 21, a folha atual está fechada, 
+    # então sugerimos a próxima referência.
+    if hoje.day > 19:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+
+    # -------------------------------------------------------------------------
+    # LÓGICA DO POST (Salvar Processo)
+    # -------------------------------------------------------------------------
+    if request.method == "POST":
+        try:
+            # Prepara os dados para enviar para a API
+            # Note que pegamos mes/ano do form caso o usuário tenha alterado manualmente
+            payload = {
+                "vinculo_id": request.form.get("vinculo_id"),
+                "processo": request.form.get("processo"),
+                "portaria": request.form.get("portaria"),
+                "data_publicacao": request.form.get("data_publicacao"),
+                "mes": request.form.get("mes"),
+                "ano": request.form.get("ano")
+            }
+
+            # Chama o Serviço da API
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/goiasprev/processos",
+                json=payload
+            )
+
+            if response.ok:
+                flash("Processo Goiasprev cadastrado com sucesso!", "success")
+            else:
+                msg = response.json().get("message", "Erro desconhecido")
+                flash(f"Erro ao salvar: {msg}", "error")
+
+        except Exception as e:
+            flash(f"Erro de conexão ao tentar salvar: {str(e)}", "error")
+            
+        return redirect(url_for('sistema_de_cadastro_de_processos.goiasprev_page'))
+
+    # -------------------------------------------------------------------------
+    # LÓGICA DO GET (Carregar Lista)
+    # -------------------------------------------------------------------------
+    lista_processos = []
+    try:
+        response = requests_session.get(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/goiasprev/processos"
+        )
+        if response.ok:
+            lista_processos = response.json().get("data", [])
+    except Exception as e:
+        flash(f"Não foi possível carregar a lista: {e}", "warning")
+
+    # Retornamos mes_padrao e ano_padrao para o template selecionar automaticamente
+    return render_template(
+        "sistema_de_cadastro_de_processos/goiasprev/goiasprev.html",
+        title="Módulo Goiasprev",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        ano_padrao=ano_padrao,
+        now=hoje
+    )
+
+# =================================================================================================
+# ROTA PROXY AJAX: Busca Servidor por CPF
+# =================================================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/goiasprev/buscar_servidor/<cpf>", methods=["GET"])
+@login_requerido()
+def goiasprev_buscar_servidor_proxy(cpf):
+    """
+    Rota auxiliar chamada pelo JavaScript via AJAX.
+    Ela repassa a chamada para a API.
+    """
+    try:
+        api_base_url = os.getenv('API_BASE_URL')
+        
+        # Chama a API
+        response = requests_session.get(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/goiasprev/buscar_servidor/{cpf}"
+        )
+        
+        # Retorna o JSON da API para o JavaScript do navegador
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ======================================================================
+# CADASTRO DE PROCESSOS APOSENTADORIA
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/aposentadoria", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def aposentadoria_page():
     # 1. Capture Params
     query = request.args.get('query', default='', type=str)
     page = request.args.get("page", 1, type=int)
@@ -113,7 +241,7 @@ def home_page():
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_unidades_modal():
     """
     Rota chamada pelo JavaScript do Modal para listar as unidades.
@@ -144,7 +272,7 @@ def portal_get_unidades_modal():
 # --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
 @sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def executar_atualizacao_sei():
     """
     Rota chamada quando o usuário clica em "Confirmar" no modal.
@@ -153,7 +281,7 @@ def executar_atualizacao_sei():
     
     if not unidade_selecionada:
         flash("Nenhuma unidade selecionada.", "warning")
-        return redirect(url_for('sistema_de_cadastro_de_processos.home_page'))
+        return redirect(url_for('sistema_de_cadastro_de_processos.aposentadoria_page'))
 
     # Chama o serviço de scraping REAL (importado do arquivo atualizar_processos_unidade.py)
     # Este serviço roda o Selenium e salva no banco
@@ -170,11 +298,11 @@ def executar_atualizacao_sei():
         logging.error(f"Erro crítico na rota de atualização: {e}")
         flash(f"Erro interno: {str(e)}", "danger")
         
-    return redirect(url_for('sistema_de_cadastro_de_processos.home_page'))
+    return redirect(url_for('sistema_de_cadastro_de_processos.aposentadoria_page'))
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo():
     """
     Rota para criar um processo (Chama a API).
@@ -191,7 +319,7 @@ def home_page_criar_processo():
     # Verifica se os dados foram informados
     if not data_autuacao or not assunto_id or not numero_processo:
         flash("Preencha todos os campos obrigatórios.", "error")
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page"))
 
     try:
         # Envia a requisição para a API
@@ -218,16 +346,16 @@ def home_page_criar_processo():
         else:
             flash(data.get("message", "Erro ao criar processo via API."), "error")
 
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
         
     except Exception as e:
         flash("Erro interno ao criar processo.", "error")
         logging.error('Erro ao criar processo: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_marcar_processo_como_excluido():
     """
     Rota para excluir um processo (Chama a API).
@@ -236,7 +364,7 @@ def home_page_marcar_processo_como_excluido():
 
     if not processo_id:
         flash("Erro: ID do processo não informado.", "error")
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page"))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page"))
 
     try:
         response = requests_session.post(
@@ -251,16 +379,16 @@ def home_page_marcar_processo_como_excluido():
         else:
             flash(data.get("message", "Erro ao excluir processo."), "error")
 
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
         
     except Exception as e:
         flash("Erro interno ao excluir processo.", "error")
         logging.error('Erro ao excluir processo: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo_buscar_vinculos():
     cpf = request.get_json().get("cpf")
     if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
@@ -282,7 +410,7 @@ def home_page_criar_processo_buscar_vinculos():
 
 @sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
     try:
         data = request.get_json()
@@ -300,7 +428,7 @@ def portal_get_ocorrencias_vinculo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
     # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
@@ -320,7 +448,7 @@ def home_page_criar_documento():
             tipo_documento = subtipo # 'tabela_carga_horaria' ou 'planilha_carga_horaria'
         else:
             flash("Erro: Selecione um modelo de Carga Horária (Tabela ou Planilha).", "error")
-            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+            return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
     # --- LÓGICA ESPECÍFICA PARA CARGA HORÁRIA (TABELA OU PLANILHA) ---
     nivel_progressao = None
@@ -398,7 +526,7 @@ def home_page_criar_documento():
         # Validação: Selecione um artigo ou preencha o texto
         if not sel_artigo or (sel_artigo == "OUTRO" and not txt_outro.strip()):
             flash("Selecione um artigo ou preencha o texto para 'Outro'.", "warning")
-            return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+            return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
         # Logic: If OUTRO, use the text area; otherwise use the select
         if sel_artigo == "OUTRO":
@@ -512,12 +640,12 @@ def home_page_criar_documento():
         else:
             flash(f"Erro ao inserir: {resultado.get('message')}", "error")
 
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
     except Exception as e:
         logging.error(f"Erro ao criar documento: {traceback.format_exc()}")
         flash("Erro interno ao processar documento.", "error")
-        return redirect(url_for("sistema_de_cadastro_de_processos.home_page", **request.args))
+        return redirect(url_for("sistema_de_cadastro_de_processos.aposentadoria_page", **request.args))
 
 @sistema_de_cadastro_de_processos_blueprint.route("/templates-declaracao", methods=["GET"])
 @login_requerido()
@@ -779,7 +907,7 @@ def listar_usuarios_unidade():
 # Histórico funcional:
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoriaa", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page():
     """
     Rota para a página de cálculo de carga horária do sistema de aposentadoria.
@@ -1065,7 +1193,7 @@ def atualizar_ch():
     
 @sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_dados_mainframe():
     try:
         data = request.get_json()

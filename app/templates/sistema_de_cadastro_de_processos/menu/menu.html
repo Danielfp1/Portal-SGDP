@@ -1,0 +1,42 @@
+{% extends 'base/template/template.html' %}
+{% from 'sistema_de_cadastro_de_processos/menu/_card/_card.html' import option %}
+
+{% block content %}
+<style>
+    .container {max-width: 100%;}
+    /* Ajuste o hover para não perder a cor de fundo ou clareá-la */
+    .hover-effect:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        filter: brightness(0.95); /* Escurece levemente ao passar o mouse */
+    }
+</style>
+
+<div class="p-5 d-flex flex-wrap gap-5 justify-content-center">
+
+    {# CARD 1: APOSENTADORIA #}
+    {# Usa os padrões (bg_color='white') #}
+    {% if 'aposentadoria' in cartoes_permitidos %}
+        {{ option(
+            "Aposentadoria", 
+            url_for('sistema_de_cadastro_de_processos.aposentadoria_page')
+        ) }}
+    {% endif %}
+
+    {# CARD 2: GOIASPREV #}
+    {# Passamos a cor de fundo como 8º argumento #}
+    {% if 'goiasprev' in cartoes_permitidos %}
+        {{ option(
+            "Goiasprev", 
+            url_for('sistema_de_cadastro_de_processos.goiasprev_page'),
+            "card_goiasprev.svg",   
+            100,                    
+            "fs-4",                 
+            "#1C4116",              
+            "3px",
+            "#97E29F"               
+        ) }}
+    {% endif %}
+
+</div>
+{% endblock %}

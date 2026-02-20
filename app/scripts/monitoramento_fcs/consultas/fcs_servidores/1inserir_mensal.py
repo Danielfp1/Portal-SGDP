@@ -96,7 +96,7 @@ def calcular_periodo_mes_atual(mes_atual, ano_atual):
     """
     try:
         from calendar import monthrange
-        
+        mes_atual = int(mes_atual)
         # Primeiro dia do mês
         primeiro_dia = date(ano_atual, mes_atual, 1)
         
