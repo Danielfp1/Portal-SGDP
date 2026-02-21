@@ -252,96 +252,111 @@ def calcular_quinquenios(df,usuario_id):
         tempo_de_servico = None
         inicio_de_cargo = None
         idade_dias = None
-        #Percorre o dataframe
-        for index,row in df.iterrows(): #df_filtrado
+        # Percorre o dataframe
+        for index, row in df.iterrows():  # df_filtrado
             if "Professor" in row['cargo']:
                 data_marco = date(2020, 4, 28)
                 tipo_cargo = "Prof"
             else:
-                data_marco = date(2020,7,30)
+                data_marco = date(2020, 7, 30)
                 tipo_cargo = "Admin"
             inicio = row['data_inicio']
             vinculo_id = row['id']
             
-                
-            #AVERBAÇÃO
+            # AVERBAÇÃO
             dias_de_averbacao = 0
             data_marco_original = None
-            response_averb = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes", json={
-                'vinculo_id': vinculo_id
-            })
 
-            resposta_averb = response_averb.json()
+            try:
+                response_averb = requests_session.post(
+                    f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
+                    json={'vinculo_id': vinculo_id},
+                    timeout=API_TIMEOUT
+                )
+                response_averb.raise_for_status()
 
-            #Verificação da resposta
-            if not resposta_averb['status']=='success':
-                print("Erro na busca de averbação", resposta['traceback'])
-            
-            #averbacoes = normalizar_intervalos(resposta_averb['data'])
+                resposta_averb = response_averb.json()
+                # Verificação da resposta
+                if resposta_averb.get("status") == "error":
+                    print(f"Erro na busca de averbação (vinculo {vinculo_id}): {resposta_averb.get('traceback', '')}", flush=True)
+                    continue
+
+                averbacoes_data = resposta_averb.get('data', [])
+                # averbacoes = normalizar_intervalos(resposta_averb['data'])
+            except (RequestException, Timeout, Exception) as e:
+                print(f"Erro ao buscar averbações (vinculo {vinculo_id}): {e}", flush=True)
+                continue
 
             dias_de_averbacao = 0
-            if len(resposta_averb['data']) > 0:
-                for averbacao in resposta_averb['data']:
-                    #Converte em tipo date
-                    inicio_averb = datetime.strptime(averbacao['data_de_inicio'],"%Y-%m-%d").date()
-                    fim_averb  = datetime.strptime(averbacao['data_de_termino'],"%Y-%m-%d").date()
-                    #Conta quantos dias úteis
+            if len(averbacoes_data) > 0:
+                for averbacao in averbacoes_data:
+                    # Converte em tipo date
+                    inicio_averb = datetime.strptime(averbacao['data_de_inicio'], "%Y-%m-%d").date()
+                    fim_averb = datetime.strptime(averbacao['data_de_termino'], "%Y-%m-%d").date()
+                    # Conta quantos dias úteis
                     dias_de_averbacao += (fim_averb - inicio_averb).days + 1
             
             data_marco_original = data_marco
             if dias_de_averbacao > 0:
                 data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
-            lista_quinquenios=[]
-            resultado = pd.DataFrame(columns=['vinculo_id','ordem_quinquenio','inicio','fim','status_q','justificativa'])
+            lista_quinquenios = []
+            resultado = pd.DataFrame(columns=['vinculo_id', 'ordem_quinquenio', 'inicio', 'fim', 'status_q', 'justificativa'])
             justificativa = ''
             ordem = 0
             fim = inicio + relativedelta(years=5) - relativedelta(days=1)
-            status= ""
-            inicio_de_cargo=inicio
+            status = ""
+            inicio_de_cargo = inicio
 
             status_ultimo = None
             while pd.Timestamp(fim) < pd.Timestamp(data_marco):
                 inicio_str = inicio.strftime("%Y-%m-%d")
                 fim_str = fim.strftime("%Y-%m-%d")
                 
-                
-                response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo", json={
-                    'vinculo_id': vinculo_id,
-                    'inicio': inicio_str,
-                    'fim': fim_str
-                })
+                try:
+                    response = requests_session.post(
+                        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+                        json={
+                            'vinculo_id': vinculo_id,
+                            'inicio': inicio_str,
+                            'fim': fim_str
+                        },
+                        timeout=API_TIMEOUT
+                    )
+                    response.raise_for_status()
 
-                resposta = response.json()
+                    resposta = response.json()
+                    # Verificação da resposta
+                    if resposta.get("status") == "error":
+                        print(f"Erro na busca de afastamentos (vinculo {vinculo_id}): {resposta.get('traceback', '')}", flush=True)
+                        break
 
-                #Verificação da resposta
-                if not resposta['status']=='success':
-                    print("Erro!", resposta['traceback'])
+                    afastamentos_data = resposta.get('data', [])
+                except (RequestException, Timeout, Exception) as e:
+                    print(f"Erro ao buscar afastamentos (vinculo {vinculo_id}): {e}", flush=True)
+                    break
 
-                licencas={
-                    "LIP" : 0,
-                    "LAC" : 0,
-                    "LMB" : 0,
-                    "LMA" : 0,
-                    "DISP" : 0,
-                    "VERIFICAR" :0
+                licencas = {
+                    "LIP": 0,
+                    "LAC": 0,
+                    "LMB": 0,
+                    "LMA": 0,
+                    "DISP": 0,
+                    "VERIFICAR": 0
                 }
 
-                if len(resposta['data']) > 0:
-                    afast_cont=0
-                    afastamentos = normalizar_intervalos(resposta["data"])
+                if len(afastamentos_data) > 0:
+                    afast_cont = 0
+                    afastamentos = normalizar_intervalos(afastamentos_data)
                     for afastamento in afastamentos:
-                        afast_cont+=1
-                        #print(afastamento)
-
-                        #Converte em tipo date
-                        inicio_afast = datetime.strptime(afastamento['data_de_inicio'],"%Y-%m-%d").date()
-                        fim_afast  = datetime.strptime(afastamento['data_de_termino'],"%Y-%m-%d").date()
-                        
-                        tipo_afastamento = afastamento['tipo_afastamento']
+                        afast_cont += 1
+                        # Converte em tipo date
+                        inicio_afast = datetime.strptime(afastamento['data_de_inicio'], "%Y-%m-%d").date()
+                        fim_afast = datetime.strptime(afastamento['data_de_termino'], "%Y-%m-%d").date()
+                        tipo_afastamento = afastamento.get('tipo_afastamento')
                         dias = (fim_afast + relativedelta(days=1) - inicio_afast).days
                         
-                        #Caso o tipo do afastamento não interferir na contagem de dias
+                        # Caso o tipo do afastamento não interferir na contagem de dias
                         if tipo_afastamento in licencas:
                             licencas[tipo_afastamento] += dias
                             
