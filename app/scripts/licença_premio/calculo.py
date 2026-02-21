@@ -169,6 +169,8 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     total_meses = round(total_dias / 30)
 
     return total_meses
+
+
 def normalizar_intervalos(lista):
     """
     - Remove afastamentos sujeito_confirmacao=True que se sobrepõem a algum False.
@@ -241,7 +243,8 @@ def normalizar_intervalos(lista):
 
     return resultado_final
 
-def calcular_quinquenios(df,usuario_id):
+
+def calcular_quinquenios(df, usuario_id):
     try:
         # Busca todas as datas de nascimento para atribuir idade dias aos servidores
         cpfs_unicos = df['cpf'].unique().tolist()
