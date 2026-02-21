@@ -22,6 +22,7 @@ from app.models.base.Servidor import Servidor
 string_de_conexao = os.getenv('DATABASE_URI')
 engine = create_engine(string_de_conexao)
 
+API_TIMEOUT = 60
 
 df = pd.read_sql_query(
     """
