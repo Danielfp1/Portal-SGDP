@@ -116,25 +116,48 @@ def checar_lp_meses(lista_vinculos_id: list[int]) -> int:
     Retorna a quantidade TOTAL de meses calculados a partir de dias
     (30 dias = 1 mês, incluindo o dia inicial em cada intervalo)
     """
+    try:
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
+            json={"vinculos_id": lista_vinculos_id},
+            timeout=API_TIMEOUT
+        )
+        response.raise_for_status()
 
-    response = requests_session.post(
-        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_usufruidas",
-        json={"vinculos_id": lista_vinculos_id}
-    )
+        data = response.json()
+        # Se a API retornar 200 mas com status "error" no JSON, trata como falha
+        if isinstance(data, dict) and data.get("status") == "error":
+            print(f"Erro em buscar_lp_usufruidas: {data.get('message', '')}", flush=True)
+            print(f"Traceback da API: {data.get('traceback', '')}", flush=True)
+            return 0
 
-    itens = response.json()
+        itens = data if isinstance(data, list) else []
+    except (RequestException, Timeout, Exception) as e:
+        print(f"Erro ao buscar LP usufruídas: {e}", flush=True)
+        if hasattr(e, 'response') and e.response is not None and e.response.content:
+            try:
+                body = e.response.json()
+                if body.get("traceback"):
+                    print(f"Traceback da API: {body.get('traceback')}", flush=True)
+            except Exception:
+                print(f"Resposta da API: {e.response.text[:500]}", flush=True)
+        return 0
 
     # Garante ordenação cronológica
-    itens = sorted(itens, key=lambda x: x["data_de_inicio"])
+    itens = sorted(itens, key=lambda x: x.get("data_de_inicio", ""))
 
     total_dias = 0
 
     for item in itens:
-        inicio = item["data_de_inicio"]
+        inicio = item.get("data_de_inicio")
+        if not inicio:
+            continue
         if isinstance(inicio, str):
             inicio = datetime.strptime(inicio, "%Y-%m-%d").date()
 
-        fim = item["data_de_termino"]
+        fim = item.get("data_de_termino")
+        if not fim:
+            continue
         if isinstance(fim, str):
             fim = datetime.strptime(fim, "%Y-%m-%d").date()
 
