@@ -3,7 +3,7 @@ import os
 import time
 import math
 import pandas as pd
-from itertools import batched, groupby
+from itertools import groupby
 from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from requests import RequestException, Timeout
