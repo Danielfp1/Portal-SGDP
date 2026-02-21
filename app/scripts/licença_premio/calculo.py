@@ -243,30 +243,30 @@ def calcular_quinquenios(df,usuario_id):
             #AVERBAÇÃO
             dias_de_averbacao = 0
             data_marco_original = None
-            # response_averb = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes", json={
-            #     'vinculo_id': vinculo_id
-            # })
+            response_averb = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes", json={
+                'vinculo_id': vinculo_id
+            })
 
-            # resposta_averb = response_averb.json()
+            resposta_averb = response_averb.json()
 
-            # #Verificação da resposta
-            # if not resposta_averb['status']=='success':
-            #     print("Erro na busca de averbação", resposta['traceback'])
+            #Verificação da resposta
+            if not resposta_averb['status']=='success':
+                print("Erro na busca de averbação", resposta['traceback'])
             
-            # #averbacoes = normalizar_intervalos(resposta_averb['data'])
+            #averbacoes = normalizar_intervalos(resposta_averb['data'])
 
-            # dias_de_averbacao = 0
-            # if len(resposta_averb['data']) > 0:
-            #     for averbacao in resposta_averb['data']:
-            #         #Converte em tipo date
-            #         inicio_averb = datetime.strptime(averbacao['data_de_inicio'],"%Y-%m-%d").date()
-            #         fim_averb  = datetime.strptime(averbacao['data_de_termino'],"%Y-%m-%d").date()
-            #         #Conta quantos dias úteis
-            #         dias_de_averbacao += (fim_averb - inicio_averb).days + 1
+            dias_de_averbacao = 0
+            if len(resposta_averb['data']) > 0:
+                for averbacao in resposta_averb['data']:
+                    #Converte em tipo date
+                    inicio_averb = datetime.strptime(averbacao['data_de_inicio'],"%Y-%m-%d").date()
+                    fim_averb  = datetime.strptime(averbacao['data_de_termino'],"%Y-%m-%d").date()
+                    #Conta quantos dias úteis
+                    dias_de_averbacao += (fim_averb - inicio_averb).days + 1
             
-            # data_marco_original = data_marco
-            # if dias_de_averbacao > 0:
-            #     data_marco = data_marco + timedelta(days=dias_de_averbacao)
+            data_marco_original = data_marco
+            if dias_de_averbacao > 0:
+                data_marco = data_marco + timedelta(days=dias_de_averbacao)
 
             lista_quinquenios=[]
             resultado = pd.DataFrame(columns=['vinculo_id','ordem_quinquenio','inicio','fim','status_q','justificativa'])
