@@ -503,15 +503,16 @@ if __name__ == "__main__":
     app = create_context()
     with app.app_context():
 
-        # lista_vinculos = [241037 #255115
-        # ]
+        lista_vinculos = [239884
+                          ]
        
         #Filtra o dataframe
 
         #df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
-        #df=df[df['vinculo'].isin(lista_vinculos)]
+        df = df[df['vinculo'].isin(lista_vinculos)]
 
         usuario_id = 124  #UserID placeholder
+
         #Envia pacotes de 100 em 100
         tamanho_do_lote = 100
         
