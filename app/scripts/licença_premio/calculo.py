@@ -455,17 +455,30 @@ def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
             "data": lote,
         }
 
+        resp = None
         try:
             resp = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/incluir_quinquenios",
                 json=payload,
                 timeout=120
             )
+            # Se a API retornar 200 mas com status "error" no JSON, trata como falha
+            data = resp.json() if resp.content else {}
+            if data.get("status") == "error":
+                print(f"Falha ao enviar lote {i}: {data.get('message', '')}", flush=True)
+                print(f"Traceback da API: {data.get('traceback', '')}", flush=True)
+                continue
             resp.raise_for_status()
             print("Lote enviado com sucesso", flush=True)
-
         except (RequestException, Timeout, Exception) as e:
             print(f"Falha ao enviar lote {i}: {e}", flush=True)
+            if resp is not None and resp.content:
+                try:
+                    body = resp.json()
+                    if body.get("traceback"):
+                        print(f"Traceback da API: {body.get('traceback')}", flush=True)
+                except Exception:
+                    print(f"Resposta da API: {resp.text[:500]}", flush=True)
             continue
 
         # ---- PROGRESSO / ETA ----
