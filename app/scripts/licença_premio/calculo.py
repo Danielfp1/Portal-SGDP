@@ -188,12 +188,12 @@ def normalizar_intervalos(lista):
     itens = [parse(a) for a in lista]
 
     # Ordena por tipo, início, fim
-    itens.sort(key=lambda x: (x["tipo_afastamento"], x["_inicio"], x["_fim"]))
+    itens.sort(key=lambda x: (x.get("tipo_afastamento") or "", x["_inicio"], x["_fim"]))
 
     resultado_final = []
 
     # Trata separado por tipo de afastamento
-    for tipo, grupo in groupby(itens, key=lambda x: x["tipo_afastamento"]):
+    for tipo, grupo in groupby(itens, key=lambda x: x.get("tipo_afastamento")):
         grupo = list(grupo)
 
         falsos      = [g for g in grupo if not g.get("sujeito_confirmacao", False)]
@@ -364,24 +364,24 @@ def calcular_quinquenios(df,usuario_id):
 
                         if status == "INTERROMPIDO":
                             fim = fim_afast
-                            justificativa = afastamento['tipo_afastamento']
+                            justificativa = afastamento.get('tipo_afastamento', '')
                             total_dias = sum(licencas.values())
                             break
                         else:
                             total_dias = sum(licencas.values())
                    
-                    if not status=="INTERROMPIDO":
+                    if status != "INTERROMPIDO":
                         fim = fim + relativedelta(days=total_dias)
-
-                    #print(ordem,"º quinquenio")
-                    #print(afast_cont," afastamento(s)")
-                    #print(total_dias," dia(s)\n")
-                else: # Se vetor estiver vazio, não existe afastamento e a data fim não será alterada.
+                    # print(ordem,"º quinquenio")
+                    # print(afast_cont," afastamento(s)")
+                    # print(total_dias," dia(s)\n")
+                else:
+                    # Se vetor estiver vazio, não existe afastamento e a data fim não será alterada.
                     status = "ADQUIRIDO"
 
-                #Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
+                # Se não for o primeiro quinquenio, verificar o status do último: se for diferente de "INTERROMPIDO", somar no contador
                 if not status_ultimo or status_ultimo != "INTERROMPIDO":
-                    ordem+=1
+                    ordem += 1
 
                 inicio_str = inicio.strftime("%Y-%m-%d")
                 fim_str = fim.strftime("%Y-%m-%d")
@@ -404,35 +404,30 @@ def calcular_quinquenios(df,usuario_id):
                 fim += relativedelta(years=5) 
 
             # ========== MARCAR SE AVERBAÇÃO COMPLETOU ==========
-            
             if dias_de_averbacao > 0:
-                # pega o último quinquênio ADQUIRIDO
-                adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q['status_q'] or "")]
+                adquiridos = [q for q in lista_quinquenios if "ADQUIRIDO" in (q.get('status_q') or "")]
                 if adquiridos:
                     ultimo = adquiridos[-1]
                     fim_ultimo = datetime.strptime(ultimo['fim'], "%Y-%m-%d").date()
 
-                    # se o fim do último quinquênio passou da data_marco_original,
-                    # então ele só existe por causa da averbação
                     if fim_ultimo > data_marco_original:
                         texto_averb = f"AVERBAÇÃO: {dias_de_averbacao} dias"
-                        if ultimo['justificativa']:
+                        if ultimo.get('justificativa'):
                             ultimo['justificativa'] += " | " + texto_averb
                         else:
                             ultimo['justificativa'] = texto_averb
 
-            #Monta string da descrição
+            # Monta string da descrição
             partes_descricao = [
-                f"{q['ordem_quinquenio']}º | {(q['status_q'] or '').strip()} | {(q.get('justificativa') or '').strip()}"
+                f"{q['ordem_quinquenio']}º | {(q.get('status_q') or '').strip()} | {(q.get('justificativa') or '').strip()}"
                 for q in lista_quinquenios
             ]
             descricao = "\n".join(p for p in partes_descricao if p)
 
-            #Conta a quantidade de meses usufruídos da Licença Prêmio
-            
+            # Conta a quantidade de meses usufruídos da Licença Prêmio
             meses_lp_usufruidos = checar_lp_meses([vinculo_id])
-            meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in quinquenio['status_q']]
-            meses_adquiridos = len(meses_adquiridos)*3
+            meses_adquiridos = [quinquenio for quinquenio in lista_quinquenios if "ADQUIRIDO" in (quinquenio.get('status_q') or "")]
+            meses_adquiridos = len(meses_adquiridos) * 3
             tempo_de_servico = (date.today() - inicio_de_cargo).days 
             
             # Idade dias do servidor
