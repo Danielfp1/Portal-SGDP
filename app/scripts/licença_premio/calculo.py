@@ -11,6 +11,7 @@ from itertools import islice
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
+load_dotenv()
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../..'))
 
