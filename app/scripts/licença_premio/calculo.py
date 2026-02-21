@@ -398,7 +398,7 @@ def calcular_quinquenios(df, usuario_id):
                     'status_q': status,
                     'justificativa': justificativa,
                     'usufruida': False,
-                    'tipo_cargo':tipo_cargo
+                    'tipo_cargo': tipo_cargo
                 }
                 resultado = pd.concat([resultado, pd.DataFrame([nova_linha])], ignore_index=True)
                 lista_quinquenios.append(nova_linha)
@@ -443,37 +443,37 @@ def calcular_quinquenios(df, usuario_id):
             else:
                 idade_dias = None 
 
-
             yield {
-                    'usuario_id':usuario_id,
-                    'vinculo_id_calculado': vinculo_id,
-                    'descricao':descricao,
-                    "meses_adquiridos": meses_adquiridos,
-                    "meses_usufruidos": meses_lp_usufruidos,
-                    "tempo_de_servico": tempo_de_servico,
-                    "idade_dias": idade_dias,
-                    "tipo_cargo": tipo_cargo,
-                    'quinquenios':lista_quinquenios,
+                'usuario_id': usuario_id,
+                'vinculo_id_calculado': vinculo_id,
+                'descricao': descricao,
+                "meses_adquiridos": meses_adquiridos,
+                "meses_usufruidos": meses_lp_usufruidos,
+                "tempo_de_servico": tempo_de_servico,
+                "idade_dias": idade_dias,
+                "tipo_cargo": tipo_cargo,
+                'quinquenios': lista_quinquenios,
             }
 
-    except (RequestException, Timeout,Exception) as e:
-        print(f"Erro ao conectar a API: {e}")
+    except (RequestException, Timeout, Exception) as e:
+        print(f"Erro ao conectar a API: {e}", flush=True)
+
 
 def formatar_tempo(segundos):
     minutos, segundos = divmod(int(segundos), 60)
     horas, minutos = divmod(minutos, 60)
     return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
 
+
 def barra_progresso(progresso, tamanho=20):
-    preenchido = int(tamanho * progresso)
+    preenchido = int(progresso * tamanho)
     vazio = tamanho - preenchido
     return f"[{'█' * preenchido}{'-' * vazio}]"
 
-def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
 
+def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
     # calcular_quinquenios devolve um generator → não consuma tudo de uma vez
     dados = calcular_quinquenios(df, usuario_id)
-
     
     total_registros = len(df)
     total_lotes = math.ceil(total_registros / batch_size)
@@ -500,7 +500,6 @@ def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
                 json=payload,
                 timeout=120
             )
-            # Se a API retornar 200 mas com status "error" no JSON, trata como falha
             data = resp.json() if resp.content else {}
             if data.get("status") == "error":
                 print(f"Falha ao enviar lote {i}: {data.get('message', '')}", flush=True)
@@ -534,28 +533,21 @@ def enviar_em_lotes(df, usuario_id, batch_size, requests_session):
     print(f"\nFinalizado em {formatar_tempo(tempo_total)}", flush=True)
 
 
-    
-
 if __name__ == "__main__":
     # Cria um contexto do Flask para accessar o banco de dados
     app = create_context()
     with app.app_context():
-
+        
         lista_vinculos = [239884
                           ]
-       
-        #Filtra o dataframe
 
-        #df_TODOS=df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
-        df = df[df['vinculo'].isin(lista_vinculos)]
+        # Filtra o dataframe
+        # df_TODOS = df_TODOS[df_TODOS['vinculo'].isin(lista_vinculos)]
+        df_filtrado = df[df['vinculo'].isin(lista_vinculos)]
 
-        usuario_id = 124  #UserID placeholder
+        usuario_id = 124  # UserID placeholder
 
-        #Envia pacotes de 100 em 100
+        # Envia pacotes de 100 em 100
         tamanho_do_lote = 100
-        
-        #enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
-        enviar_em_lotes(df, usuario_id, tamanho_do_lote, requests_session)
-
-
-
+        # enviar_em_lotes(df_TODOS, usuario_id, tamanho_do_lote, requests_session)
+        enviar_em_lotes(df_filtrado, usuario_id, tamanho_do_lote, requests_session)
