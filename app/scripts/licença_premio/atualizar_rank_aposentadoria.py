@@ -66,7 +66,7 @@ def buscar_servidores_dos_processos(nomes_processos):
             .join(Vinculo, RankingLP.vinculo_id == Vinculo.id)
             .join(Servidor, Vinculo.servidor_id == Servidor.id)
             .where(Servidor.nome == nome)
-            .where(RankingLP.aposentadoria.is_(None))
+            .where(RankingLP.processo_aposentadoria.is_(None))
             .distinct()
         )
         
@@ -106,7 +106,7 @@ def verificar_homonimos_servidores(contagem_servidores, nome):
 def identificar_pelo_nome(processos):
     """
     Para cada registro atualiza SGDP_SISTEMA_LP_RANKING
-    colocando o número do processo na coluna 'aposentadoria', usando vinculo_id.
+    colocando o número do processo na coluna 'processo_aposentadoria', usando vinculo_id.
 
     """
     # Buscar servidores relacionados aos processos 
@@ -146,7 +146,7 @@ def identificar_pelo_nome(processos):
             .join(Vinculo, RankingLP.vinculo_id == Vinculo.id)
             .join(Servidor, Vinculo.servidor_id == Servidor.id)
             .where(Servidor.nome == nome)
-            .where(RankingLP.aposentadoria.is_(None))
+            .where(RankingLP.processo_aposentadoria.is_(None))
         )
         
         vinculos = db.session.execute(stmt_select).all()
@@ -275,7 +275,7 @@ def colocar_processo_de_aposentadoria(resultados):
         stmt_update = (
             update(RankingLP)
             .where(RankingLP.vinculo_id == vinculo_id)
-            .values(aposentadoria=processo)
+            .values(processo_aposentadoria=processo)
         )
         db.session.execute(stmt_update)
         atualizados += 1
@@ -293,7 +293,7 @@ def buscar_servidores_do_ranking():
         .select_from(RankingLP)
         .join(Vinculo, RankingLP.vinculo_id == Vinculo.id)
         .join(Servidor, Vinculo.servidor_id == Servidor.id)
-        .where(RankingLP.aposentadoria.is_(None))
+        .where(RankingLP.processo_aposentadoria.is_(None))
     ).distinct()
 
     resultados = db.session.execute(stmt).all()
@@ -405,7 +405,7 @@ def main():
 
 
 
-        # 4) colocar o processo na coluna 'aposentadoria'
+        # 4) colocar o processo na coluna 'processo_aposentadoria'
         if len(resultados) > 0:
            colocar_processo_de_aposentadoria(resultados)
 
