@@ -386,7 +386,7 @@ def atualizar_tabela(tabela_id):
         data = response.json()
 
         if data.get("status") != "success":
-            flash(data.get("message", "Erro ao iniciar atualização."), "danger")
+            flash(data.get("message", "Erro ao realizar atualização."), "danger")
             return redirect(
                 url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
             )
@@ -395,6 +395,12 @@ def atualizar_tabela(tabela_id):
             # redireciona pra rota que vai disparar os lotes
             return redirect(
                 url_for("sistema_de_fcs_e_grat.atualizar_ocorrencias_por_lote")
+            )
+        
+        else:
+            flash("Atualização realizada com sucesso!", "success")
+            return redirect(
+                url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
             )
 
 
