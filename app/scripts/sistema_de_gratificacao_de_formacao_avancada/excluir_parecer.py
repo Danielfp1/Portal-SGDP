@@ -19,6 +19,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o 
 # Imports de terceiros
 from sqlalchemy import text
 import pandas as pd
+from app.config.requests import requests_session
 
 # Imports locais
 from app.config.config import create_context
@@ -46,19 +47,26 @@ if __name__ == "__main__":
 
         for i, row in df_pss_a_pedido.iterrows():
             contador += 1
-            processo = row['processo']
+            numero_processo = int(row['processo'])
+            documento_parecer = int(row['documento_parecer'])
+
             logging.info(f"Executando o processo {contador}/{len(df_pss_a_pedido)}")
 
-            processo = Processo.query.filter(Processo.cpf==cpf).first()
+            processo = Processo.query.filter(Processo.processo==numero_processo).first()
 
             # Verifica se a inscrição existe
-            if not inscricao:
-                logging.info(f"O servidor do CPF: {cpf} Não foi encontrado!")
+            if not processo:
+                logging.info(f"O processo: {processo} Não foi encontrado!")
                 continue
 
-            # Marca a flag e define a observação
-            if(row['flag_nao_retornar_banco'] == True):
-                inscricao.flag_nao_retornar_banco = True
+            response = requests_session.post(f"{os.getenv("API_BASE_URL")}/api/sei_api/excluir_documento", json={"IdUnidade": '23073', 'ProtocoloDocumento': documento_parecer})
             
-            inscricao.observacao = row['observacao'] if not pd.isna(row['observacao']) else None
+            data = response.json()
+
+            if data['status'] == "error":
+                logging.error(f"Erro ao excluir o parecer do processo: {numero_processo} - {documento_parecer}")
+                continue
+
+            processo.resposta_sei_parecer = ''
+            processo.status = 'Aguardando criação dos documentos iniciais'
             db.session.commit()
