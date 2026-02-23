@@ -113,6 +113,27 @@ def alocar_setores_page_alocar_setores():
         return {"status": "error", "message": str(e)}, 500
     
 
+
+@sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/alocar_setores_sgg", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def alocar_setores_page_alocar_setores_sgg():
+    try:
+        # Busca os parâmetros da página
+        codigo_estabelecimento = int(request.json.get('codigoEstabelecimento', None))
+        mudancas = request.json.get('mudancas', [])
+
+        resultado = alocar_setores_service_sgg(codigo_estabelecimento, mudancas)
+
+        # Retorna o resultado
+        return resultado, 200
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+    
+
+
+
 @sistema_de_gestao_de_riscos_blueprint.route("/alocar_setores_page/analise_automatica", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")

@@ -232,8 +232,8 @@ def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:
 
 def importar_servidores_sgg(codigo_estabelecimento: int):
     codigo_estabelecimento = codigo_estabelecimento
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_servidores_empresa',
-                                params={'id_empresa': codigo_estabelecimento,
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_servidores_empresa',
+                                json={'id_empresa': codigo_estabelecimento,
                                             'jsonify': True})
     response = response.json()
 
@@ -247,8 +247,8 @@ def importar_servidores_sgg(codigo_estabelecimento: int):
 
 def importar_setores_sgg(codigo_estabelecimento: int):
     codigo_estabelecimento = codigo_estabelecimento
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_setores_empresa',
-                                params={'id_empresa': codigo_estabelecimento,
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_setores_empresa',
+                                json={'id_empresa': codigo_estabelecimento,
                                             'jsonify': True})
     response = response.json()
 
@@ -258,3 +258,36 @@ def importar_setores_sgg(codigo_estabelecimento: int):
     
     # Retorna 
     return response["data"]
+
+
+def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list):
+    # ==================================================================================================
+    # Busca os servidores e setores na API SGG
+    # servidores = importar_servidores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+    # ==================================================================================================
+    setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+
+    # ==================================================================================================
+    # Modifica os "id_setor" dos servidores baseado nos "Setor sugerido" da página 
+    # lookup_servidor = {servidor["codigo_rh"]: servidor for servidor in servidores}
+    # lookup_setor = {setor["setor"]: setor["id_setor"] for setor in setores}
+    # for mudanca in mudancas:
+        # if mudanca["codigo_rh"] in lookup_servidor:
+            # if mudanca["setor_a_ser_alocado"] in lookup_setor:
+                # lookup_servidor[mudanca["codigo_rh"]]["id_setor"] = lookup_setor[mudanca["setor_a_ser_alocado"]]
+    # ==================================================================================================
+
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_servidores',
+                                json={
+                                    "mudancas": mudancas,
+                                    "codigo_estabelecimento": codigo_estabelecimento,
+                                    "setores": setores,
+                                    "jsonify": True
+                                })
+    response = response.json()
+
+    # =====================================================================================================================
+
+    # =====================================================================================================================
+
+    return {"status": "success", "message": "placeholder"}

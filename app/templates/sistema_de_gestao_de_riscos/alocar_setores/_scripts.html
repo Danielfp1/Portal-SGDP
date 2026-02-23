@@ -53,14 +53,15 @@
             const mudancasSetores = [];
             trs.forEach(tr => {
                 const dadosLinha = {};
-                dadosLinha['Setor a ser alocado'] = tr.cells[7].querySelector('select').value;
-                dadosLinha['Código RH'] = tr.cells[0].textContent.trim();
-                dadosLinha['CPF'] = tr.cells[1].textContent.trim();
-                dadosLinha['CBO'] = tr.cells[2].textContent.trim();
-                dadosLinha['Cargo'] = tr.cells[3].textContent.trim();
-                dadosLinha['Função'] = tr.cells[4].textContent.trim();
-                dadosLinha['Funções'] = tr.cells[5].textContent.trim();
-                dadosLinha['Setor'] = tr.cells[6].textContent.trim();
+                dadosLinha['setor_a_ser_alocado'] = tr.cells[8].querySelector('select').value;
+                dadosLinha['codigo_rh'] = tr.cells[0].textContent.trim();
+                dadosLinha['cpf'] = tr.cells[1].textContent.trim();
+                // dadosLinha['cbo'] = tr.cells[2].textContent.trim();
+                dadosLinha['cargo'] = tr.cells[3].textContent.trim();
+                dadosLinha['funcao'] = tr.cells[4].textContent.trim();
+                dadosLinha['funcoes'] = tr.cells[5].textContent.trim();
+                dadosLinha['id_setor'] = tr.cells[6].textContent.trim();
+                dadosLinha['setor'] = tr.cells[7].textContent.trim();
                 mudancasSetores.push(dadosLinha);
             });
 
@@ -76,7 +77,7 @@
             }
 
             // Envia as mudanças para o servidor via fetch
-            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores") }}', {
+            const response = await fetch('{{ url_for("sistema_de_gestao_de_riscos.alocar_setores_page_alocar_setores_sgg") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
