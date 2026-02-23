@@ -48,7 +48,7 @@ df = pd.read_sql_query(
             ON sv.cargo_id = sc.id 
         JOIN SGDP_SERVIDORES ss 
             ON ss.id = sv.servidor_id 
-    WHERE sc.id IN (1, 2, 3, 4)
+    WHERE sc.id IN (1, 2, 3, 4, 5, 6, 7, 8)
         AND (sv.data_fim IS NULL OR sv.data_fim > '2025-09-23')
         AND (sv.data_inicio < '2015-04-28')
     """,
