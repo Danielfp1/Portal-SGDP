@@ -230,11 +230,23 @@ def limpar_setores_service(setores: list, codigo_estabelecimento) -> bool:
         return {"status": "success", "message": resultado}
 
 
-def importar_servidores_sgg(codigo_estabelecimento: int):
+def importar_servidores_sgg(codigo_estabelecimento: int) -> dict:
+    """
+    Busca todos os servidores da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
     codigo_estabelecimento = codigo_estabelecimento
+
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_servidores_empresa',
-                                json={'id_empresa': codigo_estabelecimento,
-                                            'jsonify': True})
+                                json={
+                                    'id_empresa': codigo_estabelecimento,
+                                    'jsonify': True
+                                })
     response = response.json()
 
     # Verifica se houve erro
@@ -245,11 +257,23 @@ def importar_servidores_sgg(codigo_estabelecimento: int):
     return response["data"]
 
 
-def importar_setores_sgg(codigo_estabelecimento: int):
+def importar_setores_sgg(codigo_estabelecimento: int) -> dict:
+    """
+    Busca todos os setores da empresa requisitada.
+
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
     codigo_estabelecimento = codigo_estabelecimento
+
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_setores_empresa',
-                                json={'id_empresa': codigo_estabelecimento,
-                                            'jsonify': True})
+                                json={
+                                    'id_empresa': codigo_estabelecimento,
+                                    'jsonify': True
+                                })
     response = response.json()
 
     # Verifica se houve erro
@@ -260,22 +284,18 @@ def importar_setores_sgg(codigo_estabelecimento: int):
     return response["data"]
 
 
-def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list):
-    # ==================================================================================================
-    # Busca os servidores e setores na API SGG
-    # servidores = importar_servidores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
-    # ==================================================================================================
-    setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> dict:
+    """
+    Aloca os setores dos servidores.
 
-    # ==================================================================================================
-    # Modifica os "id_setor" dos servidores baseado nos "Setor sugerido" da página 
-    # lookup_servidor = {servidor["codigo_rh"]: servidor for servidor in servidores}
-    # lookup_setor = {setor["setor"]: setor["id_setor"] for setor in setores}
-    # for mudanca in mudancas:
-        # if mudanca["codigo_rh"] in lookup_servidor:
-            # if mudanca["setor_a_ser_alocado"] in lookup_setor:
-                # lookup_servidor[mudanca["codigo_rh"]]["id_setor"] = lookup_setor[mudanca["setor_a_ser_alocado"]]
-    # ==================================================================================================
+    Args:
+        codigo_estabelecimento (int): Código da escola, do sistema do SGG, para buscar os servidores.
+        mudancas (list): Lista de servidores a alocar os setores.
+
+    Returns:
+        dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
+    """
+    setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
 
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_servidores',
                                 json={
@@ -286,8 +306,8 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list):
                                 })
     response = response.json()
 
-    # =====================================================================================================================
-
-    # =====================================================================================================================
-
-    return {"status": "success", "message": "placeholder"}
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    # Retorna 
+    return {"status": response["status"]}
