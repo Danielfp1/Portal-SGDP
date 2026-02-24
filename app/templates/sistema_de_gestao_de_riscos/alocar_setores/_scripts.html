@@ -53,15 +53,13 @@
             const mudancasSetores = [];
             trs.forEach(tr => {
                 const dadosLinha = {};
-                dadosLinha['setor_a_ser_alocado'] = tr.cells[8].querySelector('select').value;
+                dadosLinha['setor_a_ser_alocado'] = tr.cells[6].querySelector('select').value;
                 dadosLinha['codigo_rh'] = tr.cells[0].textContent.trim();
                 dadosLinha['cpf'] = tr.cells[1].textContent.trim();
-                // dadosLinha['cbo'] = tr.cells[2].textContent.trim();
-                dadosLinha['cargo'] = tr.cells[3].textContent.trim();
-                dadosLinha['funcao'] = tr.cells[4].textContent.trim();
-                dadosLinha['funcoes'] = tr.cells[5].textContent.trim();
-                dadosLinha['id_setor'] = tr.cells[6].textContent.trim();
-                dadosLinha['setor'] = tr.cells[7].textContent.trim();
+                dadosLinha['cargo'] = tr.cells[2].textContent.trim();
+                dadosLinha['funcoes'] = tr.cells[3].textContent.trim();
+                dadosLinha['id_setor'] = tr.cells[4].textContent.trim();
+                dadosLinha['setor'] = tr.cells[5].textContent.trim();
                 mudancasSetores.push(dadosLinha);
             });
 
