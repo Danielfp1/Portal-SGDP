@@ -37,9 +37,7 @@
                             <tr class="{% if (servidor["setor_a_ser_alocado"] != servidor["setor"]) and (servidor["funcoes"] != "Aposentado") and (servidor["funcoes"]) %}table-danger{% endif %}">
                                 <td class="text-center align-middle text-nowrap py-0">{{ servidor["codigo_rh"] }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor["cpf"]}}</td>
-                                <td class="text-center align-middle text-nowrap py-0 text-uppercase d-none">{{ servidor["cbo"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["cargo"] }}</td>
-                                <td class="text-nowrap align-middle py-0 text-uppercase d-none">{{ servidor["funcao"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["funcoes"] }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase d-none">{{ servidor["id_setor"] }}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{% if servidor["setor"] %}{{ servidor["setor"] }}{% endif %}</td>
