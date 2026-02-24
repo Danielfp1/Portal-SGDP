@@ -30,7 +30,7 @@ def consultar_sei(cpf: str, nome: str = None) -> list:
     
     resultados = []
     unidades = [
-        "SEDUC/CORREG-15831", "SEDUC/CORSET-16095", "SEDUC/SEAD-CORSET-20563", 
+        "SEDUC/CORSET-16095", 
         "SEDUC/SIND1-20564", "SEDUC/SIND2-20565", "SEDUC/PAD1-20566", 
         "SEDUC/PAD2-20567", "SEDUC/PAD3-20568"
     ]
