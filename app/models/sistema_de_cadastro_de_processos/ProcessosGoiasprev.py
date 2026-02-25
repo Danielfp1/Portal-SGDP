@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
     from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
     from app.models.base.Referencia import Referencia
+    from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -42,6 +43,7 @@ class ProcessosGoiasprev(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
+    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
@@ -49,3 +51,4 @@ class ProcessosGoiasprev(db.Model):
 
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='processo_goiasprev')
     referencia:         Mapped["Referencia"] = db.relationship("Referencia")
+    usuario:            Mapped['Usuario'] = db.relationship("Usuario", back_populates='')
