@@ -23,9 +23,7 @@
                     <tr class="row-cols-auto">
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vínculo</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">CBO</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
-                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap d-none">Função</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Funções</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor atual</th>
                         <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Setor sugerido</th>
@@ -34,7 +32,7 @@
 
                 <tbody>
                     {% for servidor in servidores %}
-                            <tr class="{% if (servidor["setor_a_ser_alocado"] != servidor["setor"]) and (servidor["funcoes"] != "Aposentado") and (servidor["funcoes"]) %}table-danger{% endif %}">
+                            <tr class="{% if (servidor["setor_a_ser_alocado"] != servidor["setor"]) and (servidor["funcoes"] != "Aposentado") and (servidor["funcoes"]) %}table-danger{% endif %} {% if servidor["funcoes"] == "Aposentado" %}table-warning{% endif %}">
                                 <td class="text-center align-middle text-nowrap py-0">{{ servidor["codigo_rh"] }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor["cpf"]}}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["cargo"] }}</td>
