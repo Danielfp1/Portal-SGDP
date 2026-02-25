@@ -1,0 +1,175 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_gestao_de_riscos/editar_servidor/editar_servidor_styles.css') }}"/>
+    <style>.container {max-width: 95%;}</style>
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">Editar servidor</h1>
+
+    {# Barra de pesquisa #}
+    <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_gestao_de_riscos.editar_servidor_page', **request.args) }}" method="GET">
+        <input type="text" class="form-control" placeholder="Procurar (vínculo do servidor)" aria-label="Procurar (vínculo do servidor)" name="query" value="{% if query %}{{ query }}{% endif %}">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+    </form>
+
+    <div class="d-flex flex-row" style="height: 600px;">
+        {# Tabela de servidores previamente salvos para edição #}
+        <div class="table-responsive mt-3 mb-5" style="height: 100%; width: 50%; overflow-y: auto; border: 1px solid #ccc;">
+            <h2 class="text-center fw-bold" style="margin-bottom: 0; padding-top: 8px; padding-bottom: 8px;">Servidores salvos</h2>
+            <table class="table table-bordered table-hover">
+                <thead class="container">
+                    <tr class="row-cols-auto">
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Vínculo</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">CPF</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Cargo</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">Funções</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Setor</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-2 text-nowrap">Colégio/Escola</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in range(20) %}
+                        {% for servidor in servidores_editar %}
+                            <tr>
+                                <td class="text-center align-middle text-nowrap py-0">{{ servidor["codigo_rh"] }}</td>
+                                <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor["cpf"]}}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["cargo"] }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["funcoes"] }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["setor"] }}</td>
+                                <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["fantasia"] }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3 mb-5" style="height: 100%; width: 50%; padding-left: 16px;">
+            <div style="height: 93%; overflow-y: auto;">
+                <h2 class="text-center fw-bold" style="margin-bottom: 0; padding-top: 8px; padding-bottom: 8px;">Detalhes do servidor</h2>
+                {# form para a edição do servidor #}
+                {% if servidor_details %}
+                    <form>
+                        <div style="height: 100%; overflow-y: auto;">
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                    <label for="vinculo_details"><b>Vínculo:</b></label>
+                                </div>
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 150px; border: 1px solid #ccc;">
+                                    <p id="vinculo_details">{{ servidor_details["codigo_rh"] }}</p>
+                                </div>
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                    <label for="cpf_details"><b>CPF:</b></label>
+                                </div>
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; border: 1px solid #ccc; flex: 1;">
+                                    <p id="cpf_details" style="padding-left: 10px;">{{ servidor_details["cpf"] }}</p>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                    <label for="cod_empresa_details"><b>Código escola:</b></label>
+                                </div>
+                                <div class="d-flex flex-row" style="padding: 20px 20px 20px 20px; border: 1px solid #ccc; flex: 1;">
+                                    <input type="text" class="form-control" placeholder="Código da escola do servidor" id="cod_empresa_details" value="{{ servidor_details['cod_empresa'] }}" style="width: 100%; box-sizing: border-box;">
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row w-100">
+                                    <div style="padding: 20px 20px 0 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                        <label for="colegio_escola_details"><b>Colégio/Escola:</b></label>
+                                    </div>
+                                    <div style="padding: 20px 20px 0 20px; border: 1px solid #ccc; flex: 1;">
+                                        <p id="colegio_escola_details">{{ servidor_details["fantasia"] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row w-100">
+                                    <div style="padding: 20px 20px 0 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                        <label for="cargo_details"><b>Cargo:</b></label>
+                                    </div>
+                                    <div style="padding: 20px 20px 0 20px; border: 1px solid #ccc; flex: 1;">
+                                        <p id="cargo_details">{{ servidor_details["cargo"] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row w-100">
+                                    <div style="padding: 20px 20px 0 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                        <label for="funcoes_details"><b>Funções:</b></label>
+                                    </div>
+                                    <div style="padding: 20px 20px 0 20px; border: 1px solid #ccc; flex: 1;">
+                                        <p id="funcoes_details">{{ servidor_details["funcoes"] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-row">
+                                <div class="d-flex flex-row w-100">
+                                    <div style="padding: 20px 20px 0 20px; flex: 0 0 170px; border: 1px solid #ccc;">
+                                        <label for="setor_details"><b>Setor:</b></label>
+                                    </div>
+                                    <div style="padding: 20px 20px 20px 20px; border: 1px solid #ccc; flex: 1;">
+                                        <select class="form-select form-select-sm mb-1" style="min-width: 200px;" id="setor_details">
+                                            {% for setor in setores_escola %}
+                                                <option value="{{ setor['setor'] }}" {% if setor["setor"] == servidor_details["setor"] %}selected{% endif %}>{{ setor["setor"] }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    
+                    </form>
+                {% endif %}
+                {% if servidor_details %}
+                    <div>
+                        <div class="d-flex justify-content-center align-items-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" style="margin: 15px 30px 15px 30px;">Editar servidor</button>
+                            <button class="btn btn-primary bg-danger border-0" type="submit" style="margin: 15px 30px 15px 30px;">Demitir servidor</button>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-column justify-content-end" style="height: 7%; overflow-y: auto;">
+                {# Botão de ativar/desativar auto-remoção de servidores, após a edição, da lista de servidores previamente salvos #}
+                <div class="input-group-prepend" style="width: 97%;">
+                    <div class="input-group-text">
+                        <input id="auto_remove" type="checkbox" aria-label="Checkbox Auto-remover da lista de servidores salvos">
+                        <label for="auto_remove" style="padding-left: 10px;">Auto-remover da lista de servidores salvos</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    
+    {# Botões do final da página. Substitui o botão de voltar original #}
+    <div class="position-relative mt-auto mb-3">
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('btn-voltar').remove()
+            })
+        </script>
+
+        <a href="{{ url_for('sistema_de_gestao_de_riscos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+
+        <!-- <button class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 end-0 p-0 d-flex gap-2 align-content-center" id="btn-alocar-setores"> -->
+            <!-- <span>Alocar setores</span> -->
+            <!-- <img src="{{ url_for('static', filename='sistema_de_gestao_de_riscos/alocar_setores/arrow-right.svg') }}" alt="Novo Agendamento" height="20" class="mt-1"> -->
+        <!-- </button> -->
+    </div>
+
+    {# Scripts #}
+    {% include 'sistema_de_gestao_de_riscos/alocar_setores/_scripts.html' %}
+
+    {# Modais #}
+
+{% endblock %}
