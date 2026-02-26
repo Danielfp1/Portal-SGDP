@@ -63,14 +63,27 @@
                 mudancasSetores.push(dadosLinha);
             });
 
+            const trw = document.querySelectorAll('tbody tr.table-warning');
+            const servidores_editar = [];
+            trw.forEach(tr => {
+                const dataLinha = {};
+                dataLinha["codigo_rh"] = tr.cells[0].textContent.trim();
+                dataLinha["cpf"] = tr.cells[1].textContent.trim();
+                dataLinha["id_empresa"] = "{{query}}"
+                dataLinha["cargo"] = tr.cells[2].textContent.trim();
+                dataLinha["funcoes"] = tr.cells[3].textContent.trim();
+                dataLinha["setor"] = tr.cells[5].textContent.trim();
+                servidores_editar.push(dataLinha);
+            });
+
             // Se não houver mudanças, avisa o usuário e retorna
-            if (mudancasSetores.length === 0) {
-                alert('Nenhuma mudança de setor foi feita.');
+            if (mudancasSetores.length === 0 && servidores_editar.length === 0) {
+                alert('Nenhuma mudança de setor ou armazenamento de servidores únicos para edição foi feita.');
                 return;
             }
 
             // Confirma com o usuário
-            if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores?`)) {
+            if (!confirm(`Você tem certeza que deseja alocar os setores para ${mudancasSetores.length} servidores? E salvar ${servidores_editar.length} servidores únicos para edição?`)) {
                 return;
             }
 
@@ -80,7 +93,7 @@
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}' }),
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}', servidores_editar: servidores_editar}),
             });
             const result = await response.json();
 

@@ -32,7 +32,7 @@
 
                 <tbody>
                     {% for servidor in servidores %}
-                            <tr class="{% if (servidor["setor_a_ser_alocado"] != servidor["setor"]) and (servidor["funcoes"] != "Aposentado") and (servidor["funcoes"]) %}table-danger{% endif %} {% if servidor["funcoes"] == "Aposentado" %}table-warning{% endif %}">
+                            <tr class="{% if (servidor["setor_a_ser_alocado"] != servidor["setor"]) and (servidor["funcoes"] != "Aposentado") and (servidor["funcoes"]) %}table-danger{% endif %} {% if (servidor["funcoes"] == "Aposentado") or (servidor["funcoes"] == None) %}table-warning{% endif %}">
                                 <td class="text-center align-middle text-nowrap py-0">{{ servidor["codigo_rh"] }}</td>
                                 <td class="text-center align-middle text-nowrap py-0 text-uppercase">{{ servidor["cpf"]}}</td>
                                 <td class="text-nowrap align-middle py-0 text-uppercase">{{ servidor["cargo"] }}</td>
