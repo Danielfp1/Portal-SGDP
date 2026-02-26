@@ -87,6 +87,8 @@ def importar_funcoes_servidores_service(servidores: list, setores: list) -> list
     if data["status"] != "success":
         raise Exception(data["message"])
     
+    # Consulta se algum servidor está aposentado
+    data["data"] = consultar_aposentadoria(data["data"])
     # Retorna 
     return data["data"]
 
@@ -246,7 +248,7 @@ def importar_servidores_sgg(codigo_estabelecimento: int) -> dict:
                                 json={
                                     'id_empresa': codigo_estabelecimento,
                                     'jsonify': True
-                                })
+                                }, timeout=300)
     response = response.json()
 
     # Verifica se houve erro
@@ -273,7 +275,7 @@ def importar_setores_sgg(codigo_estabelecimento: int) -> dict:
                                 json={
                                     'id_empresa': codigo_estabelecimento,
                                     'jsonify': True
-                                })
+                                }, timeout=300)
     response = response.json()
 
     # Verifica se houve erro
@@ -303,7 +305,7 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
                                     "codigo_estabelecimento": codigo_estabelecimento,
                                     "setores": setores,
                                     "jsonify": True
-                                })
+                                }, timeout=300)
     response = response.json()
 
     # Verifica se houve erro
@@ -311,3 +313,14 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
         raise Exception(response["message"])
     # Retorna 
     return {"status": response["status"]}
+
+
+def consultar_aposentadoria(servidores: list):
+    # Banco (API)
+    response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_gestao_de_riscos/consultar_aposentadoria", json={"servidores": servidores}, timeout=300)
+    data = response.json()
+
+    # Verifica se houve erro
+    if data["status"] != "success":
+        raise Exception(data["message"])
+    return data["data"]
