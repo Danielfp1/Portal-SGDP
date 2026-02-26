@@ -5,13 +5,13 @@
 # Imports padrões
 
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template
+from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
 from sqlalchemy.exc import DBAPIError
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
-from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_aposentadoria import consultar_aposentadoria
+from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -47,26 +47,11 @@ def alocar_setores_page():
     codigo_estabelecimento = request.args.get('query')
 
     try:
-        # =========================================================================================================
-        # Old code:
-        # Busca os servidores do sistema SGG
-        # servidores = importar_servidores_service(codigo_estabelecimento) if codigo_estabelecimento else None
-        # setores = importar_setores_service(codigo_estabelecimento) if codigo_estabelecimento else None
-        # =========================================================================================================
-        # New code:
         servidores = importar_servidores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
         setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
 
-        # =========================================================================================================
-        # Old code:
-        # Insere as funções dos servidores
         if servidores:
             servidores = importar_funcoes_servidores_service(servidores, setores)
-        # =========================================================================================================
-        # New code:
-            servidores = consultar_aposentadoria(servidores)
-            # setores = None
-        # =========================================================================================================
 
         # Renderiza a página
         return render_template("sistema_de_gestao_de_riscos/alocar_setores/alocar_setores.html",
@@ -122,7 +107,17 @@ def alocar_setores_page_alocar_setores_sgg():
         # Busca os parâmetros da página
         codigo_estabelecimento = int(request.json.get('codigoEstabelecimento', None))
         mudancas = request.json.get('mudancas', [])
+        _servidores_editar = request.json.get('servidores_editar', None)
 
+        # Adiciona servidores únicos na sessão, para ser buscado na página de editar servidor
+        if ('servidores_editar' not in session) or not (isinstance(session["servidores_editar"], list)):
+            session['servidores_editar'] = []
+        for servidor in _servidores_editar:
+            servidores_editar = session['servidores_editar']
+            servidores_editar.append(servidor)
+            session["servidores_editar"] = servidores_editar
+
+        # Aloca os setores dos servidores
         resultado = alocar_setores_service_sgg(codigo_estabelecimento, mudancas)
 
         # Retorna o resultado
@@ -206,3 +201,31 @@ def limpar_setores_page_limpar_setores():
     
     except Exception as e:
         return {"status": "error", "message": str(e)}, 500
+
+
+@sistema_de_gestao_de_riscos_blueprint.route("/editar_servidor_page")
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+def editar_servidor_page():
+    try:
+        servidores_editar = importar_servidores_editar_service()
+        servidor_details = []
+        setores_escola = None
+
+        codigo_rh = request.args.get('query')
+        if codigo_rh:
+            servidor_details = buscar_servidor_details(codigo_rh)
+            setores_escola = importar_setores_sgg(servidor_details["id_empresa"])
+
+        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
+                                hide_btn_voltar=False,
+                                servidor_details=servidor_details,
+                                setores_escola=setores_escola,
+                                servidores_editar=servidores_editar)
+    except Exception as e:
+        flash(str(e), "error")
+        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
+                                hide_btn_voltar=False,
+                                servidor_details=[],
+                                setores_escola=None,
+                                servidores_editar=None)
