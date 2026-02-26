@@ -45,13 +45,14 @@ class DadosCessao(db.Model):
     numero_ato_retorno:             Mapped[str] = mapped_column(String(255), nullable=True) # Número do ato
     ato_retorno:                    Mapped[str] = mapped_column(String(255), nullable=True) # Tipo de documento (retorno)
     data_retorno:                   Mapped[datetime] = mapped_column(nullable=True) # Data do retorno
-    processo_retorno:               Mapped[str] = mapped_column(String(255), nullable=True) # Número do processo de retorno
-    tipo_processo:                  Mapped[str] = mapped_column(String(15)) # Tipo do processo (entrada ou saída (ressarcimeto ou requerimento)).
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    processo_retorno:               Mapped[str] = mapped_column(String(15), nullable=True) # Número do processo de retorno
+    tipo_cessao:                    Mapped[str] = mapped_column(String(15)) # Tipo do processo (entrada ou saída (ressarcimeto ou requerimento)).
     numero_casa_civil:              Mapped[str] = mapped_column(String(50), nullable=True) # Número de ofício da casa cívil
     data_casa_civil:                Mapped[datetime] = mapped_column(nullable=True) # Data casa cívil
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     cargo:                          Mapped[str] = mapped_column(String(100), nullable=True) # Cargo do servidor de saída
+    lotacao:                        Mapped[str] = mapped_column(String(255), nullable=True) #Lotação que a pessoa vai ser colocada ou que estará aqui
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
