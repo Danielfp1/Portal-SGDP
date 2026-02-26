@@ -6,6 +6,11 @@
         const selectNome = document.getElementById("selectNome");
         const selectCpf = document.getElementById("selectCpf");
 
+         if (!selectNome || !selectCpf) {
+            console.warn("selectNome ou selectCpf não existem nesta página");
+            return;
+        }
+
         selectNome.addEventListener("change", function(e) {
             if (isUpdatingSelects) return;
             const selectedId = e.target.value;
@@ -51,6 +56,17 @@
               };
               document.getElementById("visualizarOrigem").value = data['data']['origem'];
               document.getElementById("visualizarCessionario").value = data['data']['cessionario'];
+
+               const d = data.data;
+
+                document.getElementById("valorData").value = formatDate(d.data);
+                document.getElementById("valorBruto").value = d.valor_bruto?.toFixed(2) || "";
+                document.getElementById("valorFerias").value = d.valor_ferias?.toFixed(2) || "";
+                document.getElementById("valor13").value = d.valor_13?.toFixed(2) || "";
+                document.getElementById("valorPatronal").value = d.valor_patronal?.toFixed(2) || "";
+                document.getElementById("valorTotal").value = d.valor_total?.toFixed(2) || "";
+                document.getElementById("observacao").value = d.observacao || "";
+                document.getElementById("valorDataPagamento").value = formatDate(d.data_pagamento);
 
 
               // Tipo Diploma Legal

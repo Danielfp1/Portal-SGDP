@@ -1,6 +1,11 @@
-<script>
+<!-- <script>
     async function visualizarCessao(id) {
-        try {
+
+    // 🔹 Atualiza botão editar
+    document.getElementById("btnEditarCessao").href =
+        `/sistema_de_ressarcimentos/editar/${id}`;
+
+    try {
             // Faz a requisição para a API
             const response = await fetch(`/sistema_de_ressarcimentos/buscar_dados_cessao/${id}`);
 
@@ -110,3 +115,26 @@
     }
 
 </script>
+
+<!-- Abrir o modal  na visualização dentro do consulta cessao-->
+<script>
+document.addEventListener("click", function (e) {
+
+    // Captura clique no botão visualizar
+    const botao = e.target.closest(".btn-visualizar");
+    if (!botao) return;
+
+    e.preventDefault();
+
+    const id = botao.dataset.id;
+
+    //  Busca os dados
+    visualizarCessao(id);
+
+    // Abre o modal
+    const modal = new bootstrap.Modal(
+        document.getElementById("modalVisualizarCessao")
+    );
+    modal.show();
+});
+</script> -->

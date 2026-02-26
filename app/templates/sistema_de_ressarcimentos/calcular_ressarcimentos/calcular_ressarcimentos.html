@@ -1,0 +1,45 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<h1 class="text-center fw-bold mb-4 mt-4">CALCULAR RESSARCIMENTO</h1>
+
+<div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2>
+            <small class="text-muted">Sistema de Ressarcimentos</small>
+        </div>
+
+        <a href="{{ url_for('sistema_de_ressarcimentos.menu') }}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="mx-auto" style="max-width: 1400px;">
+
+        <form method="POST" action="{{ url_for('sistema_de_ressarcimentos.calcular_ressarcimentos') }}">
+            <div class="mb-3">
+                <label for="query" class="form-label">Buscar Servidor / Processo</label>
+                <input type="text" class="form-control" id="query" name="query" value="{{ query }}">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Calcular</button>
+        </form>
+
+        {% if resultado %}
+            <div class="mt-4">
+                {% if resultado.erro %}
+                    <div class="alert alert-danger">{{ resultado.erro }}</div>
+                {% else %}
+                    <h4>Resultado do Cálculo</h4>
+                    <pre>{{ resultado | tojson(indent=2) }}</pre>
+                {% endif %}
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

@@ -9,6 +9,7 @@ import logging
 import os
 import traceback
 from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for
+from flask import request, jsonify
 import datetime
 
 # Imports locais
@@ -39,37 +40,118 @@ def menu():
 
     return render_template("sistema_de_ressarcimentos/menu/menu.html", nivel_acesso=nivel_acesso)
 
-@sistema_de_ressarcimentos_blueprint.route("/consultar_ressarcimentos", methods=['GET'])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def consultar_cessoes_page():
-    """
-    Página de consulta geral dos ressarcimentos.
-    """
 
-    query = request.args.get('query', '')
-
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
-                                    params={'query': query},
-                                    headers={"Content-Type": "application/json"})
-
-    if response.status_code == 200:
-        processos = response.json()
-    else:
-        processos = []
-
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html", processos=processos, query=query)
-
-@sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao")
+# Página, exibir tudo que está dentro da pagina
+@sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=["GET"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def cadastrar_cessao_page():
     """
     Página de cadastro dos ressarcimentos.
     """
+    return render_template("sistema_de_ressarcimentos/cadastro_cessao/cadastrar_cessao.html")
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/cadastro_cessao/cadastrar_cessao.html")
+# Ação da pagina, salvar dados. Guarda as informações digitadas no banco
+@sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=['POST'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+     # Pega os dados do form
+    # Faz POST para a API: /api/sistema_de_ressarcimentos/cadastrar_cessao
+def cadastrar_cessao():
+    """
+    Cadastra um processo.
 
+    """
+    vinculo = request.form.get("inputVinculo")
+    dataInicio = request.form.get("inputDataInicio")
+    dataFim = request.form.get("inputDataFim")
+    origem = request.form.get("inputOrigem")
+    cessionario = request.form.get("inputCessionario")
+    onus = request.form.get("selectModalidadePagamento")
+    atoNumero = request.form.get("inputNumeroAto")
+    atoData = request.form.get("inputDataAto")
+    ato = request.form.get("selectDiplomaLegal")
+    numeroAtoRetorno = request.form.get("inputNumeroAtoRetorno")
+    atoRetorno = request.form.get("selectTipoAtoRetorno") 
+    dataRetorno = request.form.get("inputDataAtoRetorno")
+    processoRetorno = request.form.get("inputProcessoRetorno")
+    processoCessao = request.form.get("inputNumProcesso") # Processo da Cessão
+    # processoRessarcimento = request.form.get("selectTipoAtoRetorno")
+    numeroDiarioOficial = request.form.get("inputNumeroDO")
+    dataDiarioOficial = request.form.get("inputDataDO")
+    observacao = request.form.get("inputObservacao")
+    numeroCasaCivil = request.form.get("")
+    dataCasaCivil = request.form.get("inputDataOficio")
+    numOficio = request.form.get("inputNumOficio")
+    dataOficio = request.form.get("inputDataOficio")
+    cargoOrigem = request.form.get("inputCargoOrigem")
+    cargoCadastro = request.form.get("inputCargoCadastro")
+    lotacaoOrigem = request.form.get("inputLotacaoOrigem")
+    lotacaoCadastro = request.form.get("inputLotacaoCadastro")
+    cpf = request.form.get("inputCpf")
+    nome = request.form.get("inputNome")
+    # cadastroNovo = request.form.get("inputCadastroNovo") # Hidden Input
+    dataRetorno = request.form.get("inputDataRetorno")
+
+    try:
+        # Faz a requisição POST para a API
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao', headers={"Content-Type": "application/json"}, json={
+            "vinculo": vinculo,                                          # vinculo do servidor
+            "dataInicio": dataInicio,                                    # data de inicio da cessao
+            "dataFim": dataFim,                                          # data de fim da cessao
+            "origem": origem,                                            # de onde o servidor vem
+            "cessionario": cessionario,                                  # pra onde o servidor vai
+            "onus": onus,                                                # se é Ressarcimento, ou Pagamento na folha igual ao tipo cessao
+            "atoNumero": atoNumero,                                      # numero do ato
+            "atoData": atoData,                                          # data do Documento
+            "ato": ato,                                                  # se é decreto, oficil, despacho
+            "numeroAtoretorno": numeroAtoRetorno,                                           # numero do Ato do retorno
+            "atoRetorno": atoRetorno,                                                 # ato retorno se é Cessao ou Ressarcimento, se o servidor está em outro lugar ou conosco
+            "dataRetorno": dataRetorno,                                                # data do Retorno
+            "processoRetorno":processoRetorno,                                            # numero do Processo de Retorno
+            "numeroProcessoCessao": processoCessao,                      # numero do Processo da Cessão Pagamento na folha (acredito que precisa colocar no dados cessao )
+            # "numeroProcessoRessarcimento": processoRessarcimento,        # numero do Processo do Ressarcimento (acredito que precisa colocar no dados cessao )
+            "numeroDiarioOficial": numeroDiarioOficial,                  # numero do diario Oficial
+            "dataDiarioOficial": dataDiarioOficial,                      # data do Diario Oficial
+            "observacao": observacao,                                    # observação
+            "numeroCasaCivil":numeroCasaCivil,                                          # numero da Casa civel
+            "dataCasaCivil":dataCasaCivil,                                            # data da casa civil
+            "numOficio": numOficio,                                      # numero do oficil  
+            "dataOficio": dataOficio,                                    # data do oficil
+            "cargoExternoOrigem": cargoOrigem,                           # cargo de origem
+            "cargoCadastro": cargoCadastro,                              # cargo de cadastro
+            "lotacaoOrigem": lotacaoOrigem,                              # lotação de origem
+            "lotacaoCadastro": lotacaoCadastro,                          # lotação de cadastro
+            "cpf": cpf,                                                  # cpf
+            "nome": nome,                                                # nome
+            # "flagCadastroNovo": cadastroNovo, # Hidden Input
+            
+        })
+
+        # Traz o resultado da requisição
+        data = response.json()
+
+        # Verifica se a requisição foi bem sucedida
+        if data["status"] == "error":
+            logging.error(f"{data['message']} - {data['traceback']}")
+            flash(data["message"], data["status"])
+            return redirect(url_for("sistema_de_ressarcimentos.cadastrar_cessao_page", **request.args))
+        
+        # Registra log
+        registrar_log("info", f'Fez o cadastro cessao: {processoCessao}.')
+
+        # Exibe modal com resultado e prossegue para a página de solicitações
+        flash(data["message"], data["status"])
+
+        # Redireciona para a página de solicitações
+        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
+
+    except Exception as e:
+        flash("Erro ao cadastrar cessao.", "error")
+        logging.error('Erro ao cadastrar cessao: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
+
+# Busca dados pelo cpf para preencher os campos
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_servidor/<string:cpf>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
@@ -81,6 +163,123 @@ def buscar_dados_servidor(cpf):
     data = response.json()
 
     return data
+
+
+
+
+############################################################################ ATÉ AQUI É DE CADASTRAR CESSAO##########################################################
+
+
+
+@sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def consultar_cessoes_page():
+    print("ENTREI NA ROTA CONSULTAR CESSOES")
+    """
+    Página de consulta geral dos ressarcimentos.
+    Podemos ver todos os servidores cadastrados, podemos 
+    """
+    
+    # Ano atual e lista de anos para o select
+    ano_atual = datetime.datetime.now().year
+    anos = list(range(ano_atual, ano_atual - 6, -1)) # Últimos 6 anos
+    
+    mes_atual = datetime.datetime.now().month
+    meses = list(range(1, mes_atual))
+    
+     # Nomes dos meses para o select
+    nome_meses = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ]
+    meses_com_nome = [(i, nome_meses[i-1]) for i in meses]
+    
+    # Pegar os filtros do request
+    filtro_ano = request.args.get('filtro_ano', str(ano_atual)) #Ano atual
+    filtro_mes = request.args.get('filtro_mes', str(mes_atual))
+    
+    query = request.args.get('query', '')
+
+    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
+                                    params={'query': query, 'filtro_ano':filtro_ano, 'filtro_mes':filtro_mes})
+    
+    print("STATUS:", response.status_code)
+    print("TEXT:", response.text)
+
+    if response.status_code == 200:
+        processos = response.json()
+    else:
+        processos = []
+        
+    print(response.json())
+
+    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html", processos=processos, query=query, filtro_ano=filtro_ano, 
+                                                                                                anos=anos, filtro_mes=filtro_mes,meses_com_nome=meses_com_nome)
+
+    
+    
+    
+
+
+
+
+
+
+
+
+
+
+################################################################# ATÉ AQUI É CADASTRAR SERVIDOR ####################################################################
+
+# Rota para exibir o formulário (GET)
+@sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def calcular_ressarcimentos_page():
+    """
+    Renderiza a página de cálculo de ressarcimentos.
+    """
+    query = request.args.get('query', '')
+
+    # Inicialmente nenhum resultado
+    resultado = None
+
+    return render_template(
+        "sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html",
+        query=query,
+        resultado=resultado
+    )
+
+
+
+
+# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['POST'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def calcular_ressarcimentos():
+#     """
+#     Página de consulta geral dos ressarcimentos.
+#     """
+
+#     query = request.args.get('query', '')
+
+#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
+#                                     params={'query': query},
+#                                     headers={"Content-Type": "application/json"})
+
+#     if response.status_code == 200:
+#         processos = response.json()
+#     else:
+#         processos = []
+
+#     return render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html", processos=processos, query=query)
+
+
+
+
+
+
 
 @sistema_de_ressarcimentos_blueprint.route("/get_servidor_data", methods=["POST"])
 @login_requerido()
@@ -97,100 +296,20 @@ def get_servidor_data():
 
     return data
 
-@sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao/new", methods=['POST'])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def cadastrar_cessao():
-    """
-    Cadastra um processo.
 
-    """
-    tipoProcesso = request.form.get("selectTipoCadastro")
-    vinculos = request.form.getlist("selectVinculo") # Vínculo Interno
-    origem = request.form.get("inputOrigem")
-    cessionario = request.form.get("inputCessionario")
-    onus = request.form.get("selectModalidadePagamento")
-    atoNumero = request.form.get("inputNumero")
-    atoData = request.form.get("inputDataAto")
-    ato = request.form.get("selectDiplomaLegal")
-    processoCessao = request.form.get("inputNumProcesso") # Processo da Cessão
-    numeroDiarioOficial = request.form.get("inputNumeroDO")
-    dataDiarioOficial = request.form.get("inputDataDO")
-    observacao = request.form.get("inputObservacao")
-    dataInicio = request.form.get("inputDataInicio")
-    dataFim = request.form.get("inputDataFim")
-    numOficio = request.form.get("inputNumOficio")
-    dataOficio= request.form.get("inputDataOficio")
-    cargoCessao= request.form.get("inputCargoExternoOrigem")
-    cargoDados= request.form.get("inputCargoInternoCadastro")
-    vinculoExterno = request.form.get('inputVinculo') # Vínculo Externo	
-    lotacao = request.form.get("inputLotacao")
-    cpf = request.form.get("inputCpf")
-    nome = request.form.get("inputNome")
-    cadastroNovo = request.form.get("inputCadastroNovo") # Hidden Input
 
-    try:
-        # Faz a requisição POST para a API
-        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao', headers={"Content-Type": "application/json"}, json={
-            "tipoProcesso": tipoProcesso,
-            "vinculos": vinculos,
-            "origem": origem,
-            "cessionario": cessionario,
-            "onus": onus,
-            "atoNumero": atoNumero,
-            "atoData": atoData,
-            "ato": ato,
-            "processoCessao": processoCessao,  # Processo da Cessão
-            "numeroDiarioOficial": numeroDiarioOficial,
-            "dataDiarioOficial": dataDiarioOficial,
-            "observacao": observacao,
-            "dataInicio": dataInicio,
-            "dataFim": dataFim,
-            "inputNumOficio": numOficio,
-            "inputDataOficio": dataOficio,
-            "inputCargoExternoOrigem": cargoCessao,
-            "inputCargoInternoCadastro": cargoDados,
-            "inputVinculo": vinculoExterno,
-            "inputLotacao": lotacao,
-            "inputCpf": cpf,
-            "inputNome": nome,
-            "flagCadastroNovo": cadastroNovo # Hidden Input
-        })
-
-        # Traz o resultado da requisição
-        data = response.json()
-
-        # Verifica se a requisição foi bem sucedida
-        if data["status"] == "error":
-            logging.error(f"{data['message']} - {data['traceback']}")
-            flash(data["message"], data["status"])
-            return redirect(url_for("sistema_de_ressarcimentos.cadastrar_cessao_page", **request.args))
-
-        # Registra log
-        registrar_log("info", f'Fez o cadastro cessao: {processoCessao}.')
-
-        # Exibe modal com resultado e prossegue para a página de solicitações
-        flash(data["message"], data["status"])
-
-        # Redireciona para a página de solicitações
-        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
-
-    except Exception as e:
-        flash("Erro ao cadastrar cessao.", "error")
-        logging.error('Erro ao cadastrar cessao: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
     
-@sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar", methods=['GET'])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def consultar_cessoes_visualizar_page():
-    """
-    Modal de Visualização da Cessão.
-    """
+# @sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar", methods=['GET'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def consultar_cessoes_visualizar_page():
+#     """
+#     Modal de Visualização da Cessão.
+#     """
 
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes_visualizar', headers={"Content-Type": "application/json"})
+#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes_visualizar', headers={"Content-Type": "application/json"})
 
-    return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_cessao.html", processos = response.json())
+#     return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_cessao.html", processos = response.json())
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_cessao/<string:id>")
 @login_requerido()
@@ -303,7 +422,7 @@ def consultar_ressarcimentos_page():
         processos = response.json()
     else:
         processos = []
-
+         
     return render_template("sistema_de_ressarcimentos/analise_valores/analisar_valores.html", processos=processos, query=query)
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_ressarcimento/<string:id>")
@@ -318,23 +437,48 @@ def buscar_dados_ressarcimento(id):
 
     return data
 
-@sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def calcular_ressarcimentos_page():
-    """
-    Página de consulta geral dos ressarcimentos.
-    """
+# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def calcular_ressarcimentos_page():
+#     """
+#     Página de consulta geral dos ressarcimentos.
+#     """
 
-    query = request.args.get('query', '')
+#     query = request.args.get('query', '')
 
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
-                                    params={'query': query},
-                                    headers={"Content-Type": "application/json"})
+#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
+#                                     params={'query': query},
+#                                     headers={"Content-Type": "application/json"})
 
-    if response.status_code == 200:
-        processos = response.json()
-    else:
-        processos = []
+#     if response.status_code == 200:
+#         processos = response.json()
+#     else:
+#         processos = []
 
-    return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_ressarcimentos.html", processos=processos, query=query)
+#     return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_ressarcimentos.html", processos=processos, query=query)
+
+
+# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def calculo_bruto():
+    
+#     print("API_BASE_URL =", os.getenv("API_BASE_URL"))
+    
+#     processoid_rubrica = request.args.get("processo_id", type=int)
+    
+#     response = requests_session.get(
+#         f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento',
+#         params={'processo_id': processoid_rubrica},
+#         headers={
+#         "Content-Type": "application/json",}
+#         )
+    
+#     data = response.json()
+   
+#     # Retorna os dados como JSON
+#     return jsonify({
+#         "status": "success",
+#         "dados": data['dados']
+#     })
