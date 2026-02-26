@@ -1,0 +1,50 @@
+<script>
+    document.getElementById("lista_servidores_editar").addEventListener("click", function (e) {
+        const row = e.target.closest(".servidor_editar"); 
+        if (row) {
+            const data_linha = {
+                codigo_rh: row.cells[0]?.textContent.trim(), // vinculo_details - p
+                cpf: row.cells[1]?.textContent.trim(), // cpf_details - p
+                id_empresa: row.cells[6]?.textContent.trim(), // cod_empresa_details - input (value)
+                escola: row.cells[5]?.textContent.trim(), // colegio_escola_details - p
+                cargo: row.cells[2]?.textContent.trim(), // cargo_details - p
+                funcoes: row.cells[3]?.textContent.trim(), // funcoes_details - p
+                setor: row.cells[4]?.textContent.trim() // ? 
+            };
+
+            const detalhes_servidor = document.getElementById("detalhes_servidor");
+            if (detalhes_servidor.hidden === true) {
+                detalhes_servidor.hidden = false;
+            }
+
+            console.log(data_linha)
+
+            document.getElementById("vinculo_details").textContent = data_linha["codigo_rh"]
+            document.getElementById("cpf_details").textContent = data_linha["cpf"]
+            document.getElementById("id_empresa_details").value = data_linha["id_empresa"]
+            document.getElementById("colegio_escola_details").textContent = data_linha["escola"]
+            document.getElementById("cargo_details").textContent = data_linha["cargo"]
+            document.getElementById("funcoes_details").textContent = data_linha["funcoes"]
+
+            // Especificamente setores precisam ser deletados
+            const sels = document.querySelectorAll('select');
+            sels.forEach(select => {
+                select.length = 1
+            });
+
+            // Cria uma nova opção com o novo setor selecionado
+                // Ainda precisa arrumar essa parte, option está dando overflow dos valores
+            const selects = document.getElementById("default_setor_details");
+            const novo_setor = new Option(
+                data_linha["setor"],
+                data_linha["setor"],
+                true,
+                true
+            );
+            selects.appendChild(novo_setor);
+            selects.hidden = false;
+
+            document.getElementById("barra_procurar").value = data_linha["codigo_rh"]
+        }
+    });
+</script>
