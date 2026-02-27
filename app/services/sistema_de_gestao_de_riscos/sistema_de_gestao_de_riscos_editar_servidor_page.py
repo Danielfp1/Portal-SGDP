@@ -23,6 +23,7 @@ from app.config.db import db
 from app.utils.mdl_utils import realizar_login, consultar_modulacao_servidor
 from app.config.socketio import socketio
 from ..sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import importar_setores_sgg, importar_funcoes_servidores_service
+from ...models.sistema_de_gestao_de_riscos.Funcionario import Funcionario
 
 # =================================================================================================================================================================
 # Funções
@@ -84,6 +85,22 @@ def buscar_escola_servidor(id_empresa: int) -> str:
     response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/buscar_empresa_ByCodigo',
                                         json={
                                             "codigo_empresa": id_empresa,
+                                            "jsonify": True
+                                        }, timeout=300)
+    response = response.json()
+
+    # Verifica se houve erro
+    if response["status"] != "success":
+        raise Exception(response["message"])
+    e = response["data"]
+
+    return e[0]["nome"]
+
+
+def editar_servidor_sgg(funcionario: Funcionario):
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_servidor',
+                                        json={
+                                            "servidor": funcionario.to_dict(),
                                             "jsonify": True
                                         }, timeout=300)
     response = response.json()
