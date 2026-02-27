@@ -214,8 +214,7 @@ def editar_servidor_page():
 
         codigo_rh = request.args.get('query')
         if codigo_rh:
-            servidor_details = buscar_servidor_details(codigo_rh)
-            setores_escola = importar_setores_sgg(servidor_details["id_empresa"])
+            servidor_details, setores_escola = buscar_servidor_details(codigo_rh)
 
         return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
                                 hide_btn_voltar=False,

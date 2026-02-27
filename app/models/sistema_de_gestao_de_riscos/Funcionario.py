@@ -1,5 +1,6 @@
 # =================================================================================================================================================================
 # Imports
+import re
 # =================================================================================================================================================================
 
 # Imports padrões
@@ -19,25 +20,70 @@ if TYPE_CHECKING:
 # =================================================================================================================================================================
 
 class Funcionario:
-    def __init__ (self, id_funcionario: str, id_empresa: str, cpf_funcionario: str, nome_funcionario: str, id_cargo: str, cargo_funcionario: str, status_funcionario: str = "ativo"):
-        self.id_funcionario = id_funcionario
-        self.id_empresa = id_empresa
-        self.cpf_funcionario = cpf_funcionario
-        self.nome_funcionario = nome_funcionario
+    def __init__ (
+            self, 
+            codigo_rh: str | None = None,
+            id_empresa: str | None = None,
+            cpf: str | None = None,
+            nome: str | None = None,
+            id_cargo: str | None = None,
+            cargo: str | None = None,
+            id_setor: str | None = None,
+            setor: str | None = None,
+            status: str = "ativo"
+        ):
+        self._codigo_rh = codigo_rh
+        self._id_empresa = id_empresa
+        self.cpf = cpf
+        self.nome = nome
         self.id_cargo = id_cargo
-        self.cargo_funcionario = cargo_funcionario
-        self.status_funcionario = status_funcionario
+        self.cargo = cargo
+        self._id_setor = id_setor
+        self.setor = setor
+        self.status = status
 
     def __repr__(self):
-        return f"Funcionario: {{id_funcionario: {self.id_funcionario}, id_empresa: {self.id_empresa},  cpf_funcionario: {self.cpf_funcionario},  nome_funcionario: {self.nome_funcionario},  id_cargo: {self.id_cargo},  cargo_funcionario: {self.cargo_funcionario},  status_funcionario: {self.status_funcionario}}}"
+        return f"Funcionario: {{codigo_rh: {self._codigo_rh}, id_empresa: {self._id_empresa},  cpf: {self.cpf},  nome: {self.nome},  id_cargo: {self.id_cargo},  cargo: {self.cargo}, id_setor: {self._id_setor}, setor: {self.setor},  status: {self.status}}}"
 
     def to_dict(self) -> dict:
         return {
-            "id_funcionario": self.id_funcionario,
-            "id_empresa": self.id_empresa,
-            "cpf_funcionario": self.cpf_funcionario,
-            "nome_funcionario": self.nome_funcionario,
+            "codigo_rh": self._codigo_rh,
+            "id_empresa": self._id_empresa,
+            "cpf": self.cpf,
+            "nome": self.nome,
             "id_cargo": self.id_cargo,
-            "cargo_funcionario": self.cargo_funcionario,
-            "status_funcionario": self.status_funcionario
+            "cargo": self.cargo,
+            "id_setor": self._id_setor,
+            "setor": self.setor,
+            "status": self.status
         }
+
+    @property
+    def codigo_rh(self):
+        return self._codigo_rh
+    @codigo_rh.setter
+    def codigo_rh(self, codigo_rh: str):
+        try:
+            self._codigo_rh = int(codigo_rh)
+        except Exception:
+            raise  Exception(rf"Valor inserido para o Vínculo do servidor não é válido. Vínculo: {codigo_rh}")
+
+    @property
+    def id_empresa(self):
+        return self._id_empresa
+    @id_empresa.setter
+    def id_empresa(self, id_empresa: str):
+        try:
+            self._id_empresa = int(id_empresa)
+        except Exception:
+            raise  Exception(rf"Valor inserido para o código da empresa não é válido. Código da empresa: {id_empresa}")
+
+    @property
+    def id_setor(self):
+        return self._id_setor
+    @id_setor.setter
+    def id_setor(self, id_setor: str):
+        try:
+            self._id_setor = int(id_setor)
+        except Exception:
+            raise  Exception(rf"Valor inserido para setor não é válido. Setor: {self.id_setor}")
