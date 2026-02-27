@@ -11,7 +11,8 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
-from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details
+from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details, editar_servidor_sgg
+from ...models.sistema_de_gestao_de_riscos.Funcionario import Funcionario
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -203,28 +204,41 @@ def limpar_setores_page_limpar_setores():
         return {"status": "error", "message": str(e)}, 500
 
 
-@sistema_de_gestao_de_riscos_blueprint.route("/editar_servidor_page")
+@sistema_de_gestao_de_riscos_blueprint.route("/editar_servidor_page", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def editar_servidor_page():
-    try:
-        servidores_editar = importar_servidores_editar_service()
-        servidor_details = []
-        setores_escola = None
+    servidor_details = []
+    setores_escola = None
+    servidores_editar = importar_servidores_editar_service()
+    codigo_rh = request.args.get('query')
 
-        codigo_rh = request.args.get('query')
+    try:
+        if request.method == "GET":
+            codigo_rh = request.args.get('query')
+        if request.method == "POST":
+            funcionario = Funcionario()
+            funcionario.codigo_rh = request.form.get("servidor_codigo_rh")
+            funcionario.id_empresa = request.form.get("servidor_id_empresa")
+            funcionario.id_setor = request.form.get("servidor_setor")
+
+            editar_servidor_sgg(funcionario)
+
+            flash(rf"Servidor [{funcionario.codigo_rh}] editado com sucesso.", "info")
+
         if codigo_rh:
             servidor_details, setores_escola = buscar_servidor_details(codigo_rh)
 
+        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
+                                    hide_btn_voltar=False,
+                                    servidor_details=servidor_details,
+                                    setores_escola=setores_escola,
+                                    servidores_editar=servidores_editar)
+        
+    except Exception as e:
+        flash(str(e), "error")
         return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
                                 hide_btn_voltar=False,
                                 servidor_details=servidor_details,
                                 setores_escola=setores_escola,
                                 servidores_editar=servidores_editar)
-    except Exception as e:
-        flash(str(e), "error")
-        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
-                                hide_btn_voltar=False,
-                                servidor_details=[],
-                                setores_escola=None,
-                                servidores_editar=None)
