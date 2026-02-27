@@ -55,12 +55,14 @@ def buscar_servidor_details(codigo_rh: str):
 
         servidor = buscar_servidor(codigo_rh)
         servidor["escola"] = buscar_escola_servidor(servidor["id_empresa"])
+        setores_escola = importar_setores_sgg(servidor["id_empresa"])
+        servidor = importar_funcoes_servidores_service([servidor], setores_escola)[0]
 
-        return servidor
+        return servidor, setores_escola
 
     except Exception as e:
-        return e
-
+        logging.error(f"Erro ao alocar setor para o servidor {codigo_rh}: {str(e)}")
+        raise Exception(rf"Vínculo de servidor inválido. Vínculo: {codigo_rh}")
 
 
 def buscar_servidor(codigo_rh: int):
@@ -73,7 +75,6 @@ def buscar_servidor(codigo_rh: int):
 
     if response["status"] != "success":
         raise Exception(response["message"])
-
     servidor = response["data"]
 
     return servidor
@@ -90,7 +91,6 @@ def buscar_escola_servidor(id_empresa: int) -> str:
     # Verifica se houve erro
     if response["status"] != "success":
         raise Exception(response["message"])
-
     e = response["data"]
 
     return e[0]["nome"]
