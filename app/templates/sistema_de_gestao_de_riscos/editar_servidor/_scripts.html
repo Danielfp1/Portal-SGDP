@@ -27,22 +27,16 @@
             document.getElementById("funcoes_details").textContent = data_linha["funcoes"]
 
             // Especificamente setores precisam ser deletados
-            const sels = document.querySelectorAll('select');
-            sels.forEach(select => {
-                select.length = 1
-            });
-
-            // Cria uma nova opção com o novo setor selecionado
-                // Ainda precisa arrumar essa parte, option está dando overflow dos valores
-            const selects = document.getElementById("default_setor_details");
+            const sels = document.getElementById("setor_details");
+            sels.length = 0
             const novo_setor = new Option(
                 data_linha["setor"],
                 data_linha["setor"],
                 true,
                 true
             );
-            selects.appendChild(novo_setor);
-            selects.hidden = false;
+            sels.appendChild(novo_setor);
+            sels.hidden = false;
 
             document.getElementById("barra_procurar").value = data_linha["codigo_rh"]
         }
