@@ -1,9 +1,7 @@
 {% extends 'base/template/template.html' %}
 
 {% block content %}
-
     {# Especificamente para essa página, o container deve possuir largura máxima #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_gestao_de_riscos/editar_servidor/editar_servidor_styles.css') }}"/>
     <style>.container {max-width: 95%;}</style>
 
     {# Título da página #}
@@ -54,7 +52,7 @@
                 {# form para a edição do servidor #}
                 <div {% if not servidor_details %}hidden{% endif %} id="detalhes_servidor">
                     <h2 class="text-center fw-bold" style="margin-bottom: 0; padding-top: 8px; padding-bottom: 8px;">Detalhes do servidor</h2>
-                    <form>
+                    <form action="{{ url_for('sistema_de_gestao_de_riscos.editar_servidor_page', **request.args) }}" method="POST">
                         <div style="height: 100%; overflow-y: auto;">
                             <div class="d-flex flex-row">
                                 <div class="d-flex flex-row" style="padding: 20px 20px 20px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
@@ -62,12 +60,13 @@
                                 </div>
                                 <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 150px; border: 1px solid #ccc;">
                                     <p id="vinculo_details">{{ servidor_details["codigo_rh"] }}</p>
+                                    <input hidden type="text" name="servidor_codigo_rh" value="{{ servidor_details['codigo_rh'] }}">
                                 </div>
                                 <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
                                     <label for="cpf_details"><b>CPF:</b></label>
                                 </div>
                                 <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; border: 1px solid #ccc; flex: 1;">
-                                    <p id="cpf_details" style="padding-left: 10px;">{{ servidor_details["cpf"] }}</p>
+                                    <p id="cpf_details" style="padding-left: 10px;" name="servidor_cpf">{{ servidor_details["cpf"] }}</p>
                                 </div>
                             </div>
                             <div class="d-flex flex-row">
@@ -75,7 +74,7 @@
                                     <label for="id_empresa_details"><b>Código escola:</b></label>
                                 </div>
                                 <div class="d-flex flex-row" style="padding: 20px 20px 20px 20px; border: 1px solid #ccc; flex: 1;">
-                                    <input type="text" class="form-control" placeholder="Código da escola do servidor" id="id_empresa_details" value="{{ servidor_details['id_empresa'] }}" style="width: 100%; box-sizing: border-box;">
+                                    <input type="text" class="form-control" placeholder="Código da escola do servidor" id="id_empresa_details" value="{{ servidor_details['id_empresa'] }}" style="width: 100%; box-sizing: border-box;" name="servidor_id_empresa">
                                 </div>
                             </div>
                             <div class="d-flex flex-row">
@@ -94,7 +93,7 @@
                                         <label for="cargo_details"><b>Cargo:</b></label>
                                     </div>
                                     <div style="padding: 20px 20px 0 20px; border: 1px solid #ccc; flex: 1;">
-                                        <p id="cargo_details">{{ servidor_details["cargo"] }}</p>
+                                        <p id="cargo_details" name="servidor_cargo">{{ servidor_details["cargo"] }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -114,13 +113,13 @@
                                         <label for="setor_details"><b>Setor:</b></label>
                                     </div>
                                     <div style="padding: 20px 20px 20px 20px; border: 1px solid #ccc; flex: 1;">
-                                        <select class="form-select form-select-sm mb-1" style="min-width: 200px;" id="setor_details">
+                                        <select class="form-select form-select-sm mb-1" style="min-width: 200px;" id="setor_details" name="servidor_setor">
                                             {% if not setores_escola %}
                                                     <option value="" hidden id="default_setor_details"></option>
                                             {% endif %}
                                             {% if setores_escola %}
                                                 {% for setor in setores_escola %}
-                                                    <option value="{{ setor['setor'] }}" {% if setor["setor"] == servidor_details["setor"] %}selected{% endif %}>{{ setor["setor"] }}</option>
+                                                    <option value="{{ setor['id_setor'] }}" {% if setor["setor"] == servidor_details["setor"] %}selected{% endif %}>{{ setor["setor"] }}</option>
                                                 {% endfor %}
                                             {% endif %}
                                         </select>
@@ -128,14 +127,11 @@
                                 </div>
                             </div>
                         </div>
-                    
-                    </form>
-                    <div>
                         <div class="d-flex justify-content-center align-items-center">
                             <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" style="margin: 15px 30px 15px 30px;" id="btn_editar_servidor">Editar servidor</button>
-                            <button class="btn btn-primary bg-danger border-0" type="submit" style="margin: 15px 30px 15px 30px;">Demitir servidor</button>
+                            <button class="btn btn-primary bg-danger border-0" type="submit" style="margin: 15px 30px 15px 30px;" id="btn_demitir_servidor">Demitir servidor</button>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </div>
 
