@@ -3,13 +3,13 @@
         const row = e.target.closest(".servidor_editar"); 
         if (row) {
             const data_linha = {
-                codigo_rh: row.cells[0]?.textContent.trim(), // vinculo_details - p
-                cpf: row.cells[1]?.textContent.trim(), // cpf_details - p
-                id_empresa: row.cells[6]?.textContent.trim(), // cod_empresa_details - input (value)
-                escola: row.cells[5]?.textContent.trim(), // colegio_escola_details - p
-                cargo: row.cells[2]?.textContent.trim(), // cargo_details - p
-                funcoes: row.cells[3]?.textContent.trim(), // funcoes_details - p
-                setor: row.cells[4]?.textContent.trim() // ? 
+                codigo_rh: row.cells[0]?.textContent.trim(),
+                cpf: row.cells[1]?.textContent.trim(),
+                id_empresa: row.cells[6]?.textContent.trim(),
+                escola: row.cells[5]?.textContent.trim(),
+                cargo: row.cells[2]?.textContent.trim(),
+                funcoes: row.cells[3]?.textContent.trim(),
+                setor: row.cells[4]?.textContent.trim()
             };
 
             const detalhes_servidor = document.getElementById("detalhes_servidor");
