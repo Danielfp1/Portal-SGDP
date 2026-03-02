@@ -66,7 +66,7 @@ class Funcionario:
         try:
             self._codigo_rh = int(codigo_rh)
         except Exception:
-            raise  Exception(rf"Valor inserido para o Vínculo do servidor não é válido. Vínculo: {codigo_rh}")
+            raise Exception(rf"Valor inserido para o Vínculo do servidor não é válido. Vínculo: {codigo_rh}")
 
     @property
     def id_empresa(self):
@@ -76,7 +76,7 @@ class Funcionario:
         try:
             self._id_empresa = int(id_empresa)
         except Exception:
-            raise  Exception(rf"Valor inserido para o código da empresa não é válido. Código da empresa: {id_empresa}")
+            raise Exception(rf"Valor inserido para o código da empresa não é válido. Código da empresa: {id_empresa}")
 
     @property
     def id_setor(self):
@@ -86,4 +86,4 @@ class Funcionario:
         try:
             self._id_setor = int(id_setor)
         except Exception:
-            raise  Exception(rf"Valor inserido para setor não é válido. Setor: {self.id_setor}")
+            raise Exception(rf"Valor inserido para setor não é válido. Setor: {self.id_setor}")
