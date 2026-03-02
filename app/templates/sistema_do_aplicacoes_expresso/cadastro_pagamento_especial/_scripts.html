@@ -1,0 +1,18 @@
+<script>
+    const file_xlsx_id = document.createElement("input");
+    file_xlsx_id.type = "file";
+    file_xlsx_id.addEventListener("cancel", () => {
+    console.log("Cancelled.");
+    });
+    file_xlsx_id.addEventListener("change", () => {
+    if (file_xlsx_id.files.length === 1) {
+        console.log("File selected: ", file_xlsx_id.files[0]);
+    }
+    });
+    file_xlsx_id.click();
+
+
+
+
+
+</script>

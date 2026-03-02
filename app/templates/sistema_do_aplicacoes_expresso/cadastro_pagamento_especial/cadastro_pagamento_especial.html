@@ -1,0 +1,21 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>.container {max-width: 95%;}</style>
+
+    {# Título da página #}
+    <h1 class="text-center fw-bold my-3">Pagamentos Especiais</h1>
+
+    <div style="display: flex; align-items: center; justify-content: center; margin: 1rem 0rem 1rem 0rem;">
+        <form method="POST" action="{{ url_for('sistema_do_aplicacoes_expresso.cadastro_pagamento_especial') }}" enctype="multipart/form-data">
+            {{ excel_file.hidden_tag() }}
+            {{ excel_file.file.label }}</br>
+            {{ excel_file.file() }}</br>
+            {{ excel_file.submit() }}
+        </form>
+    </div>
+
+{% include 'sistema_do_aplicacoes_expresso/cadastro_pagamento_especial/_scripts.html' %}
+{% endblock %}
