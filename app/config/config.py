@@ -53,6 +53,7 @@ from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_bluep
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
 
+from app.routes.sistema_do_aplicacoes_expresso.sistema_do_aplicacoes_expresso import sistema_do_aplicacoes_expresso as sistema_do_aplicacoes_expresso_blueprint
 # =================================================================================================================================================================
 # Funções auxiliares
 # =================================================================================================================================================================
@@ -69,6 +70,7 @@ def configure_flask(app) -> None:
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')                  # Chave secreta para sessões
     app.template_folder = r'app\templates'                              # Define o diretório de templates
     app.static_folder = r'app\templates'                                # Define o diretório de arquivos estáticos
+    app.upload_folder = r'app\uploads'
 
     # Versão da aplicação
     app.config['Portal SGDP'] = '1.0.0'                                     
@@ -131,6 +133,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
+    app.register_blueprint(sistema_do_aplicacoes_expresso_blueprint, url_prefix="/sistema_do_aplicacoes_expresso")
     
 
 def configure_dotenv() -> dict:
