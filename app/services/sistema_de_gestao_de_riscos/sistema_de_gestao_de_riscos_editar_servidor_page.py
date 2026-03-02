@@ -49,6 +49,17 @@ def importar_servidores_editar_service() -> list:
     # ========================================================================================================
 
 
+def remover_servidor_lista_servidores_editar_service(codigo_rh: int) -> None:
+    _servidores_editar = session["servidores_editar"]
+    servidores_editar = [
+        servidor
+        for servidor in _servidores_editar
+        if servidor["codigo_rh"] != codigo_rh
+    ]
+
+    session["servidores_editar"] = servidores_editar
+
+
 def buscar_servidor_details(codigo_rh: str):
     # Aceita apenas números
     try:
@@ -108,6 +119,6 @@ def editar_servidor_sgg(funcionario: Funcionario):
     # Verifica se houve erro
     if response["status"] != "success":
         raise Exception(response["message"])
-    e = response["data"]
+    servidor = response["data"]
 
-    return e[0]["nome"]
+    return servidor["codigo_rh"]
