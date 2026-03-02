@@ -9,11 +9,11 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" id="search-form" action="{{ url_for('sistema_de_gestao_de_riscos.editar_servidor_page', **request.args) }}" method="GET">
-        <input type="text" class="form-control" placeholder="Procurar (vínculo do servidor; ou nome da escola)" aria-label="Procurar (vínculo do servidor)" name="query" value="{% if query %}{{ query }}{% endif %}" id="barra_procurar">
-        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">Procurar</button>
+        <input type="text" class="form-control" placeholder="Procurar (vínculo do servidor)" aria-label="Procurar (vínculo do servidor)" name="query" value="{% if query %}{{ query }}{% endif %}" id="barra_procurar">
+        <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" id="barra_procurar_btn">Procurar</button>
     </form>
 
-    <div class="d-flex flex-row" style="height: 600px;">
+    <div class="d-flex flex-row" style="height: 550px;">
         <div class="table-responsive mt-3 mb-5" style="height: 100%; width: 50%; overflow-y: auto;">
             {# Tabela de servidores previamente salvos para edição #}
             {% if servidores_editar %}
@@ -53,6 +53,7 @@
                 <div {% if not servidor_details %}hidden{% endif %} id="detalhes_servidor">
                     <h2 class="text-center fw-bold" style="margin-bottom: 0; padding-top: 8px; padding-bottom: 8px;">Detalhes do servidor</h2>
                     <form action="{{ url_for('sistema_de_gestao_de_riscos.editar_servidor_page', **request.args) }}" method="POST">
+                        <input hidden value="True" id="servidor_editado" name="servidor_editado">
                         <div style="height: 100%; overflow-y: auto;">
                             <div class="d-flex flex-row">
                                 <div class="d-flex flex-row" style="padding: 20px 20px 20px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
@@ -73,8 +74,9 @@
                                 <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; flex: 0 0 170px; border: 1px solid #ccc;">
                                     <label for="id_empresa_details"><b>Código escola:</b></label>
                                 </div>
-                                <div class="d-flex flex-row" style="padding: 20px 20px 20px 20px; border: 1px solid #ccc; flex: 1;">
-                                    <input type="text" class="form-control" placeholder="Código da escola do servidor" id="id_empresa_details" value="{{ servidor_details['id_empresa'] }}" style="width: 100%; box-sizing: border-box;" name="servidor_id_empresa">
+                                <div class="d-flex flex-row" style="padding: 20px 20px 0px 20px; border: 1px solid #ccc; flex: 1;">
+                                    <p id="id_empresa_details">{{ servidor_details["id_empresa"] }}</p>
+                                    <input hidden type="text" class="form-control" placeholder="Código da escola do servidor" id="id_empresa_details" value="{{ servidor_details['id_empresa'] }}" style="width: 100%; box-sizing: border-box;" name="servidor_id_empresa">
                                 </div>
                             </div>
                             <div class="d-flex flex-row">
@@ -129,19 +131,10 @@
                         </div>
                         <div class="d-flex justify-content-center align-items-center">
                             <button class="btn btn-primary bg-custom-green-1 border-0" type="submit" style="margin: 15px 30px 15px 30px;" id="btn_editar_servidor">Editar servidor</button>
-                            <button class="btn btn-primary bg-danger border-0" type="submit" style="margin: 15px 30px 15px 30px;" id="btn_demitir_servidor">Demitir servidor</button>
+                            <button disabled class="btn btn-primary bg-danger border-0" style="margin: 15px 30px 15px 30px;" id="btn_demitir_servidor">Demitir servidor</button>
+                            <input hidden value="{{ editar_auto_remove }}">
                         </div>
                     </form>
-                </div>
-            </div>
-
-            {# Botão de ativar/desativar auto-remoção de servidores, após a edição, da lista de servidores previamente salvos #}
-            <div class="d-flex flex-column justify-content-end" style="height: 7%; overflow-y: auto;">
-                <div class="input-group-prepend" style="width: 97%;">
-                    <div class="input-group-text">
-                        <input id="auto_remove" type="checkbox" aria-label="Checkbox Auto-remover da lista de servidores salvos">
-                        <label for="auto_remove" style="padding-left: 10px;">Auto-remover da lista de servidores salvos</label>
-                    </div>
                 </div>
             </div>
         </div>

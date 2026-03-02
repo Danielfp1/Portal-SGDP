@@ -1,4 +1,8 @@
 <script>
+    document.getElementById("barra_procurar_btn").addEventListener("click", function (e) {
+        document.getElementById("servidor_editado").value = "True"
+    });
+
     document.getElementById("lista_servidores_editar").addEventListener("click", function (e) {
         const row = e.target.closest(".servidor_editar"); 
         if (row) {
@@ -19,9 +23,11 @@
 
             console.log(data_linha)
 
+            document.getElementById("servidor_editado").value = "False"
+            document.getElementById("barra_procurar").value = data_linha["codigo_rh"]
             document.getElementById("vinculo_details").textContent = data_linha["codigo_rh"]
             document.getElementById("cpf_details").textContent = data_linha["cpf"]
-            document.getElementById("id_empresa_details").value = data_linha["id_empresa"]
+            document.getElementById("id_empresa_details").textContent = data_linha["id_empresa"]
             document.getElementById("colegio_escola_details").textContent = data_linha["escola"]
             document.getElementById("cargo_details").textContent = data_linha["cargo"]
             document.getElementById("funcoes_details").textContent = data_linha["funcoes"]
@@ -37,8 +43,6 @@
             );
             sels.appendChild(novo_setor);
             sels.hidden = false;
-
-            document.getElementById("barra_procurar").value = data_linha["codigo_rh"]
         }
     });
 </script>
