@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
-from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details, editar_servidor_sgg
+from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details, editar_servidor_sgg, remover_servidor_lista_servidores_editar_service
 from ...models.sistema_de_gestao_de_riscos.Funcionario import Funcionario
 
 ################################################################################################################################################################################################
@@ -208,27 +208,33 @@ def limpar_setores_page_limpar_setores():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def editar_servidor_page():
+    auto_remover = True
     servidor_details = []
     setores_escola = None
-    servidores_editar = importar_servidores_editar_service()
     codigo_rh = request.args.get('query')
+    # JS não passa bool para o HTML
+    servidor_editado = request.form.get("servidor_editado")
 
     try:
-        if request.method == "GET":
-            codigo_rh = request.args.get('query')
         if request.method == "POST":
-            funcionario = Funcionario()
-            funcionario.codigo_rh = request.form.get("servidor_codigo_rh")
-            funcionario.id_empresa = request.form.get("servidor_id_empresa")
-            funcionario.id_setor = request.form.get("servidor_setor")
+            if servidor_editado == "False":
+                flash(rf"Nenhuma alteração feita para o servidor previamente selecionado.", "info")
+            else:
+                funcionario = Funcionario(
+                    codigo_rh = request.form.get("servidor_codigo_rh"),
+                    id_empresa = request.form.get("servidor_id_empresa"),
+                    id_setor = request.form.get("servidor_setor")
+                )
+                editar_servidor_sgg(funcionario)
+                if auto_remover:
+                    remover_servidor_lista_servidores_editar_service(funcionario.codigo_rh)
 
-            editar_servidor_sgg(funcionario)
+                flash(rf"Servidor [{funcionario.codigo_rh}] editado com sucesso.", "info")
 
-            flash(rf"Servidor [{funcionario.codigo_rh}] editado com sucesso.", "info")
-
-        if codigo_rh:
+        if codigo_rh and (servidor_editado == "True" or servidor_editado is None):
             servidor_details, setores_escola = buscar_servidor_details(codigo_rh)
 
+        servidores_editar = importar_servidores_editar_service()
         return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
                                     hide_btn_voltar=False,
                                     servidor_details=servidor_details,
