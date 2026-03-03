@@ -9,7 +9,7 @@ class Excel_file(FlaskForm):
         label="Escolha o arquivo Excel para ser usado:",
         validators=[
             FileRequired(),
-            FileAllowed(["xlsx", "xlsm"], "Arquivo selecionado não é um arquivo Excel.")
+            FileAllowed(["xlsx", "xlsm", "csv"], "Arquivo selecionado não é um arquivo Excel.")
         ]
     )
     submit = SubmitField(

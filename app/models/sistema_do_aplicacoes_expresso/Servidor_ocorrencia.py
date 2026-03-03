@@ -34,7 +34,7 @@ class Servidor_ocorrencia:
         self.controle_2 = controle_2
         self.ref = ref
         self.vinculo = vinculo
-        self.cpf = cpf
+        self._cpf = cpf
         self.cpf_ponto = cpf_ponto
         self.servidor = servidor
         self.cargo = cargo
@@ -58,3 +58,13 @@ class Servidor_ocorrencia:
         self.historico_rhnet = historico_rhnet
         self.envio_rhnet = envio_rhnet
         self.envio_data = envio_data
+
+    @property
+    def cpf(self):
+        return self._cpf
+    @cpf.setter
+    def cpf(self, cpf):
+        if cpf.startswith("'"):
+            self._cpf = cpf[:1]
+            return
+        self._cpf = cpf
