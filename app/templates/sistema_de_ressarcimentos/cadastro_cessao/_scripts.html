@@ -146,17 +146,18 @@ function gerarDocumento() {
     document.getElementById("previewObservacao").textContent = observacao;
 
 }
-
-// Abre o modal de pré-visualização
 function abrirPreview() {
-
-    // Primeiro gera o conteúdo do documento
     gerarDocumento();
+    const modalEl = document.getElementById('modalDocumento');
+    const modal = new bootstrap.Modal(modalEl);
 
-    // Cria uma instância do modal do Bootstrap
-    const modal = new bootstrap.Modal(document.getElementById('modalDocumento')); //Chama o modal do html Cadastrar_cessao
+    // Garante que o foco só será aplicado depois que o modal estiver aberto
+    modalEl.addEventListener('shown.bs.modal', function () {
+        // Foca no botão de fechar por exemplo
+        const btnFechar = modalEl.querySelector('.btn-close');
+        if(btnFechar) btnFechar.focus();
+    }, { once: true }); // "once: true" garante que só acontece uma vez
 
-    // Exibe o modal na tela
     modal.show();
 }
 </script>
@@ -177,6 +178,15 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // Função para bloquear e limpar campos
     function bloquearCampos() {
+        // Seleciona todos os campos que quer bloquear, incluindo os dinâmicos
+        const campos = document.querySelectorAll(
+            'input[name="inputCargoOrigem[]"], ' +
+            'input[name="inputLotacaoOrigem[]"], ' +
+            'input[name="inputVinculo[]"], ' +
+            'input[name="outroCampo"], ' +   // se tiver outros campos
+            'textarea, select'
+        );
+
         campos.forEach(campo => {
             campo.disabled = true;
             if(campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
@@ -186,42 +196,63 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function limparCampos() {
+    const tipoCessao = document.getElementById("selectTipoCessao").value;
+    const limparEntrada = tipoCessao === "Entrada";
+    const limparSaida   = tipoCessao === "Saída";
 
-        const tipoCessao = document.getElementById("selectTipoCessao").value;
+    campos.forEach(campo => {
 
-        const limparEntrada = tipoCessao === "Entrada";
-        const limparSaida   = tipoCessao === "Saida";
+        // Nunca limpa Data Fim
+        if (campo.id === "inputDataFim") return;
 
-        campos.forEach(campo => {
+        // Se for Entrada → NÃO limpar Cessionário
+        if (limparEntrada && campo.id === "inputCessionario") return;
 
-            if (limparEntrada && campo.id === "inputOrigem") campo.value = "";
-            if (limparSaida   && campo.id === "inputCessionario") campo.value = "";
+        // Se for Saída → NÃO limpar Origem
+        if (limparSaida && campo.id === "inputOrigem") return;
 
-            if (campo.id === "inputDataFim") return;
+        // Nunca limpar CargoCadastro, LotacaoCadastro e Vínculo
+        if (
+            campo.id === "inputCargoCadastro" ||
+            campo.id === "inputLotacaoCadastro" ||
+            campo.name === "inputVinculo[]" // todos os campos de vínculo dinâmico
+        ) return;
 
-            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
-            if (campo.tagName === "SELECT") campo.selectedIndex = 0;
-        });
-    }
-    // function limparCampos() {
-    //     campos.forEach(campo => {
-    //         if(campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
-    //         if(campo.tagName === "SELECT") campo.selectedIndex = 0;
-    //     });
-    // }
+        // Limpa normalmente os demais campos
+        if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") {
+            campo.value = "";
+        }
+        if (campo.tagName === "SELECT") {
+            campo.selectedIndex = 0;
+        }
+    });
+}
 
     // Bloqueia todos os campos inicialmente
-    bloquearCampos();
+    function bloquearCampos() {
+        campos.forEach(campo => {
 
-    // Alertar se tentar preencher campos antes de escolher tipo
-    campos.forEach(campo => {
-        campo.addEventListener("focus", function() {
-            if (!tipoCessaoSelect.value) {
-                alert("Escolha o tipo de cessão antes de preencher os campos.");
-                tipoCessaoSelect.focus();
+            // Coloque os campos editaveis 
+            if (
+                campo.name === "inputVinculo[]"
+            ) {
+                campo.disabled = false;
+                return;
             }
+
+            campo.disabled = true;
+
+            if(campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
+            if(campo.tagName === "SELECT") campo.selectedIndex = 0;
+            campo.readOnly = false;
         });
+    }
+
+    // Bloqueia os campos assim que a página carrega
+    window.addEventListener("DOMContentLoaded", () => {
+        bloquearCampos();
     });
+    
 
     // Quando o usuário selecionar Entrada ou Saída
     tipoCessaoSelect.addEventListener("change", function() {
@@ -270,7 +301,8 @@ document.addEventListener("DOMContentLoaded", function() {
         }
 
         let cpfFormatado = formatarCpf(cpfLimpo);
-        inputCpf.value = cpfFormatado
+        inputCpf.value = cpfFormatado;
+
         // Faz requisição para o backend buscando dados do servidor
         fetch(`/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfFormatado}`)
         .then(response => {
@@ -280,16 +312,18 @@ document.addEventListener("DOMContentLoaded", function() {
         .then(data => {
             container.innerHTML = ""; // limpa antes de renderizar
 
-            // Se encontrou servidor
+            // Se a requisição deu certo
             if (data && data.status === "success") {
 
-                // Preenche automaticamente o nome
-                if (data.message === "Servidor não encontrado" || 
-                    !data.dados_servidor.vinculos || 
-                    data.dados_servidor.vinculos.length === 0) {
-                    container.appendChild(criarGrupoVinculo());
-                } else {
+                // Se encontrou servidor, preenche o nome
+                if (data.dados_servidor && data.dados_servidor.nome) {
                     inputNome.value = data.dados_servidor.nome;
+                } else {
+                    inputNome.value = ""; // caso não encontrado
+                }
+
+                // Se houver vínculos, cria um grupo para cada
+                if (data.dados_servidor && data.dados_servidor.vinculos && data.dados_servidor.vinculos.length > 0) {
                     data.dados_servidor.vinculos.forEach(v => {
                         container.appendChild(
                             criarGrupoVinculo(
@@ -299,7 +333,14 @@ document.addEventListener("DOMContentLoaded", function() {
                             )
                         );
                     });
+                } else {
+                    // Se não houver vínculo ou servidor não encontrado,
+                    // ainda assim cria um grupo vazio para o usuário preencher
+                    container.appendChild(criarGrupoVinculo());
                 }
+            } else {
+                // Se a requisição falhou ou servidor não existe
+                container.appendChild(criarGrupoVinculo());
             }
         });
     });
@@ -318,16 +359,8 @@ function criarGrupoVinculo(vinculo = "", cargo = "", lotacao = "") {
     divRow.className = "row mb-2";
 
     divRow.innerHTML = `
-        <div class="col-md-2">
-            <div class="form-floating">
-                <input type="text" class="form-control" 
-                       name="inputVinculo[]" 
-                       value="${vinculo}" required>
-                <label>Vínculo</label>
-            </div>
-        </div>
 
-        <div class="col-md-5">
+        <div class="col-md-4">
             <div class="form-floating">
                 <input type="text" class="form-control" 
                        name="inputCargoOrigem[]" 
@@ -336,12 +369,21 @@ function criarGrupoVinculo(vinculo = "", cargo = "", lotacao = "") {
             </div>
         </div>
 
-        <div class="col-md-5">
+        <div class="col-md-4">
             <div class="form-floating">
                 <input type="text" class="form-control" 
                        name="inputLotacaoOrigem[]" 
                        value="${lotacao}" required>
                 <label>Lotação de Origem</label>
+            </div>
+        </div>
+
+         <div class="col-md-4">
+            <div class="form-floating">
+                <input type="text" class="form-control" 
+                       name="inputVinculo[]" 
+                       value="${vinculo}" >
+                <label>Vínculo</label>
             </div>
         </div>
     `;

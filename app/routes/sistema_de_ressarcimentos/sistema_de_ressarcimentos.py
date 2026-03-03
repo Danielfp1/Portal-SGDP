@@ -7,7 +7,9 @@
 # Imports de terceiros
 import logging
 import os
+import re
 import traceback
+import unicodedata
 from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for
 from flask import request, jsonify
 import datetime
@@ -55,48 +57,70 @@ def cadastrar_cessao_page():
 @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=['POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-     # Pega os dados do form
-    # Faz POST para a API: /api/sistema_de_ressarcimentos/cadastrar_cessao
 def cadastrar_cessao():
     """
     Cadastra um processo.
 
     """
-    vinculo = request.form.get("inputVinculo")
+    processoCessao = request.form.get("inputNumeroProcesso") # Processo da Cessão
+    
+    cpf = request.form.get("inputCpf")
+    nome = request.form.get("inputNome")
+    
+    cargoOrigem = request.form.getlist("inputCargoOrigem[]") #se não tiver cargo de origem cadastrado, cadastrar
+    lotacaoOrigem = request.form.get("inputLotacaoOrigem[]") # se não tiver lotação de origem, cadastrar
+    vinculoOrigem = request.form.get("inputvinculoOrigem")
+    
+    cargoCadastro = request.form.get("inputCargoCadastro")
+    lotacaoCadastro = request.form.get("inputLotacaoCadastro")
+    vinculoCadastrado = request.form.getlist("inputVinculo[]")
+    
     dataInicio = request.form.get("inputDataInicio")
+    
     dataFim = request.form.get("inputDataFim")
     origem = request.form.get("inputOrigem")
     cessionario = request.form.get("inputCessionario")
     onus = request.form.get("selectModalidadePagamento")
+    
+    numeroAtoRetorno = request.form.get("inputNumeroAtoRetorno")
+    tipoAtoRetorno = request.form.get("selectTipoAtoRetorno") 
+    dataAtoRetorno = request.form.get("inputDataAtoRetorno")
+    processoRetorno = request.form.get("inputProcessoRetorno")
+    
     atoNumero = request.form.get("inputNumeroAto")
     atoData = request.form.get("inputDataAto")
     ato = request.form.get("selectDiplomaLegal")
-    numeroAtoRetorno = request.form.get("inputNumeroAtoRetorno")
-    atoRetorno = request.form.get("selectTipoAtoRetorno") 
-    dataRetorno = request.form.get("inputDataAtoRetorno")
-    processoRetorno = request.form.get("inputProcessoRetorno")
-    processoCessao = request.form.get("inputNumProcesso") # Processo da Cessão
+    
+    
+    tipoCessao = request.form.get("selectTipoCessao")
+    
     # processoRessarcimento = request.form.get("selectTipoAtoRetorno")
-    numeroDiarioOficial = request.form.get("inputNumeroDO")
-    dataDiarioOficial = request.form.get("inputDataDO")
+    
+    numeroDiarioOficial = request.form.get("inputNumeroDiario")
+    dataDiarioOficial = request.form.get("inputDataDiario")
+    
     observacao = request.form.get("inputObservacao")
-    numeroCasaCivil = request.form.get("")
-    dataCasaCivil = request.form.get("inputDataOficio")
-    numOficio = request.form.get("inputNumOficio")
-    dataOficio = request.form.get("inputDataOficio")
-    cargoOrigem = request.form.get("inputCargoOrigem")
-    cargoCadastro = request.form.get("inputCargoCadastro")
-    lotacaoOrigem = request.form.get("inputLotacaoOrigem")
-    lotacaoCadastro = request.form.get("inputLotacaoCadastro")
-    cpf = request.form.get("inputCpf")
-    nome = request.form.get("inputNome")
+    
+    numCasaCivil = request.form.get("inputNumCasaCivil")
+    dataCasaCivil = request.form.get("inputDataCasaCivil")
+    
+    
+    #  # Se não tiver vínculo cadastrado, usa o vínculo de origem
+    # if vinculos_cadastrado:
+    #     vinculo_final = vinculos_cadastrado[0]  # pega o primeiro da lista
+    # else:
+    #     vinculo_final = vinculoOrigem
+
+        
+    
+    
     # cadastroNovo = request.form.get("inputCadastroNovo") # Hidden Input
-    dataRetorno = request.form.get("inputDataRetorno")
 
     try:
         # Faz a requisição POST para a API
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao', headers={"Content-Type": "application/json"}, json={
-            "vinculo": vinculo,                                          # vinculo do servidor
+            "vinculoOrigem":vinculoOrigem,                                          # vinculos,vinculo do servidor
+            "vinculoCadastrado":vinculoCadastrado,
             "dataInicio": dataInicio,                                    # data de inicio da cessao
             "dataFim": dataFim,                                          # data de fim da cessao
             "origem": origem,                                            # de onde o servidor vem
@@ -105,22 +129,21 @@ def cadastrar_cessao():
             "atoNumero": atoNumero,                                      # numero do ato
             "atoData": atoData,                                          # data do Documento
             "ato": ato,                                                  # se é decreto, oficil, despacho
-            "numeroAtoretorno": numeroAtoRetorno,                                           # numero do Ato do retorno
-            "atoRetorno": atoRetorno,                                                 # ato retorno se é Cessao ou Ressarcimento, se o servidor está em outro lugar ou conosco
-            "dataRetorno": dataRetorno,                                                # data do Retorno
-            "processoRetorno":processoRetorno,                                            # numero do Processo de Retorno
+            "numeroAtoretorno": numeroAtoRetorno,                        # numero do Ato do retorno
+            "tipoAtoRetorno": tipoAtoRetorno,                            # ato retorno se é Cessao ou Ressarcimento, se o servidor está em outro lugar ou conosco
+            "dataRetorno": dataAtoRetorno,                               # data do Retorno
+            "tipoCessao": tipoCessao,
+            "processoRetorno":processoRetorno,                           # numero do Processo de Retorno
             "numeroProcessoCessao": processoCessao,                      # numero do Processo da Cessão Pagamento na folha (acredito que precisa colocar no dados cessao )
-            # "numeroProcessoRessarcimento": processoRessarcimento,        # numero do Processo do Ressarcimento (acredito que precisa colocar no dados cessao )
+            # "numeroProcessoRessarcimento": processoRessarcimento,      # numero do Processo do Ressarcimento (acredito que precisa colocar no dados cessao )
             "numeroDiarioOficial": numeroDiarioOficial,                  # numero do diario Oficial
             "dataDiarioOficial": dataDiarioOficial,                      # data do Diario Oficial
             "observacao": observacao,                                    # observação
-            "numeroCasaCivil":numeroCasaCivil,                                          # numero da Casa civel
-            "dataCasaCivil":dataCasaCivil,                                            # data da casa civil
-            "numOficio": numOficio,                                      # numero do oficil  
-            "dataOficio": dataOficio,                                    # data do oficil
-            "cargoExternoOrigem": cargoOrigem,                           # cargo de origem
-            "cargoCadastro": cargoCadastro,                              # cargo de cadastro
+            "numCasaCivil":numCasaCivil,                                 # numero da Casa civel
+            "dataCasaCivil":dataCasaCivil,                               # data da casa civil
+            "cargoOrigem": cargoOrigem,                           # cargo de origem
             "lotacaoOrigem": lotacaoOrigem,                              # lotação de origem
+            "cargoCadastro": cargoCadastro,                              # cargo de cadastro
             "lotacaoCadastro": lotacaoCadastro,                          # lotação de cadastro
             "cpf": cpf,                                                  # cpf
             "nome": nome,                                                # nome
@@ -163,6 +186,8 @@ def buscar_dados_servidor(cpf):
     data = response.json()
 
     return data
+
+
 
 
 
