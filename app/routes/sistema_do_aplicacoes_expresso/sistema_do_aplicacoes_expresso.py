@@ -1,3 +1,5 @@
+import pandas as pd
+
 from flask_wtf import FlaskForm
 from wtforms import FileField, SubmitField
 from wtforms.validators import DataRequired
@@ -32,7 +34,10 @@ def cadastro_pagamento_especial():
     if request.method == "POST":
         if excel_file.validate_on_submit():
             file = excel_file.file.data
-            iniciar_bot_pagamento_especial(file)
+            pDADO_df = pd.read_excel(file, sheet_name="pDADO", dtype=str)
+            PDADO_df_filtered = pDADO_df.query("envio_rhnet != 'ENVIADO'")
+            
+            iniciar_bot_pagamento_especial(PDADO_df_filtered)
 
         else:
             error = f"{excel_file.errors["file"][0]}"
