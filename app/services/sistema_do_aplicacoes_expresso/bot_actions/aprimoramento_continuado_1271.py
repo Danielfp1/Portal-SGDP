@@ -1,0 +1,295 @@
+import os
+import logging
+import pandas as pd
+
+from selenium.webdriver.common.by import By
+from selenium import webdriver
+from selenium.common.exceptions import NoSuchElementException
+
+from app.utils.selenium_utils import iniciar_firefox, click, switch_to_frame, click_on_invisible_element, send_keys, select_option
+from app.utils.expresso_utils import realizar_login
+from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
+from .base import iniciar_bot_expresso, nav_pagamento_especial
+
+def iniciar_bot_pagamento_especial(excel_file, numero_diario_oficial: int, inicio_da_folha: str, data_pub_diario: str) -> bool:
+    servidor_index = 0
+    qt_servidor = len(excel_file.index)
+
+    # Inicia o navegador e loga na conta
+    driver = iniciar_bot_expresso()
+    # Navega para a aba de pagamentos especiais
+    nav_pagamento_especial(driver)
+
+    while servidor_index < qt_servidor:
+        servidor = excel_file.iloc[servidor_index].to_dict()
+        servidor_index = servidor_index + 1
+
+        servidor_ocorrencia = Servidor_ocorrencia(
+            controle = servidor.get("Controle"),
+            controle_2 = servidor.get("Controle2"),
+            ref = servidor.get("REF"),
+            vinculo = servidor.get("Vinculo"),
+            cpf = servidor.get("CPF"),
+            cpf_ponto = servidor.get("CPFponto"),
+            servidor = servidor.get("Servidor"),
+            cargo = servidor.get("Cargo"),
+            dt_admissao = servidor.get("DtAdmissao"),
+            dtdo = servidor.get("DtDO"),
+            dt_ocorrencia = servidor.get("DtOcorrencia"),
+            ferias = servidor.get("FERIAS INDENIZADAS"),
+            acerto_13 = servidor.get("13Acerto"),
+            ferias_indenizadas_avos = servidor.get("1/3 Férias Indenizadas - VI - Avos"),
+            ferias_indenizadas_valor = servidor.get("1/3 Férias Indenizadas - VI - Valor"),
+            bonus = servidor.get("Bonus"),
+            bonus_perc = servidor.get("BonusPerc"),
+            envio_goiasprev = servidor.get("Envio GoiasPrev"),
+            goiasprev_folha = servidor.get("GoiasPrev Folha"),
+            obs = servidor.get("Obs"),
+            id_sql_servidor = servidor.get("idsqlServidor"),
+            id_sql_vinculo = servidor.get("idsqlVinculo"),
+            grupo_cargo = servidor.get("GrupoCargo"),
+            ano = servidor.get("ANO"),
+            mes = servidor.get("MÊS"),
+            historico_rhnet = servidor.get("historico_rhnet"),
+            envio_rhnet = servidor.get("envio_rhnet"),
+            envio_data = servidor.get("envio_rehnet_data"),
+        )
+        #       Ocorrências
+        # 909 -> retirar ali ############### Pronto ######################################## Testado
+        # 1271 -> retirar aprimoramento #### Pronto ######################################## Testado
+        # 510 -> 13 ######################## Informações - check ########################### Testado
+        # 404 -> Férias indenizadas ######## Informações - check ########################### Obs. Checar "Informações"
+        # 613 -> FI_VI ##################### Valor parcela - check ######################### Obs. Checar Rubrica
+        # 146 -> adic férias ############### Rubrica & Valores Mensais das devoluções ###### Obs. Checar preencher Rubrica e Valores Mensais das Devoluções
+        # = = = = = =
+        # Devoluções:
+            # 879 -> Checar com ela; ausente registro
+            # 1041 -> Checar com ela; ausente registro
+            # 1068 -> gee ################## Informações - check ########################## Obs. Checar Informações
+            # 1067 -> grat ################# Pronto ####################################### Testado
+            # 0997 -> 997 ################## Pronto ####################################### Testado
+            # 1007 -> aprim ################ Decisão Judicial ############################# Testado - Obs. Checar o Número/Tipo Judicial
+
+        codigo_ocorrencia = 909
+        CODIGO_DIARIO_OFICIAL = 52
+        # ==================================
+        numerador_fracao = 1
+        denominador_fracao = 1
+        percentual = "1,0000" # Formato: 4 números após a vírgula 1,0000 == 10000
+        multiplicador = "150,0000" # Mesmo formato acima
+        valor_parcela = "1,00" # Formato: 2 números após a vírgula 1,00 == 1
+        numero_processo = "1042"
+        tipo_ordem = "Provisória"
+        numero_parcelas = 1
+
+        # Seleciona o tipo de ocorrência a fazer ||| Código Ocorrência
+        selecionar_ocorrencia(driver, codigo_ocorrencia)
+        # Preenche os dados genéricos; comum entre todos os pagamentos || Código Ocorrência; Data Ínicio Folha; Data Término Pagamento
+        """
+        Idêntico para -> 909, 1007, 1067, 1068, 1271
+        Data Término não modificável -> 613, 510, 404
+        Não modifica nenhum e adiciona Número de parcelas -> 146
+        """
+        preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, codigo_ocorrencia, inicio_da_folha, "02032026", numero_parcelas)
+        # Preenche os dados do diploma legal || 52; Número do Diário Oficial
+        """
+        Idêntico para todos os códigos de ocorrências
+        """
+        preencher_diploma_legal(driver, CODIGO_DIARIO_OFICIAL, numero_diario_oficial, data_pub_diario)
+        # Preenche os dados Informações
+        """
+        510, 404, 1068
+        """
+        if codigo_ocorrencia in (510, 404, 1068):
+            preencher_informacoes(driver, numerador_fracao, denominador_fracao, percentual, multiplicador)
+        # Preenche os dados Rubrica (Valor da Parcela 1/3 Férias Indenizadas)
+        """"
+        613
+        """
+        if codigo_ocorrencia == 613:
+            preencher_rubrica_valor_parcela(driver, valor_parcela)
+        # Preenche os dados Decisão Judicial
+        """
+        1007
+        """
+        if codigo_ocorrencia == 1007:
+            preencher_decisao_judicial(driver, numero_processo, tipo_ordem)
+    
+        # Preenche o campo de "Histórico" || obs
+        preencher_historico(driver, servidor_ocorrencia.obs)
+        
+
+def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia) -> bool:
+    #       Ocorrências
+    # 909 -> retirar ali ############### Pronto
+    # 1271 -> retirar aprimoramento #### Pronto
+    # 510 -> 13 ######################## Informações - check
+    # 404 -> Férias indenizadas ######## Informações - check
+    # 613 -> FI_VI ##################### Valor parcela - check
+    # 146 -> adic férias ############### Rubrica & Valores Mensais das devoluções
+    # = = = = = =
+    # Devoluções:
+        # 879 -> Checar com ela; ausente registro
+        # 1041 -> Checar com ela; ausente registro
+        # 1068 -> gee ################## Informações - check
+        # 1067 -> grat ################# Pronto
+        # 0997 -> 997 ################## Pronto
+        # 1007 -> aprim ################ Decisão Judicial
+
+    click(driver, (By.XPATH, "/html/body/form/center/table/tbody/tr[1]/td[2]/input[2]"))
+    # Salva o contexto atual
+    janela_original = driver.current_window_handle
+    # Muda para o pop-up
+    for _ in driver.window_handles:
+        if _ != janela_original:
+            driver.switch_to.window(_)
+            break
+
+    # Seleciona a ocorrência no pop-up
+    # codigo_ocorrencia = str(codigo_ocorrencia)
+    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{codigo_ocorrencia}']"))
+    click(driver, (By.XPATH, "/html/body/form/center/input"))
+    driver.switch_to.window(janela_original)
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+
+def preencher_vinculo_datas(driver: webdriver, cpf, vinculo, codigo_ocorrencia, inicio_da_folha, termino_pagamento, numero_parcelas) -> bool:
+    """
+    Preenche o vínculo e as datas "Data de Início Pagamento" e "Data de Término Pagamento" na página. Preenche o "Número de Parcelas". Utilizado por todos os códigos.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        codigo_diploma (int): Código do Diploma Legal.
+        numero_diario_oficial (str): Número do Diário Oficial.
+        data_publicacao_diario (str): Data de publicação do Diário Oficial.
+
+    Returns:
+        bool: Indica se a seção foi preenchida com sucesso.
+    """
+    # Website auto formata, enviar formatado duplica o formato e quebra o cpf_serv
+    send_keys(driver, (By.NAME, "CPF"), cpf, check_value=False)
+    click(driver, (By.NAME, "Consultar"))
+    select_option(driver, (By.NAME, "codVinculo"), option_value=vinculo)
+
+    # Idêntico para -> 909, 1007, 1067, 1068, 1271
+    # Data Término não modificável -> 613, 510, 404, 146
+    # Não modifica nenhum e adiciona Número de parcelas -> 146
+    if codigo_ocorrencia != 146:
+        send_keys(driver, (By.NAME, "diaInicioPagamento"), f"{inicio_da_folha[0:2]}")
+        send_keys(driver, (By.NAME, "mesInicioPagamento"), f"{inicio_da_folha[2:4]}")
+        send_keys(driver, (By.NAME, "anoInicioPagamento"), f"{inicio_da_folha[4:]}")
+
+        # 909 e 1271 ficam com a "Data de Término Pagamento" em brano
+        if codigo_ocorrencia not in (146, 404, 510, 613, 909, 1271):
+            send_keys(driver, (By.NAME, "diaFimPagamento"), f"{termino_pagamento[0:2]}")
+            send_keys(driver, (By.NAME, "mesFimPagamento"), f"{termino_pagamento[2:4]}")
+            send_keys(driver, (By.NAME, "anoFimPagamento"), f"{termino_pagamento[4:]}")
+    else:
+        send_keys(driver, (By.NAME, "numrParcelas"), str(numero_parcelas))
+
+
+def preencher_diploma_legal(driver: webdriver, codigo_diploma, numero_diario_oficial, data_publicacao_diario) -> bool:
+    """
+    Preenche a seção "Diploma Legal" na página. Utilizado por todos os códigos.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        codigo_diploma (int): Código do Diploma Legal.
+        numero_diario_oficial (str): Número do Diário Oficial.
+        data_publicacao_diario (str): Data de publicação do Diário Oficial.
+
+    Returns:
+        bool: Indica se a seção foi preenchida com sucesso.
+    """
+    _codigo_diploma = str(codigo_diploma)
+
+    click(driver, (By.XPATH, "/html/body/form/center/table[2]/tbody/tr[2]/td[2]/input[2]"))
+    # Salva o contexto atual
+    janela_original = driver.current_window_handle
+    # Muda para o pop-up
+    for _ in driver.window_handles:
+        if _ != janela_original:
+            driver.switch_to.window(_)
+            break
+
+    send_keys(driver, (By.NAME, "filtroGridRh"), _codigo_diploma)
+    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='codg_{_codigo_diploma}']"))
+    click(driver, (By.XPATH, "//input[@class='botao' and @value='ok']"))
+
+    driver.switch_to.window(janela_original)
+    switch_to_frame(driver, (By.NAME, "principal"))
+
+    send_keys(driver, (By.NAME, "numDiplomaLegal"), str(numero_diario_oficial))
+    send_keys(driver, (By.NAME, "diaDL"), data_publicacao_diario[0:2])
+    send_keys(driver, (By.NAME, "mesDL"), data_publicacao_diario[2:4])
+    send_keys(driver, (By.NAME, "anoDL"), data_publicacao_diario[4:])
+
+
+def preencher_informacoes(driver, numerador_fracao = None, denominador_fracao = None, percentual = None, multiplicador = None) -> bool:
+    """
+    Preenche a seção "Informações" na página. Utilizado pelo 510, 404, 1068.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        numerador_fracao (str): Numerador Fração. Tenta preencher apenas se um valor for passado.
+        denominador_fracao (str): Denominador Fração. Tenta preencher apenas se um valor for passado.
+        percentual (str): Percentual. Tenta preencher apenas se um valor for passado.
+        multiplicador (str): Multiplicador. Tenta preencher apenas se um valor for passado.
+
+    Returns:
+        bool: Indica se a seção foi preenchida com sucesso.
+    """
+    if numerador_fracao is not None: send_keys(driver, (By.NAME, "txtNumeradorFracao"), str(numerador_fracao))
+    if denominador_fracao is not None: send_keys(driver, (By.NAME, "txtDenominadorFracao"), str(denominador_fracao))
+    if percentual is not None: send_keys(driver, (By.NAME, "txtPercentual"), str(percentual))
+    if multiplicador is not None: send_keys(driver, (By.NAME, "txtMultiplicador"), str(multiplicador))
+
+
+def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str) -> bool:
+    """
+    Preenche a seção "Rubrica" na página, Valor da Parcela. Utilizado pelo 613.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        valor_parcela (str): Valor da Parcela.
+
+    Returns:
+        bool: Indica se a seção foi preenchida com sucesso.
+    """
+    send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), str(valor_parcela), clear_field=False)
+
+
+def preencher_decisao_judicial(driver: webdriver, numero_processo: str, tipo_ordem: str) -> bool:
+    """
+    Preenche a seção "Decisão Judicial" na página. Utilizado pelo 1007.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        numero_processo (str): Número do processo.
+        tipo_ordem (srt): Tipo da Ordem Judicial ("Definifitva" ou "Provisória")
+
+    Returns:
+        bool: Indica se a seção foi preenchida com sucesso.
+    """
+    send_keys(driver, (By.NAME, "numProcesso"), numero_processo)
+    if (tipo_ordem == "Definitiva"):
+        select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="D")
+    if (tipo_ordem == "Provisória"):
+        select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="P")
+
+   
+def preencher_historico(driver: webdriver, historico_obs: str) -> bool:
+    """
+    Preenche o campo "Histórico" na página. Utilizado por todos os códigos.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        historico_obs (str): Histórico a ser adicionado ao servidor (Obervação no pDADOS)
+
+    Returns:
+        bool: Indica se o campo foi preenchido com sucesso.
+    """
+    # Alguns códigos de ocorrências dão reload na página na primeira interação, resultando em StaleElementReferenceException
+    # O click consome o reload para evitar o erro de ser gerado no send_keys
+    send_keys(driver, (By.NAME, "historico"), "")
+    send_keys(driver, (By.NAME, "historico"), historico_obs)
