@@ -40,10 +40,13 @@ class ProcessosGoiasprev(db.Model):
     processo:                       Mapped[int] = mapped_column(String(255)) # Número do processo.
     data_publicacao:                Mapped[date] = mapped_column() # Data de autuação do processo.
     portaria:                       Mapped[str] = mapped_column(String(255)) # Observação sobre o processo.
-    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
-    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"))
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"))
+    paralisado:                     Mapped[bool] = mapped_column(server_default=db.false()) # Coluna para controlar se o processo está devido ou não
+    observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação a respeito do registro
+    classficacao:                   Mapped[Optional[str]] = mapped_column(String(20), server_default='A inserir') # Classificação da aposentadoria (Invalidez, Incapacidade, Compulsória, Voluntária e Judicial)
+    atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
+    criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
