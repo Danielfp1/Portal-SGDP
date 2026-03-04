@@ -10,10 +10,17 @@
 
     <div style="display: flex; align-items: center; justify-content: center; margin: 1rem 0rem 1rem 0rem;">
         <form method="POST" action="{{ url_for('sistema_do_aplicacoes_expresso.cadastro_pagamento_especial') }}" enctype="multipart/form-data">
-            {{ excel_file.hidden_tag() }}
-            {{ excel_file.file.label }}</br>
-            {{ excel_file.file() }}</br>
-            {{ excel_file.submit() }}
+            {{ pagamento_especial.excel_file.hidden_tag() }}
+            {{ pagamento_especial.excel_file.file.label }}</br>
+            {{ pagamento_especial.excel_file.file() }}</br>
+            {{ pagamento_especial.diario_oficial.hidden_tag() }}
+            {{ pagamento_especial.diario_oficial.numero_diario.label }}</br>
+            {{ pagamento_especial.diario_oficial.numero_diario() }}</br>
+            {{ pagamento_especial.diario_oficial.data_pub_diario.label }}</br>
+            {{ pagamento_especial.diario_oficial.data_pub_diario() }}</br></br>
+            {{ pagamento_especial.diario_oficial.inicio_folha.label }}</br>
+            {{ pagamento_especial.diario_oficial.inicio_folha() }}</br>
+            {{ pagamento_especial.submit() }}
         </form>
     </div>
 

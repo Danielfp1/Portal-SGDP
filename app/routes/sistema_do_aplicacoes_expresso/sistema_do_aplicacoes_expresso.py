@@ -7,8 +7,8 @@ from flask_wtf.file import FileAllowed, FileRequired
 from flask import Blueprint, render_template, request, flash
 
 from ...utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
-from ...services.sistema_do_aplicacoes_expresso.bots.aprimoramento_continuado_1271 import iniciar_bot_pagamento_especial
-from ...models.sistema_do_aplicacoes_expresso.Excel_file import Excel_file
+from ...services.sistema_do_aplicacoes_expresso.bot_actions.aprimoramento_continuado_1271 import iniciar_bot_pagamento_especial
+from ...templates.sistema_do_aplicacoes_expresso.cadastro_pagamento_especial.forms.home_forms import Pagamento_especial
 
 sistema_do_aplicacoes_expresso = Blueprint("sistema_do_aplicacoes_expresso", __name__)
 
@@ -29,23 +29,26 @@ def home_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Desenvolvedor")
 def cadastro_pagamento_especial():
-    excel_file = Excel_file()
+    pagamento_especial = Pagamento_especial()
 
     if request.method == "POST":
-        if excel_file.validate_on_submit():
-            file = excel_file.file.data
-            pDADO_df = pd.read_excel(file, sheet_name="pDADO", dtype=str)
-            PDADO_df_filtered = pDADO_df.query("envio_rhnet != 'ENVIADO'")
-            
-            iniciar_bot_pagamento_especial(PDADO_df_filtered)
-
+        validar_form_status, validar_form_erros = Pagamento_especial.validate_pagamento_especial(pagamento_especial)
+        if validar_form_status != True:
+            flash(f"{validar_form_erros}", "error")
         else:
-            error = f"{excel_file.errors["file"][0]}"
-            flash(f"{error}", "error")
+            num_diario_oficial = pagamento_especial.diario_oficial.numero_diario.data
+            data_pub_diario = pagamento_especial.diario_oficial.data_pub_diario.raw_data
+            data_pub_diario = data_pub_diario[0][8:] + data_pub_diario[0][5:7] + data_pub_diario[0][0:4]
+            file = pagamento_especial.excel_file.file.data
 
+            pDADO_df = pd.read_excel(file, sheet_name="pDADO", dtype=str)
+            pDADO_df_filtered = pDADO_df.query("envio_rhnet == 'ENVIAR'")
+            
+            inicio_da_folha = "01032026"
+            iniciar_bot_pagamento_especial(pDADO_df_filtered, num_diario_oficial, inicio_da_folha, data_pub_diario)
 
     return render_template("sistema_do_aplicacoes_expresso/cadastro_pagamento_especial/cadastro_pagamento_especial.html",
-                           excel_file=excel_file)
+                           pagamento_especial=pagamento_especial)
 
 
 
