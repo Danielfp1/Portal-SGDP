@@ -28,7 +28,8 @@ class Servidor_ocorrencia:
             mes,
             historico_rhnet,
             envio_rhnet,
-            envio_data
+            envio_data,
+            num_diario_oficial
             ):
         self.controle = controle
         self.controle_2 = controle_2
@@ -58,6 +59,7 @@ class Servidor_ocorrencia:
         self.historico_rhnet = historico_rhnet
         self.envio_rhnet = envio_rhnet
         self.envio_data = envio_data
+        self.num_diario_oficial = num_diario_oficial
 
     @property
     def cpf(self):
