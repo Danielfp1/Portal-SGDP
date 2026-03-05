@@ -1,6 +1,7 @@
 import os
 import logging
 import pandas as pd
+import time
 
 from selenium.webdriver.common.by import By
 from selenium import webdriver
@@ -11,77 +12,112 @@ from app.utils.expresso_utils import realizar_login
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
 from .base import iniciar_bot_expresso, nav_pagamento_especial
 
-def iniciar_bot_pagamento_especial(excel_file, numero_diario_oficial: int, inicio_da_folha: str, data_pub_diario: str) -> bool:
+def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
+    pRH_df = pd.read_excel(file, sheet_name="pRH", dtype=str)
+    pDADO_df = pd.read_excel(file, sheet_name="pDADO", dtype=str)
+    pDADO_df_filtered = pDADO_df.query("envio_rhnet == 'ENVIAR'")
+
     servidor_index = 0
-    qt_servidor = len(excel_file.index)
+    qt_servidor = len(pDADO_df_filtered.index)
 
     # Inicia o navegador e loga na conta
     driver = iniciar_bot_expresso()
     # Navega para a aba de pagamentos especiais
     nav_pagamento_especial(driver)
 
-    while servidor_index < qt_servidor:
-        servidor = excel_file.iloc[servidor_index].to_dict()
-        servidor_index = servidor_index + 1
+    # Inclui todos os servidores marcados como "ENVIAR" e retorna o resultado para ser gravado no Excel
+    try:
+        while servidor_index < qt_servidor:
+            servidor = pDADO_df_filtered.iloc[servidor_index].to_dict()
 
-        servidor_ocorrencia = Servidor_ocorrencia(
-            controle = servidor.get("Controle"),
-            controle_2 = servidor.get("Controle2"),
-            ref = servidor.get("REF"),
-            vinculo = servidor.get("Vinculo"),
-            cpf = servidor.get("CPF"),
-            cpf_ponto = servidor.get("CPFponto"),
-            servidor = servidor.get("Servidor"),
-            cargo = servidor.get("Cargo"),
-            dt_admissao = servidor.get("DtAdmissao"),
-            dtdo = servidor.get("DtDO"),
-            dt_ocorrencia = servidor.get("DtOcorrencia"),
-            ferias = servidor.get("FERIAS INDENIZADAS"),
-            acerto_13 = servidor.get("13Acerto"),
-            ferias_indenizadas_avos = servidor.get("1/3 Férias Indenizadas - VI - Avos"),
-            ferias_indenizadas_valor = servidor.get("1/3 Férias Indenizadas - VI - Valor"),
-            bonus = servidor.get("Bonus"),
-            bonus_perc = servidor.get("BonusPerc"),
-            envio_goiasprev = servidor.get("Envio GoiasPrev"),
-            goiasprev_folha = servidor.get("GoiasPrev Folha"),
-            obs = servidor.get("Obs"),
-            id_sql_servidor = servidor.get("idsqlServidor"),
-            id_sql_vinculo = servidor.get("idsqlVinculo"),
-            grupo_cargo = servidor.get("GrupoCargo"),
-            ano = servidor.get("ANO"),
-            mes = servidor.get("MÊS"),
-            historico_rhnet = servidor.get("historico_rhnet"),
-            envio_rhnet = servidor.get("envio_rhnet"),
-            envio_data = servidor.get("envio_rehnet_data"),
-        )
-        #       Ocorrências
-        # 909 -> retirar ali ############### Pronto ######################################## Testado
-        # 1271 -> retirar aprimoramento #### Pronto ######################################## Testado
-        # 510 -> 13 ######################## Informações - check ########################### Testado
-        # 404 -> Férias indenizadas ######## Informações - check ########################### Obs. Checar "Informações"
-        # 613 -> FI_VI ##################### Valor parcela - check ######################### Obs. Checar Rubrica
-        # 146 -> adic férias ############### Rubrica & Valores Mensais das devoluções ###### Obs. Checar preencher Rubrica e Valores Mensais das Devoluções
-        # = = = = = =
-        # Devoluções:
-            # 879 -> Checar com ela; ausente registro
-            # 1041 -> Checar com ela; ausente registro
-            # 1068 -> gee ################## Informações - check ########################## Obs. Checar Informações
-            # 1067 -> grat ################# Pronto ####################################### Testado
-            # 0997 -> 997 ################## Pronto ####################################### Testado
-            # 1007 -> aprim ################ Decisão Judicial ############################# Testado - Obs. Checar o Número/Tipo Judicial
+            servidor_ocorrencia = Servidor_ocorrencia(
+                controle = servidor.get("Controle"),
+                controle_2 = servidor.get("Controle2"),
+                ref = servidor.get("REF"),
+                vinculo = servidor.get("Vinculo"),
+                cpf = servidor.get("CPF"),
+                cpf_ponto = servidor.get("CPFponto"),
+                servidor = servidor.get("Servidor"),
+                cargo = servidor.get("Cargo"),
+                dt_admissao = servidor.get("DtAdmissao"),
+                dtdo = servidor.get("DtDO"),
+                dt_ocorrencia = servidor.get("DtOcorrencia"),
+                ferias = servidor.get("FERIAS INDENIZADAS"),
+                acerto_13 = servidor.get("13Acerto"),
+                ferias_indenizadas_avos = servidor.get("1/3 Férias Indenizadas - VI - Avos"),
+                ferias_indenizadas_valor = servidor.get("1/3 Férias Indenizadas - VI - Valor"),
+                bonus = servidor.get("Bonus"),
+                bonus_perc = servidor.get("BonusPerc"),
+                envio_goiasprev = servidor.get("Envio GoiasPrev"),
+                goiasprev_folha = servidor.get("GoiasPrev Folha"),
+                obs = servidor.get("Obs"),
+                id_sql_servidor = servidor.get("idsqlServidor"),
+                id_sql_vinculo = servidor.get("idsqlVinculo"),
+                grupo_cargo = servidor.get("GrupoCargo"),
+                ano = servidor.get("ANO"),
+                mes = servidor.get("MÊS"),
+                historico_rhnet = servidor.get("historico_rhnet"),
+                envio_rhnet = servidor.get("envio_rhnet"),
+                envio_data = servidor.get("envio_rehnet_data"),
+                num_diario_oficial = servidor.get("num_DO")
+            )
 
-        codigo_ocorrencia = 909
-        CODIGO_DIARIO_OFICIAL = 52
-        # ==================================
-        numerador_fracao = 1
-        denominador_fracao = 1
-        percentual = "1,0000" # Formato: 4 números após a vírgula 1,0000 == 10000
-        multiplicador = "150,0000" # Mesmo formato acima
-        valor_parcela = "1,00" # Formato: 2 números após a vírgula 1,00 == 1
-        numero_processo = "1042"
-        tipo_ordem = "Provisória"
-        numero_parcelas = 1
+            pRH_df = pRH_df.query(f"cod == '{servidor_ocorrencia.vinculo}'")
+            #ocorrencia_codigo = 
 
+            # codigo_ocorrencia = 909
+            # CODIGO_DIARIO_OFICIAL = 52
+            # # ==================================
+            # numerador_fracao = 1
+            # denominador_fracao = 1
+            # percentual = "1,0000" # Formato: 4 números após a vírgula 1,0000 == 10000
+            # multiplicador = "150,0000" # Mesmo formato acima
+            # valor_parcela = "1,00" # Formato: 2 números após a vírgula 1,00 == 1
+            # numero_processo = "1042"
+            # tipo_ordem = "Provisória"
+            # numero_parcelas = 1
+
+            status = realizar_inclusoes_aposentadoria(driver, servidor_ocorrencia, inicio_da_folha, servidor_ocorrencia.dtdo, servidor_ocorrencia.num_diario_oficial,\
+                                                     codigo_ocorrencia,\
+                                                     num_parcelas,\
+                                                     valor_parcela,\
+                                                     multiplicador, # == fracao
+                                                    )
+            # Marca o status na DataFrame; "SUCCESS" ou "ERROR"
+            pDADO_df_filtered.iloc[servidor_index, 26] = status
+
+            while not driver.find_elements(By.NAME, "Consultar"):
+                time.sleep(1)
+            servidor_index = servidor_index + 1
+    except Exception as e:
+        logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
+    finally:
+        # Grava o estado final da DataFrame
+        with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
+            pDADO_df_filtered.to_excel(excel_writer=writer, sheet_name="pDADO", index=False)
+
+        
+def realizar_inclusoes_aposentadoria(driver, servidor_ocorrencia, inicio_da_folha, dt_diario_oficial, num_diario_oficial,\
+                                     codigo_ocorrencia,\
+                                     # perguntar da onde vem o num_parcelas; sempre 1?
+                                     num_parcelas,\
+                                     multiplicador,\
+                                     valor_parcela,
+                                     numerador_fracao = None, denominador_fracao = None, percentual = None,
+                                     num_processo = None, tipo_ordem = None,
+                                     codigo_diario_oficial = 52
+                                    ):
+    #       Ocorrências
+    # 909 -> retirar ali ############### Pronto ######################################## Testado
+    # 1271 -> retirar aprimoramento #### Pronto ######################################## Testado
+    # 510 -> 13 ######################## Informações - check ########################### Testado
+    # 404 -> Férias indenizadas ######## Informações - check ########################### Obs. Checar "Informações"
+    # 613 -> FI_VI ##################### Valor parcela - check ######################### Obs. Checar Rubrica
+    # 146 -> adic férias ############### Rubrica & Valores Mensais das devoluções ###### Obs. Checar preencher Rubrica e Valores Mensais das Devoluções
+    # = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+
+
+    try:
         # Seleciona o tipo de ocorrência a fazer ||| Código Ocorrência
         selecionar_ocorrencia(driver, codigo_ocorrencia)
         # Preenche os dados genéricos; comum entre todos os pagamentos || Código Ocorrência; Data Ínicio Folha; Data Término Pagamento
@@ -90,12 +126,12 @@ def iniciar_bot_pagamento_especial(excel_file, numero_diario_oficial: int, inici
         Data Término não modificável -> 613, 510, 404
         Não modifica nenhum e adiciona Número de parcelas -> 146
         """
-        preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, codigo_ocorrencia, inicio_da_folha, "02032026", numero_parcelas)
+        preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, codigo_ocorrencia, inicio_da_folha, "02032026", num_parcelas)
         # Preenche os dados do diploma legal || 52; Número do Diário Oficial
         """
         Idêntico para todos os códigos de ocorrências
         """
-        preencher_diploma_legal(driver, CODIGO_DIARIO_OFICIAL, numero_diario_oficial, data_pub_diario)
+        preencher_diploma_legal(driver, codigo_diario_oficial, num_diario_oficial, dt_diario_oficial)
         # Preenche os dados Informações
         """
         510, 404, 1068
@@ -112,12 +148,17 @@ def iniciar_bot_pagamento_especial(excel_file, numero_diario_oficial: int, inici
         """
         1007
         """
-        if codigo_ocorrencia == 1007:
-            preencher_decisao_judicial(driver, numero_processo, tipo_ordem)
+        # if codigo_ocorrencia == 1007:
+            # preencher_decisao_judicial(driver, num_processo, tipo_ordem)
     
         # Preenche o campo de "Histórico" || obs
         preencher_historico(driver, servidor_ocorrencia.obs)
-        
+        # Marca como concluído no Excel
+        return "INSERIDO"
+    except Exception as e:
+        logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
+        return "ERROR"
+
 
 def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia) -> bool:
     #       Ocorrências
