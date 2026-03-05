@@ -84,7 +84,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Cadastro de Processos'] = '1.2.2'
+    app.config['Sistema de Cadastro de Processos'] = '1.2.3'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.0'
@@ -95,7 +95,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
-    app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
 
 
@@ -111,7 +111,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
-    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
+    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/aposentadoria')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
@@ -127,7 +127,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
-    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/desativado_sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
@@ -392,7 +392,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
-
+    from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
 
 def configure_db(app) -> None:
     """
