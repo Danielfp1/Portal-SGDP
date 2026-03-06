@@ -38,6 +38,8 @@ class RegistroInteressados(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
+    tipo_aposentadoria:             Mapped[str] = mapped_column(String(255)) # Tipo de aposentadoria do interessado.
+
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
