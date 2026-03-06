@@ -33,7 +33,7 @@ def menu():
         servidor_id = session["servidor"]["id"]
 
         response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
+            f"https://sgdp.educacao.go.gov.br/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
         )
         
         cartoes_permitidos = []
