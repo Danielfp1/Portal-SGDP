@@ -83,15 +83,17 @@
 
     {# Tabela de processos #}
     <div class="table-responsive my-3">
-        {# ADICIONADA A CLASSE 'tabela-customizada' AQUI #}
         <table class="table table-striped table-bordered tabela-customizada">
             <thead class="container">
                 <tr class="row-cols-auto">
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Data Autuação</th>
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">Data Envio</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Unidade</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Assunto</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Processo</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Interessados</th>
+                    <!-- NOVA COLUNA DE CPF AQUI -->
+                    <th scope="col" class="fw-semibold text-center align-middle col-1">CPF</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Marcadores</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Observação</th>
                     <th scope="col" class="fw-semibold text-center align-middle col-1">Ações</th>
@@ -101,25 +103,72 @@
             <tbody>
                 {% if processos|length == 0 %}
                     <tr>
-                        <td colspan="8" class="text-center">Nenhum processo encontrado.</td>
+                        <!-- Atualizado colspan para 10 -->
+                        <td colspan="10" class="text-center">Nenhum processo encontrado.</td>
                     </tr>
                 {% else %}
                     {% for processo in processos %}
-                            {# --- UPDATED ROW STRUCTURE --- #}
                             <tr class="linha-processo {% if processo.is_novo %}table-primary{% endif %}" 
                                 data-data-autuacao="{{ processo.data_autuacao }}"
                                 data-is-novo="{{ 'true' if processo.is_novo else 'false' }}">
                                 
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.data_autuacao }}</td>
+                                
+                                {# --- LÓGICA DA DATA DE ENVIO (JINJA) --- #}
+                                {% set tem_data_manual = processo.data_envio_preenchida and processo.data_envio_preenchida != '' and processo.data_envio_preenchida != 'None' %}
+                                {% set data_envio_exibicao = processo.data_envio_preenchida if tem_data_manual else (processo.data_envio if processo.data_envio else '') %}
+                                {% set data_para_edicao = processo.data_envio_preenchida if tem_data_manual else '' %}
+                                {% set cor_data_envio = 'text-primary fw-bold' if tem_data_manual else 'text-muted' %}
+                                {% set title_tooltip = 'Data preenchida manualmente (Clique para editar)' if tem_data_manual else 'Data original do SEI (Clique para editar)' %}
+                                
+                                <td class="text-center align-middle py-0">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <!-- O atributo data-original-sei guarda a data original para caso o usuário limpe o campo -->
+                                        <small id="span_data_envio_{{ processo.numero_processo }}" 
+                                               data-original-sei="{{ processo.data_envio if processo.data_envio else '' }}"
+                                               class="{{ cor_data_envio }}" 
+                                               title="{{ title_tooltip }}" 
+                                               style="cursor: pointer; transition: opacity 0.2s;"
+                                               onmouseover="this.style.opacity='0.7'"
+                                               onmouseout="this.style.opacity='1'"
+                                               onclick="editarDataEnvio('{{ processo.numero_processo }}', '{{ data_para_edicao }}')">
+                                            {{ data_envio_exibicao }}
+                                        </small>
+                                        <button type="button" class="btn btn-sm btn-link text-decoration-none ms-1 p-0" 
+                                                onclick="editarDataEnvio('{{ processo.numero_processo }}', '{{ data_para_edicao }}')" 
+                                                title="Editar Data de Envio">
+                                            <i class="bi bi-pencil-square text-secondary"></i>
+                                        </button>
+                                    </div>
+                                </td>
+
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.sub_unidade }}</td>
                                 <td class="align-middle py-1" style="min-width: 100px;">{{ processo.descricao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">{{ processo.numero_processo }}</td>
                                 <td class="align-middle py-1" style="min-width: 200px;">{{ processo.interessados }}</td>
+                                
+                                <!-- NOVA CÉLULA: EXIBIÇÃO DO CPF NA TABELA -->
+                                <td class="text-center align-middle py-1">
+                                    {% if processo.cpf_registrado %}
+                                        <span class="badge bg-success" style="font-size: 0.85rem;">{{ processo.cpf_registrado }}</span>
+                                    {% else %}
+                                        <span class="text-muted small fst-italic"></span>
+                                    {% endif %}
+                                </td>
+
                                 <td class="align-middle py-1" style="min-width: 150px;">{{ processo.marcadores }}</td>
                                 <td class="align-middle py-0">{{ processo.observacao }}</td>
                                 <td class="text-center align-middle text-nowrap py-0">
+                                    <!-- BOTÃO ATUALIZADO COM OS NOVOS PARÂMETROS -->
                                     <button type="button" class="btn px-3 py-0 btn-primary bg-custom-green-1 border-0" 
-                                        onclick='setDocumentoItem({{ processo.numero_processo|tojson }}, {{ processo.interessados|tojson }}, {{ processo.sub_unidade|tojson }})'
+                                        onclick='setDocumentoItem(
+                                            {{ processo.numero_processo|tojson }}, 
+                                            {{ processo.interessados|tojson }}, 
+                                            {{ processo.sub_unidade|tojson }},
+                                            {{ processo.cpf_registrado|default("")|tojson }},
+                                            {{ processo.tipo_aposentadoria|default("")|tojson }},
+                                            {{ processo.vinculo_id_registrado|default("")|tojson }}
+                                        )'
                                         title="Criar Documento" 
                                         data-bs-toggle="modal" 
                                         data-bs-target="#modalCriarDocumento">
