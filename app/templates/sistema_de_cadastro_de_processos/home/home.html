@@ -25,6 +25,23 @@
 
     {# --- SEARCH BAR (Keep hidden inputs for JS to read/update) --- #}
     <form class="input-group my-3 gap-2" id="mainSearchForm" action="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page') }}" method="GET">
+
+        {# NOVO: FILTRO DE UNIDADE #}
+        <select id="jsFiltroUnidade" name="filtro_unidade" class="form-select border-secondary" style="max-width: 180px;">
+            <option value="">Todas as Unidades</option>
+            {% for und in unidades_disponiveis %}
+                <option value="{{ und }}" {% if filtro_unidade == und %}selected{% endif %}>{{ und }}</option>
+            {% endfor %}
+        </select>
+
+        {# SWITCH NOVOS #}
+        <div class="input-group-text bg-white border-secondary">
+            <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="jsCheckNovos" name="filtro_novos" value="true" {% if filtro_novos == 'true' %}checked{% endif %}>
+                <label class="form-check-label small fw-bold text-danger" for="jsCheckNovos">Novos</label>
+            </div>
+        </div>
+
         {# FILTROS DE DATA (Selects diretos) #}
         <select id="jsFiltroAno" name="filtro_ano" class="form-select border-secondary" style="max-width: 110px;">
             <option value="">Ano</option>
@@ -37,14 +54,6 @@
         <select id="jsFiltroDia" name="filtro_dia" class="form-select border-secondary d-none" style="max-width: 90px;">
             <option value="">Dia</option>
         </select>
-
-        {# SWITCH NOVOS #}
-        <div class="input-group-text bg-white border-secondary">
-            <div class="form-check form-switch m-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="jsCheckNovos" name="filtro_novos" value="true" {% if filtro_novos == 'true' %}checked{% endif %}>
-                <label class="form-check-label small fw-bold text-danger" for="jsCheckNovos">Novos</label>
-            </div>
-        </div>
 
         {# CAMPO DE BUSCA #}
         <input type="text" class="form-control border-secondary" placeholder="Pesquisar Processo ou Interessado" name="query" value="{% if query %}{{ query }}{% endif %}">

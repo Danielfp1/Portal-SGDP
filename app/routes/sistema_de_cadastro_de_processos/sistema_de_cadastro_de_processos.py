@@ -179,6 +179,7 @@ def aposentadoria_page():
     filtro_mes = request.args.get('filtro_mes', default='', type=str)
     filtro_dia = request.args.get('filtro_dia', default='', type=str)
     filtro_novos = request.args.get('filtro_novos', default='', type=str)
+    filtro_unidade = request.args.get('filtro_unidade', default='', type=str)
 
     try:
         servidor_id = session["servidor"]["id"]
@@ -198,7 +199,8 @@ def aposentadoria_page():
             filtro_ano=filtro_ano,
             filtro_mes=filtro_mes,
             filtro_dia=filtro_dia,
-            filtro_novos=filtro_novos
+            filtro_novos=filtro_novos,
+            filtro_unidade=filtro_unidade
         )
 
         if resultado.get("status") == "error":
@@ -214,6 +216,7 @@ def aposentadoria_page():
         exibir_botao_corset = False
     
     filtros_disponiveis = processos_data.get("filtros_disponiveis", {})
+    unidades_disponiveis = processos_data.get("unidades_disponiveis", [])
 
     # 3. Pass filters back to template
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
@@ -229,13 +232,15 @@ def aposentadoria_page():
         exibir_btn_atualizar_html=exibir_btn_atualizar_html,
 
         # Passa explicitamente para o template
-        filtros_disponiveis=filtros_disponiveis, 
+        filtros_disponiveis=filtros_disponiveis,
+        unidades_disponiveis=unidades_disponiveis,
 
         # FILTERS
         filtro_ano=filtro_ano,
         filtro_mes=filtro_mes,
         filtro_dia=filtro_dia,
-        filtro_novos=filtro_novos
+        filtro_novos=filtro_novos,
+        filtro_unidade=filtro_unidade
     )
 
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---

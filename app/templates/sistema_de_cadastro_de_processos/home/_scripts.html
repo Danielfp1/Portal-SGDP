@@ -21,7 +21,8 @@
         document.body.appendChild(spinnerOverlay);
         function showLoading() { spinnerOverlay.classList.remove('d-none'); }
 
-        // 2. REFERÊNCIAS (Elementos já existem no HTML agora)
+        // 2. REFERÊNCIAS
+        const selectUnidade = document.getElementById('jsFiltroUnidade');
         const selectAno = document.getElementById('jsFiltroAno');
         const selectMes = document.getElementById('jsFiltroMes');
         const selectDia = document.getElementById('jsFiltroDia');
@@ -31,6 +32,7 @@
 
         // 3. RECUPERAR VALORES ATUAIS (Para marcar selected)
         const urlParams = new URLSearchParams(window.location.search);
+        const currentUnidade = urlParams.get('filtro_unidade') || '';
         const currentAno = urlParams.get('filtro_ano') || '';
         const currentMes = urlParams.get('filtro_mes') || '';
         const currentDia = urlParams.get('filtro_dia') || '';
@@ -63,22 +65,23 @@
             }
         }
 
-        // 5. VISIBILIDADE DO BOTÃO LIMPAR
-        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value) {
+        // 5. VISIBILIDADE DO BOTÃO LIMPAR (CORRIGIDO AQUI)
+        // Adicionado o 'currentUnidade' na verificação
+        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value || currentUnidade) {
             btnLimpar.classList.remove('d-none');
         }
 
         // 6. EVENTOS
         
+        if (selectUnidade) {
+            selectUnidade.addEventListener('change', function() {
+                showLoading();
+                mainForm.submit();
+            });
+        }
+
         // Ao mudar Ano: Limpa Mês/Dia e Submete
         selectAno.addEventListener('change', function() {
-            // Como são selects normais, precisamos limpar os valores dos filhos manualmente antes do submit
-            // Mas como o form vai recarregar, basta garantir que eles não enviem lixo.
-            // O jeito mais fácil é setar value="" nos selects filhos, mas eles já vão sumir no reload.
-            // O importante é que a URL gerada tenha filtro_mes=""
-            
-            // Truque: Desabilitar os filhos para não serem enviados na URL se o pai mudou?
-            // Não, melhor: Setar value vazio neles.
             selectMes.value = "";
             selectDia.value = "";
             showLoading();
@@ -96,6 +99,7 @@
 
         // Botão Limpar
         btnLimpar.addEventListener('click', function() {
+            if (selectUnidade) selectUnidade.value = "";
             selectAno.value = "";
             selectMes.value = "";
             selectDia.value = "";
