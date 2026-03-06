@@ -7,7 +7,7 @@ from flask_wtf.file import FileAllowed, FileRequired
 from flask import Blueprint, render_template, request, flash
 
 from ...utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
-from ...services.sistema_do_aplicacoes_expresso.bot_actions.aprimoramento_continuado_1271 import iniciar_bot_pagamento_especial
+from ...services.sistema_do_aplicacoes_expresso.bot_actions.aprimoramento_continuado_1271 import iniciar_bot_pagamentos_especiais
 from ...templates.sistema_do_aplicacoes_expresso.cadastro_pagamento_especial.forms.home_forms import Pagamento_especial
 
 sistema_do_aplicacoes_expresso = Blueprint("sistema_do_aplicacoes_expresso", __name__)
@@ -36,16 +36,13 @@ def cadastro_pagamento_especial():
         if validar_form_status != True:
             flash(f"{validar_form_erros}", "error")
         else:
+            file = pagamento_especial.excel_file.file.data
             num_diario_oficial = pagamento_especial.diario_oficial.numero_diario.data
             data_pub_diario = pagamento_especial.diario_oficial.data_pub_diario.raw_data
             data_pub_diario = data_pub_diario[0][8:] + data_pub_diario[0][5:7] + data_pub_diario[0][0:4]
-            file = pagamento_especial.excel_file.file.data
-
-            pDADO_df = pd.read_excel(file, sheet_name="pDADO", dtype=str)
-            pDADO_df_filtered = pDADO_df.query("envio_rhnet == 'ENVIAR'")
-            
             inicio_da_folha = "01032026"
-            iniciar_bot_pagamento_especial(pDADO_df_filtered, num_diario_oficial, inicio_da_folha, data_pub_diario)
+            
+            iniciar_bot_pagamentos_especiais(file, inicio_da_folha)
 
     return render_template("sistema_do_aplicacoes_expresso/cadastro_pagamento_especial/cadastro_pagamento_especial.html",
                            pagamento_especial=pagamento_especial)
