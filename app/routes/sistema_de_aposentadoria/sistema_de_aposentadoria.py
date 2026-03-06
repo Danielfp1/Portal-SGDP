@@ -26,14 +26,14 @@ sistema_de_aposentadoria_blueprint = Blueprint('sistema_de_aposentadoria', __nam
 
 @sistema_de_aposentadoria_blueprint.route("/")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="DESATIVADO Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do sistema de aposentadoria.
     """
 
     # Busca o nível de acesso do usuário para esse sistema
-    nivel_acesso = get_nivel_acesso_usuario("Sistema de Aposentadoria")
+    nivel_acesso = get_nivel_acesso_usuario("DESATIVADO Sistema de Aposentadoria")
 
     # Renderiza a página
     return render_template("sistema_de_aposentadoria/home/home.html", hide_btn_voltar=True, nivel_acesso=nivel_acesso)
@@ -41,7 +41,7 @@ def home_page():
 
 @sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="DESATIVADO Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page():
     """
     Rota para a página de cálculo de carga horária do sistema de aposentadoria.
@@ -67,7 +67,7 @@ def calcular_carga_horaria_page():
 
 @sistema_de_aposentadoria_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="DESATIVADO Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.

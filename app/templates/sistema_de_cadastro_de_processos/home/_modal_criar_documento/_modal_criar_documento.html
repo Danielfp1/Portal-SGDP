@@ -60,6 +60,23 @@
 
                         </div>
 
+                        <!-- NOVO: Grupo Tipo Aposentadoria (Escondido por padrão) -->
+                        <div id="container_tipo_apo_modal" class="d-flex align-items-center gap-2 d-none">
+                            <label for="tipo_aposentadoria_doc" class="form-label fw-bold mb-0 text-nowrap" style="font-size: 0.875rem;">Tipo:</label>
+                            <select class="form-select" id="tipo_aposentadoria_doc" style="width: 140px; height: 32px; padding: 4px 8px; font-size: 0.875rem;">
+                                <option value="" selected disabled>Selecione...</option>
+                                <option value="Voluntária">Voluntária</option>
+                                <option value="Invalidez">Invalidez</option>
+                                <option value="Incapacidade">Incapacidade</option>
+                                <option value="Compulsória">Compulsória</option>
+                            </select>
+                        </div>
+
+                        <!-- NOVO: Botão Salvar (Escondido por padrão) -->
+                        <button type="button" id="btn_salvar_registro_modal" class="btn btn-sm btn-success d-none" style="height: 32px;" onclick="salvarRegistroModal()">
+                            <i class="bi bi-save"></i> Salvar
+                        </button>
+
                     </div>
 
                     <!-- Botão Fechar -->

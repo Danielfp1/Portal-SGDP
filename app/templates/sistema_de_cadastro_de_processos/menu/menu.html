@@ -18,7 +18,7 @@
     {# Usa os padrões (bg_color='white') #}
     {% if 'aposentadoria' in cartoes_permitidos %}
         {{ option(
-            "Aposentadoria", 
+            "Processos SEI", 
             url_for('sistema_de_cadastro_de_processos.aposentadoria_page')
         ) }}
     {% endif %}
@@ -27,7 +27,7 @@
     {# Passamos a cor de fundo como 8º argumento #}
     {% if 'goiasprev' in cartoes_permitidos %}
         {{ option(
-            "Goiasprev", 
+            "Goiasprev WEB", 
             url_for('sistema_de_cadastro_de_processos.goiasprev_page'),
             "card_goiasprev.svg",   
             100,                    
@@ -35,6 +35,24 @@
             "#1C4116",              
             "3px",
             "#97E29F"               
+        ) }}
+    {% endif %}
+
+    {# CARD 3: FOLHA #}
+    {# Usa os padrões (bg_color='white') #}
+    {% if 'gefop' in cartoes_permitidos %}
+        {{ option(
+            "GEFOP", 
+            url_for('sistema_de_cadastro_de_processos.aposentadoria_page')
+        ) }}
+    {% endif %}
+
+    {# CARD 4: GEMOS #}
+    {# Usa os padrões (bg_color='white') #}
+    {% if 'gemos' in cartoes_permitidos %}
+        {{ option(
+            "GEMOS", 
+            url_for('sistema_de_cadastro_de_processos.aposentadoria_page')
         ) }}
     {% endif %}
 

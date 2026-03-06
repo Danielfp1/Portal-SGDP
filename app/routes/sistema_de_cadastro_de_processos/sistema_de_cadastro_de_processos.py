@@ -23,7 +23,7 @@ sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_p
 
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def menu():
     """
     Menu Principal: Consulta API para saber quais cards mostrar.
@@ -64,7 +64,7 @@ def menu():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/goiasprev", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def goiasprev_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -168,7 +168,7 @@ def goiasprev_buscar_servidor_proxy(cpf):
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/aposentadoria", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def aposentadoria_page():
     # 1. Capture Params
     query = request.args.get('query', default='', type=str)
@@ -186,7 +186,7 @@ def aposentadoria_page():
         exibir_botao_corset = servidor_id in ids_permitidos_corset
         ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
@@ -241,7 +241,7 @@ def aposentadoria_page():
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_unidades_modal():
     """
     Rota chamada pelo JavaScript do Modal para listar as unidades.
@@ -272,7 +272,7 @@ def portal_get_unidades_modal():
 # --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
 @sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def executar_atualizacao_sei():
     """
     Rota chamada quando o usuário clica em "Confirmar" no modal.
@@ -302,7 +302,7 @@ def executar_atualizacao_sei():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo():
     """
     Rota para criar um processo (Chama a API).
@@ -355,7 +355,7 @@ def home_page_criar_processo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_marcar_processo_como_excluido():
     """
     Rota para excluir um processo (Chama a API).
@@ -388,7 +388,7 @@ def home_page_marcar_processo_como_excluido():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo_buscar_vinculos():
     cpf = request.get_json().get("cpf")
     if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
@@ -410,7 +410,7 @@ def home_page_criar_processo_buscar_vinculos():
 
 @sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
     try:
         data = request.get_json()
@@ -428,7 +428,7 @@ def portal_get_ocorrencias_vinculo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
     # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
@@ -776,8 +776,9 @@ def get_processos_geral():
 @login_requerido()
 def atribuir_processo_sei():
     """
-    1. Chama API Externa para atribuir no SEI.
-    2. Se sucesso, chama API Local para atualizar o banco.
+    1. Se Vínculo preenchido: Consulta API do SEI para pegar Nome e Sigla do Interessado.
+    2. Se Servidor preenchido: Chama API Externa para atribuir no SEI.
+    3. Chama API Local para salvar tudo no banco de dados.
     """
     try:
         data = request.get_json()
@@ -785,53 +786,107 @@ def atribuir_processo_sei():
         id_usuario = data.get("id_usuario") 
         sigla = data.get("sigla")
         unidade_completa = data.get("unidade_id")
+        vinculo_id = data.get("vinculo_id")
+        tipo_aposentadoria = data.get("tipo_aposentadoria") 
 
-        if not processo or not id_usuario or not unidade_completa:
+        if not processo:
             return jsonify({"status": "error", "message": "Dados incompletos."}), 400
+        
+        if not unidade_completa:
+            return jsonify({"status": "error", "message": "Unidade não informada."}), 400
+
+        id_unidade_sei = unidade_completa.split("/")[-1].strip() if "-" in unidade_completa else unidade_completa
+
+        if not id_usuario and not vinculo_id:
+            return jsonify({"status": "error", "message": "Nenhuma ação selecionada (Atribuição ou Vínculo)."}), 400
 
         # Extrai ID da Unidade para o SEI (ex: "15916")
-        id_unidade_sei = ""
-        if "-" in unidade_completa:
-            id_unidade_sei = unidade_completa.split("-")[-1].strip()
-        else:
-            id_unidade_sei = unidade_completa 
-            
-        # 1. Chama API Externa (SEI)
-        payload_api = {
-            "IdUnidade": id_unidade_sei,
-            "ProtocoloProcedimento": processo,
-            "IdUsuario": id_usuario,
-        }
+        id_unidade_sei = unidade_completa.split("-")[-1].strip() if "-" in unidade_completa else unidade_completa 
         
-        resp = requests_session.post(
-            "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
-            json=payload_api,
-            timeout=10
-        )
+        nome_interessado_sei_api = None
+        sigla_interessado_sei_api = None
 
-        if resp.ok:
-            # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
+        # =====================================================================
+        # AÇÃO 1: SE VÍNCULO PREENCHIDO -> BUSCAR DADOS DO INTERESSADO NO SEI
+        # =====================================================================
+        if vinculo_id:
+            payload_consultar = {
+                "IdUnidade": id_unidade_sei,
+                "ProtocoloProcedimento": processo,
+                "SinRetornarAssuntos": "",
+                "SinRetornarInteressados": "S", # <--- Traz a lista de interessados
+                "SinRetornarObservacoes": "",
+                "SinRetornarAndamentoGeracao": "",
+                "SinRetornarAndamentoConclusao": "",
+                "SinRetornarUltimoAndamento": "",
+                "SinRetornarUnidadesProcedimentoAberto": "",
+                "SinRetornarProcedimentosRelacionados": "",
+                "SinRetornarProcedimentosAnexados": ""
+            }
             
-            try:
-                url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+            resp_consultar = requests_session.post(
+                "https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento",
+                json=payload_consultar,
+                timeout=10
+            )
+            
+            if resp_consultar.ok:
+                dados_api = resp_consultar.json().get("data", {})
+                interessados = dados_api.get("Interessados", [])
                 
-                payload_local = {
-                    "processo": processo,
-                    "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
-                    "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
-                }
-                
-                # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
-                requests_session.post(url_local, json=payload_local, timeout=5)
-                
-            except Exception as e:
-                print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
-                # Não retornamos erro aqui pois o principal (SEI) funcionou
+                # Pega o primeiro interessado da lista retornada pelo SEI
+                if interessados and len(interessados) > 0:
+                    primeiro_interessado = interessados[0]
+                    nome_interessado_sei_api = primeiro_interessado.get("Nome")
+                    sigla_interessado_sei_api = primeiro_interessado.get("Sigla")
 
-            return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
-        
-        else:
-            return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
+        # =====================================================================
+        # AÇÃO 2: SE SERVIDOR PREENCHIDO -> ATRIBUIR PROCESSO NO SEI
+        # =====================================================================
+        if id_usuario:
+            payload_atribuir = {
+                "IdUnidade": id_unidade_sei,
+                "ProtocoloProcedimento": processo,
+                "IdUsuario": id_usuario,
+            }
+            
+            resp_atribuir = requests_session.post(
+                "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+                json=payload_atribuir,
+                timeout=10
+            )
+
+            if not resp_atribuir.ok:
+                return jsonify({"status": "error", "message": f"Erro na API SEI (Atribuição): {resp_atribuir.text}"}), resp_atribuir.status_code
+
+        # =====================================================================
+        # AÇÃO 3: SALVAR TUDO NO BANCO DE DADOS LOCAL
+        # =====================================================================
+        try:
+            url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+            
+            payload_local = {
+                "processo": processo,
+                "unidade": unidade_completa,
+                "atribuicao": sigla if id_usuario else None,
+                "vinculo_id": vinculo_id,
+                "tipo_aposentadoria": tipo_aposentadoria,
+                "nome_interessado_sei": nome_interessado_sei_api,   # Veio da API
+                "sigla_interessado_sei": sigla_interessado_sei_api  # Veio da API
+            }
+            
+            dados = requests_session.post(url_local, json=payload_local, timeout=5)
+
+            if dados.ok:
+                logging.info(f"Atualização local bem-sucedida para o processo {processo}.")
+
+            else:
+                logging.error(f"Erro ao atualizar localmente: {dados.status_code} - {dados.text}")
+            
+        except Exception as e:
+            print(f"Erro ao atualizar localmente: {e}")
+ 
+        return jsonify({"status": "success", "message": "Ação realizada com sucesso!"})
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -907,7 +962,6 @@ def listar_usuarios_unidade():
 # Histórico funcional:
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page():
     """
     Rota para a página de cálculo de carga horária do sistema de aposentadoria.
@@ -933,7 +987,7 @@ def calcular_carga_horaria_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+# @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.
@@ -1193,7 +1247,7 @@ def atualizar_ch():
     
 @sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_dados_mainframe():
     try:
         data = request.get_json()
@@ -1208,3 +1262,38 @@ def portal_get_dados_mainframe():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# =================================================================================================================================================================
+# Alterar Data Envio (ProcessosSEI)
+# =================================================================================================================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/atualizar_data_envio", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+# @jwt_required() # Uncomment if your route requires authentication
+def atualizar_data_envio():
+    data = request.get_json()
+    
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_data_envio",
+            json=data
+        )
+        
+        # Retorna a resposta da API de volta para o JavaScript do frontend
+        return jsonify(response.json()), response.status_code
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro de comunicação com a API: {str(e)}"}), 500
+
+
+# ======================================================================
+# Página Folha
+# ======================================================================
+
+
+
+# ======================================================================
+# Página GEMOS
+# ======================================================================

@@ -399,7 +399,7 @@ def atualizar_tabela(tabela_id):
             return redirect(url_for("sistema_de_fcs_e_grat.atualizar_base_por_lote"))
         
         else:
-            flash("Atualização iniciada com sucesso!", "success")
+            flash("Atualização realizada com sucesso!", "success")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
 
