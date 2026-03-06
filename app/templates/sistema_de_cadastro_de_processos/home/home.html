@@ -58,6 +58,15 @@
             <b class="bi bi-x-lg"> Limpar Filtros</b>
         </button>
 
+        {# ========================================== #}
+        {# NOVO: CONTADOR DE PROCESSOS (QUANTITATIVO) #}
+        {# ========================================== #}
+        <div class="d-flex align-items-center ms-auto px-3">
+            <span class="badge bg-light text-primary border border-primary fs-6 py-2">
+                {{ total|default(0) }} registro(s)
+            </span>
+        </div>
+
         {# BOTÕES DE AÇÃO (Mantidos) #}
         {% if exibir_btn_atualizar_html %}
         <button id="btnAtualizarSEI" type="button" 
