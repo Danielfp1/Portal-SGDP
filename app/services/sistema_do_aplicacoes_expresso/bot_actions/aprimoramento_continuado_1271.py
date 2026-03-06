@@ -6,11 +6,16 @@ import time
 from selenium.webdriver.common.by import By
 from selenium import webdriver
 from selenium.common.exceptions import NoSuchElementException
+from decimal import Decimal
 
 from app.utils.selenium_utils import iniciar_firefox, click, switch_to_frame, click_on_invisible_element, send_keys, select_option
 from app.utils.expresso_utils import realizar_login
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
+from ....models.sistema_do_aplicacoes_expresso.Ocorrencia import Ocorrencia
 from .base import iniciar_bot_expresso, nav_pagamento_especial
+
+rubrica = ""
+ocorrencia_rubrica_index = 0
 
 def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
     pRH_df = pd.read_excel(file, sheet_name="pRH", dtype=str)
@@ -62,32 +67,39 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                 num_diario_oficial = servidor.get("num_DO")
             )
 
-            pRH_df = pRH_df.query(f"cod == '{servidor_ocorrencia.vinculo}'")
-            #ocorrencia_codigo = 
+            pRH_df_filtered = pRH_df.query(f"vinculo == '{servidor_ocorrencia.vinculo}'")
+            pRH_df_filtered = pRH_df.query(f"status != 'REALIZADO'")
 
-            # codigo_ocorrencia = 909
-            # CODIGO_DIARIO_OFICIAL = 52
-            # # ==================================
-            # numerador_fracao = 1
-            # denominador_fracao = 1
-            # percentual = "1,0000" # Formato: 4 números após a vírgula 1,0000 == 10000
-            # multiplicador = "150,0000" # Mesmo formato acima
-            # valor_parcela = "1,00" # Formato: 2 números após a vírgula 1,00 == 1
-            # numero_processo = "1042"
-            # tipo_ordem = "Provisória"
-            # numero_parcelas = 1
+            qt_ocorrencias = len(pRH_df_filtered.index)
+            ocorrencia_index = 0
+            while ocorrencia_index < qt_ocorrencias:
+                codigo_ocorrencia = pRH_df_filtered.iloc[ocorrencia_index, 3]
+                multiplicador = pRH_df_filtered.iloc[ocorrencia_index, 7]
+                global rubrica
+                if pRH_df_filtered.iloc[ocorrencia_index, 4] == rubrica:
+                    ocorrencia_index = ocorrencia_index + 1
+                    continue
+                # codigo_ocorrencia = 909
+                # CODIGO_DIARIO_OFICIAL = 52
+                # # ==================================
+                # numerador_fracao = 1
+                # denominador_fracao = 1
+                # percentual = "1,0000" # Formato: 4 números após a vírgula 1,0000 == 10000
+                # multiplicador = "150,0000" # Mesmo formato acima
+                # valor_parcela = "1,00" # Formato: 2 números após a vírgula 1,00 == 1
+                # numero_processo = "1042"
+                # tipo_ordem = "Provisória"
+                # numero_parcelas = 1
+                num_parcelas = "1" # Sempre 1
 
-            status = realizar_inclusoes_aposentadoria(driver, servidor_ocorrencia, inicio_da_folha, servidor_ocorrencia.dtdo, servidor_ocorrencia.num_diario_oficial,\
-                                                     codigo_ocorrencia,\
-                                                     num_parcelas,\
-                                                     valor_parcela,\
-                                                     multiplicador, # == fracao
-                                                    )
-            # Marca o status na DataFrame; "SUCCESS" ou "ERROR"
-            pDADO_df_filtered.iloc[servidor_index, 26] = status
+                status = realizar_inclusoes_aposentadoria(driver=driver, pRH_df_filtered=pRH_df_filtered, servidor_ocorrencia=servidor_ocorrencia, inicio_da_folha=inicio_da_folha, dt_diario_oficial=servidor_ocorrencia.dtdo, num_diario_oficial=servidor_ocorrencia.num_diario_oficial, codigo_ocorrencia=codigo_ocorrencia, num_parcelas=num_parcelas, valor_parcela=servidor_ocorrencia.ferias_indenizadas_valor, multiplicador=multiplicador)
+                # Marca o status na DataFrame; "SUCCESS" ou "ERROR"
+                pDADO_df_filtered.iloc[servidor_index, 26] = status
 
-            while not driver.find_elements(By.NAME, "Consultar"):
-                time.sleep(1)
+                #driver.switch accept
+                ocorrencia_index = ocorrencia_index + 1
+                while not driver.find_elements(By.NAME, "Consultar"):
+                    time.sleep(1)
             servidor_index = servidor_index + 1
     except Exception as e:
         logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
@@ -97,16 +109,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
             pDADO_df_filtered.to_excel(excel_writer=writer, sheet_name="pDADO", index=False)
 
         
-def realizar_inclusoes_aposentadoria(driver, servidor_ocorrencia, inicio_da_folha, dt_diario_oficial, num_diario_oficial,\
-                                     codigo_ocorrencia,\
-                                     # perguntar da onde vem o num_parcelas; sempre 1?
-                                     num_parcelas,\
-                                     multiplicador,\
-                                     valor_parcela,
-                                     numerador_fracao = None, denominador_fracao = None, percentual = None,
-                                     num_processo = None, tipo_ordem = None,
-                                     codigo_diario_oficial = 52
-                                    ):
+def realizar_inclusoes_aposentadoria(driver, pRH_df_filtered, servidor_ocorrencia, inicio_da_folha, dt_diario_oficial, num_diario_oficial, codigo_ocorrencia, num_parcelas, multiplicador, valor_parcela, numerador_fracao = None, denominador_fracao = None, percentual = None, num_processo = None, tipo_ordem = None, codigo_diario_oficial = 52):
     #       Ocorrências
     # 909 -> retirar ali ############### Pronto ######################################## Testado
     # 1271 -> retirar aprimoramento #### Pronto ######################################## Testado
@@ -136,14 +139,20 @@ def realizar_inclusoes_aposentadoria(driver, servidor_ocorrencia, inicio_da_folh
         """
         510, 404, 1068
         """
-        if codigo_ocorrencia in (510, 404, 1068):
+        if codigo_ocorrencia in ("510", "404", "1068"):
             preencher_informacoes(driver, numerador_fracao, denominador_fracao, percentual, multiplicador)
         # Preenche os dados Rubrica (Valor da Parcela 1/3 Férias Indenizadas)
         """"
         613
         """
-        if codigo_ocorrencia == 613:
+        if codigo_ocorrencia == "613":
             preencher_rubrica_valor_parcela(driver, valor_parcela)
+        # Preenche os dados dos valores Mensais das Devoluções
+        """
+        146
+        """
+        if codigo_ocorrencia == "146":
+            preencher_valores_mensais(driver, pRH_df_filtered)
         # Preenche os dados Decisão Judicial
         """
         1007
@@ -215,13 +224,13 @@ def preencher_vinculo_datas(driver: webdriver, cpf, vinculo, codigo_ocorrencia, 
     # Idêntico para -> 909, 1007, 1067, 1068, 1271
     # Data Término não modificável -> 613, 510, 404, 146
     # Não modifica nenhum e adiciona Número de parcelas -> 146
-    if codigo_ocorrencia != 146:
+    if codigo_ocorrencia != "146":
         send_keys(driver, (By.NAME, "diaInicioPagamento"), f"{inicio_da_folha[0:2]}")
         send_keys(driver, (By.NAME, "mesInicioPagamento"), f"{inicio_da_folha[2:4]}")
         send_keys(driver, (By.NAME, "anoInicioPagamento"), f"{inicio_da_folha[4:]}")
 
         # 909 e 1271 ficam com a "Data de Término Pagamento" em brano
-        if codigo_ocorrencia not in (146, 404, 510, 613, 909, 1271):
+        if codigo_ocorrencia not in ("146", "404", "510", "613", "909", "1271"):
             send_keys(driver, (By.NAME, "diaFimPagamento"), f"{termino_pagamento[0:2]}")
             send_keys(driver, (By.NAME, "mesFimPagamento"), f"{termino_pagamento[2:4]}")
             send_keys(driver, (By.NAME, "anoFimPagamento"), f"{termino_pagamento[4:]}")
@@ -261,9 +270,9 @@ def preencher_diploma_legal(driver: webdriver, codigo_diploma, numero_diario_ofi
     switch_to_frame(driver, (By.NAME, "principal"))
 
     send_keys(driver, (By.NAME, "numDiplomaLegal"), str(numero_diario_oficial))
-    send_keys(driver, (By.NAME, "diaDL"), data_publicacao_diario[0:2])
-    send_keys(driver, (By.NAME, "mesDL"), data_publicacao_diario[2:4])
-    send_keys(driver, (By.NAME, "anoDL"), data_publicacao_diario[4:])
+    send_keys(driver, (By.NAME, "diaDL"), data_publicacao_diario[8:10])
+    send_keys(driver, (By.NAME, "mesDL"), data_publicacao_diario[5:7])
+    send_keys(driver, (By.NAME, "anoDL"), data_publicacao_diario[0:4])
 
 
 def preencher_informacoes(driver, numerador_fracao = None, denominador_fracao = None, percentual = None, multiplicador = None) -> bool:
@@ -280,10 +289,11 @@ def preencher_informacoes(driver, numerador_fracao = None, denominador_fracao = 
     Returns:
         bool: Indica se a seção foi preenchida com sucesso.
     """
+    multiplicador = Decimal(multiplicador)
     if numerador_fracao is not None: send_keys(driver, (By.NAME, "txtNumeradorFracao"), str(numerador_fracao))
     if denominador_fracao is not None: send_keys(driver, (By.NAME, "txtDenominadorFracao"), str(denominador_fracao))
     if percentual is not None: send_keys(driver, (By.NAME, "txtPercentual"), str(percentual))
-    if multiplicador is not None: send_keys(driver, (By.NAME, "txtMultiplicador"), str(multiplicador))
+    if multiplicador is not None: send_keys(driver, (By.NAME, "txtMultiplicador"), "{:.4f}".format(multiplicador))
 
 
 def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str) -> bool:
@@ -318,7 +328,76 @@ def preencher_decisao_judicial(driver: webdriver, numero_processo: str, tipo_ord
     if (tipo_ordem == "Provisória"):
         select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="P")
 
-   
+
+def preencher_valores_mensais(driver, pRH_df_filtered):
+                pRH_df_pagamentos = pRH_df_filtered.query(f"cod == '{146}'")
+                global rubrica
+                global ocorrencia_rubrica_index
+                rubrica = pRH_df_pagamentos.iloc[ocorrencia_rubrica_index, 4]
+                pRH_df_rubricas = pRH_df_pagamentos.query(f"rubrica == '{rubrica}'")
+
+                driver.execute_script("""
+                document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
+                chamaRubrica();
+                """)
+                # Salva o contexto atual
+                janela_original = driver.current_window_handle
+                # Muda para o pop-up
+                for _ in driver.window_handles:
+                    if _ != janela_original:
+                        driver.switch_to.window(_)
+                        break
+                send_keys(driver, (By.NAME, "filtroGridRh"), rubrica)
+                click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{rubrica}']"))
+                click(driver, (By.XPATH, "/html/body/form/center[2]/input[1]"))
+                driver.switch_to.window(janela_original)
+                switch_to_frame(driver, (By.NAME, "principal"))
+
+                qt_pagamentos = len(pRH_df_rubricas.index)
+                ocorrencia_index = 0
+                valor_total = 0.00
+                erros = 0
+                while ocorrencia_index < qt_pagamentos:
+                    try:
+                        _ln_ocorrencia = pRH_df_rubricas.iloc[ocorrencia_index].to_dict()
+                        _ocorrencia = Ocorrencia(
+                            chave = _ln_ocorrencia.get("chave"),
+                            vinculo = _ln_ocorrencia.get("vinculo"),
+                            cpf = _ln_ocorrencia.get("cpf"),
+                            cod = _ln_ocorrencia.get("cod"),
+                            rubrica = _ln_ocorrencia.get("rubrica"),
+                            ano = _ln_ocorrencia.get("ano"),
+                            mes = _ln_ocorrencia.get("mes"),
+                            fracao = _ln_ocorrencia.get("fracao"),
+                            valor_informado = _ln_ocorrencia.get("valor_informado"),
+                            status = _ln_ocorrencia.get("status")
+                        )
+
+                        send_keys(driver, (By.NAME, "txtMesCompetencia"), _ocorrencia.mes[0])
+                        send_keys(driver, (By.NAME, "txtAnoCompetencia"), _ocorrencia.ano[0])
+                        send_keys(driver, (By.NAME, "txtValorCompetencia"), _ocorrencia.valor_informado[0], check_value=False)
+
+                        click(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody/tr[4]/td/table/tbody/tr/td/center/input[1]"))
+                        valor_total = valor_total + float(_ocorrencia.valor_informado[0])
+                        status = "INSERIDO"
+                    except Exception as e:
+                        logging.error(f"Erro na inserção de valor mensal. Erro - {e}", "error")
+                        status = "ERROR"
+                        erros = erros + 1
+                    finally:
+                        pRH_df_filtered.iloc[ocorrencia_index, 9] = status
+                        ocorrencia_index = ocorrencia_index + 1
+                        ocorrencia_rubrica_index = ocorrencia_rubrica_index + 1
+                valor_total = str(valor_total)[:-3]+","+str(valor_total)[-2:]
+                # Precisa enviar duas vezes ou retorna StaleElementReference
+                valor_total_input = driver.find_element(By.NAME, "txtValorInformadoRubrica")
+                valor_total_input.click()
+                send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_total, clear_field=False)
+
+                with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
+                    pRH_df_filtered.to_excel(excel_writer=writer, sheet_name="pRH", index=False)
+
+
 def preencher_historico(driver: webdriver, historico_obs: str) -> bool:
     """
     Preenche o campo "Histórico" na página. Utilizado por todos os códigos.
