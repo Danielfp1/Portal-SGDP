@@ -3650,8 +3650,7 @@
                     return;
                 }
 
-                // build date index
-                const dateIndex = {};
+                // Função auxiliar para converter datas
                 function parseToYMD(str) {
                     if (!str) return null;
                     str = String(str).trim();
@@ -3669,32 +3668,85 @@
                     return null;
                 }
 
-                data.lista.forEach(p => {
-                    const ymd = parseToYMD(p.data_autuacao);
-                    if (!ymd) return;
-                    if (!dateIndex[ymd.y]) dateIndex[ymd.y] = {};
-                    if (!dateIndex[ymd.y][ymd.m]) dateIndex[ymd.y][ymd.m] = new Set();
-                    dateIndex[ymd.y][ymd.m].add(ymd.d);
-                });
+                // =================================================================
+                // NOVA LÓGICA: ATUALIZA OS SELECTS DE DATA BASEADO NO FILTRO DE CPF
+                // =================================================================
+                function updateDateDropdowns() {
+                    const selCpf = filtroCpf.value;
+                    const currentY = filtroAno.value;
+                    const currentM = filtroMes.value;
+                    const currentD = filtroDia.value;
 
-                // populate year select
-                const years = Object.keys(dateIndex).sort((a,b)=>b-a);
-                filtroAno.innerHTML = '<option value="" selected>Todos os anos</option>' + years.map(y=>`<option value="${y}">${y}</option>`).join('');
-                filtroMes.innerHTML = '';
-                filtroDia.innerHTML = '';
-                filtroMes.classList.add('d-none');
-                filtroDia.classList.add('d-none');
-                
-                // Check if CPF filter is active to show clear button
-                if (filtroCpf.value) {
-                    btnLimparFiltro.classList.remove('d-none');
-                } else {
-                    btnLimparFiltro.classList.add('d-none');
+                    // 1. Filtra os dados base apenas pelo CPF para descobrir quais datas existem
+                    let baseData = window.LAST_TABLE_DATA;
+                    if (selCpf === 'com_cpf') {
+                        baseData = baseData.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
+                    } else if (selCpf === 'sem_cpf') {
+                        baseData = baseData.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
+                    }
+
+                    // 2. Constrói o índice de datas apenas com os dados filtrados
+                    const dateIndex = {};
+                    baseData.forEach(p => {
+                        const ymd = parseToYMD(p.data_autuacao);
+                        if (!ymd) return;
+                        if (!dateIndex[ymd.y]) dateIndex[ymd.y] = {};
+                        if (!dateIndex[ymd.y][ymd.m]) dateIndex[ymd.y][ymd.m] = new Set();
+                        dateIndex[ymd.y][ymd.m].add(ymd.d);
+                    });
+
+                    // 3. Atualiza o Select de Ano
+                    const years = Object.keys(dateIndex).sort((a,b)=>b-a);
+                    filtroAno.innerHTML = '<option value="" selected>Todos os anos</option>' + years.map(y=>`<option value="${y}">${y}</option>`).join('');
+                    
+                    // Mantém o ano selecionado se ele ainda existir nas novas opções
+                    if (years.includes(currentY)) {
+                        filtroAno.value = currentY;
+                    } else {
+                        filtroAno.value = ''; 
+                    }
+
+                    // 4. Atualiza o Select de Mês
+                    if (filtroAno.value && dateIndex[filtroAno.value]) {
+                        const months = Object.keys(dateIndex[filtroAno.value]).sort();
+                        filtroMes.innerHTML = '<option value="" selected>Todos os meses</option>' + months.map(m=>{
+                            const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+                            const idx = parseInt(m,10)-1;
+                            const label = monthNames[idx] ? `${m} - ${monthNames[idx]}` : m;
+                            return `<option value="${m}">${label}</option>`;
+                        }).join('');
+                        filtroMes.classList.remove('d-none');
+
+                        if (months.includes(currentM)) {
+                            filtroMes.value = currentM;
+                        } else {
+                            filtroMes.value = '';
+                        }
+                    } else {
+                        filtroMes.innerHTML = '';
+                        filtroMes.classList.add('d-none');
+                        filtroMes.value = '';
+                    }
+
+                    // 5. Atualiza o Select de Dia
+                    if (filtroAno.value && filtroMes.value && dateIndex[filtroAno.value][filtroMes.value]) {
+                        const daysSet = Array.from(dateIndex[filtroAno.value][filtroMes.value]).sort();
+                        filtroDia.innerHTML = '<option value="" selected>Todos os dias</option>' + daysSet.map(d=>`<option value="${d}">${d}</option>`).join('');
+                        filtroDia.classList.remove('d-none');
+
+                        if (daysSet.includes(currentD)) {
+                            filtroDia.value = currentD;
+                        } else {
+                            filtroDia.value = '';
+                        }
+                    } else {
+                        filtroDia.innerHTML = '';
+                        filtroDia.classList.add('d-none');
+                        filtroDia.value = '';
+                    }
                 }
-                
-                contadorFiltro.innerText = '';
 
-                // render helper
+                // render helper (Mantido igual)
                 function renderRows(rows) {
                     tbody.innerHTML = '';
                     rows.forEach(p => {
@@ -3779,13 +3831,11 @@
                                 ${tdDataEnvioHTML}
                                 <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
                                 <td class="align-middle busca-interessado"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                                
                                 <td class="align-middle">
                                     <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
                                 </td>
                                 <td class="align-middle">${vinculoHtml}</td>
                                 <td class="align-middle">${selectTipoApoHtml}</td>
-                                
                                 <td class="align-middle">
                                     <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
                                 </td>
@@ -3805,14 +3855,12 @@
                                 ${tdDataEnvioHTML}
                                 <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
                                 <td class="align-middle"><div class="busca-interessado" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                                
                                 <td class="align-middle">
                                     <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
                                 </td>
                                 <td class="align-middle">${vinculoHtml}</td>
                                 <td class="align-middle">${selectTipoApoHtml}</td>
                                 <td class="align-middle fw-bold text-primary buscar-atribuicao">${atribuicaoDisplay}</td>
-                                
                                 <td class="text-center align-middle">
                                     <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', null, '${vinculoId}', '${tipoApoId}', '${primeiroInteressado}', this)" title="Salvar Vínculo">
                                         <i class="bi bi-check-lg"></i>
@@ -3824,16 +3872,23 @@
                     });
                 }
 
-                // filter application (UPDATED TO INCLUDE CPF)
-                function applyDateFilters() {
+                // Aplica todos os filtros na tabela
+                function applyFilters() {
                     const selY = filtroAno.value;
                     const selM = filtroMes.value;
                     const selD = filtroDia.value;
-                    const selCpf = filtroCpf.value; // GET CPF FILTER VALUE
+                    const selCpf = filtroCpf.value;
 
                     let filtrados = window.LAST_TABLE_DATA.slice();
                     
-                    // Date Filters
+                    // 1. Filtro de CPF
+                    if (selCpf === 'com_cpf') {
+                        filtrados = filtrados.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
+                    } else if (selCpf === 'sem_cpf') {
+                        filtrados = filtrados.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
+                    }
+
+                    // 2. Filtros de Data
                     if (selY) filtrados = filtrados.filter(p => {
                         const ymd = parseToYMD(p.data_autuacao);
                         return ymd && ymd.y === selY;
@@ -3847,17 +3902,9 @@
                         return ymd && ymd.d === selD;
                     });
 
-                    // CPF Filter Logic
-                    if (selCpf === 'com_cpf') {
-                        filtrados = filtrados.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
-                    } else if (selCpf === 'sem_cpf') {
-                        filtrados = filtrados.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
-                    }
-
                     renderRows(filtrados);
                     contadorFiltro.innerText = `${filtrados.length} registro${filtrados.length !== 1 ? 's' : ''}`;
 
-                    // Show/Hide Clear Button
                     if (selY || selM || selD || selCpf) {
                         btnLimparFiltro.classList.remove('d-none');
                     } else {
@@ -3865,71 +3912,46 @@
                     }
                 }
 
-                // initial render (all rows)
-                applyDateFilters(); 
+                // Inicialização da Tabela
+                updateDateDropdowns();
+                applyFilters();
 
-                // events
-                filtroAno.onchange = function() {
-                    const y = this.value;
-                    filtroMes.innerHTML = '';
-                    filtroDia.innerHTML = '';
-                    filtroMes.classList.add('d-none');
-                    filtroDia.classList.add('d-none');
-
-                    if (!y) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    const months = Object.keys(dateIndex[y] || {}).sort();
-                    if (months.length === 0) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    filtroMes.innerHTML = '<option value="" selected>Todos os meses</option>' + months.map(m=>{
-                        const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-                        const idx = parseInt(m,10)-1;
-                        const label = monthNames[idx] ? `${m} - ${monthNames[idx]}` : m;
-                        return `<option value="${m}">${label}</option>`;
-                    }).join('');
-
-                    filtroMes.classList.remove('d-none');
-                    applyDateFilters();
-                };
-
-                filtroMes.onchange = function() {
-                    const y = filtroAno.value;
-                    const m = this.value;
-                    filtroDia.innerHTML = '';
-                    filtroDia.classList.add('d-none');
-
-                    if (!m) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    const daysSet = dateIndex[y] && dateIndex[y][m] ? Array.from(dateIndex[y][m]).sort() : [];
-                    if (daysSet.length === 0) { applyDateFilters(); return; }
-
-                    filtroDia.innerHTML = '<option value="" selected>Todos os dias</option>' + daysSet.map(d=>`<option value="${d}">${d}</option>`).join('');
-                    filtroDia.classList.remove('d-none');
-                    applyDateFilters();
-                };
-
-                filtroDia.onchange = function() { applyDateFilters(); };
+                // =================================================================
+                // EVENTOS ATUALIZADOS
+                // =================================================================
                 
-                // NOVO EVENTO: Quando o filtro de CPF mudar
-                filtroCpf.onchange = function() { applyDateFilters(); };
+                // Quando o CPF muda, reconstrói as datas disponíveis e filtra a tabela
+                filtroCpf.onchange = function() { 
+                    updateDateDropdowns(); 
+                    applyFilters(); 
+                };
+
+                // Quando o Ano muda, reseta Mês/Dia, reconstrói as opções e filtra
+                filtroAno.onchange = function() {
+                    filtroMes.value = ''; 
+                    filtroDia.value = '';
+                    updateDateDropdowns(); 
+                    applyFilters();
+                };
+
+                // Quando o Mês muda, reseta Dia, reconstrói as opções e filtra
+                filtroMes.onchange = function() {
+                    filtroDia.value = ''; 
+                    updateDateDropdowns(); 
+                    applyFilters();
+                };
+
+                filtroDia.onchange = function() { 
+                    applyFilters(); 
+                };
 
                 btnLimparFiltro.onclick = function() {
+                    filtroCpf.value = '';
                     filtroAno.value = '';
                     filtroMes.value = '';
                     filtroDia.value = '';
-                    filtroCpf.value = ''; // Reseta o filtro de CPF
-                    filtroMes.classList.add('d-none');
-                    filtroDia.classList.add('d-none');
-                    applyDateFilters(); // Re-aplica os filtros (que agora estão vazios)
+                    updateDateDropdowns(); // Reconstrói com todos os dados
+                    applyFilters();        // Remove os filtros da tabela
                 };
 
             } else {
