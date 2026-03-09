@@ -196,7 +196,6 @@ def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
             }
             
             resp_consultar = requests_session.post(url_consultar, json=payload_consultar)
-            
             if resp_consultar.ok:
                 dados_api = resp_consultar.json().get("data", {})
                 # Passa a unidade_selecionada inteira (ex: "SEDUC/SUAP-06631")
@@ -347,21 +346,28 @@ def mapear_dados_processo(protocolo, dados_api, unidade_alvo):
         unidades_aberto = [unidades_aberto]
         
     if unidades_aberto:
-        # 1. LOOP THROUGH ALL UNITS IN THE LIST
+        alvo_id = ""
+        if unidade_alvo:
+            alvo_id = str(unidade_alvo).split("-")[-1].strip() if "-" in str(unidade_alvo) else str(unidade_alvo).strip()
+            
+        encontrou_unidade_alvo = False
+        outras_unidades = [] # <--- NOVO: Lista para guardar as unidades de origem
+        
         for u in unidades_aberto:
             if not isinstance(u, dict): continue
             
             uni = u.get("Unidade", {})
-            id_unidade_json = uni.get("IdUnidade")
+            id_unidade_json = str(uni.get("IdUnidade", "")).strip()
             
-            try:
-                is_match = int(id_unidade_json) == int(unidade_alvo)
-            except (ValueError, TypeError):
-                is_match = str(id_unidade_json).strip() == str(unidade_alvo).strip()
+            is_match = False
+            if id_unidade_json and alvo_id:
+                try:
+                    is_match = int(id_unidade_json) == int(alvo_id)
+                except ValueError:
+                    is_match = id_unidade_json == alvo_id
             
-            # 2. IF THIS IS THE UNIT WE WANT (e.g., 06631)
             if is_match:
-                # 3. EXTRACT THE DATA
+                encontrou_unidade_alvo = True
                 p["unidade_atual_sei"] = uni.get("Sigla")
                 
                 usuario_attr = u.get("UsuarioAtribuicao")
@@ -373,12 +379,19 @@ def mapear_dados_processo(protocolo, dados_api, unidade_alvo):
                         p["atribuicao"] = str(usuario_attr.get("Nome")).strip()
                     elif usuario_attr.get("IdUsuario") and str(usuario_attr.get("IdUsuario")).strip():
                         p["atribuicao"] = str(usuario_attr.get("IdUsuario")).strip()
-                
-                # 4. STOP LOOKING AT THE REST OF THE LIST
-                break
-
             else:
-                p["unidade_atual_sei"] = unidade_alvo
+                # NOVO: Se não é a nossa unidade, então é a unidade de envio (Ex: SUPVF-12482)
+                sigla_outra = uni.get("Sigla")
+                if sigla_outra:
+                    outras_unidades.append(sigla_outra)
+                
+        if not encontrou_unidade_alvo:
+            primeira_uni = unidades_aberto[0].get("Unidade", {})
+            p["unidade_atual_sei"] = primeira_uni.get("Sigla", unidade_alvo)
+
+        # NOVO: Sobrescreve a unidade de envio com a "outra" unidade onde o processo está aberto
+        # if outras_unidades:
+        #     p["ultimo_andamento_unidade"] = outras_unidades[0]
 
     return p
 
