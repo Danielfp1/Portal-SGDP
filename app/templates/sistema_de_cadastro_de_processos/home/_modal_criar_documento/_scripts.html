@@ -3546,17 +3546,25 @@
         container.classList.remove('d-none');
         tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Carregando dados...</td></tr>';
 
-        // ADD: filtro UI (Ano>Mes>Dia) — será criado/atualizado aqui
+        // ADD: filtro UI (Ano>Mes>Dia + CPF) — será criado/atualizado aqui
         let filtroWrapper = document.getElementById('filtroDataWrapper');
         if (!filtroWrapper) {
             filtroWrapper = document.createElement('div');
             filtroWrapper.id = 'filtroDataWrapper';
             filtroWrapper.className = 'd-flex gap-2 mb-2 align-items-center';
             filtroWrapper.innerHTML = `
-                <div class="small text-muted">Filtrar Data Autuação:</div>
-                <select id="filtroAno" class="form-select form-select-sm" style="width:150px;"></select>
-                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:150px;"></select>
-                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:150px;"></select>
+                <div class="small text-muted">Filtros:</div>
+                <select id="filtroAno" class="form-select form-select-sm" style="width:130px;"></select>
+                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:130px;"></select>
+                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:130px;"></select>
+                
+                <!-- NOVO FILTRO DE CPF -->
+                <select id="filtroCpf" class="form-select form-select-sm ms-2" style="width:130px;">
+                    <option value="">Todos CPFs</option>
+                    <option value="com_cpf">Com CPF</option>
+                    <option value="sem_cpf">Sem CPF</option>
+                </select>
+
                 <button type="button" id="btnLimparFiltroDatas" class="btn btn-sm btn-outline-secondary ms-2 d-none">Limpar</button>
                 <div id="contadorFiltro" class="ms-3 small text-primary fw-bold"></div>
             `;
@@ -3566,6 +3574,7 @@
         const filtroAno = document.getElementById('filtroAno');
         const filtroMes = document.getElementById('filtroMes');
         const filtroDia = document.getElementById('filtroDia');
+        const filtroCpf = document.getElementById('filtroCpf'); // NOVO
         const btnLimparFiltro = document.getElementById('btnLimparFiltroDatas');
         const contadorFiltro = document.getElementById('contadorFiltro');
 
@@ -3574,7 +3583,6 @@
         
         if (MODO_ATUAL === 'pendencias') {
             urlRota = "{{ url_for('sistema_de_cadastro_de_processos.get_processos_sem_atribuicao') }}";
-            // Cabeçalho com Ações e Select (Adicionado Data Envio)
             thead.innerHTML = `
                 <tr>
                     <th style="width: 10%;" class="text-center align-middle">Data Autuação</th>
@@ -3589,7 +3597,6 @@
                 </tr>`;
         } else {
             urlRota = "{{ url_for('sistema_de_cadastro_de_processos.get_processos_geral') }}";
-            // Cabeçalho Simples com Atribuição (Adicionado Data Envio e Ações)
             thead.innerHTML = `
                 <tr>
                     <th style="width: 10%;" class="text-center align-middle">Data Autuação</th>
@@ -3605,7 +3612,7 @@
         }
 
         try {
-            // A. BUSCA USUÁRIOS (Apenas se for Pendências, para popular o select)
+            // A. BUSCA USUÁRIOS
             let opcoesServidoresHTML = '';
             if (MODO_ATUAL === 'pendencias') {
                 try {
@@ -3634,29 +3641,24 @@
             const data = await response.json();
 
             if (data.status === 'success' && Array.isArray(data.lista)) {
-                // cache for filtering
                 window.LAST_TABLE_DATA = data.lista;
-
                 tbody.innerHTML = ''; 
 
                 if (data.lista.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="${MODO_ATUAL === 'pendencias' ? 5 : 4}" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Nenhum processo encontrado.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="${MODO_ATUAL === 'pendencias' ? 9 : 9}" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Nenhum processo encontrado.</td></tr>`;
                     contadorFiltro.innerText = '';
                     return;
                 }
 
-                // build date index { year: { month: Set(days) } }
+                // build date index
                 const dateIndex = {};
                 function parseToYMD(str) {
                     if (!str) return null;
                     str = String(str).trim();
-                    // ISO YYYY-MM-DD
                     const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
                     if (iso) return { y: iso[1], m: iso[2], d: iso[3] };
-                    // BR DD/MM/YYYY
                     const br = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
                     if (br) return { y: br[3], m: br[2], d: br[1] };
-                    // fallback Date
                     const dt = new Date(str);
                     if (!isNaN(dt.getTime())) {
                         const y = dt.getFullYear();
@@ -3682,17 +3684,22 @@
                 filtroDia.innerHTML = '';
                 filtroMes.classList.add('d-none');
                 filtroDia.classList.add('d-none');
-                btnLimparFiltro.classList.add('d-none');
+                
+                // Check if CPF filter is active to show clear button
+                if (filtroCpf.value) {
+                    btnLimparFiltro.classList.remove('d-none');
+                } else {
+                    btnLimparFiltro.classList.add('d-none');
+                }
+                
                 contadorFiltro.innerText = '';
 
-                // render helper
                 // render helper
                 function renderRows(rows) {
                     tbody.innerHTML = '';
                     rows.forEach(p => {
                         const interessadosLimpo = (p.interessados === 'null' || !p.interessados) ? '' : p.interessados;
                         
-                        // --- LÓGICA DA DATA DE ENVIO COM CORES E MODAL VAZIO ---
                         let dataEnvioExibicao = '';
                         let dataParaEdicao = ''; 
                         let corDataEnvio = '';
@@ -3732,13 +3739,11 @@
                         `;
 
                         const tr = document.createElement('tr');
-
-                        // IDs únicos para os inputs desta linha
                         const safeId = p.processo.replace(/[^a-zA-Z0-9]/g, '_');
                         const cpfId = `cpf_${safeId}`;
                         const vinculoId = `vinculo_${safeId}`;
                         const selectId = `select_servidor_${safeId}`;
-                        const tipoApoId = `tipo_apo_${safeId}`; // <--- Novo ID
+                        const tipoApoId = `tipo_apo_${safeId}`; 
                         
                         let primeiroInteressado = "";
                         if (p.interessados && p.interessados !== 'null') {
@@ -3746,7 +3751,6 @@
                             primeiroInteressado = primeiroInteressado.replace(/'/g, "\'"); 
                         }
 
-                        // Lógica de preenchimento automático do CPF e Vínculo
                         let cpfValue = p.cpf_registrado || "";
                         if (cpfValue && cpfValue.length === 11) {
                             cpfValue = cpfValue.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
@@ -3760,11 +3764,11 @@
                                 </select>`;
                         }
 
-                        // Lógica de preenchimento automático do Tipo de Aposentadoria
                         const tiposAposentadoria = ['Voluntária', 'Invalidez', 'Incapacidade', 'Compulsória'];
-                        let optionsTipoApo = '<option value="" selected disabled>Selecione...</option>';
+                        const tipoAposentadoriaAtual = p.tipo_aposentadoria || 'Voluntária';
+                        let optionsTipoApo = '';
                         tiposAposentadoria.forEach(tipo => {
-                            const isSelected = (p.tipo_aposentadoria === tipo) ? 'selected' : '';
+                            const isSelected = (tipoAposentadoriaAtual === tipo) ? 'selected' : '';
                             optionsTipoApo += `<option value="${tipo}" ${isSelected}>${tipo}</option>`;
                         });
                         const selectTipoApoHtml = `<select class="form-select form-select-sm" id="${tipoApoId}" style="min-width: 130px;">${optionsTipoApo}</select>`;
@@ -3778,17 +3782,14 @@
                                 
                                 <td class="align-middle">
                                     <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
-                                    </td>
-                                    <td class="align-middle">${vinculoHtml}</td>
-
-                                <!-- NOVO CAMPO: Tipo Aposentadoria -->
+                                </td>
+                                <td class="align-middle">${vinculoHtml}</td>
                                 <td class="align-middle">${selectTipoApoHtml}</td>
                                 
                                 <td class="align-middle">
                                     <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
                                 </td>
                                 <td class="text-center align-middle">
-                                    <!-- Passando o tipoApoId para a função -->
                                     <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', '${selectId}', '${vinculoId}', '${tipoApoId}', '${primeiroInteressado}', this)" title="Confirmar Ação">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
@@ -3807,16 +3808,12 @@
                                 
                                 <td class="align-middle">
                                     <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
-                                    </td>
-                                    <td class="align-middle">${vinculoHtml}</td>
-                                    
-                                <!-- NOVO CAMPO: Tipo Aposentadoria -->
+                                </td>
+                                <td class="align-middle">${vinculoHtml}</td>
                                 <td class="align-middle">${selectTipoApoHtml}</td>
-
                                 <td class="align-middle fw-bold text-primary buscar-atribuicao">${atribuicaoDisplay}</td>
                                 
                                 <td class="text-center align-middle">
-                                    <!-- Passando o tipoApoId e null no selectId -->
                                     <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', null, '${vinculoId}', '${tipoApoId}', '${primeiroInteressado}', this)" title="Salvar Vínculo">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
@@ -3827,17 +3824,16 @@
                     });
                 }
 
-                // initial render (all rows)
-                renderRows(window.LAST_TABLE_DATA);
-                contadorFiltro.innerText = `${window.LAST_TABLE_DATA.length} registro${window.LAST_TABLE_DATA.length !== 1 ? 's' : ''}`;
-
-                // filter application
+                // filter application (UPDATED TO INCLUDE CPF)
                 function applyDateFilters() {
                     const selY = filtroAno.value;
                     const selM = filtroMes.value;
                     const selD = filtroDia.value;
+                    const selCpf = filtroCpf.value; // GET CPF FILTER VALUE
 
                     let filtrados = window.LAST_TABLE_DATA.slice();
+                    
+                    // Date Filters
                     if (selY) filtrados = filtrados.filter(p => {
                         const ymd = parseToYMD(p.data_autuacao);
                         return ymd && ymd.y === selY;
@@ -3851,9 +3847,26 @@
                         return ymd && ymd.d === selD;
                     });
 
+                    // CPF Filter Logic
+                    if (selCpf === 'com_cpf') {
+                        filtrados = filtrados.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
+                    } else if (selCpf === 'sem_cpf') {
+                        filtrados = filtrados.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
+                    }
+
                     renderRows(filtrados);
                     contadorFiltro.innerText = `${filtrados.length} registro${filtrados.length !== 1 ? 's' : ''}`;
+
+                    // Show/Hide Clear Button
+                    if (selY || selM || selD || selCpf) {
+                        btnLimparFiltro.classList.remove('d-none');
+                    } else {
+                        btnLimparFiltro.classList.add('d-none');
+                    }
                 }
+
+                // initial render (all rows)
+                applyDateFilters(); 
 
                 // events
                 filtroAno.onchange = function() {
@@ -3862,7 +3875,6 @@
                     filtroDia.innerHTML = '';
                     filtroMes.classList.add('d-none');
                     filtroDia.classList.add('d-none');
-                    btnLimparFiltro.classList.add('d-none');
 
                     if (!y) {
                         applyDateFilters();
@@ -3883,7 +3895,6 @@
                     }).join('');
 
                     filtroMes.classList.remove('d-none');
-                    btnLimparFiltro.classList.remove('d-none');
                     applyDateFilters();
                 };
 
@@ -3907,24 +3918,26 @@
                 };
 
                 filtroDia.onchange = function() { applyDateFilters(); };
+                
+                // NOVO EVENTO: Quando o filtro de CPF mudar
+                filtroCpf.onchange = function() { applyDateFilters(); };
 
                 btnLimparFiltro.onclick = function() {
                     filtroAno.value = '';
                     filtroMes.value = '';
                     filtroDia.value = '';
+                    filtroCpf.value = ''; // Reseta o filtro de CPF
                     filtroMes.classList.add('d-none');
                     filtroDia.classList.add('d-none');
-                    btnLimparFiltro.classList.add('d-none');
-                    contadorFiltro.innerText = '';
-                    renderRows(window.LAST_TABLE_DATA);
+                    applyDateFilters(); // Re-aplica os filtros (que agora estão vazios)
                 };
 
             } else {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Erro ao carregar dados.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Erro ao carregar dados.</td></tr>`;
             }
         } catch (error) {
             console.error("Erro geral:", error);
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Erro de conexão.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Erro de conexão.</td></tr>`;
         }
     }
 

@@ -1,7 +1,7 @@
 import os
 import sys
 import logging
-from datetime import datetime
+from datetime import datetime, date
 import time
 
 # Imports do Flask e Banco de Dados
@@ -141,84 +141,248 @@ def enriquecer_processo_individual(p, id_unidade_sei):
 
 def executar_atualizacao_sei_por_unidade_service(unidade_selecionada):
     """
-    Versão OTIMIZADA com ThreadPoolExecutor para chamadas de API paralelas.
+    Versão OTIMIZADA e CORRIGIDA para o Portal.
     """
-
     id_unidade_sei = ""
     if unidade_selecionada and "-" in unidade_selecionada:
         id_unidade_sei = unidade_selecionada.split("-")[-1].strip()
 
     data_hoje = datetime.now().strftime("%d/%m/%Y")
 
-    for unidade in id_unidade_sei:
-        try:
-            logging.info(f"--- Buscando processos do dia {data_hoje} para unidade {unidade} ---")
-            
-            # 1. Call listar_processos
-            url_listar = f"https://sgdp.educacao.go.gov.br/api/sei_api/listar_processos"
-            payload_listar = {
-                "IdUnidade": unidade,
-                "ProtocoloFormatado": "",
-                "DataInicial": "",
-                "DataFinal": data_hoje
+    # REMOVIDO O 'for unidade in id_unidade_sei:' QUE ESTAVA QUEBRANDO O CÓDIGO
+    try:
+        logging.info(f"--- Buscando processos do dia {data_hoje} para unidade {id_unidade_sei} ---")
+        
+        # 1. Call listar_processos
+        url_listar = f"https://sgdp.educacao.go.gov.br/api/sei_api/listar_processos"
+        payload_listar = {
+            "IdUnidade": id_unidade_sei,
+            "ProtocoloFormatado": "",
+            "DataInicial": "",
+            "DataFinal": data_hoje
+        }
+        
+        resp_listar = requests_session.post(url_listar, json=payload_listar)
+        
+        if not resp_listar.ok:
+            logging.error(f"Erro ao listar processos: {resp_listar.status_code} - {resp_listar.text}")
+            return {"status": "error", "message": "Falha ao listar processos no SEI"}
+        
+        protocolos = resp_listar.json().get("data", [])
+        total_protocolos = len(protocolos)
+        logging.info(f"Encontrados {total_protocolos} processos.")
+
+        if not protocolos:
+            return {"status": "success", "message": "Nenhum processo encontrado no SEI hoje."}
+
+        processos_enriquecidos = []
+
+        # 2. Call consultar_procedimento for each protocol
+        url_consultar = f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento"
+        
+        for index, protocolo in enumerate(protocolos, 1):
+            payload_consultar = {
+                "IdUnidade": id_unidade_sei,
+                "ProtocoloProcedimento": protocolo,
+                "SinRetornarAssuntos": "",
+                "SinRetornarInteressados": "S",
+                "SinRetornarObservacoes": "S",
+                "SinRetornarAndamentoGeracao": "S",
+                "SinRetornarAndamentoConclusao": "",
+                "SinRetornarUltimoAndamento": "S",
+                "SinRetornarUnidadesProcedimentoAberto": "S",
+                "SinRetornarProcedimentosRelacionados": "",
+                "SinRetornarProcedimentosAnexados": ""
             }
             
-            resp_listar = requests_session.post(url_listar, json=payload_listar)
+            resp_consultar = requests_session.post(url_consultar, json=payload_consultar)
             
-            if not resp_listar.ok:
-                logging.error(f"Erro ao listar processos: {resp_listar.status_code} - {resp_listar.text}")
-                continue
+            if resp_consultar.ok:
+                dados_api = resp_consultar.json().get("data", {})
+                # Passa a unidade_selecionada inteira (ex: "SEDUC/SUAP-06631")
+                processo_mapeado = mapear_dados_processo(protocolo, dados_api, unidade_selecionada)
+                processos_enriquecidos.append(processo_mapeado)
+            else:
+                logging.error(f"Erro ao consultar protocolo {protocolo}")
             
-            protocolos = resp_listar.json().get("data", [])
-            total_protocolos = len(protocolos)
-            logging.info(f"Encontrados {total_protocolos} processos.")
-
-            if not protocolos:
-                continue
-
-            processos_enriquecidos = []
-
-            # 2. Call consultar_procedimento for each protocol
-            url_consultar = f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento"
+            # Printzim pro cmd
+            print(f"({index}/{total_protocolos}) Processo: {protocolo} - Status: {resp_consultar.status_code}")
             
-            for index, protocolo in enumerate(protocolos, 1):
-                payload_consultar = {
-                    "IdUnidade": unidade,
-                    "ProtocoloProcedimento": protocolo,
-                    "SinRetornarAssuntos": "",
-                    "SinRetornarInteressados": "S",
-                    "SinRetornarObservacoes": "S",
-                    "SinRetornarAndamentoGeracao": "S",
-                    "SinRetornarAndamentoConclusao": "",
-                    "SinRetornarUltimoAndamento": "S",
-                    "SinRetornarUnidadesProcedimentoAberto": "S",
-                    "SinRetornarProcedimentosRelacionados": "",
-                    "SinRetornarProcedimentosAnexados": ""
+        # 3. ENVIA PARA A API LOCAL PARA SALVAR
+        url_api = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/buscar_atualizar_processos"
+        
+        payload = {
+            "unidade": unidade_selecionada,
+            "processos": processos_enriquecidos
+        }
+
+        response = requests_session.post(url_api, json=payload)
+        
+        if response.ok:
+            resp_data = response.json()
+            if resp_data.get('status') == 'success':
+                novos = resp_data.get('novos', 0)
+                atualizados = resp_data.get('atualizados', 0)
+                return {
+                    "status": "success", 
+                    "message": f"{novos} novos, {atualizados} atualizados na unidade {unidade_selecionada}."
                 }
-                
-                resp_consultar = requests_session.post(url_consultar, json=payload_consultar)
-                
-                if resp_consultar.ok:
-                    dados_api = resp_consultar.json().get("data", {})
-                    processo_mapeado = mapear_dados_processo(protocolo, dados_api, unidade)
-                    processos_enriquecidos.append(processo_mapeado)
-                else:
-                    logging.error(f"Erro ao consultar protocolo {protocolo}")
-                
-                # Printzim pro cmd
-                print(f"({index}/{total_protocolos}) Processo: {protocolo} - Status: {resp_consultar.status_code}")
+            else:
+                return {"status": "error", "message": f"Erro na API: {resp_data.get('message')}"}
+        else:
+            return {"status": "error", "message": f"Falha na comunicação com API: {response.status_code}"}
 
+    except Exception as e:
+        logging.error(f"Falha ao processar a unidade {unidade_selecionada}: {e}")
+        return {"status": "error", "message": str(e)}
+
+# ==============================================================================
+# FUNÇÃO 1: MAPEAMENTO DO JSON DO SEI PARA O FORMATO DO BANCO
+# ==============================================================================
+def mapear_dados_processo(protocolo, dados_api, unidade_alvo):
+    
+    # Extract Especificacao directly as you requested
+    especificacao_raw = dados_api.get("Especificacao")
+
+    p = {
+        "processo": protocolo,
+        "atribuicao": None,
+        "anotacao": None,                        
+        "tipo": None,
+        "especificacao": especificacao_raw,                              
+        "prioridade": None,                              
+        "interessados": None,
+        "observacao": None,                         
+        "data": date.today().strftime("%Y-%m-%d"),
+        "unidade_atual_sei": None,
+        "data_autuacao_sei": None,
+        "ultimo_andamento_data": None,
+        "ultimo_andamento_unidade": None,
+    }
+
+    # 1. Prioridade
+    tipo_prioridade = dados_api.get("TipoPrioridade")
+    if tipo_prioridade and isinstance(tipo_prioridade, dict):
+        p["prioridade"] = tipo_prioridade.get("Nome")
+
+    # 2. Observações (This will perfectly fetch "Cuidam os autos...")
+    observacoes = dados_api.get("Observacoes", [])
+    if observacoes:
+        obs_list = []
+        for obs in observacoes:
+            if isinstance(obs, dict) and obs.get("Descricao"):
+                obs_list.append(str(obs.get("Descricao")).strip())
+            elif isinstance(obs, str):
+                obs_list.append(obs.strip())
+        
+        if obs_list:
+            p["observacao"] = " | ".join(obs_list)
+
+    # 3. Anotação (Commented out as requested)
+    # assuntos = dados_api.get("Assuntos", [])
+    # if assuntos:
+    #     assuntos_list = [a.get("Descricao") for a in assuntos if isinstance(a, dict) and a.get("Descricao")]
+    #     if assuntos_list:
+    #         p["anotacao"] = " | ".join(assuntos_list)
+
+    # 4. Unidade Atual e Data Autuação
+    andamento_geracao = dados_api.get("AndamentoGeracao")
+    # if andamento_geracao and andamento_geracao.get("Unidade"):
+    #     p["unidade_atual_sei"] = andamento_geracao["Unidade"].get("Sigla")
+
+    if andamento_geracao and andamento_geracao.get("DataHora"):
+        p["data_autuacao_sei"] = andamento_geracao["DataHora"].split(" ")[0]
+
+    # 5. Último Andamento
+    ultimo_andamento = dados_api.get("UltimoAndamento")
+    if ultimo_andamento:
+        if ultimo_andamento.get("DataHora"):
+            p["ultimo_andamento_data"] = ultimo_andamento["DataHora"].split(" ")[0]
+        if ultimo_andamento.get("Unidade"):
+            p['ultimo_andamento_unidade'] = ultimo_andamento["Unidade"].get("Sigla")
+
+
+    # 7. LÓGICA DE INTERESSADOS (Priority: Nome -> CPF -> Sigla)
+    interessados = dados_api.get("Interessados", [])
+    if interessados:
+        lista_interessados = []
+        for i in interessados:
+            if not isinstance(i, dict): continue
             
-            # 3. Save to Database
-            logging.info("Salvando dados no banco...")
-            resultado_db = atualizar_processos_service(f"SEDUC/SUAP-{unidade}", processos_enriquecidos)
+            valor_final = None
             
-            msg = f"Resultado DB: {resultado_db.get('novos', 0)} novos, {resultado_db.get('atualizados', 0)} atualizados, {resultado_db.get('concluidos', 0)} concluídos."
-            logging.info(msg)
+            # 1st try: Nome (This matches your old logic and your example)
+            nome = i.get("Nome")
+            if nome and str(nome).strip():
+                valor_final = str(nome).strip()
+            
+            # 2nd try: CPF (Fallback if Name is missing)
+            if not valor_final:
+                cpf = i.get("Cpf")
+                if cpf and str(cpf).strip():
+                    valor_final = str(cpf).strip()
+            
+            # 3rd try: Sigla (Fallback if Name and CPF are missing)
+            if not valor_final:
+                sigla = i.get("Sigla")
+                if sigla and str(sigla).strip():
+                    valor_final = str(sigla).strip()
+            
+            if valor_final:
+                lista_interessados.append(valor_final)
+                
+        if lista_interessados:
+            # This joins them exactly as before: \tNAME1\n\tNAME2
+            p["interessados"] = "\n".join([f"\t{val}" for val in lista_interessados])
 
-        except Exception as e:
-            logging.error(f"Falha ao processar a unidade {unidade}: {e}")
+    # 8. Tipo de Processo
+    tipo_proc = dados_api.get("TipoProcedimento")
+    if tipo_proc:
+        p["tipo"] = tipo_proc.get("Nome")
 
+    # 9. Atribuição e Unidade Atual
+    unidades_aberto = dados_api.get("UnidadesProcedimentoAberto", [])
+    
+    if isinstance(unidades_aberto, dict):
+        unidades_aberto = [unidades_aberto]
+        
+    if unidades_aberto:
+        # 1. LOOP THROUGH ALL UNITS IN THE LIST
+        for u in unidades_aberto:
+            if not isinstance(u, dict): continue
+            
+            uni = u.get("Unidade", {})
+            id_unidade_json = uni.get("IdUnidade")
+            
+            try:
+                is_match = int(id_unidade_json) == int(unidade_alvo)
+            except (ValueError, TypeError):
+                is_match = str(id_unidade_json).strip() == str(unidade_alvo).strip()
+            
+            # 2. IF THIS IS THE UNIT WE WANT (e.g., 06631)
+            if is_match:
+                # 3. EXTRACT THE DATA
+                p["unidade_atual_sei"] = uni.get("Sigla")
+                
+                usuario_attr = u.get("UsuarioAtribuicao")
+                if usuario_attr and isinstance(usuario_attr, dict):
+                    sigla = usuario_attr.get("Sigla")
+                    if sigla and str(sigla).strip():
+                        p["atribuicao"] = str(sigla).strip()
+                    elif usuario_attr.get("Nome") and str(usuario_attr.get("Nome")).strip():
+                        p["atribuicao"] = str(usuario_attr.get("Nome")).strip()
+                    elif usuario_attr.get("IdUsuario") and str(usuario_attr.get("IdUsuario")).strip():
+                        p["atribuicao"] = str(usuario_attr.get("IdUsuario")).strip()
+                
+                # 4. STOP LOOKING AT THE REST OF THE LIST
+                break
+
+            else:
+                p["unidade_atual_sei"] = unidade_alvo
+
+    return p
+
+# selenium
     # driver = None
     # try:
     #     logging.info(f"Iniciando atualização para unidade: {unidade_selecionada}")
