@@ -15,15 +15,15 @@ class Excel_file(FlaskForm):
 
 
 class Diario_oficial(FlaskForm):
-    numero_diario = IntegerField(
-        label="Número do Diário Oficial",
-        validators=[validators.input_required()]
-    )
-    data_pub_diario = DateField(
-        label="Data de publicação do Diário Oficial",
-        validators=[validators.DataRequired()],
-        format="%Y-%m-%d"
-    )
+    # numero_diario = IntegerField(
+        # label="Número do Diário Oficial",
+        # validators=[validators.input_required()]
+    # )
+    # data_pub_diario = DateField(
+        # label="Data de publicação do Diário Oficial",
+        # validators=[validators.DataRequired()],
+        # format="%Y-%m-%d"
+    # )
     inicio_folha = DateField(
         label="Data de ínicio da folha",
         validators=[validators.DataRequired()],
@@ -43,10 +43,10 @@ class Pagamento_especial(FlaskForm):
         errors = list()
 
         if form.excel_file.validate(form) and form.diario_oficial.validate(form):
-            if not form.diario_oficial.data_pub_diario.data > date.today() and not form.diario_oficial.inicio_folha.data > date.today():
+            # if not form.diario_oficial.data_pub_diario.data > date.today() and not form.diario_oficial.inicio_folha.data > date.today():
                 return True, "sucesso"
-            else:
-                errors.append("Data de publicação do Diário Oficial ou do Ínicio da folha maior que o dia de hoje.")
+            # else:
+                # errors.append("Data de publicação do Diário Oficial ou do Ínicio da folha maior que o dia de hoje.")
 
         if "excel_file" in form.errors:
             errors.append(f"{form.errors["excel_file"]["file"][0]}")

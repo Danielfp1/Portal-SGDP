@@ -37,10 +37,9 @@ def cadastro_pagamento_especial():
             flash(f"{validar_form_erros}", "error")
         else:
             file = pagamento_especial.excel_file.file.data
-            num_diario_oficial = pagamento_especial.diario_oficial.numero_diario.data
-            data_pub_diario = pagamento_especial.diario_oficial.data_pub_diario.raw_data
-            data_pub_diario = data_pub_diario[0][8:] + data_pub_diario[0][5:7] + data_pub_diario[0][0:4]
-            inicio_da_folha = "01032026"
+            inicio_da_folha = pagamento_especial.diario_oficial.inicio_folha.raw_data
+            inicio_da_folha = inicio_da_folha[0][8:]+inicio_da_folha[0][5:7]+inicio_da_folha[0][0:4]
+            print(inicio_da_folha)
             
             iniciar_bot_pagamentos_especiais(file, inicio_da_folha)
 
