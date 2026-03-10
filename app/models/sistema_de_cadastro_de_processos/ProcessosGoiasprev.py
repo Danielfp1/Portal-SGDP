@@ -45,6 +45,7 @@ class ProcessosGoiasprev(db.Model):
     paralisado:                     Mapped[bool] = mapped_column(server_default=db.false()) # Coluna para controlar se o processo está devido ou não
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação a respeito do registro
     classficacao:                   Mapped[Optional[str]] = mapped_column(String(20), server_default='A inserir') # Classificação da aposentadoria (Invalidez, Incapacidade, Compulsória, Voluntária e Judicial)
+    data_retificacao:               Mapped[Optional[date]] = mapped_column() # Data de retificação do processo.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
