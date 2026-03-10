@@ -2,6 +2,7 @@ import os
 import logging
 import pandas as pd
 import time
+import datetime
 
 from selenium.webdriver.common.by import By
 from selenium import webdriver
@@ -73,121 +74,92 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
             ocorrencia_index = 0
 
             while ocorrencia_index < qt_ocorrencias:
-                # codigo_ocorrencia = pRH_df_filtered.iloc[ocorrencia_index, 3]
-                # multiplicador = pRH_df_filtered.iloc[ocorrencia_index, 7]
-                # global rubrica
-                # if pRH_df_filtered.iloc[ocorrencia_index, 4] == rubrica:
-                    # pRH_df_filtered.iloc[ocorrencia_index, 9] = status
-                    # ocorrencia_index = ocorrencia_index + 1
-                    # continue
-                # num_parcelas = "1" # Sempre 1
-                _ln_ocorrencia = pRH_df_filtered_vinculo.iloc[ocorrencia_index].to_dict()
-                ln_ocorrencia = Ocorrencia(
-                    chave = _ln_ocorrencia.get("chave"),
-                    vinculo = _ln_ocorrencia.get("vinculo"),
-                    cpf = _ln_ocorrencia.get("cpf"),
-                    cod = _ln_ocorrencia.get("cod"),
-                    rubrica = _ln_ocorrencia.get("rubrica"),
-                    ano = _ln_ocorrencia.get("ano"),
-                    mes = _ln_ocorrencia.get("mes"),
-                    fracao = _ln_ocorrencia.get("fracao"),
-                    valor_informado = _ln_ocorrencia.get("valor_informado"),
-                    status = _ln_ocorrencia.get("status")
-                )
+                try:
+                    _ln_ocorrencia = pRH_df_filtered_vinculo.iloc[ocorrencia_index].to_dict()
+                    ln_ocorrencia = Ocorrencia(
+                        chave = _ln_ocorrencia.get("chave"),
+                        vinculo = _ln_ocorrencia.get("vinculo"),
+                        cpf = _ln_ocorrencia.get("cpf"),
+                        cod = _ln_ocorrencia.get("cod"),
+                        rubrica = _ln_ocorrencia.get("rubrica"),
+                        ano = _ln_ocorrencia.get("ano"),
+                        mes = _ln_ocorrencia.get("mes"),
+                        fracao = _ln_ocorrencia.get("fracao"),
+                        valor_informado = _ln_ocorrencia.get("valor_informado"),
+                        status = _ln_ocorrencia.get("status")
+                    )
 
-                pRH_df_filtered_rubrica = pRH_df.query(f"rubrica == '{ln_ocorrencia.rubrica}'") if ln_ocorrencia.cod == "146" else None
-                status = realizar_inclusoes_aposentadoria(driver=driver,
-                                                          inicio_da_folha=inicio_da_folha,
-                                                          servidor_ocorrencia=servidor_ocorrencia,
-                                                          ocorrencia=ln_ocorrencia,
-                                                          pRH_df_filtered_rubrica=pRH_df_filtered_rubrica,
-                                                          num_parcelas=1)
-                
-                # Escreve o resultado no coluna "status"
-                pRH_df_filtered.loc[pRH_df_filtered['chave'] == ln_ocorrencia.chave, 'status'] = status
+                    pRH_df_filtered_rubrica = pRH_df.query(f"rubrica == '{ln_ocorrencia.rubrica}'") if ln_ocorrencia.cod == "146" else None
+                    status = realizar_inclusoes_aposentadoria(
+                        driver=driver,
+                        inicio_da_folha=inicio_da_folha,
+                        servidor_ocorrencia=servidor_ocorrencia,
+                        ocorrencia=ln_ocorrencia,
+                        pRH_df_filtered_rubrica=pRH_df_filtered_rubrica,
+                        num_parcelas=1
+                    )
 
-                while not driver.find_elements(By.NAME, "Consultar"):
-                    time.sleep(1)
-
-                # Escreve o resultado da ocorrência no Excel
-                # with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
-                    # pRH_df_filtered.to_excel(excel_writer=writer, sheet_name="pRH", index=False)
-
-                # Vai para a próxima ocorrência
-                ocorrencia_index = ocorrencia_index + 1 if ln_ocorrencia.cod != "146" else ocorrencia_index + len(pRH_df_filtered_rubrica.index)
-            # Marca o status na DataFrame; "SUCCESS" ou "ERROR"
-            pDADO_df_filtered.iloc[servidor_index, 26] = status
+                    while not driver.find_elements(By.NAME, "Consultar"):
+                        time.sleep(1)
+                except Exception:
+                    logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
+                    status = "ERROR"
+                finally:
+                    # Vai para a próxima ocorrência, de código diferente à anterior
+                    ocorrencia_index = ocorrencia_index + 1 if ln_ocorrencia.cod != "146" else ocorrencia_index + len(pRH_df_filtered_rubrica.index)
+                    # Escreve o status da ocorrência na coluna "status"; e quando foi escrito
+                    pRH_df_filtered.loc[pRH_df_filtered['chave'] == ln_ocorrencia.chave, 'status'] = status
+                    pRH_df_filtered.loc[pRH_df_filtered['chave'] == ln_ocorrencia.chave, 9] = datetime.datetime.now()
+                    # Grava o estado final da DataFrame pRH
+                    with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
+                        pRH_df_filtered.to_excel(excel_writer=writer, sheet_name="pRH", index=False)
+            # Escreve o status do servidor na coluna "envio_rhnet"; e quando foi escrito
+            status_servidor = "INSERIDO"
+            pDADO_df_filtered.iloc[servidor_index, 26] = status_servidor
+            pDADO_df_filtered.iloc[servidor_index, 27] = datetime.datetime.now()
             # Loopa para o próximo servidor
             servidor_index = servidor_index + 1
     except Exception as e:
         logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
+        status_servidor = "ERROR"
     finally:
-        # Grava o estado final da DataFrame
+        # Grava o estado final da DataFrame pDADO
         with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
             pDADO_df_filtered.to_excel(excel_writer=writer, sheet_name="pDADO", index=False)
 
         
-def realizar_inclusoes_aposentadoria(driver,
-                                     inicio_da_folha,
-                                     servidor_ocorrencia,
-                                     ocorrencia,
-                                     pRH_df_filtered_rubrica,
-                                     num_parcelas,
-                                     numerador_fracao = None, 
-                                     denominador_fracao = None,
-                                     percentual = None, 
-                                     num_processo = None, 
-                                     tipo_ordem = None,
-                                     codigo_diario_oficial = 52):
-    # valor_parcela=servidor_ocorrencia.ferias_indenizadas_valor
-    # num_diario_oficial=servidor_ocorrencia.num_diario_oficial
-    # dt_diario_oficial=servidor_ocorrencia.dtdo
-   
+def realizar_inclusoes_aposentadoria(
+        driver,
+        inicio_da_folha,
+        servidor_ocorrencia,
+        ocorrencia,
+        pRH_df_filtered_rubrica,
+        num_parcelas,
+        numerador_fracao = None, 
+        denominador_fracao = None,
+        percentual = None, 
+        num_processo = None, 
+        tipo_ordem = None,
+        cod_diploma_legal = 52 # 52 = Diário Oficial
+    ):
     try:
-        # Seleciona o tipo de ocorrência a fazer ||| Código Ocorrência
         selecionar_ocorrencia(driver, ocorrencia.cod)
-        # Preenche os dados genéricos; comum entre todos os pagamentos || Código Ocorrência; Data Ínicio Folha; Data Término Pagamento
-        """
-        Idêntico para -> 909, 1007, 1067, 1068, 1271
-        Data Término não modificável -> 613, 510, 404
-        Não modifica nenhum e adiciona Número de parcelas -> 146
-        """
+        # Idêntico para -> 909, 1007, 1067, 1068, 1271
+        # Data Término não modificável -> 613, 510, 404
+        # Não modifica nenhum e adiciona Número de parcelas -> 146
         preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, ocorrencia.cod, inicio_da_folha, "02032026", num_parcelas)
-        # Preenche os dados do diploma legal || 52; Número do Diário Oficial
-        """
-        Idêntico para todos os códigos de ocorrências
-        """
-        preencher_diploma_legal(driver, codigo_diario_oficial, servidor_ocorrencia.num_diario_oficial, servidor_ocorrencia.dtdo)
-        # Preenche os dados Informações
-        """
-        510, 404, 1068
-        """
+        # Campos indênticos para todos os códigos de ocorrências
+        preencher_diploma_legal(driver, cod_diploma_legal, servidor_ocorrencia.num_diario_oficial, servidor_ocorrencia.dtdo)
         if ocorrencia.cod in ("510", "404", "1068"):
             preencher_informacoes(driver, numerador_fracao, denominador_fracao, percentual, ocorrencia.fracao)
-        # Preenche os dados Rubrica (Valor da Parcela 1/3 Férias Indenizadas)
-        """"
-        613
-        """
+        # Preenche os dados Rubrica (Valor da Parcela = 1/3 Férias Indenizadas)
         if ocorrencia.cod == "613":
             preencher_rubrica_valor_parcela(driver, ocorrencia.valor_parcela)
-        # Preenche os dados dos valores Mensais das Devoluções
-        """
-        146
-        """
         if ocorrencia.cod == "146":
             preencher_valores_mensais(driver, pRH_df_filtered_rubrica)
-        # Preenche os dados Decisão Judicial
-        """
-        1007
-        """
         # if ocorrencia.cod == 1007:
             # preencher_decisao_judicial(driver, num_processo, tipo_ordem)
-    
-        # Preenche o campo de "Histórico" || obs
         preencher_historico(driver, servidor_ocorrencia.obs)
-        # Marca como concluído no Excel
-            # pDADO_df_filtered.iloc[servidor_index, 26] = status
-        
 
         return "INSERIDO"
     except Exception as e:
@@ -196,22 +168,6 @@ def realizar_inclusoes_aposentadoria(driver,
 
 
 def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia) -> bool:
-    #       Ocorrências
-    # 909 -> retirar ali ############### Pronto
-    # 1271 -> retirar aprimoramento #### Pronto
-    # 510 -> 13 ######################## Informações - check
-    # 404 -> Férias indenizadas ######## Informações - check
-    # 613 -> FI_VI ##################### Valor parcela - check
-    # 146 -> adic férias ############### Rubrica & Valores Mensais das devoluções
-    # = = = = = =
-    # Devoluções:
-        # 879 -> Checar com ela; ausente registro
-        # 1041 -> Checar com ela; ausente registro
-        # 1068 -> gee ################## Informações - check
-        # 1067 -> grat ################# Pronto
-        # 0997 -> 997 ################## Pronto
-        # 1007 -> aprim ################ Decisão Judicial
-
     click(driver, (By.XPATH, "/html/body/form/center/table/tbody/tr[1]/td[2]/input[2]"))
     # Salva o contexto atual
     janela_original = driver.current_window_handle
@@ -360,21 +316,6 @@ def preencher_valores_mensais(driver, pRH_df_filtered_rubrica):
     qt_rubricas = len(pRH_df_filtered_rubrica.index)
     cod_rubrica = pRH_df_filtered_rubrica.iloc[0, 4]
 
-    # while rubrica_index < qt_rubricas:
-        # _ln_ocorrencia = pRH_df_filtered_rubrica.iloc[rubrica_index].to_dict()
-        # ln_ocorrencia = Ocorrencia(
-            # chave = _ln_ocorrencia.get("chave"),
-            # vinculo = _ln_ocorrencia.get("vinculo"),
-            # cpf = _ln_ocorrencia.get("cpf"),
-            # cod = _ln_ocorrencia.get("cod"),
-            # rubrica = _ln_ocorrencia.get("rubrica"),
-            # ano = _ln_ocorrencia.get("ano"),
-            # mes = _ln_ocorrencia.get("mes"),
-            # fracao = _ln_ocorrencia.get("fracao"),
-            # valor_informado = _ln_ocorrencia.get("valor_informado"),
-            # status = _ln_ocorrencia.get("status")
-        # )
-
     driver.execute_script("""
     document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
     chamaRubrica();
@@ -411,8 +352,7 @@ def preencher_valores_mensais(driver, pRH_df_filtered_rubrica):
 
             send_keys(driver, (By.NAME, "txtMesCompetencia"), ocorrencia.mes)
             send_keys(driver, (By.NAME, "txtAnoCompetencia"), ocorrencia.ano)
-            # replace(".", ",")
-            send_keys(driver, (By.NAME, "txtValorCompetencia"), ocorrencia.valor_informado, check_value=False)
+            send_keys(driver, (By.NAME, "txtValorCompetencia"), ocorrencia.valor_informado.replace(".", ","))
             click(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody/tr[4]/td/table/tbody/tr/td/center/input[1]"))
             valor_total = valor_total + float(ocorrencia.valor_informado)
 
