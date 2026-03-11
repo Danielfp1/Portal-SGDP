@@ -8,7 +8,7 @@ from selenium.webdriver.common.by import By
 from selenium import webdriver
 from selenium.common.exceptions import NoSuchElementException
 
-from app.utils.selenium_utils import iniciar_firefox, click, switch_to_frame, click_on_invisible_element, send_keys, select_option
+from app.utils.selenium_utils import iniciar_firefox, click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present
 from app.utils.expresso_utils import realizar_login
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
 from ....models.sistema_do_aplicacoes_expresso.Ocorrencia import Ocorrencia
@@ -95,8 +95,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                         inicio_da_folha=inicio_da_folha,
                         servidor_ocorrencia=servidor_ocorrencia,
                         ocorrencia=ln_ocorrencia,
-                        pRH_df_filtered_rubrica=pRH_df_filtered_rubrica,
-                        num_parcelas=1
+                        pRH_df_filtered_rubrica=pRH_df_filtered_rubrica
                     )
 
                     while not driver.find_elements(By.NAME, "Consultar"):
@@ -128,20 +127,26 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
             pDADO_df_filtered.to_excel(excel_writer=writer, sheet_name="pDADO", index=False)
 
         
-def realizar_inclusoes_aposentadoria(
-        driver,
-        inicio_da_folha,
-        servidor_ocorrencia,
-        ocorrencia,
-        pRH_df_filtered_rubrica,
-        num_parcelas,
-        numerador_fracao = None, 
-        denominador_fracao = None,
-        percentual = None, 
-        num_processo = None, 
-        tipo_ordem = None,
-        cod_diploma_legal = 52 # 52 = Diário Oficial
-    ):
+def realizar_inclusoes_aposentadoria(driver: webdriver, inicio_da_folha: str, servidor_ocorrencia: str, ocorrencia: str, pRH_df_filtered_rubrica: str, numerador_fracao: str = None, denominador_fracao: str = None, num_parcelas: str = None, percentual: str = None, num_processo: str = None, tipo_ordem: str = None, cod_diploma_legal: str = None) -> str:
+    """
+    Realiza uma inclusão de um pagamento de aposentadoria.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        inicio_da_folha (str): Data de ínicio da folha de pagamento. A data deve vir formatada em YYYY-MM-DD.
+        servidor_ocorrencia (Servidor_ocorrencia): Dados presentes na tabela "pDADO" da planilha Excel.
+        ocorrencia (Ocorrencia): Linha de dados da ocorrência a ser inserida. Dados presentes na tabela "pRH" da planlha Excel.
+        pRH_df_filtered_rubrica (DataFrame): DataFrame filtrada por número do vínculo do servidor e número da rubrica. Utilizado apenas no caso da ocorrência 146, que inseri múltiplas rubricas na ocorrência.
+        num_parcelas (str): Número de parcelas do pagamento a ser realizado.
+        percentual (str): Percentual a ser pago.
+        num_processo (str): Número do Processo Judicial.
+        tipo_ordem (str): Tipo da ordem do Processo Judicial.
+        cod_diploma_legal (str): Código do Diploma Legal.
+
+    Returns:
+        bool: Indica se o campo foi preenchido com sucesso.
+        str: Retorna o texto do alert de inserção realizada com sucesso, ou de erro caso não encontre o alert.
+    """
     try:
         selecionar_ocorrencia(driver, ocorrencia.cod)
         # Idêntico para -> 909, 1007, 1067, 1068, 1271
@@ -149,7 +154,7 @@ def realizar_inclusoes_aposentadoria(
         # Não modifica nenhum e adiciona Número de parcelas -> 146
         preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, ocorrencia.cod, inicio_da_folha, "02032026", num_parcelas)
         # Campos indênticos para todos os códigos de ocorrências
-        preencher_diploma_legal(driver, cod_diploma_legal, servidor_ocorrencia.num_diario_oficial, servidor_ocorrencia.dtdo)
+        preencher_diploma_legal(driver, servidor_ocorrencia.num_diario_oficial, servidor_ocorrencia.dtdo)
         if ocorrencia.cod in ("510", "404", "1068"):
             preencher_informacoes(driver, numerador_fracao, denominador_fracao, percentual, ocorrencia.fracao)
         # Preenche os dados Rubrica (Valor da Parcela = 1/3 Férias Indenizadas)
@@ -161,105 +166,151 @@ def realizar_inclusoes_aposentadoria(
             # preencher_decisao_judicial(driver, num_processo, tipo_ordem)
         preencher_historico(driver, servidor_ocorrencia.obs)
 
-        return "INSERIDO"
+        # Clica no botão de incluir
+        # { Placeholder }
+
     except Exception as e:
         logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
-        return "ERROR"
+        raise
+    finally:
+        if alert_is_present(driver):
+            alert = driver.switch_to.alert
+            texto = alert.text
+            alert.accept()
+        else:
+            texto = "Erro na execução do bot."
+        return texto
 
 
-def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia) -> bool:
-    click(driver, (By.XPATH, "/html/body/form/center/table/tbody/tr[1]/td[2]/input[2]"))
-    # Salva o contexto atual
-    janela_original = driver.current_window_handle
-    # Muda para o pop-up
-    for _ in driver.window_handles:
-        if _ != janela_original:
-            driver.switch_to.window(_)
-            break
-
-    # Seleciona a ocorrência no pop-up
-    # codigo_ocorrencia = str(codigo_ocorrencia)
-    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{codigo_ocorrencia}']"))
-    click(driver, (By.XPATH, "/html/body/form/center/input"))
-    driver.switch_to.window(janela_original)
-    switch_to_frame(driver, (By.NAME, "principal"))
-
-
-def preencher_vinculo_datas(driver: webdriver, cpf, vinculo, codigo_ocorrencia, inicio_da_folha, termino_pagamento, numero_parcelas) -> bool:
+def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia: str, raise_exception: bool = True) -> bool:
     """
-    Preenche o vínculo e as datas "Data de Início Pagamento" e "Data de Término Pagamento" na página. Preenche o "Número de Parcelas". Utilizado por todos os códigos.
+    Seleciona o código da ocorrência.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        codigo_diploma (int): Código do Diploma Legal.
-        numero_diario_oficial (str): Número do Diário Oficial.
-        data_publicacao_diario (str): Data de publicação do Diário Oficial.
+        codigo_ocorrencia (str): Código da ocorrência.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se a seção foi preenchida com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    # Website auto formata, enviar formatado duplica o formato e quebra o cpf_serv
-    send_keys(driver, (By.NAME, "CPF"), cpf, check_value=False)
-    click(driver, (By.NAME, "Consultar"))
-    select_option(driver, (By.NAME, "codVinculo"), option_value=vinculo)
+    try:
+        click(driver, (By.XPATH, "/html/body/form/center/table/tbody/tr[1]/td[2]/input[2]"))
+        # Salva o contexto atual
+        janela_original = driver.current_window_handle
+        # Muda para outro contexto
+        for _ in driver.window_handles:
+            if _ != janela_original:
+                driver.switch_to.window(_)
+                break
 
-    # Idêntico para -> 909, 1007, 1067, 1068, 1271
-    # Data Término não modificável -> 613, 510, 404, 146
-    # Não modifica nenhum e adiciona Número de parcelas -> 146
-    if codigo_ocorrencia != "146":
-        send_keys(driver, (By.NAME, "diaInicioPagamento"), f"{inicio_da_folha[0:2]}")
-        send_keys(driver, (By.NAME, "mesInicioPagamento"), f"{inicio_da_folha[2:4]}")
-        send_keys(driver, (By.NAME, "anoInicioPagamento"), f"{inicio_da_folha[4:]}")
-
-        # 909 e 1271 ficam com a "Data de Término Pagamento" em brano
-        if codigo_ocorrencia not in ("146", "404", "510", "613", "909", "1271"):
-            send_keys(driver, (By.NAME, "diaFimPagamento"), f"{termino_pagamento[0:2]}")
-            send_keys(driver, (By.NAME, "mesFimPagamento"), f"{termino_pagamento[2:4]}")
-            send_keys(driver, (By.NAME, "anoFimPagamento"), f"{termino_pagamento[4:]}")
-    else:
-        send_keys(driver, (By.NAME, "numrParcelas"), str(numero_parcelas))
+        # Seleciona a ocorrência no pop-up
+        click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{codigo_ocorrencia}']"))
+        click(driver, (By.XPATH, "/html/body/form/center/input"))
+        # Volta para o contexto original
+        driver.switch_to.window(janela_original)
+        switch_to_frame(driver, (By.NAME, "principal"))
+        return True
+    except Exception as e:
+        logging.error(f"Erro na seleção do código da ocorrência. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro na seleção do código da ocorrência.")
+        return False
 
 
-def preencher_diploma_legal(driver: webdriver, codigo_diploma, numero_diario_oficial, data_publicacao_diario) -> bool:
+def preencher_vinculo_datas(driver: webdriver, cpf: str, vinculo: str, codigo_ocorrencia: str, inicio_da_folha: str, termino_pagamento: str, numero_parcelas: str = "1", raise_exception: bool = True) -> bool:
     """
-    Preenche a seção "Diploma Legal" na página. Utilizado por todos os códigos.
+    Preenche o vínculo e as datas "Data de Início Pagamento" e "Data de Término Pagamento" na página. Preenche o "Número de Parcelas".
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        codigo_diploma (int): Código do Diploma Legal.
-        numero_diario_oficial (str): Número do Diário Oficial.
-        data_publicacao_diario (str): Data de publicação do Diário Oficial.
+        cpf (str): Número de CPF do servidor.
+        vinculo (str): Vínculo do servidor.
+        codigo_ocorrencia (str): Código da ocorrência que está sendo realizada.
+        inicio_da_folha (str): Data de abertura da folha de pagamento. A data deve vir formatada em YYYY-MM-DD.
+        termino_pagamento (str): Data de término do pagamento, quando aplicável. A data deve vir formatada em YYYY-MM-DD.
+        numero_parcelas (str): Número de parcelas do pagamento. str(1) por padrão.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se a seção foi preenchida com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    _codigo_diploma = str(codigo_diploma)
+    try:
+        # Website auto formata. Enviar formatado duplica o formato e quebra o valor.
+        send_keys(driver, (By.NAME, "CPF"), cpf, check_value=False)
+        click(driver, (By.NAME, "Consultar"))
+        select_option(driver, (By.NAME, "codVinculo"), option_value=vinculo)
 
-    click(driver, (By.XPATH, "/html/body/form/center/table[2]/tbody/tr[2]/td[2]/input[2]"))
-    # Salva o contexto atual
-    janela_original = driver.current_window_handle
-    # Muda para o pop-up
-    for _ in driver.window_handles:
-        if _ != janela_original:
-            driver.switch_to.window(_)
-            break
+        # Idêntico para -> 909, 1007, 1067, 1068, 1271
+        # Data Término não modificável -> 613, 510, 404, 146
+        # Não modifica nenhum e adiciona Número de parcelas -> 146
+        if codigo_ocorrencia != "146":
+            send_keys(driver, (By.NAME, "diaInicioPagamento"), f"{inicio_da_folha[0:2]}")
+            send_keys(driver, (By.NAME, "mesInicioPagamento"), f"{inicio_da_folha[2:4]}")
+            send_keys(driver, (By.NAME, "anoInicioPagamento"), f"{inicio_da_folha[4:]}")
 
-    send_keys(driver, (By.NAME, "filtroGridRh"), _codigo_diploma)
-    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='codg_{_codigo_diploma}']"))
-    click(driver, (By.XPATH, "//input[@class='botao' and @value='ok']"))
+            # 909 e 1271 ficam com a "Data de Término Pagamento" em brano
+            if codigo_ocorrencia not in ("146", "404", "510", "613", "909", "1271"):
+                send_keys(driver, (By.NAME, "diaFimPagamento"), f"{termino_pagamento[0:2]}")
+                send_keys(driver, (By.NAME, "mesFimPagamento"), f"{termino_pagamento[2:4]}")
+                send_keys(driver, (By.NAME, "anoFimPagamento"), f"{termino_pagamento[4:]}")
+        else:
+            send_keys(driver, (By.NAME, "numrParcelas"), numero_parcelas)
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento da seção vinculo_data. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento dos dados do Servidor ou Pagamento.")
+        return False
 
-    driver.switch_to.window(janela_original)
-    switch_to_frame(driver, (By.NAME, "principal"))
 
-    send_keys(driver, (By.NAME, "numDiplomaLegal"), str(numero_diario_oficial))
-    send_keys(driver, (By.NAME, "diaDL"), data_publicacao_diario[8:10])
-    send_keys(driver, (By.NAME, "mesDL"), data_publicacao_diario[5:7])
-    send_keys(driver, (By.NAME, "anoDL"), data_publicacao_diario[0:4])
-
-
-def preencher_informacoes(driver, numerador_fracao = None, denominador_fracao = None, percentual = None, multiplicador = None) -> bool:
+def preencher_diploma_legal(driver: webdriver, numero_diario_oficial: str, data_publicacao_diario: str, codigo_diploma: str = "52", raise_exception: bool = True) -> bool:
     """
-    Preenche a seção "Informações" na página. Utilizado pelo 510, 404, 1068.
+    Preenche a seção "Diploma Legal" na página. Utilizado por todos os códigos. Suporta, atualmente, apenas o diploma de valor "52" — Diário Oficial.
+
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        codigo_diploma (str): Código do Diploma Legal.
+        numero_diario_oficial (str): Número do Diário Oficial. str(52) por padrão.
+        data_publicacao_diario (str): Data de publicação do Diário Oficial. A data deve vir formatada em YYYY-MM-DD.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
+
+    Returns:
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
+    """
+    try:
+        click(driver, (By.XPATH, "/html/body/form/center/table[2]/tbody/tr[2]/td[2]/input[2]"))
+        # Salva o contexto atual
+        janela_original = driver.current_window_handle
+        # Muda para o outro contexto
+        for _ in driver.window_handles:
+            if _ != janela_original:
+                driver.switch_to.window(_)
+                break
+
+        send_keys(driver, (By.NAME, "filtroGridRh"), codigo_diploma)
+        click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='codg_{codigo_diploma}']"))
+        click(driver, (By.XPATH, "//input[@class='botao' and @value='ok']"))
+
+        # Volta para o contexto original
+        driver.switch_to.window(janela_original)
+        switch_to_frame(driver, (By.NAME, "principal"))
+
+        send_keys(driver, (By.NAME, "numDiplomaLegal"), numero_diario_oficial)
+        send_keys(driver, (By.NAME, "diaDL"), data_publicacao_diario[8:10])
+        send_keys(driver, (By.NAME, "mesDL"), data_publicacao_diario[5:7])
+        send_keys(driver, (By.NAME, "anoDL"), data_publicacao_diario[0:4])
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento da seção Informações. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento da seção Informações.")
+        return False
+
+
+def preencher_informacoes(driver: webdriver, numerador_fracao: str = None, denominador_fracao: str = None, percentual: str = None, multiplicador: str = None, raise_exception: bool = True) -> bool:
+    """
+    Preenche a seção "Informações" na página.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
@@ -267,79 +318,119 @@ def preencher_informacoes(driver, numerador_fracao = None, denominador_fracao = 
         denominador_fracao (str): Denominador Fração. Tenta preencher apenas se um valor for passado.
         percentual (str): Percentual. Tenta preencher apenas se um valor for passado.
         multiplicador (str): Multiplicador. Tenta preencher apenas se um valor for passado.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se a seção foi preenchida com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    if numerador_fracao is not None: send_keys(driver, (By.NAME, "txtNumeradorFracao"), str(numerador_fracao))
-    if denominador_fracao is not None: send_keys(driver, (By.NAME, "txtDenominadorFracao"), str(denominador_fracao))
-    if percentual is not None: send_keys(driver, (By.NAME, "txtPercentual"), str(percentual))
-    multiplicador = f"{float(multiplicador):.4f}".replace(".", ",")
-    if multiplicador is not None: send_keys(driver, (By.NAME, "txtMultiplicador"), multiplicador)
+    try:
+        if numerador_fracao is not None: send_keys(driver, (By.NAME, "txtNumeradorFracao"), numerador_fracao)
+        if denominador_fracao is not None: send_keys(driver, (By.NAME, "txtDenominadorFracao"), denominador_fracao)
+        if percentual is not None: send_keys(driver, (By.NAME, "txtPercentual"), percentual)
+        # Converte para float para realizar a formatação correta. 4 digitos após a vírgula.
+        multiplicador = f"{float(multiplicador):.4f}".replace(".", ",")
+        if multiplicador is not None: send_keys(driver, (By.NAME, "txtMultiplicador"), multiplicador)
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento da seção Informações. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento da seção Informações.")
+        return False
 
 
-def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str) -> bool:
+def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str, raise_exception: bool = True) -> bool:
     """
-    Preenche a seção "Rubrica" na página, Valor da Parcela. Utilizado pelo 613.
+    Preenche a seção "Rubrica" na página e Valor da Parcela.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
         valor_parcela (str): Valor da Parcela.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se a seção foi preenchida com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), str(valor_parcela), clear_field=False)
+    try:
+        # Se limpar o campo antes da inserção irá formatar errado. O campo é formatado automaticamente pela página, e re-inseri caso apague.
+        send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_parcela, clear_field=False)
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento da seção Rubrica. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento da seção Rubrica.")
+        return False
 
 
-def preencher_decisao_judicial(driver: webdriver, numero_processo: str, tipo_ordem: str) -> bool:
+def preencher_decisao_judicial(driver: webdriver, numero_processo: str, tipo_ordem: str, raise_exception: bool = True) -> bool:
     """
-    Preenche a seção "Decisão Judicial" na página. Utilizado pelo 1007.
+    Preenche os campos da seção de Decisão Judicial.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        numero_processo (str): Número do processo.
-        tipo_ordem (srt): Tipo da Ordem Judicial ("Definifitva" ou "Provisória")
+        numero_processo (str): Número do processo a ser selecionado.
+        tipo_ordem (str): Tipo de ordem judicial a ser selecionado; "Provisória" ou "Definitiva".
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se a seção foi preenchida com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    send_keys(driver, (By.NAME, "numProcesso"), numero_processo)
-    if (tipo_ordem == "Definitiva"):
-        select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="D")
-    if (tipo_ordem == "Provisória"):
-        select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="P")
+    try:
+        send_keys(driver, (By.NAME, "numProcesso"), numero_processo)
+        if (tipo_ordem == "Definitiva"):
+            select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="D")
+        if (tipo_ordem == "Provisória"):
+            select_option(driver, (By.NAME, "tpOrdemJudicial"), option_value="P")
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento dos dados da Decisão Judicial. Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento dos dados da Decisão Judicial.")
+        return False
 
 
-def preencher_valores_mensais(driver, pRH_df_filtered_rubrica):
-    rubrica_index = 0
-    qt_rubricas = len(pRH_df_filtered_rubrica.index)
-    cod_rubrica = pRH_df_filtered_rubrica.iloc[0, 4]
+def preencher_valores_mensais(driver: webdriver, pRH_df_filtered_rubrica: pd.DataFrame, raise_exception: bool = True) -> bool:
+    """
+    Adiciona os valores de todos os pagamentos mensais inseridos na planilha passada, depois, preenche o valor total. A planilha passada já deve estar filtrada por código da ocorrência e número da rúbrica.
 
-    driver.execute_script("""
-    document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
-    chamaRubrica();
-    """)
-    # Salva o contexto atual
-    janela_original = driver.current_window_handle
-    # Muda para o pop-up
-    for _ in driver.window_handles:
-        if _ != janela_original:
-            driver.switch_to.window(_)
-            break
-    send_keys(driver, (By.NAME, "filtroGridRh"), cod_rubrica)
-    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{cod_rubrica}']"))
-    click(driver, (By.XPATH, "/html/body/form/center[2]/input[1]"))
-    driver.switch_to.window(janela_original)
-    switch_to_frame(driver, (By.NAME, "principal"))
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        pRH_df_filtered_rubrica (DataFrame): DataFrame contendo os dados de cada pagamento mental. Lê os seguintes campos na DataFrame: chave, vinculo, cpf, cod, rubrica, ano, mes, fracao, valor_informado, status. A DataFrame já deve estar filtrada por código da ocorrência e número da rúbrica.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
-    valor_total = 0.00
-    while rubrica_index < qt_rubricas:
-        try:
+    Returns:
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
+    """
+    try:
+        rubrica_index = 0
+        qt_rubricas = len(pRH_df_filtered_rubrica.index)
+        cod_rubrica = pRH_df_filtered_rubrica.iloc[0, 4]
+
+        # Trigger na janela de seleção de rubricas. O click não funciona.
+        driver.execute_script("""
+        document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
+        chamaRubrica();
+        """)
+        # Salva o contexto atual.
+        janela_original = driver.current_window_handle
+        # Muda para o outro contexto (janela de seleção de rubricas).
+        for _ in driver.window_handles:
+            if _ != janela_original:
+                driver.switch_to.window(_)
+                break
+        send_keys(driver, (By.NAME, "filtroGridRh"), cod_rubrica)
+        click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{cod_rubrica}']"))
+        click(driver, (By.XPATH, "/html/body/form/center[2]/input[1]"))
+        driver.switch_to.window(janela_original)
+        # Volta para o contexto original.
+        switch_to_frame(driver, (By.NAME, "principal"))
+
+        valor_total = 0.00
+        # Loopa em cada linha do DataFram informado inserindo os dados daquela linha nos campos apropriados.
+        while rubrica_index < qt_rubricas:
             ln_ocorrencia = pRH_df_filtered_rubrica.iloc[rubrica_index].to_dict()
             ocorrencia = Ocorrencia(
                 chave = ln_ocorrencia.get("chave"),
-                vinculo = ln_ocorrencia.get("vinculo"),
+                vinculo = ln_ocorrencia.get("vinculo"), #
                 cpf = ln_ocorrencia.get("cpf"),
                 cod = ln_ocorrencia.get("cod"),
                 rubrica = ln_ocorrencia.get("rubrica"),
@@ -357,30 +448,41 @@ def preencher_valores_mensais(driver, pRH_df_filtered_rubrica):
             valor_total = valor_total + float(ocorrencia.valor_informado)
 
             rubrica_index = rubrica_index + 1
-        except Exception as e:
-            logging.error(f"Erro na inserção de valor mensal. Erro - {e}", "error")
-            rubrica_index = rubrica_index + 1
+
+        # Formata o valor total antes de enviar para o campo adequado.
+        valor_total = str(valor_total)[:-3]+","+str(valor_total)[-2:]
+        # Precisa enviar duas vezes e com o click, ou retorna StaleElementReference.
+        valor_total_input = driver.find_element(By.NAME, "txtValorInformadoRubrica")
+        valor_total_input.click()
+        send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_total, clear_field=False)
+        return True
+    except Exception as e:
+        logging.error(f"Erro na inserção de valores mensais. Erro - {e}", "error")
+        if raise_exception:
             raise Exception(f"Erro no preenchimento de valores de cada mês da rubrica - {cod_rubrica}")
+        return False
 
-    valor_total = str(valor_total)[:-3]+","+str(valor_total)[-2:]
-    # Precisa enviar duas vezes ou retorna StaleElementReference
-    valor_total_input = driver.find_element(By.NAME, "txtValorInformadoRubrica")
-    valor_total_input.click()
-    send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_total, clear_field=False)
 
-                
-def preencher_historico(driver: webdriver, historico_obs: str) -> bool:
+def preencher_historico(driver: webdriver, historico_obs: str, raise_exception: bool = True) -> bool:
     """
-    Preenche o campo "Histórico" na página. Utilizado por todos os códigos.
+    Preenche o campo "Histórico" na página de pagamentos especiais. Utilizado por todos os códigos de ocorrências.
 
     Args:
         driver (WebDriver): Instância do WebDriver.
-        historico_obs (str): Histórico a ser adicionado ao servidor (Obervação no pDADOS)
+        historico_obs (str): Descrição do Histórico a ser adicionado.
+        raise_exception (bool): Se o método deve retornar uma exception ou um boolean em caso de erros. Retorna uma exception por padrão.
 
     Returns:
-        bool: Indica se o campo foi preenchido com sucesso.
+        bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
-    # Alguns códigos de ocorrências dão reload na página na primeira interação, resultando em StaleElementReferenceException
-    # O click consome o reload para evitar o erro de ser gerado no send_keys
-    send_keys(driver, (By.NAME, "historico"), "")
-    send_keys(driver, (By.NAME, "historico"), historico_obs)
+    try:
+        # Alguns códigos de ocorrências dão reload na página na primeira interação, resultando em StaleElementReferenceException
+        # O click consome o reload para evitar o erro de ser gerado no send_keys
+        send_keys(driver, (By.NAME, "historico"), "")
+        send_keys(driver, (By.NAME, "historico"), historico_obs)
+        return True
+    except Exception as e:
+        logging.error(f"Erro no preenchimento do campo \"Histórico\". Erro - {e}", "error")
+        if raise_exception:
+            raise Exception("Erro no preenchimento do campo \"Histórico\".")
+        return False
