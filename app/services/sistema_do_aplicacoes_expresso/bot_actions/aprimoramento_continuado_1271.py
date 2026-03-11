@@ -3,16 +3,15 @@ import logging
 import pandas as pd
 import time
 import datetime
+from calendar import monthrange
 
 from selenium.webdriver.common.by import By
 from selenium import webdriver
-from selenium.common.exceptions import NoSuchElementException
 
-from app.utils.selenium_utils import iniciar_firefox, click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present
-from app.utils.expresso_utils import realizar_login
+from app.utils.selenium_utils import click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
 from ....models.sistema_do_aplicacoes_expresso.Ocorrencia import Ocorrencia
-from .base import iniciar_bot_expresso, nav_pagamento_especial
+from .base import iniciar_bot_expresso
 
 num_rubrica = ""
 ocorrencia_rubrica_index = 0
@@ -28,7 +27,9 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
     # Inicia o navegador e loga na conta
     driver = iniciar_bot_expresso()
     # Navega para a aba de pagamentos especiais
-    nav_pagamento_especial(driver)
+    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[9]/a/div"))
+    switch_to_frame(driver, (By.NAME, "principal"))
+    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[5]/div[11]"))
 
     # Inclui todos os servidores marcados como "ENVIAR" e retorna o resultado para ser gravado no Excel
     try:
@@ -72,6 +73,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
             pRH_df_filtered_vinculo = pRH_df.query(f"vinculo == '{servidor_ocorrencia.vinculo}'")
             qt_ocorrencias = len(pRH_df_filtered_vinculo.index)
             ocorrencia_index = 0
+            erros_ocorrencias = 0
 
             while ocorrencia_index < qt_ocorrencias:
                 try:
@@ -100,9 +102,11 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
 
                     while not driver.find_elements(By.NAME, "Consultar"):
                         time.sleep(1)
-                except Exception:
+                except Exception as e:
                     logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
                     status = "ERROR"
+                    erros_ocorrencias = erros_ocorrencias + 1
+                    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[30]/div[11]"))
                 finally:
                     # Vai para a próxima ocorrência, de código diferente à anterior
                     ocorrencia_index = ocorrencia_index + 1 if ln_ocorrencia.cod != "146" else ocorrencia_index + len(pRH_df_filtered_rubrica.index)
@@ -113,14 +117,14 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                     with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
                         pRH_df_filtered.to_excel(excel_writer=writer, sheet_name="pRH", index=False)
             # Escreve o status do servidor na coluna "envio_rhnet"; e quando foi escrito
-            status_servidor = "INSERIDO"
+            status_servidor = status if erros_ocorrencias == 0 else f"Houve {erros_ocorrencias} erros em inserções de ocorrências para o servidor."
             pDADO_df_filtered.iloc[servidor_index, 26] = status_servidor
             pDADO_df_filtered.iloc[servidor_index, 27] = datetime.datetime.now()
             # Loopa para o próximo servidor
             servidor_index = servidor_index + 1
     except Exception as e:
         logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
-        status_servidor = "ERROR"
+        status_servidor = "Erro na execução fora das ocorrências."
     finally:
         # Grava o estado final da DataFrame pDADO
         with pd.ExcelWriter(r"Z:\SUPGDP\SISTEMA_SGDP\aposentadoria\response_aposentados.xlsx", engine="openpyxl", mode="a", if_sheet_exists="replace") as writer:
@@ -152,14 +156,14 @@ def realizar_inclusoes_aposentadoria(driver: webdriver, inicio_da_folha: str, se
         # Idêntico para -> 909, 1007, 1067, 1068, 1271
         # Data Término não modificável -> 613, 510, 404
         # Não modifica nenhum e adiciona Número de parcelas -> 146
-        preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, ocorrencia.cod, inicio_da_folha, "02032026", num_parcelas)
+        preencher_vinculo_datas(driver, servidor_ocorrencia.cpf, servidor_ocorrencia.vinculo, ocorrencia.cod, inicio_da_folha)
         # Campos indênticos para todos os códigos de ocorrências
         preencher_diploma_legal(driver, servidor_ocorrencia.num_diario_oficial, servidor_ocorrencia.dtdo)
         if ocorrencia.cod in ("510", "404", "1068"):
             preencher_informacoes(driver, numerador_fracao, denominador_fracao, percentual, ocorrencia.fracao)
         # Preenche os dados Rubrica (Valor da Parcela = 1/3 Férias Indenizadas)
         if ocorrencia.cod == "613":
-            preencher_rubrica_valor_parcela(driver, ocorrencia.valor_parcela)
+            preencher_rubrica_valor_parcela(driver, ocorrencia.valor_informado)
         if ocorrencia.cod == "146":
             preencher_valores_mensais(driver, pRH_df_filtered_rubrica)
         # if ocorrencia.cod == 1007:
@@ -169,17 +173,16 @@ def realizar_inclusoes_aposentadoria(driver: webdriver, inicio_da_folha: str, se
         # Clica no botão de incluir
         # { Placeholder }
 
-    except Exception as e:
-        logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
-        raise
-    finally:
         if alert_is_present(driver):
             alert = driver.switch_to.alert
             texto = alert.text
             alert.accept()
         else:
-            texto = "Erro na execução do bot."
+            texto = "Erro na obtenção do texto do alert."
         return texto
+    except Exception as e:
+        logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
+        raise
 
 
 def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia: str, raise_exception: bool = True) -> bool:
@@ -218,7 +221,7 @@ def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia: str, raise_excep
         return False
 
 
-def preencher_vinculo_datas(driver: webdriver, cpf: str, vinculo: str, codigo_ocorrencia: str, inicio_da_folha: str, termino_pagamento: str, numero_parcelas: str = "1", raise_exception: bool = True) -> bool:
+def preencher_vinculo_datas(driver: webdriver, cpf: str, vinculo: str, codigo_ocorrencia: str, inicio_da_folha: str, termino_pagamento: str = None, numero_parcelas: str = "1", raise_exception: bool = True) -> bool:
     """
     Preenche o vínculo e as datas "Data de Início Pagamento" e "Data de Término Pagamento" na página. Preenche o "Número de Parcelas".
 
@@ -249,11 +252,12 @@ def preencher_vinculo_datas(driver: webdriver, cpf: str, vinculo: str, codigo_oc
             send_keys(driver, (By.NAME, "mesInicioPagamento"), f"{inicio_da_folha[2:4]}")
             send_keys(driver, (By.NAME, "anoInicioPagamento"), f"{inicio_da_folha[4:]}")
 
-            # 909 e 1271 ficam com a "Data de Término Pagamento" em brano
-            if codigo_ocorrencia not in ("146", "404", "510", "613", "909", "1271"):
-                send_keys(driver, (By.NAME, "diaFimPagamento"), f"{termino_pagamento[0:2]}")
-                send_keys(driver, (By.NAME, "mesFimPagamento"), f"{termino_pagamento[2:4]}")
-                send_keys(driver, (By.NAME, "anoFimPagamento"), f"{termino_pagamento[4:]}")
+            # 909 e 1271 ficam com a "Data de Término Pagamento" em branco
+            # A príncipio, sempre o último dia do mês
+            if codigo_ocorrencia not in ("909", "1271"):
+                send_keys(driver, (By.NAME, "diaFimPagamento"), f"{monthrange(int(inicio_da_folha[4:]), int(inicio_da_folha[2:4]))[1]}")
+                send_keys(driver, (By.NAME, "mesFimPagamento"), f"{inicio_da_folha[2:4]}")
+                send_keys(driver, (By.NAME, "anoFimPagamento"), f"{inicio_da_folha[4:]}")
         else:
             send_keys(driver, (By.NAME, "numrParcelas"), numero_parcelas)
         return True
@@ -351,7 +355,9 @@ def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str, raise
         bool: Indica se o texto foi inserido com sucesso. Ou joga uma Exception caso não tenha sido inserido com sucesso, se raise_exception estiver ativa.
     """
     try:
-        # Se limpar o campo antes da inserção irá formatar errado. O campo é formatado automaticamente pela página, e re-inseri caso apague.
+        # O campo é formatado automaticamente pela página, e re-inseri os valores caso limpe o campo.
+        # Formata o valor para o necessário. 1400.08 -> 1.400,08 OU 400.08 -> 400,08
+        valor_parcela = valor_parcela[:-6]+"."+(valor_parcela.replace(".", ","))[-6:] if len(valor_parcela) >= 7 else valor_parcela.replace(".", ",")
         send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_parcela, clear_field=False)
         return True
     except Exception as e:
