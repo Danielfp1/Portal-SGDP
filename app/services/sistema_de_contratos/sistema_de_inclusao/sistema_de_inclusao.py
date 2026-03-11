@@ -64,17 +64,17 @@ def buscar_unidades_por_municipio_service(municipio_id):
     except Exception as e:
         return {"status": "error", "message": "Erro ao fazer requisição á API.", "traceback": str(e)}, 500
     
-def criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_mensal, obs):
+def criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_vencimento, obs):
     """
     Função utilizada para criar solicitações de contratos emergenciais
     """
     try:
         # Faz a requisição para a API
-        response = requests_session(f'{os.getenv("API_BASE_URL")}/api/sistema_de_contratos_inclusao/buscar_unidades_por_municipio', headers={"Content-Type": "application/json"}, json={
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_contratos_inclusao/criar_solicitacao_contrato_emergencial', json={
             "unidade_id": unidade_id,
             "funcao_id": funcao_id,
             "cargo_id": cargo_id,
-            "ch_mensal": ch_mensal,
+            "ch_vencimento": ch_vencimento,
             "obs": obs,
             "usuario": {
                 "usuario_id": session['usuario']['id'],

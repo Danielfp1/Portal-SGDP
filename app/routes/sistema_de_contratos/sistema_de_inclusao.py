@@ -100,11 +100,11 @@ def cadastrar_contrato_emergencial_page():
         unidade_id = request.form.get("inputMdl")
         funcao_id = request.form.get("inputCodFuncao")
         cargo_id = request.form.get("inputCodCargo")
-        ch_mensal = request.form.get("selectChMensal")
+        ch_vencimento = request.form.get("selectChMensal")
         observacao = request.form.get("textareaObs")
 
         # Executa o serviço de criar um registro de contrato
-        resposta = criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_mensal, observacao)
+        resposta = criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_vencimento, observacao)
         
         flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
 
@@ -133,3 +133,32 @@ def buscar_unidades_por_municipio():
     data = buscar_unidades_por_municipio_service(municipio_id)
 
     return data
+
+@sistema_de_contratos_inclusao_blueprint.route('/analisar_solicitacoes', methods=['GET'])
+@login_requerido()
+@acesso_requerido('Sistema de Inclusão', 'Usuário 2')
+def analisar_solicitacoes_page():
+    """
+    Função usada para renderizar a página de análise da GEMORF
+    """
+
+    # session["modulacao"]['unidade']['coordenacao_regional']['id']
+    try:
+        # Busca os argumentos e guarda em variáveis
+        mes = request.args.get("mes", default=11, type=int)
+        ano = request.args.get("ano", default=2025, type=int)
+        status = request.args.get("status", default="", type=str)
+        query = request.args.get("query", default=None, type=str)
+        page = request.args.get("page", default=1, type=int)
+        pages = 0
+
+        return render_template("sistema_de_contratos/sistema_de_inclusao/analisar_solicitacoes/analisar_solicitacoes.html", 
+                                query = query,
+                                page = page,
+                                mes = mes,
+                                ano = ano,
+                                pages = pages)
+    except Exception as e:
+        flash(str(e), "error")
+
+        return redirect(url_for("sistema_de_contratos.home_page"))
