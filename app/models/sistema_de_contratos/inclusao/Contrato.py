@@ -42,7 +42,7 @@ class Contrato(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True) # Chave de identificação
     numero_processo:                Mapped[Optional[str]] = mapped_column(String(15)) # Guarda o número do processo relacionado a contratação
     unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Chave que guarda a unidade de destino
-    vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave que referência o vinculo do contrato
+    vinculo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave que referência o vinculo do contrato
     data_inicio:                    Mapped[Optional[date]] = mapped_column() # Guarda a data de início do contrato
     anexos:                         Mapped[Optional[dict]] = mapped_column(db.JSON) # Guarda um json com o caminho temporário de cada documento que será anexado ao sei
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # Chave que guarda a referência de inclusão em folha

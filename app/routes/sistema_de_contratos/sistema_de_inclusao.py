@@ -114,7 +114,7 @@ def cadastrar_contrato_emergencial_page():
         # Indica o erro através de um flash
         flash(str(e), "error")
 
-        return redirect(url_for("sistema_de_contratos_inclusao.home_page"))
+        return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
     
 @sistema_de_contratos_inclusao_blueprint.route("/unidades_por_municipio", methods=['POST'])
 @login_requerido()
