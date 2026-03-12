@@ -55,7 +55,7 @@ class Contrato(db.Model):
     obs_sucot:                      Mapped[Optional[str]] = mapped_column(Text) # Armazena qual quer observação que a supervisão de contratos fizer ao analisar
     excluido:                       Mapped[bool] = mapped_column(server_default=db.false()) # Variável de controle para indicar se a contratação foi descontinuada
     motivo_excluido:                Mapped[Optional[str]] = mapped_column(Text) # Armazena o motivo pelo qual a contratação foi excluida/descontinuada
-    metodo_contratacao:             Mapped[str] = mapped_column(String(15)) # Armazena o método ao qual esse contrato foi contratado
+    metodo_contratacao:             Mapped[Optional[str]] = mapped_column(String(15)) # Armazena o método ao qual esse contrato foi contratado
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
