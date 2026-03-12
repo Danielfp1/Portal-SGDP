@@ -6,6 +6,7 @@
 import logging
 import traceback
 import os
+from datetime import datetime
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
 
 # Imports locais
@@ -14,7 +15,8 @@ from app.config.requests import requests_session
 from app.services.sistema_de_contratos.sistema_de_inclusao.sistema_de_inclusao import (
     buscar_unidades_por_municipio_service, 
     carregar_dados_contrato_emergencial_page,
-    criar_solicitacao_contrato_emergencial
+    criar_solicitacao_contrato_emergencial,
+    buscar_solicitacoes_contratos
 ) 
 
 ################################################################################################################################################################################################
@@ -47,22 +49,20 @@ def consultar_contratos_page():
     """
     Renderiza a página de consultas de contratos
     """
+
     # Busca os argumentos e guarda em variáveis
-    mes = request.args.get("mes", default=11, type=int)
-    ano = request.args.get("ano", default=2025, type=int)
-    status = request.args.get("status", default="", type=str)
+    regional = request.args.get("regional", default=None, type=str)
     query = request.args.get("query", default=None, type=str)
+    metodo_contrato = request.args.get("metodo_contratacao", default="", type=str)
     page = request.args.get("page", default=1, type=int)
     pages = 0
 
     try:
 
         return render_template("sistema_de_contratos/sistema_de_inclusao/consultar_contratos/consultar_contratos.html", 
-                                status = status,
+                                regional = regional,
                                 query = query,
                                 page = page,
-                                mes = mes,
-                                ano = ano,
                                 pages = pages
                             )
     except Exception as e:
@@ -88,13 +88,14 @@ def cadastrar_contrato_emergencial_page():
             if dados['status'] == "error":
                 flash(dados['message'], 'error')
                 logging.error(f"Não foi possível carregar os dados da página de contrato emergencial - traceback: {str(e)}")
+                return redirect(url_for('sistema_de_contratos_inclusao.home_page'))
 
             # Renderiza a página de cadastro
             return render_template("sistema_de_contratos/sistema_de_inclusao/cadastro_contrato_emergencial/cadastro_contrato_emergencial.html", hide_btn_voltar=True, dados=dados)
         
         except Exception as e:
             flash(f'Erro na rota de contrato emergencial page - traceback: {str(e)}', 'error')
-            redirect(url_for('sistema_de_contratos_inclusao.home_page'))
+            return redirect(url_for('sistema_de_contratos_inclusao.home_page'))
     try:
         # Busca os valores que foram inseridos nos inputs
         unidade_id = request.form.get("inputMdl")
@@ -108,13 +109,13 @@ def cadastrar_contrato_emergencial_page():
         
         flash(resposta['message'], resposta['status']) # Manda um mensagem de feedback
 
-        return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
+        return redirect(url_for("sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page"))
     
     except Exception as e:
         # Indica o erro através de um flash
         flash(str(e), "error")
-
-        return redirect(url_for("sistema_de_contratos_inclusao.contrato_emergencial_page"))
+        logging.error(f"Não foi possível criar uma solicitação de contrato - traceback: {str(e)}")
+        return redirect(url_for("sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page"))
     
 @sistema_de_contratos_inclusao_blueprint.route("/unidades_por_municipio", methods=['POST'])
 @login_requerido()
@@ -147,12 +148,22 @@ def analisar_solicitacoes_page():
         # Busca os argumentos e guarda em variáveis
         mes = request.args.get("mes", default=11, type=int)
         ano = request.args.get("ano", default=2025, type=int)
-        status = request.args.get("status", default="", type=str)
         query = request.args.get("query", default=None, type=str)
         page = request.args.get("page", default=1, type=int)
         pages = 0
 
+        # Busca os contratos a serem analisado
+        response = buscar_solicitacoes_contratos()
+
+        if (response['status'] == "error"):
+            flash(response['message'], response['status'])
+            logging.error(f"Não foi possível buscar as solicitações á serem analisadas.")
+            return redirect(url_for('sistema_de_contratos_inclusao.home_page'))
+
+        solicitacoes = response['dados']
+
         return render_template("sistema_de_contratos/sistema_de_inclusao/analisar_solicitacoes/analisar_solicitacoes.html", 
+                                solicitacoes=solicitacoes,
                                 query = query,
                                 page = page,
                                 mes = mes,

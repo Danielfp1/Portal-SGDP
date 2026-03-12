@@ -11,6 +11,13 @@
         <form class="needs-validation" action="{{ url_for('sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page') }}" method="POST", id="cadastrarContratoEmergencial">
 
             <div class="row g-3 bg-light border rounded p-3 mb-4">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold" for="inputProcesso">Processo</label>
+                        <input type="text" class="form-control sync-input" id="inputProcesso" name="inputProcesso" placeholder="Processo" required>
+                    </div>
+                </div>
+
                 <div class="col-md-12">
                     <label class="form-label fw-bold" for="selectMunicipio">Município</label>
                     <select class="form-select" id="selectMunicipio" required>

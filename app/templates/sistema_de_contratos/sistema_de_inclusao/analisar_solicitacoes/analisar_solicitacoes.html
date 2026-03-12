@@ -20,17 +20,6 @@
                     </select>
                 </div>
 
-                <!-- Mês -->
-                <div class="col-md-2">
-                    <label class="form-label fw-semibold small mb-1">Mês de Referência</label>
-                    <select class="form-select form-select-sm" name="mes_referencia">
-                        <option value="">Todos</option>
-                        {% for mes in meses %}
-                        <option value="{{ mes }}" {% if mes_referencia == mes %}selected{% endif %}>{{ mes }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
                 <!-- Regional -->
                 <div class="col-md-3">
                     <label class="form-label fw-semibold small mb-1">Regional</label>

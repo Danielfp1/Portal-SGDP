@@ -15,6 +15,15 @@
         }
     };
 
+    document.getElementById("inputProcesso").addEventListener("input", function() {
+
+        // Limita o tamanho do número do processo a 15 caracteres
+        if (document.getElementById("inputProcesso").value.length > 15) {
+            document.getElementById("inputProcesso").value = document.getElementById("inputProcesso").value.slice(0, 15);
+        }
+
+    });
+
     document.getElementById("selectMunicipio").addEventListener('change', async function(){
         const municipio_id = this.value;
 
