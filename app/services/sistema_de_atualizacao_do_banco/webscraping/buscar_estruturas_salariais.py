@@ -11,7 +11,7 @@ import re
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.common import exceptions
-from sqlalchemy import or_
+from sqlalchemy import or_, and_
 from flask import has_app_context
 
 # Imports locais
@@ -54,16 +54,33 @@ def _extrair_estruturas_salariais() -> list:
         # Busca os cargos dos professores da SEDUC
         cargos = Cargo.query\
             .join(CargoGrupo, Cargo.cargos_grupos_id == CargoGrupo.id)\
-            .filter(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo")\
-            .all() 
+            .filter(
+                or_(
+                    and_(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo"),
+                    CargoGrupo.id == 19
+                )
+            )\
+            .all()
             
+            # .filter(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo")\
         # Busca o nível salarial dos cargos
         estructuras_salariais = []
         for cargo in cargos:
             
             # Seleciona o cargo
+            # selectElement = Select(driver.find_element(By.NAME, 'txtEstruturaSalarial'))
+            # selectElement.select_by_value(str(cargo.id))
+
+           # Seleciona o cargo
             selectElement = Select(driver.find_element(By.NAME, 'txtEstruturaSalarial'))
-            selectElement.select_by_value(str(cargo.id))
+            
+            try:
+                # Searches by the exact visible text in the dropdown
+                selectElement.select_by_visible_text(cargo.descricao)
+            except exceptions.NoSuchElementException:
+                # If the name in your DB doesn't exactly match the RHNet dropdown, it skips and logs it
+                logging.warning(f"Cargo '{cargo.descricao}' not found in the RHNet dropdown. Skipping...")
+                continue
             
             # --- CORREÇÃO AQUI ---
             
