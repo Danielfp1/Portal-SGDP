@@ -6,6 +6,7 @@
 import os
 import time
 import logging
+from datetime import date
 
 # Imports de terceiros
 from selenium import webdriver
@@ -298,15 +299,20 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
         dict: Resultado da operação com status e mensagem se erro; ou dados se sucesso.
     """
     setores = importar_setores_sgg(codigo_estabelecimento) if codigo_estabelecimento else None
+    for mudanca in mudancas:
+        for setor in setores:
+            if mudanca["setor_a_ser_alocado"] == setor["setor"]:
+                mudanca["setor"] = setor["setor"]
+                mudanca["id_setor"] = setor["id_setor"]
+                mudanca["data_transferencia"] = str(date.today())
 
-    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_servidores',
-                                json={
-                                    "mudancas": mudancas,
-                                    "codigo_estabelecimento": codigo_estabelecimento,
-                                    "setores": setores,
-                                    "jsonify": True
-                                }, timeout=300)
-    response = response.json()
+                response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/realizar_transferencia_servidor',
+                                            json={
+                                                "jsonify": True,
+                                                "servidor": mudanca,
+                                                "codigo_estabelecimento": codigo_estabelecimento
+                                            }, timeout=300)
+                response = response.json()
 
     # Verifica se houve erro
     if response["status"] != "success":
