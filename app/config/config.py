@@ -393,6 +393,7 @@ def initialize_models():
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
+    from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
 
 def configure_db(app) -> None:
     """
