@@ -111,12 +111,12 @@ def alocar_setores_page_alocar_setores_sgg():
         _servidores_editar = request.json.get('servidores_editar', None)
 
         # Adiciona servidores únicos na sessão, para ser buscado na página de editar servidor
-        if ('servidores_editar' not in session) or not (isinstance(session["servidores_editar"], list)):
-            session['servidores_editar'] = []
-        for servidor in _servidores_editar:
-            servidores_editar = session['servidores_editar']
-            servidores_editar.append(servidor)
-            session["servidores_editar"] = servidores_editar
+        # if ('servidores_editar' not in session) or not (isinstance(session["servidores_editar"], list)):
+            # session['servidores_editar'] = []
+        # for servidor in _servidores_editar:
+            # servidores_editar = session['servidores_editar']
+            # servidores_editar.append(servidor)
+            # session["servidores_editar"] = servidores_editar
 
         # Aloca os setores dos servidores
         resultado = alocar_setores_service_sgg(codigo_estabelecimento, mudancas)
