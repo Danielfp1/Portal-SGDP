@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -56,3 +57,4 @@ class ProcessosGoiasprev(db.Model):
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='processo_goiasprev')
     referencia:         Mapped["Referencia"] = db.relationship("Referencia")
     usuario:            Mapped['Usuario'] = db.relationship("Usuario", back_populates='')
+    processo_superintendente: Mapped["TabelaSuperintendente"] = db.relationship("TabelaSuperintendente", back_populates='processo_gp')
