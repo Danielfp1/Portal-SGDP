@@ -51,6 +51,8 @@ def consultar_contratos_page():
     """
 
     # Busca os argumentos e guarda em variáveis
+    mes = request.args.get("mes", default=11, type=int)
+    ano = request.args.get("ano", default=2025, type=int)
     regional = request.args.get("regional", default=None, type=str)
     query = request.args.get("query", default=None, type=str)
     metodo_contrato = request.args.get("metodo_contratacao", default="", type=str)
@@ -143,33 +145,34 @@ def analisar_solicitacoes_page():
     Função usada para renderizar a página de análise da GEMORF
     """
 
-    # session["modulacao"]['unidade']['coordenacao_regional']['id']
     try:
         # Busca os argumentos e guarda em variáveis
-        mes = request.args.get("mes", default=11, type=int)
-        ano = request.args.get("ano", default=2025, type=int)
+        tipo_contrato = request.args.get("tipo_contrato", default="", type=str)
+        regional = request.args.get("regional", default=0, type=int)
         query = request.args.get("query", default=None, type=str)
         page = request.args.get("page", default=1, type=int)
         pages = 0
 
         # Busca os contratos a serem analisado
-        response = buscar_solicitacoes_contratos()
+        response = buscar_solicitacoes_contratos(tipo_contrato, regional, query, page)
 
+        # Verifica se deu erro
         if (response['status'] == "error"):
             flash(response['message'], response['status'])
             logging.error(f"Não foi possível buscar as solicitações á serem analisadas.")
             return redirect(url_for('sistema_de_contratos_inclusao.home_page'))
-
-        solicitacoes = response['dados']
+        
+        # Pega somente os dados
+        solicitacoes = response['solicitacoes']
 
         return render_template("sistema_de_contratos/sistema_de_inclusao/analisar_solicitacoes/analisar_solicitacoes.html", 
                                 solicitacoes=solicitacoes,
+                                regional=regional,
+                                tipo_contrato=tipo_contrato,
                                 query = query,
                                 page = page,
-                                mes = mes,
-                                ano = ano,
                                 pages = pages)
     except Exception as e:
         flash(str(e), "error")
 
-        return redirect(url_for("sistema_de_contratos.home_page"))
+        return redirect(url_for("sistema_de_contratos_inclusao.home_page"))

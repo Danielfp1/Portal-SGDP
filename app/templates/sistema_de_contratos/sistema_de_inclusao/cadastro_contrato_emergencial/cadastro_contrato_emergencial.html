@@ -2,7 +2,7 @@
 
 {% block content %}
 <div class="form-container mt-5">
-    <div class="card shadow-lg p-4 p-md-5 rounded-4 border-0">
+    <div class="card shadow-lg p-4 p-md-5 rounded-4 border-0 mb-5">
 
         <h3 class="card-title text-center mb-4 fw-bold">
             Solicitar Contrato Emergencial
@@ -11,11 +11,10 @@
         <form class="needs-validation" action="{{ url_for('sistema_de_contratos_inclusao.cadastrar_contrato_emergencial_page') }}" method="POST", id="cadastrarContratoEmergencial">
 
             <div class="row g-3 bg-light border rounded p-3 mb-4">
-                <div class="row">
-                    <div class="col-md-3">
-                        <label class="form-label fw-bold" for="inputProcesso">Processo</label>
-                        <input type="text" class="form-control sync-input" id="inputProcesso" name="inputProcesso" placeholder="Processo" required>
-                    </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label fw-bold" for="inputProcesso">Processo</label>
+                    <input type="text" class="form-control sync-input" id="inputProcesso" name="inputProcesso" placeholder="Processo" required>
                 </div>
 
                 <div class="col-md-12">

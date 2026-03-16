@@ -90,13 +90,21 @@ def criar_solicitacao_contrato_emergencial(unidade_id, funcao_id, cargo_id, ch_v
     except Exception as e:
         return {"status": "error", "message": "Erro ao fazer requisição á API.", "traceback": str(e)}, 500
 
-def buscar_solicitacoes_contratos():
+def buscar_solicitacoes_contratos(tipo_contrato, regional, query, page):
     """
     Função utilizada para buscar as solicitações de contrato pela API
     """
     try:
+        # Coloca os parametros em um dicionario
+        payload = {
+            "tipo_contrato": tipo_contrato,
+            "regional": regional,
+            "query": query,
+            "page": page
+        }
+
         # Faz a requisição para a API
-        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_contratos_inclusao/criar_solicitacao_contrato_emergencial')
+        response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_contratos_inclusao/buscar_solicitacoes_analise', params=payload)
 
         # Armazena a resposta da requisição
         data = response.json()
