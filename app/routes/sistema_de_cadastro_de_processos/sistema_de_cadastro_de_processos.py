@@ -18,6 +18,7 @@ from app.services.sistema_de_cadastro_de_processos.criar_documento import inseri
 from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
 from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
+from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -1299,6 +1300,178 @@ def atualizar_data_envio():
 
 
 
+
 # ======================================================================
 # Página GEMOS
 # ======================================================================
+# ======================================================================
+# Página Superintendente
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gemos_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def gemos_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "page": page,
+        "page_size": 10
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gemos",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/gemos/gemos.html", # <--- FIXED PATH
+        title="Módulo GEMOS",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        query=query,
+        templates=templates_dict
+    )
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inserir_ocorrencia_modulacoes():
+    """
+    Rota para inserir a ocorrência diretamente no site/sistema.
+    """
+    try:
+        # Fetch data from the JSON sent by JavaScript
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        vinculo = request.json.get("vinculo")
+        tipo_aposentadoria = request.json.get("tipo_aposentadoria")
+        data_publicacao = request.json.get("data_publicacao")
+        portaria = request.json.get("portaria")
+
+        # 1. Execute the Selenium automation and capture the boolean result
+        sucesso_automacao = ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publicacao, portaria)
+
+        # 2. Verify if the automation returned True
+        if sucesso_automacao:
+            
+            # =====================================================================
+            # 3. If automation succeeded, call the API to register in the database
+            # =====================================================================
+            api_base_url = os.getenv("API_BASE_URL")
+            
+            payload = {
+                "processo": processo
+            }
+            
+            # Make the request to your API
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_ocorrencia_mdl",
+                json=payload
+            )
+            
+            if response.status_code == 200:
+                return jsonify({
+                    "status": "success", 
+                    "message": "Ocorrência inserida no MDL e registrada no sistema com sucesso!"
+                }), 200
+            else:
+                # If automation worked but API failed
+                return jsonify({
+                    "status": "warning", 
+                    "message": "Ocorrência inserida no MDL, mas houve uma falha ao atualizar o status no sistema."
+                }), 200
+                
+        else:
+            # =====================================================================
+            # 4. If automation returned False, send an error message back
+            # =====================================================================
+            return jsonify({
+                "status": "error", 
+                "message": "A automação não conseguiu inserir a ocorrência no MDL."
+            }), 400
+        
+    except Exception as e:
+        # Catch any unexpected errors (like Selenium crashing)
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/listar_ocorrencias_enviadas", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def listar_ocorrencias_enviadas():
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+
+        payload = {}
+
+        # Make the request to your API
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_enviadas",
+            json=payload
+        )
+
+        # Extract the JSON from the API response and send it to the frontend
+        return jsonify(response.json()), response.status_code
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500 

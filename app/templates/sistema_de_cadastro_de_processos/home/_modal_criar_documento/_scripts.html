@@ -627,6 +627,7 @@
             backdrops.forEach(backdrop => backdrop.remove());
             document.body.classList.remove('modal-open');
             document.body.style.paddingRight = '';
+            document.body.style.overflow = '';  // CRUCIAL: Reset overflow to allow scrolling
         } catch (e) {
             console.warn('Erro ao limpar backdrop:', e);
         }

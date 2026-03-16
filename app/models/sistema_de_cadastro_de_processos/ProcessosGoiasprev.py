@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
+    from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -45,6 +46,7 @@ class ProcessosGoiasprev(db.Model):
     paralisado:                     Mapped[bool] = mapped_column(server_default=db.false()) # Coluna para controlar se o processo está devido ou não
     observacao:                     Mapped[Optional[str]] = mapped_column(String(255)) # Observação a respeito do registro
     classficacao:                   Mapped[Optional[str]] = mapped_column(String(20), server_default='A inserir') # Classificação da aposentadoria (Invalidez, Incapacidade, Compulsória, Voluntária e Judicial)
+    data_retroativa:                Mapped[Optional[date]] = mapped_column() # Data de retroativa da
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
@@ -55,3 +57,4 @@ class ProcessosGoiasprev(db.Model):
     vinculo:            Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='processo_goiasprev')
     referencia:         Mapped["Referencia"] = db.relationship("Referencia")
     usuario:            Mapped['Usuario'] = db.relationship("Usuario", back_populates='')
+    processo_superintendente: Mapped["TabelaSuperintendente"] = db.relationship("TabelaSuperintendente", back_populates='processo_gp')

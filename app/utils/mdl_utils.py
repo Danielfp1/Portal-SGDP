@@ -59,6 +59,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
     
     # Se não encontrou o elemento, o login falhou
     except:
+        driver.quit()
 
         # Envia mensagem de erro para o frontend de acordo com a flag socket
         if socket:
@@ -67,6 +68,7 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         # Se o login falhou, lança exceção
         if exception:
             raise Exception("Erro ao realizar login no sistema Expresso.")
+        
         
         # Retorna False se o login falhou
         return False
