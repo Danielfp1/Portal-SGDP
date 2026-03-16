@@ -538,7 +538,7 @@ def inserir_documento_service(
                     html_header = f"""
                     <div style="{style_calibri}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>Referência:&nbsp;</strong>{nivel_progressao}</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
                     </div>
@@ -783,7 +783,6 @@ def inserir_documento_service(
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
                         <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-
                     </div>
                     <br>
                     """

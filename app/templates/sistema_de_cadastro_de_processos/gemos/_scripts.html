@@ -1,0 +1,56 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const botoesOcorrencia = document.querySelectorAll('.btn-inserir-ocorrencia');
+    
+    botoesOcorrencia.forEach(botao => {
+        botao.addEventListener('click', function() {
+            // 1. Get ALL data from the button attributes, including portaria
+            const processo = this.getAttribute('numero-processo');
+            const cpf = this.getAttribute('data-cpf');
+            const vinculo = this.getAttribute('data-vinculo');
+            const tipoAposentadoria = this.getAttribute('data-tipo-aposentadoria');
+            const dataPublicacao = this.getAttribute('data-publicacao');
+            const portaria = this.getAttribute('data-portaria'); // <-- FETCH PORTARIA
+            
+            // Save original state and show loading spinner
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            this.disabled = true;
+
+            // 2. Send POST request including portaria
+            fetch("{{ url_for('sistema_de_cadastro_de_processos.inserir_ocorrencia_modulacoes') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    processo: processo,
+                    cpf: cpf,
+                    vinculo: vinculo,
+                    tipo_aposentadoria: tipoAposentadoria,
+                    data_publicacao: dataPublicacao,
+                    portaria: portaria // <-- SEND IT TO PYTHON
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert(data.message);
+                    this.classList.replace('btn-primary', 'btn-success');
+                    this.innerHTML = '<i class="bi bi-check-lg"></i>';
+                } else {
+                    alert("Erro: " + data.message);
+                    this.innerHTML = iconeOriginal;
+                    this.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                alert("Erro de comunicação com o servidor.");
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            });
+        });
+    });
+});
+</script>
