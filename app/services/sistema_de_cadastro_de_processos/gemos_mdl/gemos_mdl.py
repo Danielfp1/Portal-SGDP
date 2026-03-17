@@ -39,16 +39,18 @@ def ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publi
     realizar_login_mdl(driver)
 
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'lblNomeSistema'))).click()
+
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, '//*[text()="Cadastro de Ocorrências"]'))).click()
 
     WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, 'cphFuncionalidade_btnNovo'))).click()
 
     # Preenche o CPF
     # cphFuncionalidade_cphCampos_txtServidor_TxtCodigo
+    time.sleep(0.5)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).clear()
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_cphCampos_txtServidor_TxtCodigo'))).send_keys(cpf)
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//*[text()='Secretaria de Estado da Educação']"))).click()  # Remove o foco do campo de CPF para consultar 
-    
+    time.sleep(0.5)
     try:
         # Try to find the multiselect dropdown button
         btn_vinculo = driver.find_element(By.XPATH, "//button[contains(@class, 'multiselect') and contains(@class, 'dropdown-toggle')]")
@@ -75,7 +77,6 @@ def ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publi
         pass
     # =====================================================================
 
-    # Seleciona cada vinculo nos meses 3 e 8 de cada ano entre 2018 e 2023
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).click()
     WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.NAME, 'ctl00$ctl00$cphFuncionalidade$cphCampos$txtDataInicial$ctl00'))).send_keys(data_publicacao)
 
@@ -120,12 +121,14 @@ def ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publi
     campo_portaria.clear()
     campo_portaria.send_keys(value_ano_portaria)
 
+    time.sleep(0.5)
+
     campo_incluir = WebDriverWait(driver,10).until(
         EC.element_to_be_clickable((By.ID, 'cphFuncionalidade_btnIncluir'))
     )
     campo_incluir.click()
 
-
+    time.sleep(0.5)
         
     # Tenta fechar modal de erro e pesquisar novamente
     # except ElementClickInterceptedException:
