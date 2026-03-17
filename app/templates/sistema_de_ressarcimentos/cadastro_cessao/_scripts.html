@@ -1,22 +1,5 @@
 <script>
-    // Espera o HTML carregar completamente antes de executar o código
-    document.addEventListener("DOMContentLoaded", function() {
-         // Busca o botão pelo ID
-        let btnVoltar = document.getElementById("btn-voltar");
-
-         // Verifica se o botão realmente existe na página
-        if (btnVoltar) {
-            // Define para qual rota ele deve redirecionar
-            // Sempre que clicar, ele irá para a página principal do sistema
-            btnVoltar.href = "/sistema_de_ressarcimentos/";
-        }
-    });
-</script>
-
-
-<script>
 // Função que recebe uma data no formato YYYY-MM-DD
-// e transforma para o formato brasileiro DD/MM/YYYY
 function formatarData(data) {
 
     // Se não existir data, retorna vazio para evitar erro
@@ -29,73 +12,74 @@ function formatarData(data) {
     return partes[2] + "/" + partes[1] + "/" + partes[0];
 }
 // Essa função coleta os dados do formulário
-// e monta um HTML dinâmico para exibir no modal de pré-visualização
 function gerarDocumento() {
 
     // Captura os valores digitados no formulário
-    // Se algum campo não existir, evita erro usando "?.value || ''"
     //CARD SERVIDOR
-    const nome = document.getElementById("inputNome")?.value || "";
-    const cpf = document.getElementById("inputCpf")?.value || "";
+    const nome = document.getElementById("inputNome")?.value || ""; //OK
+    const cpf = document.getElementById("inputCpf")?.value || ""; //OK
+    const selecioneVinculo = document.getElementById("selecioneVinculo") // acabei de criar para pessoa selecionar o vinculo
     const vinculo = document.getElementById("inputVinculo")?.value || '';
-    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || "";
-    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";
+    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || ""; //Ok
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";   //OK
+    const vinculoOrigem = document.getElementById("inputvinculoOrigem")?.value || ""; // Ok acabei de criar esse vinculo é o vinculo 
 
     // Formata as datas antes de mostrar no documento
     //CARD Cargos e Lotação
-    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || "";
-    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || "";
-    const cargoCadastro = document.getElementById("inputCargoCadastro")?.value || "";
-    const lotacaoCadastro = document.getElementById("inputLotacaoCadastro")?.value || "";
+    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || ""; // OK
+    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || ""; // OK
+    const cargoCadastro = document.getElementById("inputCargoCessao")?.value || ""; //Ok esse pega o cargo cadastrado
+    const lotacaoCadastro = document.getElementById("inputLotacaoCessao")?.value || ""; // Ok
 
     //CARD Informações da Cessão
-    const modalidade = document.getElementById("selectModalidadePagamento")?.value || "";
-    const origem = document.getElementById("inputOrigem")?.value || "";
-    const cessionario = document.getElementById("inputCessionario")?.value || "";
+    const modalidade = document.getElementById("selectModalidadePagamento")?.value || ""; // ok
+    const Cedente = document.getElementById("inputCedente")?.value || "";
+    const origem = document.getElementById("inputCedente")?.value || ""; // OK Esse é o Cedente
+    const cessionario = document.getElementById("inputCessionario")?.value || ""; //OK
 
     //CARD Periodo
-    const dataInicio = formatarData(document.getElementById("inputDataInicio")?.value) || '';
-    const dataFim = formatarData(document.getElementById("inputDataFim")?.value) || '';
+    const dataInicio = formatarData(document.getElementById("inputDataInicio")?.value) || ''; //Ok
+    const dataFim = formatarData(document.getElementById("inputDataFim")?.value) || ''; //Ok
     
     //CARD Retorno
-    const tipoAto = document.getElementById("selectTipoAtoRetorno")?.value || '';
-    const numeroAtoRetorno = document.getElementById("inputNumeroAtoRetorno")?.value || '';
-    const dataAtoRetorno = formatarData(document.getElementById("inputDataAtoRetorno")?.value) || '';
-    const processoRetorno = document.getElementById("inputProcessoRetorno")?.value || '';
+    // const tipoAto = document.getElementById("selectTipoAtoRetorno")?.value || '';
+    // const numeroAtoRetorno = document.getElementById("inputNumeroAtoRetorno")?.value || '';
+    // const dataAtoRetorno = formatarData(document.getElementById("inputDataAtoRetorno")?.value) || '';
+    // const processoRetorno = document.getElementById("inputProcessoRetorno")?.value || '';
 
     //CARD Diploma legal
-    const tipoDiplomaLegal = document.getElementById("selectDiplomaLegal")?.value || "";
-    const numeroDiploma = document.getElementById("inputNumeroDiploma")?.value || "";
-    const dataDiplomaLegal = formatarData(document.getElementById("inputDataDiploma")?.value) || "";
+    const tipoDiplomaLegal = document.getElementById("selectDiplomaLegal")?.value || ""; //Ok
+    const numeroDiploma = document.getElementById("inputNumeroDiploma")?.value || ""; //Ok
+    const dataDiplomaLegal = formatarData(document.getElementById("inputDataDiploma")?.value) || "";  //Ok
 
     //CARD Diário Oficial
-    const numeroDO = document.getElementById("inputNumeroDO")?.value || "";
-    const dataDO = formatarData(document.getElementById("inputDataDO")?.value) || "";
+    const numeroDO = document.getElementById("inputNumeroDiario")?.value || "";   // Ok
+    const dataDiario = formatarData(document.getElementById("inputDataDiario")?.value) || ""; // Ok
 
     //CARD Casa Civil
-    const numOficio = document.getElementById("inputNumOficio")?.value || "";
-    const dataCasaCivil = formatarData(document.getElementById("inputDataOficio")?.value) || "";
+    const numCasaCivil = document.getElementById("inputNumCasaCivil")?.value || ""; // Ok
+    const dataCasaCivil = formatarData(document.getElementById("inputDataCasaCivil")?.value) || "";  //Ok
      
-    const observacao = document.getElementById("inputObservacao")?.value || "";
+    const observacao = document.getElementById("inputObservacao")?.value || ""; //OK
 
     // ===== PEGAR TODOS OS VÍNCULOS DINÂMICOS =====
-    const vinculos = document.querySelectorAll('input[name="inputVinculo[]"]');
-    const cargosOrigem = document.querySelectorAll('input[name="inputCargoOrigem[]"]');
-    const lotacoesOrigem = document.querySelectorAll('input[name="inputLotacaoOrigem[]"]');
+    // const vinculos = document.querySelectorAll('input[name="inputVinculo[]"]');
+    // const cargosOrigem = document.querySelectorAll('input[name="inputCargoOrigem[]"]'); // Ok
+    // const lotacoesOrigem = document.querySelectorAll('input[name="inputLotacaoOrigem[]"]'); //Ok
 
-    let vinculoHTML = '';
-    let cargoOrigemHTML = '';
-    let lotacaoOrigemHTML = '';
+    // let vinculoHTML = '';
+    // let cargoOrigemHTML = '';
+    // let lotacaoOrigemHTML = '';
 
-    if (vinculos.length === 0) {
-        vinculoHTML = 'Nenhum vínculo preenchido';
-    } else {
-        for (let i = 0; i < vinculos.length; i++) {
-            vinculoHTML += `${vinculos[i].value}<br>`;
-            cargoOrigemHTML += `${cargosOrigem[i].value}<br>`;
-            lotacaoOrigemHTML += `${lotacoesOrigem[i].value}<br>`;
-        }
-    }
+    // if (vinculos.length === 0) {
+    //     vinculoHTML = 'Nenhum vínculo preenchido';
+    // } else {
+    //     for (let i = 0; i < vinculos.length; i++) {
+    //         vinculoHTML += `${vinculos[i].value}<br>`;
+    //         cargoOrigemHTML += `${cargosOrigem[i].value}<br>`;
+    //         lotacaoOrigemHTML += `${lotacoesOrigem[i].value}<br>`;
+    //     }
+    // }
    
     // ====== PREENCHER MODAL ======
 
@@ -160,648 +144,311 @@ function abrirPreview() {
 
     modal.show();
 }
-</script>
 
 
-<script>
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
 
-    // Seleciona o selectTipoCessao
-    const tipoCessaoSelect = document.getElementById("selectTipoCessao");
-    const inputCpf = document.getElementById("inputCpf");
-    const container = document.getElementById("divVinculosContainer");
-    const inputNome = document.getElementById("inputNome");
+    // =========================
+    // ELEMENTOS PRINCIPAIS
+    // =========================
+    const tipoCessaoSelect = document.getElementById("selectTipoCessao"); //OK
+    const inputCpf = document.getElementById("inputCpf"); //OK
+    const inputNome = document.getElementById("inputNome"); //OK
+    const inputVinculo = document.getElementById("inputVinculo"); //OK
+    const selectVinculo = document.getElementById("selecioneVinculo"); //OK
+    const containerVinculos = document.getElementById("divVinculosContainer");
 
-    // Seleciona todos os campos do formulário, exceto o selectTipoCessao
-    const campos = Array.from(document.querySelectorAll("input, select, textarea"))
+    let vinculos = [];
+
+    const selectModalidadePagamento = document.getElementById("selectModalidadePagamento"); //OK VERIFICAR
+    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem"); //ok
+
+    const inputCedente = document.getElementById("inputCedente");
+    const inputCargoOrigem = document.getElementById("inputCargoOrigem"); //OK VERIFICAR
+    const inputLotacaoOrigem = document.getElementById("inputLotacaoOrigem"); // OK
+    
+    const inputNumeroProcesso = document.getElementById("inputNumeroProcesso"); //Ok
+    const inputLotacaoCessao = document.getElementById("inputLotacaoCessao"); // OK
+
+    const inputDataInicio = document.getElementById("inputDataInicio"); // OK
+    const inputDataFim = document.getElementById("inputDataFim"); //OK
+
+    const selectDiplomaLegal = document.getElementById("selectDiplomaLegal"); //OK
+
+    const inputNumeroDiploma = document.getElementById("inputNumeroDiploma"); //OK
+    const inputDataDiploma = document.getElementById("inputDataDiploma");
+
+    const inputNumeroDiario = document.getElementById("inputNumeroDiario");
+    const inputDataDiario = document.getElementById("inputDataDiario");
+
+    const inputNumCasaCivil = document.getElementById("inputNumCasaCivil");
+    const inputDataCasaCivil = document.getElementById("inputDataCasaCivil");
+
+    const inputObservacao = document.getElementById("inputObservacao");
+
+    const camposForm = Array.from(document.querySelectorAll("input, select, textarea"))
         .filter(c => c.id !== "selectTipoCessao");
 
-    // Função para bloquear e limpar campos
+    // =========================
+    // BLOQUEAR CAMPOS
+    // =========================
     function bloquearCampos() {
-        // Seleciona todos os campos que quer bloquear, incluindo os dinâmicos
-        const campos = document.querySelectorAll(
-            'input[name="inputCargoOrigem[]"], ' +
-            'input[name="inputLotacaoOrigem[]"], ' +
-            'input[name="inputVinculo[]"], ' +
-            'input[name="outroCampo"], ' +   // se tiver outros campos
-            'textarea, select'
-        );
-
-        campos.forEach(campo => {
+        camposForm.forEach(campo => {
             campo.disabled = true;
-            if(campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
-            if(campo.tagName === "SELECT") campo.selectedIndex = 0;
             campo.readOnly = false;
+
+            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
+            if (campo.tagName === "SELECT") campo.selectedIndex = 0;
         });
+
+        inputNome.value = "";
+        inputVinculo.value = "";
+        containerVinculos.innerHTML = "";
+
+        selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
+        selectVinculo.hidden = true;
+        inputVinculo.hidden = false;
     }
 
+    // =========================
+    // LIMPAR CAMPOS
+    // =========================
     function limparCampos() {
-    const tipoCessao = document.getElementById("selectTipoCessao").value;
-    const limparEntrada = tipoCessao === "Entrada";
-    const limparSaida   = tipoCessao === "Saída";
+        camposForm.forEach(campo => {
+            if (campo.id === "inputCpf" || campo.id === "selectTipoCessao") return;
 
-    campos.forEach(campo => {
-
-        // Nunca limpa Data Fim
-        if (campo.id === "inputDataFim") return;
-
-        // Se for Entrada → NÃO limpar Cessionário
-        if (limparEntrada && campo.id === "inputCessionario") return;
-
-        // Se for Saída → NÃO limpar Origem
-        if (limparSaida && campo.id === "inputOrigem") return;
-
-        // Nunca limpar CargoCadastro, LotacaoCadastro e Vínculo
-        if (
-            campo.id === "inputCargoCadastro" ||
-            campo.id === "inputLotacaoCadastro" ||
-            campo.name === "inputVinculo[]" // todos os campos de vínculo dinâmico
-        ) return;
-
-        // Limpa normalmente os demais campos
-        if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") {
-            campo.value = "";
-        }
-        if (campo.tagName === "SELECT") {
-            campo.selectedIndex = 0;
-        }
-    });
-}
-
-    // Bloqueia todos os campos inicialmente
-    function bloquearCampos() {
-        campos.forEach(campo => {
-
-            // Coloque os campos editaveis 
-            if (
-                campo.name === "inputVinculo[]"
-            ) {
-                campo.disabled = false;
-                return;
-            }
-
-            campo.disabled = true;
-
-            if(campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
-            if(campo.tagName === "SELECT") campo.selectedIndex = 0;
-            campo.readOnly = false;
+            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
+            if (campo.tagName === "SELECT") campo.selectedIndex = 0;
         });
+
+        containerVinculos.innerHTML = "";
+        inputNome.value = "";
     }
 
-    // Bloqueia os campos assim que a página carrega
-    window.addEventListener("DOMContentLoaded", () => {
-        bloquearCampos();
-    });
-    
+    // =========================
+    // DESBLOQUEAR CAMPOS
+    // =========================
+    function desbloquearCampos(tipoCessao) {
 
-    // Quando o usuário selecionar Entrada ou Saída
-    tipoCessaoSelect.addEventListener("change", function() {
+        camposForm.forEach(campo => {
+            campo.disabled = false;
+            campo.readOnly = false;
+        });
+
+        const cessionario = document.getElementById("inputCessionario");
+        const origem = document.getElementById("inputCedente");
+
+        if (tipoCessao === "Entrada") {
+
+            cessionario.value = "Secretaria de Estado de Educação de Goiás";
+            cessionario.readOnly = true;
+
+            origem.value = "";
+            origem.readOnly = false;
+
+            selectVinculo.hidden = true;
+            inputVinculo.hidden = false;
+
+        } else if (tipoCessao === "Saída") {
+
+            origem.value = "Secretaria de Estado de Educação de Goiás";
+            origem.readOnly = true;
+
+            cessionario.value = "";
+            cessionario.readOnly = false;
+
+            selectVinculo.hidden = false;
+            inputVinculo.hidden = true;
+        }
+
+        document.getElementById("inputDataFim").value =
+            `${new Date().getFullYear()}-12-31`;
+    }
+
+    // =========================
+    // FORMATAR CPF
+    // =========================
+    function formatarCpf(cpf) {
+
+        let numeros = cpf.replace(/\D/g, "");
+
+        if (numeros.length > 11)
+            numeros = numeros.slice(0, 11);
+
+        return numeros.replace(
+            /(\d{3})(\d{3})(\d{3})(\d{2})/,
+            "$1.$2.$3-$4"
+        );
+    }
+
+    // =========================
+    // BLOQUEIA AO CARREGAR
+    // =========================
+    bloquearCampos();
+
+    // =========================
+    // MUDAR TIPO DE CESSÃO
+    // =========================
+    tipoCessaoSelect.addEventListener("change", function () {
+
         const tipo = this.value;
 
+        limparCampos();
+
         if (!tipo) {
-            // Se escolher a opção padrão, bloqueia tudo de novo
             bloquearCampos();
             return;
         }
 
-        // Habilita todos os campos
-        campos.forEach(campo => campo.disabled = false);
+        desbloquearCampos(tipo);
 
-        // Preenche campos conforme tipo
-        if (tipo === "Entrada") {
-            document.getElementById("inputCessionario").value = "Secretaria de Estado de Educação de Goiás";
-            document.getElementById("inputCessionario").readOnly = true;
-            document.getElementById("inputOrigem").value = "";
-            document.getElementById("inputOrigem").readOnly = false;
-        } else if (tipo === "Saída") {
-            document.getElementById("inputOrigem").value = "Secretaria de Estado de Educação de Goiás";
-            document.getElementById("inputOrigem").readOnly = true;
-            document.getElementById("inputCessionario").value = "";
-            document.getElementById("inputCessionario").readOnly = false;
-        }
-
-        // Define Data Fim como 31/12 do ano atual
-        const dataFimInput = document.getElementById("inputDataFim");
-        const anoAtual = new Date().getFullYear();
-        dataFimInput.value = `${anoAtual}-12-31`;
     });
 
-    // Quando o usuário sai do campo CPF
-    inputCpf.addEventListener("blur", function () {
+    // =========================
+    // BUSCAR SERVIDOR PELO CPF
+    // =========================
+    inputCpf.addEventListener("blur", async function () {
 
-        // Remove pontos e traços do CPF
-        let cpfLimpo = inputCpf.value.replace(/\D/g, "");
-        
-        limparCampos();
-        container.innerHTML = ""
+        const cpfLimpo = inputCpf.value.replace(/\D/g, "");
 
-        // Só busca se tiver 11 números
-        if (cpfLimpo.length !== 11) {
-            return;
-        }
+        inputCpf.value = formatarCpf(cpfLimpo);
 
-        let cpfFormatado = formatarCpf(cpfLimpo);
-        inputCpf.value = cpfFormatado;
+        if (cpfLimpo.length !== 11) return;
 
-        // Faz requisição para o backend buscando dados do servidor
-        fetch(`/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfFormatado}`)
-        .then(response => {
-            if (!response.ok) return null;
-            return response.json();
-        })
-        .then(data => {
-            container.innerHTML = ""; // limpa antes de renderizar
+        const tipoCessao = tipoCessaoSelect.value;
 
-            // Se a requisição deu certo
-            if (data && data.status === "success") {
+        if (!tipoCessao) return;
 
-                // Se encontrou servidor, preenche o nome
-                if (data.dados_servidor && data.dados_servidor.nome) {
-                    inputNome.value = data.dados_servidor.nome;
-                } else {
-                    inputNome.value = ""; // caso não encontrado
+        try {
+
+            const res = await fetch(
+                `/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfLimpo}?tipoCessao=${tipoCessao}`
+            );
+
+            const data = await res.json();
+
+            if (data.status === "error") {
+                alert(data.message);
+                return;
+            }
+
+            if (data.status === "confirmacao") {
+
+                const continuar = confirm(data.mensagem);
+
+                if (!continuar) {
+                    inputCpf.value = "";
+                    inputNome.value = "";
+                    return;
                 }
 
-                // Se houver vínculos, cria um grupo para cada
-                if (data.dados_servidor && data.dados_servidor.vinculos && data.dados_servidor.vinculos.length > 0) {
-                    data.dados_servidor.vinculos.forEach(v => {
-                        container.appendChild(
-                            criarGrupoVinculo(
-                                v.vinculo || "",
-                                v.cargo || "",
-                                v.unidade || ""
-                            )
-                        );
-                    });
-                } else {
-                    // Se não houver vínculo ou servidor não encontrado,
-                    // ainda assim cria um grupo vazio para o usuário preencher
-                    container.appendChild(criarGrupoVinculo());
-                }
+            }
+
+            inputNome.value = data.nome || "";
+
+            dados_vinculo = data.vinculos || [];
+
+            if (dados_vinculo.length === 0) {
+
+                inputVinculo.hidden = false;
+                selectVinculo.hidden = true;
+                inputVinculo.value = "";
+
+            } else if (dados_vinculo.length === 1) {
+
+                inputVinculo.hidden = false;
+                selectVinculo.hidden = true;
+
+                const vinculo = dados_vinculo[0];
+
+                inputVinculo.value = vinculo.vinculo || "";
+
+                // inputCedente.value = vinculo.orgao || "";
+                inputCargoOrigem.value = vinculo.cargo_origem || "";
+                inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
+
+                inputNumeroProcesso.value = vinculo.processo_cessao || "";
+                inputvinculoOrigem.value = vinculo.vinculo || "";
+                inputLotacaoCessao.value = vinculo.cessionario || "";
+
+                inputDataInicio.value = vinculo.data_inicio_cessao || "";
+                inputDataFim.value = vinculo.data_fim_cessao || "";
+
+                selectDiplomaLegal.value = vinculo.ato || "";
+                selectModalidadePagamento.value = vinculo.onus || "";
+
+                inputNumeroDiploma.value = vinculo.ato_numero || "";
+                inputDataDiploma.value = vinculo.ato_data || "";
+
+                inputNumeroDiario.value = vinculo.numero_diario_oficial || "";
+                inputDataDiario.value = vinculo.data_diario_oficial || "";
+
+                inputNumCasaCivil.value = vinculo.numero_casa_civil || "";
+                inputDataCasaCivil.value = vinculo.data_casa_civil || "";
+
+                inputObservacao.value = vinculo.observacao_diario_oficial || "";
+
             } else {
-                // Se a requisição falhou ou servidor não existe
-                container.appendChild(criarGrupoVinculo());
-            }
-        });
-    });
-});
 
-function formatarCpf(cpf) {
-    return cpf.replace(
-        /(\d{3})(\d{3})(\d{3})(\d{2})/,
-        "$1.$2.$3-$4"
-    );
-}
+                inputVinculo.hidden = true;
+                selectVinculo.hidden = false;
 
-function criarGrupoVinculo(vinculo = "", cargo = "", lotacao = "") {
+                selectVinculo.innerHTML =
+                    '<option value="">Selecione um Vínculo</option>';
 
-    const divRow = document.createElement("div");
-    divRow.className = "row mb-2";
+                dados_vinculo.forEach(v => {
 
-    divRow.innerHTML = `
+                    const opt = document.createElement("option");
 
-        <div class="col-md-4">
-            <div class="form-floating">
-                <input type="text" class="form-control" 
-                       name="inputCargoOrigem[]" 
-                       value="${cargo}" required>
-                <label>Cargo de Origem</label>
-            </div>
-        </div>
+                    opt.value = v.vinculo;
+                    opt.textContent = v.vinculo;
 
-        <div class="col-md-4">
-            <div class="form-floating">
-                <input type="text" class="form-control" 
-                       name="inputLotacaoOrigem[]" 
-                       value="${lotacao}" required>
-                <label>Lotação de Origem</label>
-            </div>
-        </div>
+                    selectVinculo.appendChild(opt);
 
-         <div class="col-md-4">
-            <div class="form-floating">
-                <input type="text" class="form-control" 
-                       name="inputVinculo[]" 
-                       value="${vinculo}" >
-                <label>Vínculo</label>
-            </div>
-        </div>
-    `;
-
-    return divRow;
-}
-
-</script>
-
-
-<!-- <script>
-    /* =======================================================
-   Script principal do formulário de cadastro
-   - Habilita/desabilita campos
-   - Formata CPF
-   - Busca dados do servidor
-   - Valida datas
-   - Controla comportamento de campos dependendo do tipo de cadastro (entrada/saída)
-   ======================================================= */
-
-    document.addEventListener('DOMContentLoaded', function() {
-        let servidorData = null; // Variável global para guardar dados do servidor
-    
-        // Aplicar maxlength nos campos
-        // Limitar caracteres nos campos (DADOS CESSAO)
-        document.getElementById('inputNumProcesso').maxLength = 15;
-        document.getElementById('inputNumero').maxLength = 5;
-        document.getElementById('inputNumeroDO').maxLength = 5;
-        document.getElementById('inputNumOficio').maxLength = 5;
-        document.getElementById('inputVinculo').maxLength = 10;
-
-      // Bloquear todos os campos inicialmente
-        const campos = document.querySelectorAll('input, select, textarea');
-
-        //SE CLICAR EM ENTRADA OU SAIDA JA DESBLOQUEIA OS OUTROS CAMPOS
-        campos.forEach(campo => {
-            if(campo.id !== 'selectTipoCadastro') {    // O selectTipoCadastro deve sempre estar habilitado 
-                campo.disabled = true;
-            }
-      });
-      
-      // Atualiza automaticamente a data fim com o fim do ano da data início 
-      document.getElementById('inputDataInicio').addEventListener('change', function() {
-        const startDate = this.value;        // Pega valor do input Data Início
-        const endDateField = document.getElementById('inputDataFim');
-
-        // ATUALIZA EM DADOS CESSAO A DATA FINAL, SEMPRE 31/12/2026
-        if (startDate) {
-            const year = startDate.split('-')[0];    // Pega só o ano
-            endDateField.value = `${year}-12-31`;    // Define Data Fim como 31/12 do mesmo ano
-
-            const endDate = new Date(endDateField.value);
-            const startDateObj = new Date(startDate);
-        }
-      });
-
-        // Habilita/desabilita campos quando o tipo de cadastro é selecionado = (HTML - CADASTRAR_CESSAO)
-    document.getElementById('selectTipoCadastro').addEventListener('change', function() {
-        const habilitar = this.value !== '';
-        campos.forEach(campo => {
-            if(campo.id !== 'selectTipoCadastro') {
-                campo.disabled = !habilitar;
-            }
-        });
-      });
-    });
-    
-    // Valida datas no envio do formulário
-    document.addEventListener('change', function() {
-        const inputDataInicio = document.getElementById('inputDataInicio');
-        const inputDataFim = document.getElementById('inputDataFim');
-        
-        // Função de validação de datas
-        function validarDatas() {
-            const dataInicio = new Date(inputDataInicio.value);
-            const dataFim = new Date(inputDataFim);
-            
-            if (dataInicio > dataFim) {
-                alert('A data de início não pode ser posterior à data fim');
-                inputDataInicio.value = '';
-                inputDataFim.value = '';
-            }
-        }
-
-        inputDataInicio.addEventListener('change', validarDatas);
-        inputDataFim.addEventListener('change', validarDatas);
-    });
-
-    document.getElementById("inputCpf").addEventListener("input", async function() {
-
-
-    ////// Formatação CPF com condições de 'entrada' e 'saida' do elemento 'selectTipoCadastro' //////
-        // Pega o valor do campo CPF
-        var cpf = document.getElementById("inputCpf").value;
-
-        // Remove todos os caracteres não numéricos
-        cpf = cpf.replace(/\D/g, '');
-
-        // Limita o tamanho do CPF
-        if (cpf.length > 11) 
-        {
-            cpf = cpf.slice(0, 11);
-        }
-
-        // Formata o CPF no formato 000.000.000-00
-        if (cpf.length > 3 && cpf.length <= 6) 
-        {
-            cpf = cpf.replace(/^(\d{3})(\d+)/, '$1.$2');
-        } 
-        else if (cpf.length > 6 && cpf.length <= 9) 
-        {
-            cpf = cpf.replace(/^(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
-        } 
-        else if (cpf.length > 9) 
-        {
-            cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
-        }
-        // Atualiza o campo CPF
-        document.getElementById("inputCpf").value = cpf;
-
-        if (cpf.length >= 3) {
-            // Envia requisição de busca para o servidor
-            const response = await fetch("{{ url_for('sistema_de_ressarcimentos.get_servidor_data') }}", {
-                method: 'POST',
-                body: JSON.stringify({ "inputcpf": cpf }),
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-
-            // Verifica se a requisição foi bem sucedida
-            if (!response.ok) 
-            {
-                throw new Error('Erro ao enviar dados');
-            }
-
-            // Converte a resposta em JSON
-            const data = await response.json();
-
-            // Pega o elemento de resultados
-            const resultadoDiv = document.getElementById('resultado-pessoas');
-
-            // Limpa o elemento de resultados
-            resultadoDiv.innerHTML = '';
-
-            // Verifica se existem resultados
-            if (data.length > 0)
-            {
-                // Adiciona as opções para cada resultado encontrdao
-                data.forEach(pessoa => {
-                    const item = document.createElement('a');
-                    item.href = "#";
-                    item.className = 'list-group-item list-group-item-action';
-                    item.textContent = `${pessoa.cpf} (${pessoa.nome})`;
-                    item.addEventListener('click', () => {
-                        document.getElementById('inputCpf').value = pessoa.cpf;
-                        buscar_dados_vinculo(pessoa.cpf);
-                        resultadoDiv.style.display = 'none';
-                    });
-                    resultadoDiv.appendChild(item);
                 });
 
-                // Exibe o elemento de resultados
-                resultadoDiv.style.display = 'block';
             }
-            else
-            {
-                // Esconde o elemento de resultados
-                resultadoDiv.style.display = 'none';
-            }  
-        }else{
-            document.getElementById('resultado-pessoas').style.display = 'none';
+
+        } catch (error) {
+
+            console.error("Erro na requisição:", error);
+
         }
-        if (cpf.length === 14) {
-            document.getElementById('resultado-pessoas').style.display = 'none';
-            buscar_dados_vinculo(cpf)
-        }
+
     });
+    selectVinculo.addEventListener("change", function () {
 
-    // Função para buscar dados do servidor
-    async function buscar_dados_vinculo(cpf) {
-        limpaCampos();          // Limpa campos antes de preencher
+        const vinculoSelecionado = this.value;
 
-        // Verifica se o CPF é válido
-        if (cpf.length === 14) 
-        {
-            // Faz a requisição para buscar os dados do servidor
-            let response = await fetch(`/sistema_de_ressarcimentos/buscar_dados_servidor/${cpf}`);
-            
-            // Verifica se a requisição foi bem sucedida
-            if(!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            
-            // Pega os dados da resposta
-            const data = await response.json();
+        const vinculo = dados_vinculo.find(v => v.vinculo === vinculoSelecionado);
 
-            // Verifica o status da resposta
-            if(data['status'] === 'success') {
-                vinculo_interno()       // Mostra vinculo interno
+        if (vinculo) {
 
-                // Guarda em variavel global
-                servidorData = data;
+            inputCargoOrigem.value = vinculo.cargo_origem || "";
+            inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
+            // inputCedente.value = vinculo.orgao_origem || "";
 
-                let ultima = data['data']['ultimaCessao'];
+            inputNumeroProcesso.value = vinculo.processo_cessao || "";
+            inputvinculoOrigem.value = vinculo.origem || "";
+            inputLotacaoCessao.value = vinculo.cessionario || "";
+            inputDataInicio.value = vinculo.data_inicio_cessao || "";
+            inputDataFim.value = vinculo.data_fim_cessao || "";
 
-                if (ultima) {
-                    // Se já existe cessão anterior, prioriza os dados dela
+            selectDiplomaLegal.value = vinculo.ato || "";
 
-                    document.getElementById("inputNome").value = ultima.nome || "";
-                    document.getElementById("inputVinculo").value = ultima.vinculo || "";
-                    document.getElementById("inputCargoOrigem").value = ultima.cargoOrigem || "";
-                    document.getElementById("inputLotacaoOrigem").value = ultima.lotacaoOrigem || "";
-                    document.getElementById("inputCargoCadastro").value = ultima.cargoCadastro || "";
-                    document.getElementById("inputLotacaoCadastro").value = ultima.lotacaoCadastro || "";
+            inputNumeroDiploma.value = vinculo.ato_numero || "";
+            inputDataDiploma.value = vinculo.ato_data || "";
 
-                    console.log("Última cessão carregada automaticamente.");
-}
+            inputNumeroDiario.value = vinculo.numero_diario_oficial || "";
+            inputDataDiario.value = vinculo.data_diario_oficial || "";
 
-                document.getElementById("inputNome").value = data['data']['servidor']['nome'];
-                // Buscar o hidden input para vinculo interno
-                document.getElementById('inputCadastroNovo').value = "false"                    
-                let selectVinculo = document.getElementById("selectVinculo");
+            inputNumCasaCivil.value = vinculo.numero_casa_civil || "";
+            inputDataCasaCivil.value = vinculo.data_casa_civil || "";
 
-                if(data['data']['vinculos'].length > 1){
-                    // Tem mais de um vinculo então preenche o select
-                    data['data']['vinculos'].forEach(vinculo => {
-                        selectVinculo.innerHTML += `<option value="${vinculo['id']}">${vinculo['vinculo']}</option>`;
-                    });
-                }else{
-                    // Tem só um vinculo então seleciona o vinculo e preenche os campos
-                    selectVinculo.innerHTML = `<option value="${data['data']['vinculos'][0]['id']}" selected>${data['data']['vinculos'][0]['vinculo']}</option>`;
-                    document.getElementById("inputCargoCadastro").value = data['data']['vinculos'][0]['cargo'];
-                    document.getElementById("inputLotacao").value = data['data']['vinculos'][0]['unidade'];
-                }
-                // Condições ao mudar o elemento 'selectTipoCadastro'
-            }else if (data['message'] === 'Servidor não encontrado. Verifique o CPF informado.'){
-                if(document.getElementById('selectTipoCadastro').value === 'entrada'){
-                    document.getElementById('divVinculosSaida').removeAttribute('hidden', '')
-                    document.getElementById('divVinculosEntrada').setAttribute('hidden', true)
-                    document.getElementById('selectVinculo').removeAttribute('required', '')
-                    document.getElementById('inputVinculo').setAttribute('required', true)
-                    // Buscar o hidden input para vinculo externo
-                    document.getElementById('inputCadastroNovo').value = "true" 
-                }
-            }
-            else {
-                alert(data['data']['message']);
-                limpaCampos();     
-            }
-        }else{
-            alert("CPF inválido");
-            limpaCampos();
+            inputObservacao.value = vinculo.observacao_diario_oficial || "";
+
         }
-    };
-    
 
-
-    // Limpar campos preenchidos // Limpa campos do formulário
-    function limpaCampos() {
-        document.getElementById("selectVinculo").innerHTML = '';
-        document.getElementById("inputNome").value = '';
-        document.getElementById("inputCargoCadastro").value = '';
-        document.getElementById("inputLotacao").value = '';
-        servidorData = null;
-    }
-
-    // Mostrar mensagem de erro 
-    function mostrarErro(mensagem) {
-        alert(`Erro: ${mensagem}`);
-        limpaCampos();
-    }
-
-
-     // Handle changes to 'selectTipoCadastro'    // Controle de campos dependendo do tipo de cadastro
-    document.getElementById('selectTipoCadastro').addEventListener('change', function () {
-        const casaCivilDiv = document.getElementById('casaCivilSection');
-        const valor = this.value;
-        const camposCasaCivil = casaCivilDiv.querySelectorAll('input, select, textarea');
-        const origem = document.getElementById('inputOrigem');
-        const cessionario = document.getElementById('inputCessionario');
-        const labelInterno = document.querySelector("label[for='inputCargoCadastro']");
-        const labelExterno = document.querySelector("label[for='inputCargoExternoOrigem']");
-
-        if (valor === 'saida') {
-            camposCasaCivil.forEach(campo => {
-                campo.removeAttribute('required');
-                campo.disabled = true;
-            });
-            origem.value = 'Secretaria de Estado de Educação de Goiás';
-            origem.readOnly = true;
-            cessionario.value = '';
-            cessionario.readOnly = false;
-            vinculo_interno();
-            labelInterno.textContent = "Cargo Interno";
-            labelExterno.textContent = "Cargo/Função Externo";
-            casaCivilDiv.setAttribute('hidden', true);
-        } else if (valor === 'entrada') {
-            camposCasaCivil.forEach(campo => {
-                campo.setAttribute('required', true);
-                campo.disabled = false;
-            });
-            origem.value = '';
-            origem.readOnly = false;
-            cessionario.value = 'Secretaria de Estado de Educação de Goiás';
-            cessionario.readOnly = true;
-            labelInterno.textContent = "Cargo/Função Externo";
-            labelExterno.textContent = "Cargo/Função Interno";
-            casaCivilDiv.removeAttribute('hidden');
-        }
     });
-
-    function vinculo_interno() {
-        document.getElementById('divVinculosSaida').setAttribute('hidden', true);
-        document.getElementById('divVinculosEntrada').removeAttribute('hidden');
-        document.getElementById('selectVinculo').setAttribute('required', true);
-        document.getElementById('inputVinculo').removeAttribute('required');
-    }
-
-    // Alerta Data Fim menor que Data Início
-    document.addEventListener('DOMContentLoaded', function() {
-        let servidorData = null; // Global variable to store server data
-
-        const inicioInput = document.getElementById('inputDataInicio');
-        const fimInput = document.getElementById('inputDataFim');
-
-        [inicioInput, fimInput].forEach(input => {
-            input.addEventListener('change', validateDates);
-        });
-
-        // Attach validation to form submission
-        const form = document.querySelector('form'); // Adjust selector to match your form's ID/class
-        if (form) {
-            form.addEventListener('submit', function(e) {
-                if (!validateDates()) {
-                    e.preventDefault(); // Stop form submission
-                    // Optionally focus on the problematic field
-                    document.getElementById('inputDataFim').focus();
-                }
-            });
-        }
-    });
-
-    // Corrected validation function
-    function validateDates() {
-        const errorElement = document.getElementById('dateErrorCadastro');
-        if (!errorElement) {
-            console.error('Missing error element!');
-            return false;
-        }
-
-        const inicioValue = document.getElementById('inputDataInicio').value;
-        const fimValue = document.getElementById('inputDataFim').value;
-
-        errorElement.textContent = '';
-
-        if (!inicioValue || !fimValue) {
-            errorElement.textContent = 'Data Inválida';
-            return false;
-        }
-
-        const inicioDate = new Date(inicioValue);
-        const fimDate = new Date(fimValue);
-
-        if (fimDate < inicioDate) {
-            errorElement.textContent = 'Data Fim não pode ser anterior à Data Início!';
-            return false;
-        }
-
-        return true;
-    }
-</script> -->
-
-<!-- <script>
-
-    // ==========================
-    // FUNÇÕES DE NAVEGAÇÃO DO FORMULÁRIO EM ABAS (Wizard)
-    // ==========================
-
-// Função para ir para a próxima aba
-function nextTab() {
-     // Seleciona a aba que está atualmente visível (ativa)
-    let active = document.querySelector('.tab-pane.show.active');
-
-     // Pega a próxima aba no HTML
-    let next = active.nextElementSibling;
-
-    // Se existir uma próxima aba, ativa ela
-    if(next) {
-         // Pega o ID da próxima aba
-        let tabId = next.getAttribute('id');
-
-         // Usa o Bootstrap para mostrar a aba correta
-        new bootstrap.Tab(document.querySelector(`[data-bs-target="#${tabId}"]`)).show();
-
-        // Rola a página suavemente para o topo, assim o usuário vê o início da nova aba
-        window.scrollTo({top:0, behavior:'smooth'});
-    }
-}
-
-// Função para voltar para a aba anterior
-function prevTab() {
-    // Seleciona a aba que está atualmente visível (ativa)
-    let active = document.querySelector('.tab-pane.show.active');
-
-    // Pega a aba anterior no HTML
-    let prev = active.previousElementSibling;
-
-    // Se existir uma aba anterior, ativa ela
-    if(prev) {
-         // Pega o ID da aba anterior
-        let tabId = prev.getAttribute('id');
-
-        // Usa o Bootstrap para mostrar a aba correta
-        new bootstrap.Tab(document.querySelector(`[data-bs-target="#${tabId}"]`)).show();
-
-        // Rola a página suavemente para o topo
-        window.scrollTo({top:0, behavior:'smooth'});
-    }
-}
-</script> -->
+});
+</script>

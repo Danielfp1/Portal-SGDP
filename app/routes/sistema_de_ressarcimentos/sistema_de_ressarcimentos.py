@@ -53,6 +53,33 @@ def cadastrar_cessao_page():
     """
     return render_template("sistema_de_ressarcimentos/cadastro_cessao/cadastrar_cessao.html")
 
+
+# Busca dados pelo cpf para preencher os campos
+@sistema_de_ressarcimentos_blueprint.route("/buscar_dados_servidor/<string:cpf>", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def buscar_dados_servidor(cpf):
+    """
+    Busca os dados do servidor pelo CPF.
+    """
+    tipo_cessao = request.args.get("tipoCessao")
+    
+        
+    # Chamada para a API externa
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_servidor',
+                                    headers={"Content-Type": "application/json"}, 
+                                    json={"cpf": cpf, 
+                                          "tipo_cessao": tipo_cessao
+                                    }
+                                )
+   
+    
+    data = response.json()
+    print(data)
+    return jsonify(data)
+    
+    
+    
 # Ação da pagina, salvar dados. Guarda as informações digitadas no banco
 @sistema_de_ressarcimentos_blueprint.route("/cadastrar_cessao", methods=['POST'])
 @login_requerido()
@@ -62,39 +89,34 @@ def cadastrar_cessao():
     Cadastra um processo.
 
     """
+    selectTipoCessao = request.form.get("selectTipoCessao")
+    
     processoCessao = request.form.get("inputNumeroProcesso") # Processo da Cessão
     
     cpf = request.form.get("inputCpf")
     nome = request.form.get("inputNome")
+    vinculo = request.form.get("selecioneVinculo")
     
-    cargoOrigem = request.form.getlist("inputCargoOrigem[]") #se não tiver cargo de origem cadastrado, cadastrar
+    cargoOrigem = request.form.get("inputCargoOrigem[]") #se não tiver cargo de origem cadastrado, cadastrar
     lotacaoOrigem = request.form.get("inputLotacaoOrigem[]") # se não tiver lotação de origem, cadastrar
     vinculoOrigem = request.form.get("inputvinculoOrigem")
     
-    cargoCadastro = request.form.get("inputCargoCadastro")
-    lotacaoCadastro = request.form.get("inputLotacaoCadastro")
-    vinculoCadastrado = request.form.getlist("inputVinculo[]")
+    modalidadePagaento = request.form.get("selectModalidadePagamento")
+    numeroProcesso = request.form.get("inputNumeroProcesso")
     
+    cessionario = request.form.get("inputCessionario")
+    
+    cedente = request.form.get("inputCedente")
+    cargoCessao = request.form.get("inputCargoCessao")
+    
+    lotacaoCessao = request.form.get("inputLotacaoCessao")
     dataInicio = request.form.get("inputDataInicio")
     
     dataFim = request.form.get("inputDataFim")
-    origem = request.form.get("inputOrigem")
-    cessionario = request.form.get("inputCessionario")
-    onus = request.form.get("selectModalidadePagamento")
     
-    numeroAtoRetorno = request.form.get("inputNumeroAtoRetorno")
-    tipoAtoRetorno = request.form.get("selectTipoAtoRetorno") 
-    dataAtoRetorno = request.form.get("inputDataAtoRetorno")
-    processoRetorno = request.form.get("inputProcessoRetorno")
-    
+    ato = request.form.get("selectDiplomaLegal")
     atoNumero = request.form.get("inputNumeroAto")
     atoData = request.form.get("inputDataAto")
-    ato = request.form.get("selectDiplomaLegal")
-    
-    
-    tipoCessao = request.form.get("selectTipoCessao")
-    
-    # processoRessarcimento = request.form.get("selectTipoAtoRetorno")
     
     numeroDiarioOficial = request.form.get("inputNumeroDiario")
     dataDiarioOficial = request.form.get("inputDataDiario")
@@ -103,53 +125,39 @@ def cadastrar_cessao():
     
     numCasaCivil = request.form.get("inputNumCasaCivil")
     dataCasaCivil = request.form.get("inputDataCasaCivil")
-    
-    
-    #  # Se não tiver vínculo cadastrado, usa o vínculo de origem
-    # if vinculos_cadastrado:
-    #     vinculo_final = vinculos_cadastrado[0]  # pega o primeiro da lista
-    # else:
-    #     vinculo_final = vinculoOrigem
-
-        
-    
-    
-    # cadastroNovo = request.form.get("inputCadastroNovo") # Hidden Input
 
     try:
         # Faz a requisição POST para a API
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao', headers={"Content-Type": "application/json"}, json={
-            "vinculoOrigem":vinculoOrigem,                                          # vinculos,vinculo do servidor
-            "vinculoCadastrado":vinculoCadastrado,
-            "dataInicio": dataInicio,                                    # data de inicio da cessao
-            "dataFim": dataFim,                                          # data de fim da cessao
-            "origem": origem,                                            # de onde o servidor vem
-            "cessionario": cessionario,                                  # pra onde o servidor vai
-            "onus": onus,                                                # se é Ressarcimento, ou Pagamento na folha igual ao tipo cessao
-            "atoNumero": atoNumero,                                      # numero do ato
-            "atoData": atoData,                                          # data do Documento
-            "ato": ato,                                                  # se é decreto, oficil, despacho
-            "numeroAtoretorno": numeroAtoRetorno,                        # numero do Ato do retorno
-            "tipoAtoRetorno": tipoAtoRetorno,                            # ato retorno se é Cessao ou Ressarcimento, se o servidor está em outro lugar ou conosco
-            "dataRetorno": dataAtoRetorno,                               # data do Retorno
-            "tipoCessao": tipoCessao,
-            "processoRetorno":processoRetorno,                           # numero do Processo de Retorno
-            "numeroProcessoCessao": processoCessao,                      # numero do Processo da Cessão Pagamento na folha (acredito que precisa colocar no dados cessao )
-            # "numeroProcessoRessarcimento": processoRessarcimento,      # numero do Processo do Ressarcimento (acredito que precisa colocar no dados cessao )
-            "numeroDiarioOficial": numeroDiarioOficial,                  # numero do diario Oficial
-            "dataDiarioOficial": dataDiarioOficial,                      # data do Diario Oficial
-            "observacao": observacao,                                    # observação
-            "numCasaCivil":numCasaCivil,                                 # numero da Casa civel
-            "dataCasaCivil":dataCasaCivil,                               # data da casa civil
-            "cargoOrigem": cargoOrigem,                           # cargo de origem
-            "lotacaoOrigem": lotacaoOrigem,                              # lotação de origem
-            "cargoCadastro": cargoCadastro,                              # cargo de cadastro
-            "lotacaoCadastro": lotacaoCadastro,                          # lotação de cadastro
-            "cpf": cpf,                                                  # cpf
-            "nome": nome,                                                # nome
-            # "flagCadastroNovo": cadastroNovo, # Hidden Input
             
-        })
+            "selecione_tipo_cessao": selectTipoCessao,
+            "cpf": cpf,
+            "nome": nome,
+            "vinculo": vinculo,
+            "vinculo_origem": vinculoOrigem,
+            "cargo_origem": cargoOrigem,
+            "lotacao_origem": lotacaoOrigem,
+            
+            "modalidade_pagamento": modalidadePagaento,
+            "numero_processo": numeroProcesso,
+            "cessionario": cessionario,
+            "cedente": cedente,
+            
+            "cargo_cessao": cargoCessao,
+            "lotacao_cessao": lotacaoCessao,
+            "data_inicio":  dataInicio,
+            "data_fim": dataFim,
+            
+            "ato": ato,
+            "ato_numero": atoNumero,
+            "ato_data": atoData,
+            "numero_diario_oficial": numeroDiarioOficial,
+            "data_diario_oficial": dataDiarioOficial,
+            "num_casa_civil": numCasaCivil,
+            "data_casa_civil": dataCasaCivil,
+            "observacao": observacao
+        }
+    )
 
         # Traz o resultado da requisição
         data = response.json()
@@ -174,18 +182,10 @@ def cadastrar_cessao():
         logging.error('Erro ao cadastrar cessao: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
 
-# Busca dados pelo cpf para preencher os campos
-@sistema_de_ressarcimentos_blueprint.route("/buscar_dados_servidor/<string:cpf>")
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-def buscar_dados_servidor(cpf):
-    """
-    Busca os dados do servidor pelo CPF.
-    """
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_servidor/{cpf}', headers={"Content-Type": "application/json"})
-    data = response.json()
+    
 
-    return data
+
+    
 
 
 
