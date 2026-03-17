@@ -8,13 +8,36 @@ from calendar import monthrange
 from selenium.webdriver.common.by import By
 from selenium import webdriver
 
-from app.utils.selenium_utils import click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present
+from app.utils.selenium_utils import click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present, iniciar_chrome
+from app.utils.expresso_utils import realizar_login
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
 from ....models.sistema_do_aplicacoes_expresso.Ocorrencia import Ocorrencia
-from .base import iniciar_bot_expresso
 
 num_rubrica = ""
 ocorrencia_rubrica_index = 0
+driver = None
+sessao_expresso = False
+sessao_mdl = False
+
+def iniciar_bot_expresso():
+
+    global driver
+    global sessao_expresso
+
+    # Inicia o driver se ele não estiver iniciado
+    if not sessao_expresso:
+        driver = iniciar_chrome()
+        realizar_login(driver)
+        sessao_expresso = True
+    else:
+        try:
+            driver.get("https://aplicacoes.expresso.go.gov.br/")
+        except:
+            driver = iniciar_chrome()
+
+    return driver
+
+
 
 def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
     # Filtra os servidores que não foram realizados
@@ -22,12 +45,12 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
     pDADO_df_filtered = pDADO_df.query("envio_rhnet == 'ENVIAR'")
     # Filtra as ocorrências que não foram inseridas
     pRH_df = pd.read_excel(file, sheet_name="pRH", dtype=str)
-    pRH_df_filtered = pRH_df.query(f"status != 'REALIZADO'")
+    pRH_df_filtered = pRH_df.query(f"status != 'ok'")
 
     # Inicia o navegador e loga na conta
     driver = iniciar_bot_expresso()
     # Navega para a aba de pagamentos especiais
-    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[9]/a/div"))
+    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
     switch_to_frame(driver, (By.NAME, "principal"))
     click_on_invisible_element(driver, (By.XPATH, "/html/body/div[5]/div[11]"))
 
@@ -58,7 +81,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                 bonus_perc = servidor.get("BonusPerc"),
                 envio_goiasprev = servidor.get("Envio GoiasPrev"),
                 goiasprev_folha = servidor.get("GoiasPrev Folha"),
-                obs = servidor.get("Obs"),
+                obs = servidor.get("Obs_rhnet"),
                 id_sql_servidor = servidor.get("idsqlServidor"),
                 id_sql_vinculo = servidor.get("idsqlVinculo"),
                 grupo_cargo = servidor.get("GrupoCargo"),
@@ -70,7 +93,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                 num_diario_oficial = servidor.get("num_DO")
             )
 
-            pRH_df_filtered_vinculo = pRH_df.query(f"vinculo == '{servidor_ocorrencia.vinculo}'")
+            pRH_df_filtered_vinculo = pRH_df_filtered.query(f"vinculo == '{servidor_ocorrencia.vinculo}'")
             qt_ocorrencias = len(pRH_df_filtered_vinculo.index)
             ocorrencia_index = 0
             erros_ocorrencias = 0
@@ -91,7 +114,7 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                         status = _ln_ocorrencia.get("status")
                     )
 
-                    pRH_df_filtered_rubrica = pRH_df.query(f"rubrica == '{ln_ocorrencia.rubrica}'") if ln_ocorrencia.cod == "146" else None
+                    pRH_df_filtered_rubrica = pRH_df_filtered_vinculo.query(f"rubrica == '{ln_ocorrencia.rubrica}'") if ln_ocorrencia.cod == "146" else None
                     status = realizar_inclusoes_aposentadoria(
                         driver=driver,
                         inicio_da_folha=inicio_da_folha,
@@ -99,15 +122,16 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                         ocorrencia=ln_ocorrencia,
                         pRH_df_filtered_rubrica=pRH_df_filtered_rubrica
                     )
-
-                    while not driver.find_elements(By.NAME, "Consultar"):
-                        time.sleep(1)
                 except Exception as e:
                     logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
-                    status = "ERROR"
                     erros_ocorrencias = erros_ocorrencias + 1
-                    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[30]/div[11]"))
                 finally:
+                    # driver.get("https://aplicacoes.expresso.go.gov.br/")
+                    # click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
+                    driver.get("https://aplicacoes.expresso.go.gov.br/")
+                    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
+                    switch_to_frame(driver, (By.NAME, "principal"))
+                    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[5]/div[11]"))
                     # Vai para a próxima ocorrência, de código diferente à anterior
                     ocorrencia_index = ocorrencia_index + 1 if ln_ocorrencia.cod != "146" else ocorrencia_index + len(pRH_df_filtered_rubrica.index)
                     # Escreve o status da ocorrência na coluna "status"; e quando foi escrito
@@ -169,20 +193,20 @@ def realizar_inclusoes_aposentadoria(driver: webdriver, inicio_da_folha: str, se
         # if ocorrencia.cod == 1007:
             # preencher_decisao_judicial(driver, num_processo, tipo_ordem)
         preencher_historico(driver, servidor_ocorrencia.obs)
-
+    except Exception as e:
+        logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
+        raise
+    finally:
         # Clica no botão de incluir
-        # { Placeholder }
-
+        # click(driver, (By.NAME, "OK"))
         if alert_is_present(driver):
             alert = driver.switch_to.alert
             texto = alert.text
             alert.accept()
         else:
-            texto = "Erro na obtenção do texto do alert."
+            texto = "Não foi possível identificar o resultado da inclusão."
         return texto
-    except Exception as e:
-        logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
-        raise
+
 
 
 def selecionar_ocorrencia(driver: webdriver, codigo_ocorrencia: str, raise_exception: bool = True) -> bool:
@@ -258,8 +282,8 @@ def preencher_vinculo_datas(driver: webdriver, cpf: str, vinculo: str, codigo_oc
                 send_keys(driver, (By.NAME, "diaFimPagamento"), f"{monthrange(int(inicio_da_folha[4:]), int(inicio_da_folha[2:4]))[1]}")
                 send_keys(driver, (By.NAME, "mesFimPagamento"), f"{inicio_da_folha[2:4]}")
                 send_keys(driver, (By.NAME, "anoFimPagamento"), f"{inicio_da_folha[4:]}")
-        else:
-            send_keys(driver, (By.NAME, "numrParcelas"), numero_parcelas)
+        # else:
+            # send_keys(driver, (By.NAME, "numrParcelas"), numero_parcelas)
         return True
     except Exception as e:
         logging.error(f"Erro no preenchimento da seção vinculo_data. Erro - {e}", "error")
@@ -357,7 +381,7 @@ def preencher_rubrica_valor_parcela(driver: webdriver, valor_parcela: str, raise
     try:
         # O campo é formatado automaticamente pela página, e re-inseri os valores caso limpe o campo.
         # Formata o valor para o necessário. 1400.08 -> 1.400,08 OU 400.08 -> 400,08
-        valor_parcela = valor_parcela[:-6]+"."+(valor_parcela.replace(".", ","))[-6:] if len(valor_parcela) >= 7 else valor_parcela.replace(".", ",")
+        valor_parcela = valor_parcela[:-6]+(valor_parcela.replace(".", ","))[-6:] if len(valor_parcela) >= 7 else valor_parcela.replace(".", ",")
         send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_parcela, clear_field=False)
         return True
     except Exception as e:
@@ -410,12 +434,15 @@ def preencher_valores_mensais(driver: webdriver, pRH_df_filtered_rubrica: pd.Dat
         rubrica_index = 0
         qt_rubricas = len(pRH_df_filtered_rubrica.index)
         cod_rubrica = pRH_df_filtered_rubrica.iloc[0, 4]
+        if cod_rubrica == "1101041":
+            print()
 
         # Trigger na janela de seleção de rubricas. O click não funciona.
-        driver.execute_script("""
-        document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
-        chamaRubrica();
-        """)
+        # driver.execute_script("""
+        # document.Navegacao.proximoFoco.value='txtValorInformadoRubrica';
+        # chamaRubrica();
+        # """)
+        click(driver, (By.XPATH, "/html/body/form/center/table[3]/tbody/tr[2]/td[2]/input[2]"))
         # Salva o contexto atual.
         janela_original = driver.current_window_handle
         # Muda para o outro contexto (janela de seleção de rubricas).
@@ -430,7 +457,7 @@ def preencher_valores_mensais(driver: webdriver, pRH_df_filtered_rubrica: pd.Dat
         # Volta para o contexto original.
         switch_to_frame(driver, (By.NAME, "principal"))
 
-        valor_total = 0.00
+        # valor_total = 0.00
         # Loopa em cada linha do DataFram informado inserindo os dados daquela linha nos campos apropriados.
         while rubrica_index < qt_rubricas:
             ln_ocorrencia = pRH_df_filtered_rubrica.iloc[rubrica_index].to_dict()
@@ -447,20 +474,24 @@ def preencher_valores_mensais(driver: webdriver, pRH_df_filtered_rubrica: pd.Dat
                 status = ln_ocorrencia.get("status")
             )
 
+            click(driver, (By.NAME, "txtMesCompetencia"))
             send_keys(driver, (By.NAME, "txtMesCompetencia"), ocorrencia.mes)
+            click(driver, (By.NAME, "txtAnoCompetencia"))
             send_keys(driver, (By.NAME, "txtAnoCompetencia"), ocorrencia.ano)
+            click(driver, (By.NAME, "txtValorCompetencia"))
             send_keys(driver, (By.NAME, "txtValorCompetencia"), ocorrencia.valor_informado.replace(".", ","))
-            click(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody/tr[4]/td/table/tbody/tr/td/center/input[1]"))
-            valor_total = valor_total + float(ocorrencia.valor_informado)
+            time.sleep(1)
+            click(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody/tr[2]/td/table/tbody/tr[4]/td/center/input[1]"))
+            # valor_total = valor_total + float(ocorrencia.valor_informado.replace(",", "."))
 
             rubrica_index = rubrica_index + 1
 
         # Formata o valor total antes de enviar para o campo adequado.
-        valor_total = str(valor_total)[:-3]+","+str(valor_total)[-2:]
-        # Precisa enviar duas vezes e com o click, ou retorna StaleElementReference.
-        valor_total_input = driver.find_element(By.NAME, "txtValorInformadoRubrica")
-        valor_total_input.click()
-        send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_total, clear_field=False)
+        # valor_total = str(valor_total)[:-3]+","+str(valor_total)[-2:]
+        # # Precisa enviar duas vezes e com o click, ou retorna StaleElementReference.
+        # valor_total_input = driver.find_element(By.NAME, "txtValorInformadoRubrica")
+        # valor_total_input.click()
+        # send_keys(driver, (By.NAME, "txtValorInformadoRubrica"), valor_total, clear_field=False)
         return True
     except Exception as e:
         logging.error(f"Erro na inserção de valores mensais. Erro - {e}", "error")
