@@ -5741,7 +5741,7 @@
                     const valorAnualRubrica = valorMensalRubrica * 12;
 
                     let percentual = 0;
-                    if (base200h > 0) percentual = Math.round((valorFloat / base200h) * 100);
+                    if (base200h > 0) percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
 
                     const descExtra = `
                         <div class="d-flex justify-content-between align-items-center w-100">

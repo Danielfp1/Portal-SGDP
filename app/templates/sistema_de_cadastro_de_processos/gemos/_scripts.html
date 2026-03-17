@@ -3,21 +3,32 @@ document.addEventListener('DOMContentLoaded', function() {
     const botoesOcorrencia = document.querySelectorAll('.btn-inserir-ocorrencia');
     
     botoesOcorrencia.forEach(botao => {
-        botao.addEventListener('click', function() {
-            // 1. Get ALL data from the button attributes, including portaria
+        // 1. ADICIONADO 'async' AQUI
+        botao.addEventListener('click', async function() { 
+            // Get ALL data from the button attributes, including portaria
             const processo = this.getAttribute('numero-processo');
             const cpf = this.getAttribute('data-cpf');
             const vinculo = this.getAttribute('data-vinculo');
             const tipoAposentadoria = this.getAttribute('data-tipo-aposentadoria');
             const dataPublicacao = this.getAttribute('data-publicacao');
-            const portaria = this.getAttribute('data-portaria'); // <-- FETCH PORTARIA
+            const portaria = this.getAttribute('data-portaria'); 
             
             // Save original state and show loading spinner
             const iconeOriginal = this.innerHTML;
             this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
             this.disabled = true;
 
-            // 2. Send POST request including portaria
+            // ===============================================================
+            // 2. NOVO: CHAMA O MODAL DE CREDENCIAIS ANTES DE EXECUTAR O BOT
+            // ===============================================================
+            if (!await getCredentials('Modulacao')) {
+                // Se o usuário fechar o modal sem logar, restaura o botão e cancela
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+                return;
+            }
+
+            // 3. Send POST request
             fetch("{{ url_for('sistema_de_cadastro_de_processos.inserir_ocorrencia_modulacoes') }}", {
                 method: 'POST',
                 headers: {
@@ -29,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     vinculo: vinculo,
                     tipo_aposentadoria: tipoAposentadoria,
                     data_publicacao: dataPublicacao,
-                    portaria: portaria // <-- SEND IT TO PYTHON
+                    portaria: portaria 
                 })
             })
             .then(response => response.json())
