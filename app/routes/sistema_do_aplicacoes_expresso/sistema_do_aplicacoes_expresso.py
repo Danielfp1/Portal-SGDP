@@ -39,7 +39,6 @@ def cadastro_pagamento_especial():
             file = pagamento_especial.excel_file.file.data
             inicio_da_folha = pagamento_especial.diario_oficial.inicio_folha.raw_data
             inicio_da_folha = inicio_da_folha[0][8:]+inicio_da_folha[0][5:7]+inicio_da_folha[0][0:4]
-            print(inicio_da_folha)
             
             iniciar_bot_pagamentos_especiais(file, inicio_da_folha)
 
