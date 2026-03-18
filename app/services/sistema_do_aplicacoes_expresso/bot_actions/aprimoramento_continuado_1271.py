@@ -193,18 +193,18 @@ def realizar_inclusoes_aposentadoria(driver: webdriver, inicio_da_folha: str, se
         # if ocorrencia.cod == 1007:
             # preencher_decisao_judicial(driver, num_processo, tipo_ordem)
         preencher_historico(driver, servidor_ocorrencia.obs)
+        # Clica no botão de incluir
+        # click(driver, (By.NAME, "OK"))
     except Exception as e:
         logging.error(f"Erro na realização de inclusões de aposentadoria. Erro - {e}")
         raise
     finally:
-        # Clica no botão de incluir
-        # click(driver, (By.NAME, "OK"))
         if alert_is_present(driver):
             alert = driver.switch_to.alert
             texto = alert.text
             alert.accept()
         else:
-            texto = "Não foi possível identificar o resultado da inclusão."
+            texto = "Erro - Ocorrência não incluída."
         return texto
 
 
