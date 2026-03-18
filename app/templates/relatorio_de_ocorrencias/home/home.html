@@ -1,0 +1,154 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<div class="d-flex justify-content-center align-items-start" style="min-height: 70vh;">
+  <div class="w-100" style="max-width: 480px;">
+
+    <h2 class="text-center my-3 fs-4">Relatório de Licenças</h2>
+
+    <form id="form-busca-cpf" class="input-group mb-2">
+      <input
+          id="input-cpf"
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="CPF do Servidor"
+          aria-label="Pesquisar"
+      >
+      <button class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+          Procurar
+      </button>
+    </form>
+
+    <h6 id="nome-servidor" class="my-2 text-center"></h6>
+
+    <div id="bloco-vinculo" class="my-4" style="display: none;">
+      <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+      <select id="select-vinculo" class="form-select form-select-sm">
+        <option value="">Digite o CPF e clique em Procurar</option>
+      </select>
+      <div id="intervalo" class="row justify-content-center g-5">
+        <div class="col-auto">
+            <label for="data_inicio" class="form-label mb-1">Data Início:</label>
+            <input id="data_inicio" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
+        </div>
+        <div class="col-auto">
+            <label for="data_fim" class="form-label mb-1">Data Fim:</label>
+            <input id="data_fim" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
+        </div>
+      <div class="d-flex justify-content-center gap-2 mt-2">
+        <button id="btn-limpar" class="btn btn-sm btn-secondary" type="button">Limpar</button>
+        <button id="btn-relatorio" class="btn btn-sm btn-primary" type="button">Fazer relatório</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  (function() {
+      const form = document.getElementById('form-busca-cpf');
+      const inputCpf = document.getElementById('input-cpf');
+      const blocoVinculo = document.getElementById('bloco-vinculo');
+      const selectVinculo = document.getElementById('select-vinculo');
+      const btnLimpar = document.getElementById('btn-limpar');
+      const btnRelatorio = document.getElementById('btn-relatorio');
+      const nomeServidorEl = document.getElementById('nome-servidor');
+
+      if (!form || !inputCpf || !selectVinculo || !blocoVinculo || !btnLimpar || !btnRelatorio) {
+          return;
+      }
+
+      inputCpf.addEventListener('input', function() {
+          inputCpf.value = inputCpf.value;
+      });
+
+      form.addEventListener('submit', function(event) {
+          event.preventDefault();
+
+          const digits = (inputCpf.value || '').trim();
+          if (!digits) {
+              alert('Informe um CPF.');
+              return;
+          }
+
+          // esconde o bloco de vínculos enquanto carrega
+          blocoVinculo.style.display = 'none';
+
+          selectVinculo.innerHTML = '';
+          const placeholderOption = document.createElement('option');
+          placeholderOption.value = '';
+          placeholderOption.textContent = 'Carregando vínculos...';
+          selectVinculo.appendChild(placeholderOption);
+
+          nomeServidorEl.textContent = '';
+
+          fetch('{{ url_for("relatorio_de_ocorrencias.get_vinculos_by_cpf") }}', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ cpf: digits })
+          })
+          .then(response => response.json().then(data => ({ ok: response.ok, data })))
+          .then(({ ok, data }) => {
+              if (!ok || data.status !== 'success') {
+                  const msg = (data && data.message) ? data.message : 'Erro ao buscar vínculos.';
+                  alert(msg);
+                  return;
+              }
+
+              const vinculos = data.vinculos || [];
+              nomeServidorEl.textContent = data.nome_servidor_local ? ('Servidor(a): ' + data.nome_servidor_local) : '';
+
+              selectVinculo.innerHTML = '';
+
+              if (!vinculos.length) {
+                  const opt = document.createElement('option');
+                  opt.value = '';
+                  opt.textContent = 'Nenhum vínculo encontrado.';
+                  selectVinculo.appendChild(opt);
+                  blocoVinculo.style.display = 'block';
+                  return;
+              }
+
+              vinculos.forEach(function(v, index) {
+                  const opt = document.createElement('option');
+
+                  const dataInicio = v.data_inicio;
+                  const cargoDesc = (v.cargo && v.cargo.descricao) ? v.cargo.descricao : '';
+                  const numeroVinculo = v.vinculo;
+
+                  opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+                  opt.value = numeroVinculo;
+
+                  if (index === 0) {
+                      opt.selected = true;
+                  }
+
+                  selectVinculo.appendChild(opt);
+              });
+
+              // exibe o bloco de vínculos após carregar com sucesso
+              blocoVinculo.style.display = 'block';
+          })
+          .catch(function() {
+              alert('Erro ao buscar vínculos.');
+          });
+
+      });
+
+      btnLimpar.addEventListener('click', function () {
+          inputCpf.value = '';
+          nomeServidorEl.textContent = '';
+          selectVinculo.innerHTML = '';
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Digite o CPF e clique em Procurar';
+          selectVinculo.appendChild(opt);
+          blocoVinculo.style.display = 'none';
+      });
+  })();
+</script>
+
+{% endblock %}
