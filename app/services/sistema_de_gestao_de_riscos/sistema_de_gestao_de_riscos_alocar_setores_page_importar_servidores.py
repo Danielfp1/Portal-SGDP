@@ -339,6 +339,7 @@ def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabele
         # Checa se, ao tentar incluir, o cargo já existia no sistema do SGG (Já cadastrado com o mesmo CBO, Função, Cargo).
         if response["data"] == "D3006":
             # Caso o cargo não passe pela diferenciação (não seja extra) fazer algo? Editar o cargo (diferenciacao) no setor correspondente? Ao invés de criar um no setor.
+                # Não é possível fazer a edição (ideal e correto), devido que a API não permite a edição de cargos sem o campo do código rhnet que é opcional tanto no website quanto na documentação. Caso envie o código rhnet do cargo irá duplicar o cargo, criando um novo, ao invés de editar o existente.
             diferenciacoes_existentes[diferenciacao["id_cargo"]] = diferenciacao["descricao"]
             # response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_cargo_ByCargo',
                                         # json={
@@ -352,12 +353,13 @@ def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabele
                 # raise Exception(response["message"]) 
 
         # Checa se deve adicionar no banco, ou se a diferenciação já estava inserida.
-        if diferenciacao["inserido_banco"] in diferenciacao:
-            # Insere a diferenciação no banco
-            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
-            json = response.json()
-            if json["status"] != "success":
-                raise Exception(json["message"])
+        # DESCOMENTAR PARA PRODUÇÃO
+        # if diferenciacao["inserido_banco"] not in diferenciacao:
+            # # Insere a diferenciação no banco
+            # response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
+            # json = response.json()
+            # if json["status"] != "success":
+                # raise Exception(json["message"])
     return diferenciacoes_existentes
 
 
