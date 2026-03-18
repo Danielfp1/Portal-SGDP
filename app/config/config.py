@@ -52,9 +52,7 @@ from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
-from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
-    relatorio_de_ocorrencias_blueprint,
-)
+from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relatorio_de_ocorrencias_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
