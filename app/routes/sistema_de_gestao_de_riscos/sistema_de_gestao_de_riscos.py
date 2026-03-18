@@ -104,6 +104,9 @@ def alocar_setores_page_alocar_setores():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
 def alocar_setores_page_alocar_setores_sgg():
+    """
+        Rota para a alocação de setores pela API do SGG.
+    """
     try:
         # Busca os parâmetros da página
         codigo_estabelecimento = int(request.json.get('codigoEstabelecimento', None))
