@@ -16,30 +16,30 @@ function gerarDocumento() {
 
     // Captura os valores digitados no formulário
     //CARD SERVIDOR
-    const nome = document.getElementById("inputNome")?.value || ""; //OK
-    const cpf = document.getElementById("inputCpf")?.value || ""; //OK
-    const selecioneVinculo = document.getElementById("selecioneVinculo") // acabei de criar para pessoa selecionar o vinculo
+    const nome = document.getElementById("inputNome")?.value || ""; 
+    const cpf = document.getElementById("inputCpf")?.value || ""; 
+    const selecioneVinculo = document.getElementById("selecioneVinculo") 
     const vinculo = document.getElementById("inputVinculo")?.value || '';
-    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || ""; //Ok
-    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";   //OK
-    const vinculoOrigem = document.getElementById("inputvinculoOrigem")?.value || ""; // Ok acabei de criar esse vinculo é o vinculo 
+    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || ""; 
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";   
+    const vinculoOrigem = document.getElementById("inputvinculoOrigem")?.value || "";  
 
     // Formata as datas antes de mostrar no documento
     //CARD Cargos e Lotação
-    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || ""; // OK
-    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || ""; // OK
-    const cargoCadastro = document.getElementById("inputCargoCessao")?.value || ""; //Ok esse pega o cargo cadastrado
-    const lotacaoCadastro = document.getElementById("inputLotacaoCessao")?.value || ""; // Ok
+    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || ""; 
+    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || ""; 
+    const cargoCadastro = document.getElementById("inputCargoCessao")?.value || ""; 
+    const lotacaoCadastro = document.getElementById("inputLotacaoCessao")?.value || ""; 
 
     //CARD Informações da Cessão
-    const modalidade = document.getElementById("selectModalidadePagamento")?.value || ""; // ok
+    const modalidade = document.getElementById("selectModalidadePagamento")?.value || ""; 
     const Cedente = document.getElementById("inputCedente")?.value || "";
-    const origem = document.getElementById("inputCedente")?.value || ""; // OK Esse é o Cedente
-    const cessionario = document.getElementById("inputCessionario")?.value || ""; //OK
+    const origem = document.getElementById("inputCedente")?.value || ""; 
+    const cessionario = document.getElementById("inputCessionario")?.value || ""; 
 
     //CARD Periodo
-    const dataInicio = formatarData(document.getElementById("inputDataInicio")?.value) || ''; //Ok
-    const dataFim = formatarData(document.getElementById("inputDataFim")?.value) || ''; //Ok
+    const dataInicio = formatarData(document.getElementById("inputDataInicio")?.value) || '';
+    const dataFim = formatarData(document.getElementById("inputDataFim")?.value) || ''; 
     
     //CARD Retorno
     // const tipoAto = document.getElementById("selectTipoAtoRetorno")?.value || '';
@@ -48,39 +48,20 @@ function gerarDocumento() {
     // const processoRetorno = document.getElementById("inputProcessoRetorno")?.value || '';
 
     //CARD Diploma legal
-    const tipoDiplomaLegal = document.getElementById("selectDiplomaLegal")?.value || ""; //Ok
-    const numeroDiploma = document.getElementById("inputNumeroDiploma")?.value || ""; //Ok
-    const dataDiplomaLegal = formatarData(document.getElementById("inputDataDiploma")?.value) || "";  //Ok
+    const tipoDiplomaLegal = document.getElementById("selectDiplomaLegal")?.value || "";
+    const numeroDiploma = document.getElementById("inputNumeroDiploma")?.value || ""; 
+    const dataDiplomaLegal = formatarData(document.getElementById("inputDataDiploma")?.value) || ""; 
 
     //CARD Diário Oficial
-    const numeroDO = document.getElementById("inputNumeroDiario")?.value || "";   // Ok
-    const dataDiario = formatarData(document.getElementById("inputDataDiario")?.value) || ""; // Ok
+    const numeroDO = document.getElementById("inputNumeroDiario")?.value || "";   
+    const dataDiario = formatarData(document.getElementById("inputDataDiario")?.value) || ""; 
 
     //CARD Casa Civil
-    const numCasaCivil = document.getElementById("inputNumCasaCivil")?.value || ""; // Ok
-    const dataCasaCivil = formatarData(document.getElementById("inputDataCasaCivil")?.value) || "";  //Ok
+    const numCasaCivil = document.getElementById("inputNumCasaCivil")?.value || ""; 
+    const dataCasaCivil = formatarData(document.getElementById("inputDataCasaCivil")?.value) || "";  
      
-    const observacao = document.getElementById("inputObservacao")?.value || ""; //OK
+    const observacao = document.getElementById("inputObservacao")?.value || "";
 
-    // ===== PEGAR TODOS OS VÍNCULOS DINÂMICOS =====
-    // const vinculos = document.querySelectorAll('input[name="inputVinculo[]"]');
-    // const cargosOrigem = document.querySelectorAll('input[name="inputCargoOrigem[]"]'); // Ok
-    // const lotacoesOrigem = document.querySelectorAll('input[name="inputLotacaoOrigem[]"]'); //Ok
-
-    // let vinculoHTML = '';
-    // let cargoOrigemHTML = '';
-    // let lotacaoOrigemHTML = '';
-
-    // if (vinculos.length === 0) {
-    //     vinculoHTML = 'Nenhum vínculo preenchido';
-    // } else {
-    //     for (let i = 0; i < vinculos.length; i++) {
-    //         vinculoHTML += `${vinculos[i].value}<br>`;
-    //         cargoOrigemHTML += `${cargosOrigem[i].value}<br>`;
-    //         lotacaoOrigemHTML += `${lotacoesOrigem[i].value}<br>`;
-    //     }
-    // }
-   
     // ====== PREENCHER MODAL ======
 
     // Tipo Cessão (header)
@@ -89,14 +70,12 @@ function gerarDocumento() {
     // Servidor
     document.getElementById("previewNome").textContent = nome;
     document.getElementById("previewCpf").textContent = cpf;
-    document.getElementById("previewVinculo").innerHTML = vinculoHTML || vinculo;
+    document.getElementById("previewVinculo").textContent = vinculo;
     document.getElementById("previewNumeroProcesso").textContent = numeroProcesso;
 
     // Cargos
-    document.getElementById("previewCargoOrigem").innerHTML = cargoOrigemHTML || cargoOrigem;
-    document.getElementById("previewLotacaoOrigem").innerHTML = lotacaoOrigemHTML || lotacaoOrigem;
-    document.getElementById("previewCargoCadastro").textContent = cargoCadastro;
-    document.getElementById("previewLotacaoCadastro").textContent = lotacaoCadastro;
+    document.getElementById("previewCargoOrigem").textContent = cargoOrigem;
+    document.getElementById("previewLotacaoOrigem").textContent = lotacaoOrigem;
 
     // Cessão
     document.getElementById("previewModalidade").textContent = modalidade;
@@ -108,10 +87,10 @@ function gerarDocumento() {
     document.getElementById("previewDataFim").textContent = dataFim;
 
     // Retorno
-    document.getElementById("previewTipoAto").textContent = tipoAto;
-    document.getElementById("previewNumeroAto").textContent = numeroAtoRetorno;
-    document.getElementById("previewDataAto").textContent = dataAtoRetorno;
-    document.getElementById("previewProcessoRetorno").textContent = processoRetorno;
+    // document.getElementById("previewTipoAto").textContent = tipoAto;
+    // document.getElementById("previewNumeroAto").textContent = numeroAtoRetorno;
+    // document.getElementById("previewDataAto").textContent = dataAtoRetorno;
+    // document.getElementById("previewProcessoRetorno").textContent = processoRetorno;
 
     // Diploma
     document.getElementById("previewTipoDiploma").textContent = tipoDiplomaLegal;
@@ -119,11 +98,11 @@ function gerarDocumento() {
     document.getElementById("previewDataDiploma").textContent = dataDiplomaLegal;
 
     // Diário Oficial
-    document.getElementById("previewNumeroDO").textContent = numeroDO;
-    document.getElementById("previewDataDO").textContent = dataDO;
+    // document.getElementById("previewNumeroDO").textContent = numeroDO;
+    // document.getElementById("previewDataDO").textContent = dataDO;
 
     // Casa Civil
-    document.getElementById("previewNumOficio").textContent = numOficio;
+    document.getElementById("previewNumOficio").textContent = numCasaCivil;
     document.getElementById("previewDataCasaCivil").textContent = dataCasaCivil;
 
     // Observação
@@ -151,31 +130,31 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================
     // ELEMENTOS PRINCIPAIS
     // =========================
-    const tipoCessaoSelect = document.getElementById("selectTipoCessao"); //OK
-    const inputCpf = document.getElementById("inputCpf"); //OK
-    const inputNome = document.getElementById("inputNome"); //OK
-    const inputVinculo = document.getElementById("inputVinculo"); //OK
-    const selectVinculo = document.getElementById("selecioneVinculo"); //OK
+    const tipoCessaoSelect = document.getElementById("selectTipoCessao");
+    const inputCpf = document.getElementById("inputCpf"); 
+    const inputNome = document.getElementById("inputNome"); 
+    const inputVinculo = document.getElementById("inputVinculo"); 
+    const selectVinculo = document.getElementById("selecioneVinculo");
     const containerVinculos = document.getElementById("divVinculosContainer");
 
     let vinculos = [];
 
-    const selectModalidadePagamento = document.getElementById("selectModalidadePagamento"); //OK VERIFICAR
-    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem"); //ok
+    const selectModalidadePagamento = document.getElementById("selectModalidadePagamento"); 
+    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem"); 
 
     const inputCedente = document.getElementById("inputCedente");
-    const inputCargoOrigem = document.getElementById("inputCargoOrigem"); //OK VERIFICAR
-    const inputLotacaoOrigem = document.getElementById("inputLotacaoOrigem"); // OK
+    const inputCargoOrigem = document.getElementById("inputCargoOrigem"); 
+    const inputLotacaoOrigem = document.getElementById("inputLotacaoOrigem"); 
     
-    const inputNumeroProcesso = document.getElementById("inputNumeroProcesso"); //Ok
-    const inputLotacaoCessao = document.getElementById("inputLotacaoCessao"); // OK
+    const inputNumeroProcesso = document.getElementById("inputNumeroProcesso"); 
+    const inputLotacaoCessao = document.getElementById("inputLotacaoCessao"); 
 
-    const inputDataInicio = document.getElementById("inputDataInicio"); // OK
-    const inputDataFim = document.getElementById("inputDataFim"); //OK
+    const inputDataInicio = document.getElementById("inputDataInicio"); 
+    const inputDataFim = document.getElementById("inputDataFim"); 
 
-    const selectDiplomaLegal = document.getElementById("selectDiplomaLegal"); //OK
+    const selectDiplomaLegal = document.getElementById("selectDiplomaLegal"); 
 
-    const inputNumeroDiploma = document.getElementById("inputNumeroDiploma"); //OK
+    const inputNumeroDiploma = document.getElementById("inputNumeroDiploma"); 
     const inputDataDiploma = document.getElementById("inputDataDiploma");
 
     const inputNumeroDiario = document.getElementById("inputNumeroDiario");
@@ -188,6 +167,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const camposForm = Array.from(document.querySelectorAll("input, select, textarea"))
         .filter(c => c.id !== "selectTipoCessao");
+
+
+        
 
     // =========================
     // BLOQUEAR CAMPOS
@@ -210,6 +192,9 @@ document.addEventListener("DOMContentLoaded", function () {
         inputVinculo.hidden = false;
     }
 
+
+
+
     // =========================
     // LIMPAR CAMPOS
     // =========================
@@ -224,6 +209,9 @@ document.addEventListener("DOMContentLoaded", function () {
         containerVinculos.innerHTML = "";
         inputNome.value = "";
     }
+
+
+
 
     // =========================
     // DESBLOQUEAR CAMPOS
@@ -307,33 +295,33 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================
     // BUSCAR SERVIDOR PELO CPF
     // =========================
+    // Sempre que o usuário termina de digitar o CPF e sai do campo, a função é disparada.
     inputCpf.addEventListener("blur", async function () {
-
+       
         const cpfLimpo = inputCpf.value.replace(/\D/g, "");
-
         inputCpf.value = formatarCpf(cpfLimpo);
 
+        // Só prossegue se o CPF tiver 11 dígitos e se o tipo de cessão estiver selecionado:
         if (cpfLimpo.length !== 11) return;
-
         const tipoCessao = tipoCessaoSelect.value;
-
         if (!tipoCessao) return;
 
         try {
-
+            // É feita uma requisição assíncrona para a API que retorna os dados do servidor.
             const res = await fetch(
                 `/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfLimpo}?tipoCessao=${tipoCessao}`
             );
 
             const data = await res.json();
 
+            // Se houver erro:
             if (data.status === "error") {
                 alert(data.message);
                 return;
             }
-
+            
+            // Se for necessária confirmação do usuário:
             if (data.status === "confirmacao") {
-
                 const continuar = confirm(data.mensagem);
 
                 if (!continuar) {
@@ -344,16 +332,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
             }
 
+            // Preenche todos os campos diretamente:
             inputNome.value = data.nome || "";
-
             dados_vinculo = data.vinculos || [];
 
+            // Nenhum vínculo:
             if (dados_vinculo.length === 0) {
 
                 inputVinculo.hidden = false;
                 selectVinculo.hidden = true;
                 inputVinculo.value = "";
 
+            
             } else if (dados_vinculo.length === 1) {
 
                 inputVinculo.hidden = false;
@@ -416,6 +406,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
     });
+
+    // Atualiza todos os campos de acordo com o vínculo selecionado.
     selectVinculo.addEventListener("change", function () {
 
         const vinculoSelecionado = this.value;
@@ -450,5 +442,94 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
     });
+});
+
+function pegarVinculoFinal() {
+
+    const selecioneVinculo = document.getElementById("selecioneVinculo");
+    const inputVinculo = document.getElementById("inputVinculo");
+    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem");
+
+    if (!selecioneVinculo.hidden && selecioneVinculo.value) {
+        return selecioneVinculo.value;
+    }
+
+    if (!inputVinculo.hidden && inputVinculo.value) {
+        return inputVinculo.value;
+    }
+
+    if (inputvinculoOrigem.value) {
+        return inputvinculoOrigem.value;
+    }
+
+    return "";
+}
+
+const form = document.getElementById("formCessao");
+
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const vinculoParaSalvar = pegarVinculoFinal();
+
+    const dadosParaEnviar = {
+        tipoCessao: document.getElementById("selectTipoCessao").value,
+        numeroProcesso: document.getElementById("inputNumeroProcesso").value,
+
+        cpf: document.getElementById("inputCpf").value,
+        nome: document.getElementById("inputNome").value,
+        vinculo: vinculoParaSalvar,
+        vinculoOrigem: document.getElementById("inputvinculoOrigem").value,
+
+        cargoOrigem: document.getElementById("inputCargoOrigem").value,
+        lotacaoOrigem: document.getElementById("inputLotacaoOrigem").value,
+
+        modalidadePagamento: document.getElementById("selectModalidadePagamento").value,
+
+        cessionario: document.getElementById("inputCessionario").value,
+        cedente: document.getElementById("inputCedente").value,
+
+        cargoCessao: document.getElementById("inputCargoCessao").value,
+        lotacaoCessao: document.getElementById("inputLotacaoCessao").value,
+
+        dataInicio: document.getElementById("inputDataInicio").value,
+        dataFim: document.getElementById("inputDataFim").value,
+
+        ato: document.getElementById("selectDiplomaLegal").value,
+        atoNumero: document.getElementById("inputNumeroDiploma").value,
+        atoData: document.getElementById("inputDataDiploma").value,
+
+        numeroDiarioOficial: document.getElementById("inputNumeroDiario").value,
+        dataDiarioOficial: document.getElementById("inputDataDiario").value,
+
+        observacao: document.getElementById("inputObservacao").value,
+
+        numCasaCivil: document.getElementById("inputNumCasaCivil").value,
+        dataCasaCivil: document.getElementById("inputDataCasaCivil").value,
+    };
+
+    try {
+        const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dadosParaEnviar)
+        });
+
+        const data = await response.json();
+
+        if (data.status === "error") {
+            alert(data.message);
+            return;
+        }
+
+        console.log("Sucesso:", data);
+        alert("Cadastro realizado com sucesso!");
+
+    } catch (error) {
+        console.error("Erro:", error);
+        alert("Erro ao cadastrar.");
+    }
 });
 </script>
