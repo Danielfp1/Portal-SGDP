@@ -24,25 +24,15 @@
     <div class="container mb-4">
         <div class="card shadow-sm border-0 rounded-3">
             <div class="card-body">
-                <form class="row g-3" action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" method="get">
+                <form class="row g-3" action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" method="post">
 
                     <!-- FILTRO MÊS -->
                     <div class="col-md-2">
                         <select class="form-select" name="filtro_mes">
                             <option value="">Todos os meses</option>
-                            
-                            <option value="1">Janeiro</option>
-                            <option value="2">Fevereiro</option>
-                            <option value="3">Março</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Maio</option>
-                            <option value="6">Junho</option>
-                            <option value="7">Julho</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Setembro</option>
-                            <option value="10">Outubro</option>
-                            <option value="11">Novembro</option>
-                            <option value="12">Dezembro</option>
+                            {% for k, v in lista_meses.items() %}
+                                <option value="{{ k }}">{{ v }}</option>
+                            {% endfor %}
                         </select>
                     </div>
 

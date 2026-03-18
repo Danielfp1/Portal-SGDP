@@ -203,51 +203,23 @@ def cadastrar_cessao():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def consultar_cessoes_page():
-    print("ENTREI NA ROTA CONSULTAR CESSOES")
+    # =====================================================
+    lista_anos = range(datetime.datetime.today().year, datetime.datetime.today().year - 100, -1)
+    lista_meses = {1: "Janeiro",2: "Fevereiro",3: "Março",4: "Abril",5: "Maio",6: "Junho",7: "Julho",8: "Agosto",9: "Setembro",10: "Outubro",11: "Novembro",12: "Dezembro"}
+    processos = None
 
-    # Ano atual e lista de anos para o select
-    ano_atual = datetime.datetime.now().year
-    anos = list(range(ano_atual, ano_atual - 6, -1))  # Últimos 6 anos
+    filtro_ano = datetime.datetime.now().year
+    filtro_mes = ''
+    query = ''
+    # =====================================================
 
-    mes_atual = datetime.datetime.now().month
-    meses = list(range(1, 13))  # Todos os meses
-    nome_meses = [
-        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
-    ]
-    meses_com_nome = [(i, nome_meses[i-1]) for i in meses]
-
-    # Pegar filtros do request
-    filtro_ano = request.args.get('filtro_ano', str(ano_atual))
-    filtro_mes = request.args.get('filtro_mes', '')
-    query = request.args.get('query', '')
-
-    # Chamada à API
-    params = {
-        'query': query,
-        'filtro_ano': filtro_ano,
-        'filtro_mes': filtro_mes
-    }
-
-    response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',params=params)
-
-    if response.status_code == 200:
-        processos = response.json()
-        response_json = response.json()
-        processos = response_json.get('items', [])       # lista de processos
-        total_pages = response_json.get('total_pages', 1)
-        current_page = response_json.get('current_page', 1)
-    else:
-        processos = []
 
     return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",processos=processos,
-                                                                                                total_pages=total_pages,
-                                                                                                current_page=current_page,
                                                                                                 query=query,
                                                                                                 filtro_ano=filtro_ano,
                                                                                                 filtro_mes=filtro_mes,
-                                                                                                anos=anos,
-                                                                                                meses_com_nome=meses_com_nome
+                                                                                                anos=lista_anos,
+                                                                                                lista_meses=lista_meses
                                                                                             )
 
 
