@@ -18,7 +18,7 @@ from app.services.sistema_de_cadastro_de_processos.criar_documento import inseri
 from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
 from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
-from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes
+from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes, ocorrencia_modulacoes_lote
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -1333,6 +1333,7 @@ def gemos_page():
     query = request.args.get("query", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
     usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.get("status", default="todos", type=str) 
 
     # Monta o payload para enviar para a API
     payload = {
@@ -1340,6 +1341,7 @@ def gemos_page():
         "ano": ano,
         "query": query,
         "usuario": usuario,
+        "status": status,
         "page": page,
         "page_size": 10
     }
@@ -1389,6 +1391,7 @@ def gemos_page():
         total_consulta=total_processos,
         usuarios=usuarios_lista,
         usuario=usuario,
+        status=status,
         query=query,
         templates=templates_dict
     )
@@ -1401,7 +1404,6 @@ def inserir_ocorrencia_modulacoes():
     Rota para inserir a ocorrência diretamente no site/sistema.
     """
     try:
-        # Fetch data from the JSON sent by JavaScript
         processo = request.json.get("processo")
         cpf = request.json.get("cpf")
         vinculo = request.json.get("vinculo")
@@ -1409,69 +1411,171 @@ def inserir_ocorrencia_modulacoes():
         data_publicacao = request.json.get("data_publicacao")
         portaria = request.json.get("portaria")
 
-        # 1. Execute the Selenium automation and capture the boolean result
-        sucesso_automacao = ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publicacao, portaria)
-
-        # 2. Verify if the automation returned True
-        if sucesso_automacao:
+        # 1. Executa a automação e captura a string de resultado
+        resultado_automacao = ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publicacao, portaria)
+    
+        # 2. Verifica se a automação retornou sucesso ou já cadastrado
+        if resultado_automacao in ["sucesso", "ja_cadastrado"]:
             
-            # =====================================================================
-            # 3. If automation succeeded, call the API to register in the database
-            # =====================================================================
+            # Define qual status vai pro banco de dados
+            status_db = "ocorrencia_enviada" if resultado_automacao == "sucesso" else "ja_cadastrado"
+            
             api_base_url = os.getenv("API_BASE_URL")
-            
             payload = {
-                "processo": processo
+                "processo": processo,
+                "status": status_db # <--- ENVIANDO O STATUS PARA A API
             }
             
-            # Make the request to your API
             response = requests_session.post(
                 f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_ocorrencia_mdl",
                 json=payload
             )
             
             if response.status_code == 200:
-                return jsonify({
-                    "status": "success", 
-                    "message": "Ocorrência inserida no MDL e registrada no sistema com sucesso!"
-                }), 200
+                # Mensagem dinâmica baseada no que aconteceu
+                msg = "Ocorrência inserida no MDL com sucesso!" if resultado_automacao == "sucesso" else "Aviso: Esta ocorrência já estava cadastrada no MDL."
+                return jsonify({"status": "success", "message": msg}), 200
             else:
-                # If automation worked but API failed
-                return jsonify({
-                    "status": "warning", 
-                    "message": "Ocorrência inserida no MDL, mas houve uma falha ao atualizar o status no sistema."
-                }), 200
+                return jsonify({"status": "warning", "message": "Ocorrência processada no MDL, mas houve falha ao atualizar o sistema."}), 200
                 
         else:
-            # =====================================================================
-            # 4. If automation returned False, send an error message back
-            # =====================================================================
-            return jsonify({
-                "status": "error", 
-                "message": "A automação não conseguiu inserir a ocorrência no MDL."
-            }), 400
-        
+            # 4. Se retornou "erro" ou False
+            return jsonify({"status": "error", "message": "A automação não conseguiu inserir a ocorrência no MDL."}), 400
+
     except Exception as e:
-        # Catch any unexpected errors (like Selenium crashing)
         return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
 
-@sistema_de_cadastro_de_processos_blueprint.route("/listar_ocorrencias_enviadas", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencias_lote", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
-def listar_ocorrencias_enviadas():
+def inserir_ocorrencias_lote():
+    """
+    Rota para inserir múltiplas ocorrências em lote no MDL, buscando todos os registros filtrados via API.
+    """
     try:
-        api_base_url = os.getenv("API_BASE_URL")
-
-        payload = {}
-
-        # Make the request to your API
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_enviadas",
-            json=payload
-        )
-
-        # Extract the JSON from the API response and send it to the frontend
-        return jsonify(response.json()), response.status_code
+        # 1. Pega os filtros enviados pelo JavaScript
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
         
+        # 2. Monta o payload para buscar TODOS os processos filtrados (ignorando paginação)
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 # Um número bem alto para pegar todos de uma vez
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # 3. Chama a API para buscar os processos filtrados
+        response_busca = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gemos",
+            json=payload_busca
+        )
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API para buscar os processos."}), 500
+            
+        dados_json = response_busca.json()
+        
+        if dados_json.get('status') != 'success':
+            return jsonify({"status": "error", "message": dados_json.get('message', 'Erro ao buscar processos na API.')}), 400
+            
+        lista_processos = dados_json.get('data', [])
+        
+        if not lista_processos:
+            return jsonify({"status": "error", "message": "Nenhum processo pendente encontrado com os filtros atuais."}), 400
+
+        # 4. Formata a lista exatamente como o Selenium espera
+        ocorrencias = []
+        for p in lista_processos:
+            # SAFETY LOCK: Only add to the bot's list if it is NOT already sent
+            if p.get("status") != "ocorrencia_enviada":
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "vinculo": p.get("vinculo"),
+                    "tipo_aposentadoria": p.get("classificacao") if p.get("classificacao") and p.get("classificacao") != 'A inserir' else '',
+                    "data_publicacao": p.get("data_publicacao"),
+                    "portaria": p.get("portaria")
+                })
+
+        # If the list is empty after filtering out the sent ones, stop the execution
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Todos os processos deste filtro já foram enviados!"}), 400
+
+        # 5. Executa o Selenium em lote (A função do robô)
+        resultados = ocorrencia_modulacoes_lote(ocorrencias)
+
+        # =====================================================================
+        # 6. Prepara os dados para a API (Verdadeiro Lote)
+        # =====================================================================
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
+
+        for res in resultados:
+            processo = res.get("processo")
+            
+            if res.get("sucesso") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ocorrencia_enviada"})
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ja_cadastrado"})
+                qtd_ja_cadastrado += 1
+
+        total_atualizados = qtd_sucesso + qtd_ja_cadastrado
+
+        # Se teve pelo menos 1 atualização, envia TUDO de uma vez para a API
+        if total_atualizados > 0:
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_ocorrencia_mdl_lote",
+                json=payload_api
+            )
+
+        # 7. Retorna o feedback final detalhado
+        if total_atualizados == len(ocorrencias):
+            return jsonify({
+                "status": "success", 
+                "message": f"Lote concluído! {qtd_sucesso} inseridas, {qtd_ja_cadastrado} já estavam cadastradas."
+            }), 200
+        elif total_atualizados > 0:
+            return jsonify({
+                "status": "warning", 
+                "message": f"Lote parcial: {total_atualizados} de {len(ocorrencias)} processadas. Verifique os erros."
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhuma ocorrência pôde ser processada no lote."
+            }), 400
+
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500 
+        return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
+
+# @sistema_de_cadastro_de_processos_blueprint.route("/listar_ocorrencias_enviadas", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+# def listar_ocorrencias_enviadas():
+#     try:
+#         api_base_url = os.getenv("API_BASE_URL")
+
+#         payload = {}
+
+#         # Make the request to your API
+#         response = requests_session.post(
+#             f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_enviadas",
+#             json=payload
+#         )
+
+#         # Extract the JSON from the API response and send it to the frontend
+#         return jsonify(response.json()), response.status_code
+        
+#     except Exception as e:
+#         return jsonify({"status": "error", "message": str(e)}), 500 
