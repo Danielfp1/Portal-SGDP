@@ -108,8 +108,8 @@ def alocar_setores_page_alocar_setores_sgg():
         # Busca os parâmetros da página
         codigo_estabelecimento = int(request.json.get('codigoEstabelecimento', None))
         mudancas = request.json.get('mudancas', [])
-        _servidores_editar = request.json.get('servidores_editar', None)
 
+        # _servidores_editar = request.json.get('servidores_editar', None)
         # Adiciona servidores únicos na sessão, para ser buscado na página de editar servidor
         # if ('servidores_editar' not in session) or not (isinstance(session["servidores_editar"], list)):
             # session['servidores_editar'] = []
@@ -204,47 +204,47 @@ def limpar_setores_page_limpar_setores():
         return {"status": "error", "message": str(e)}, 500
 
 
-@sistema_de_gestao_de_riscos_blueprint.route("/editar_servidor_page", methods=["GET", "POST"])
-@login_requerido()
-@acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
-def editar_servidor_page():
-    auto_remover = True
-    servidor_details = []
-    setores_escola = None
-    codigo_rh = request.args.get('query')
-    # JS não passa bool para o HTML
-    servidor_editado = request.form.get("servidor_editado")
+# @sistema_de_gestao_de_riscos_blueprint.route("/editar_servidor_page", methods=["GET", "POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Gestão de Riscos", descricao_nivel_minimo="Usuário")
+# def editar_servidor_page():
+    # auto_remover = True
+    # servidor_details = []
+    # setores_escola = None
+    # codigo_rh = request.args.get('query')
+    # # JS não passa bool para o HTML
+    # servidor_editado = request.form.get("servidor_editado")
 
-    try:
-        if request.method == "POST":
-            if servidor_editado == "False":
-                flash(rf"Nenhuma alteração feita para o servidor previamente selecionado.", "info")
-            else:
-                funcionario = Funcionario(
-                    codigo_rh = request.form.get("servidor_codigo_rh"),
-                    id_empresa = request.form.get("servidor_id_empresa"),
-                    id_setor = request.form.get("servidor_setor")
-                )
-                editar_servidor_sgg(funcionario)
-                if auto_remover:
-                    remover_servidor_lista_servidores_editar_service(funcionario.codigo_rh)
+    # try:
+        # if request.method == "POST":
+            # if servidor_editado == "False":
+                # flash(rf"Nenhuma alteração feita para o servidor previamente selecionado.", "info")
+            # else:
+                # funcionario = Funcionario(
+                    # codigo_rh = request.form.get("servidor_codigo_rh"),
+                    # id_empresa = request.form.get("servidor_id_empresa"),
+                    # id_setor = request.form.get("servidor_setor")
+                # )
+                # editar_servidor_sgg(funcionario)
+                # if auto_remover:
+                    # remover_servidor_lista_servidores_editar_service(funcionario.codigo_rh)
 
-                flash(rf"Servidor [{funcionario.codigo_rh}] editado com sucesso.", "info")
+                # flash(rf"Servidor [{funcionario.codigo_rh}] editado com sucesso.", "info")
 
-        if codigo_rh and (servidor_editado == "True" or servidor_editado is None):
-            servidor_details, setores_escola = buscar_servidor_details(codigo_rh)
+        # if codigo_rh and (servidor_editado == "True" or servidor_editado is None):
+            # servidor_details, setores_escola = buscar_servidor_details(codigo_rh)
 
-        servidores_editar = importar_servidores_editar_service()
-        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
-                                    hide_btn_voltar=False,
-                                    servidor_details=servidor_details,
-                                    setores_escola=setores_escola,
-                                    servidores_editar=servidores_editar)
+        # servidores_editar = importar_servidores_editar_service()
+        # return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
+                                    # hide_btn_voltar=False,
+                                    # servidor_details=servidor_details,
+                                    # setores_escola=setores_escola,
+                                    # servidores_editar=servidores_editar)
         
-    except Exception as e:
-        flash(str(e), "error")
-        return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
-                                hide_btn_voltar=False,
-                                servidor_details=servidor_details,
-                                setores_escola=setores_escola,
-                                servidores_editar=servidores_editar)
+    # except Exception as e:
+        # flash(str(e), "error")
+        # return render_template("sistema_de_gestao_de_riscos/editar_servidor/editar_servidor.html",
+                                # hide_btn_voltar=False,
+                                # servidor_details=servidor_details,
+                                # setores_escola=setores_escola,
+                                # servidores_editar=servidores_editar)
