@@ -3,7 +3,8 @@ from datetime import datetime
 
 from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, validators, SelectField
-
+# ===================================================================================================================================================
+# ===================================================================================================================================================
 _LISTA_MESES = {1: "Todos os meses", 2: "Janeiro", 3: "Fevereiro", 4: "Março", 5: "Maio", 6: "Junho", 7: "Julho", 8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro"}
 _LISTA_ANOS = {0: "Todos os anos"}
 _LISTA_ANOS.update({
