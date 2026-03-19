@@ -104,7 +104,7 @@
                                         <!-- AÇÕES -->
                                         <td class="text-center">
                                             <div class="btn-group btn-group-sm">
-                                                <a href="/sistema_de_ressarcimentos/visualizar/{{ processo.id }}"
+                                                <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_visualizar_page', id_cessao=processo.id) }}"
                                                 class="btn btn-outline-primary"
                                                 title="Visualizar">
                                                     <i class="bi bi-eye"></i>
