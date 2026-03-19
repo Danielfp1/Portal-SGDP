@@ -2,9 +2,9 @@
 
 {% block content %}
 
-<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" />
+<!-- <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" /> -->
 
-<style>.container {max-width: 100%;}</style>
+<style>.container {max-width: 99%;}</style>
 
 <!-- CABEÇALHO DO PRIMEIRO TEMPLATE -->
 <div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
@@ -202,6 +202,6 @@
   </div>  <!-- Fim da linha -->
 </div>  <!-- Fim do container -->
 
-{% include 'sistema_de_ressarcimentos/analise_valores/_scripts.html' %}
+{% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scriptS.html' %}
 
 {% endblock %}
