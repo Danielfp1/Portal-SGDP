@@ -176,26 +176,6 @@ def cadastrar_cessao():
             "message": "Erro interno no servidor"
         }), 500
 
-        # Verifica se a requisição foi bem sucedida
-    #     if data["status"] == "error":
-    #         logging.error(f"{data['message']} - {data['traceback']}")
-    #         flash(data["message"], data["status"])
-    #         return redirect(url_for("sistema_de_ressarcimentos.cadastrar_cessao_page", **request.args))
-        
-    #     # Registra log
-    #     registrar_log("info", f'Fez o cadastro cessao: {processoCessao}.')
-
-    #     # Exibe modal com resultado e prossegue para a página de solicitações
-    #     flash(data["message"], data["status"])
-
-    #     # Redireciona para a página de solicitações
-    #     return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
-
-    # except Exception as e:
-    #     flash("Erro ao cadastrar cessao.", "error")
-    #     logging.error('Erro ao cadastrar cessao: ' + str(e) + '\n' + traceback.format_exc())
-    #     return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
-
 
 # CONSULTAR CESSOES
 @sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET', 'POST'])
@@ -217,10 +197,8 @@ def consultar_cessoes_page():
             logging.error(f"Erro na validação do formulário de consulta de cessões: {query_filters.errors}")
             flash(next(erro for erro in query_filters.errors["query"]), "error")
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
-                           query_filters=query_filters,
-                           processos=cessoes
-    )
+    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html", query_filters=query_filters,
+                                                                                                processos=cessoes)
 
 
 # Rota para exibir o formulário (GET)
@@ -236,33 +214,8 @@ def calcular_ressarcimentos_page():
     # Inicialmente nenhum resultado
     resultado = None
 
-    return render_template(
-        "sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html",
-        query=query,
-        resultado=resultado
-    )
-
-
-# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['POST'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def calcular_ressarcimentos():
-#     """
-#     Página de consulta geral dos ressarcimentos.
-#     """
-
-#     query = request.args.get('query', '')
-
-#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
-#                                     params={'query': query},
-#                                     headers={"Content-Type": "application/json"})
-
-#     if response.status_code == 200:
-#         processos = response.json()
-#     else:
-#         processos = []
-
-#     return render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html", processos=processos, query=query)
+    return render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html", query=query, 
+                                                                                                            resultado=resultado)
 
 
 @sistema_de_ressarcimentos_blueprint.route("/get_servidor_data", methods=["POST"])
@@ -423,49 +376,11 @@ def buscar_dados_ressarcimento(id):
 
     return data
 
-
-# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def calcular_ressarcimentos_page():
-#     """
-#     Página de consulta geral dos ressarcimentos.
-#     """
-
-#     query = request.args.get('query', '')
-
-#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
-#                                     params={'query': query},
-#                                     headers={"Content-Type": "application/json"})
-
-#     if response.status_code == 200:
-#         processos = response.json()
-#     else:
-#         processos = []
-
-#     return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_ressarcimentos.html", processos=processos, query=query)
-
-
-# @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def calculo_bruto():
-    
-#     print("API_BASE_URL =", os.getenv("API_BASE_URL"))
-    
-#     processoid_rubrica = request.args.get("processo_id", type=int)
-    
-#     response = requests_session.get(
-#         f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento',
-#         params={'processo_id': processoid_rubrica},
-#         headers={
-#         "Content-Type": "application/json",}
-#         )
-    
-#     data = response.json()
-   
-#     # Retorna os dados como JSON
-#     return jsonify({
-#         "status": "success",
-#         "dados": data['dados']
-#     })
+@sistema_de_ressarcimentos_blueprint.route("/consultar_calculo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def consultar_calculo_ressarcimento_page():
+    """
+    Página de cadastro dos ressarcimentos.
+    """
+    return render_template("sistema_de_ressarcimentos/consultar_calculo_ressarcimento/consultar_calculo_ressarcimento.html")
