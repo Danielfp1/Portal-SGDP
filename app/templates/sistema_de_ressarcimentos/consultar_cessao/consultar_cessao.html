@@ -25,47 +25,28 @@
         <div class="card shadow-sm border-0 rounded-3">
             <div class="card-body">
                 <form class="row g-3" action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" method="post">
-
-                    <!-- FILTRO MÊS -->
+                    {{ query_filters.hidden_tag() }}
                     <div class="col-md-2">
-                        <select class="form-select" name="filtro_mes">
-                            <option value="">Todos os meses</option>
-                            {% for k, v in lista_meses.items() %}
-                                <option value="{{ k }}">{{ v }}</option>
-                            {% endfor %}
-                        </select>
+                        {{ query_filters.opcao_meses(
+                            class="form-select"
+                        ) }}
                     </div>
-
-                    <!-- FILTRO ANO -->
                     <div class="col-md-2">
-                        <select class="form-select" name="filtro_ano">
-                            <option value="" {% if not filtro_ano %}selected{% endif %}>
-                                Todos os anos
-                            </option>
-
-                            {% for ano in anos %}
-                                <option value="{{ ano }}"
-                                    {% if filtro_ano == ano|string %}selected{% endif %}>
-                                    {{ ano }}
-                                </option>
-                            {% endfor %}
-                        </select>
+                        {{ query_filters.opcao_anos(
+                            class="form-select"
+                        ) }}
                     </div>
-
-                    <!-- BUSCA -->
                     <div class="col-md-5">
-                        <input type="text"
-                            class="form-control"
-                            placeholder="Buscar por Processo, Nome ou CPF"
-                            name="query"
-                            value="{{ query }}">
+                        {{ query_filters.query(
+                            class="form-control",
+                            placeholder="Buscar por processo, nome ou CPF"
+                        ) }}
                     </div>
-
                     <!-- BOTÕES -->
                     <div class="col-md-3 d-flex gap-2">
-                        <button class="btn btn-success w-100">
-                            <i class="bi bi-search me-1"></i> Buscar
-                        </button>
+                        {{ query_filters.submit(
+                            class="btn btn-success w-100"
+                        ) }}
 
                         <a href="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}"
                         class="btn btn-outline-secondary w-100">

@@ -18,6 +18,7 @@ import datetime
 from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
+from .forms import Query_filters
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -199,28 +200,25 @@ def cadastrar_cessao():
 ############################################################################ ATÉ AQUI É DE CADASTRAR CESSAO##########################################################
 
 # CONSULTAR CESSOES
-@sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET'])
+@sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def consultar_cessoes_page():
-    # =====================================================
-    lista_anos = range(datetime.datetime.today().year, datetime.datetime.today().year - 100, -1)
-    lista_meses = {1: "Janeiro",2: "Fevereiro",3: "Março",4: "Abril",5: "Maio",6: "Junho",7: "Julho",8: "Agosto",9: "Setembro",10: "Outubro",11: "Novembro",12: "Dezembro"}
+    query_filters = Query_filters()
     processos = None
 
-    filtro_ano = datetime.datetime.now().year
-    filtro_mes = ''
-    query = ''
+    if request.method == 'POST' and query_filters.validate_on_submit():
+        filtro_mes = query_filters.opcao_meses.data
+        filtro_ano = query_filters.opcao_anos.data
+        query = query_filters.query.data
+
     # =====================================================
 
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",processos=processos,
-                                                                                                query=query,
-                                                                                                filtro_ano=filtro_ano,
-                                                                                                filtro_mes=filtro_mes,
-                                                                                                anos=lista_anos,
-                                                                                                lista_meses=lista_meses
-                                                                                            )
+    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
+                           processos=processos,
+                           query_filters=query_filters,
+    )
 
 
 
