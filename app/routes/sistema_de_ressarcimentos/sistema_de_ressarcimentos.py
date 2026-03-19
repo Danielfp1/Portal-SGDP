@@ -19,6 +19,7 @@ from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from .forms import Query_filters
+from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_cessao import consultar_cessao_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -195,9 +196,6 @@ def cadastrar_cessao():
     #     logging.error('Erro ao cadastrar cessao: ' + str(e) + '\n' + traceback.format_exc())
     #     return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
 
-    
-
-############################################################################ ATÉ AQUI É DE CADASTRAR CESSAO##########################################################
 
 # CONSULTAR CESSOES
 @sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET', 'POST'])
@@ -205,86 +203,25 @@ def cadastrar_cessao():
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def consultar_cessoes_page():
     query_filters = Query_filters()
-    processos = None
+    cessoes = None
 
-    if request.method == 'POST' and query_filters.validate_on_submit():
-        filtro_mes = query_filters.opcao_meses.data
-        filtro_ano = query_filters.opcao_anos.data
-        query = query_filters.query.data
+    if request.method == 'POST':
+        if query_filters.validate_on_submit():
+            filtro_ano = query_filters.opcao_anos.data
+            filtro_mes = query_filters.opcao_meses.data
+            query = query_filters.query.data
 
-    # =====================================================
-
+            cessoes = consultar_cessao_service(ano=filtro_ano, mes=filtro_mes, query=query)
+            cessoes = cessoes if cessoes and cessoes != "Campo em branco" else None
+        else:
+            logging.error(f"Erro na validação do formulário de consulta de cessões: {query_filters.errors}")
+            flash(next(erro for erro in query_filters.errors["query"]), "error")
 
     return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
-                           processos=processos,
                            query_filters=query_filters,
+                           processos=cessoes
     )
 
-
-
-
-
-
-# @sistema_de_ressarcimentos_blueprint.route("/consultar_cessoes", methods=['GET'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def consultar_cessoes_page():
-#     print("ENTREI NA ROTA CONSULTAR CESSOES")
-#     """
-#     Página de consulta geral dos ressarcimentos.
-#     Podemos ver todos os servidores cadastrados, podemos 
-#     """
-    
-#     # Ano atual e lista de anos para o select
-#     ano_atual = datetime.datetime.now().year
-#     anos = list(range(ano_atual, ano_atual - 6, -1)) # Últimos 6 anos
-    
-#     mes_atual = datetime.datetime.now().month
-#     meses = list(range(1, mes_atual))
-    
-#      # Nomes dos meses para o select
-#     nome_meses = [
-#         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-#         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
-#     ]
-#     meses_com_nome = [(i, nome_meses[i-1]) for i in meses]
-    
-#     # Pegar os filtros do request
-#     filtro_ano = request.args.get('filtro_ano', str(ano_atual)) #Ano atual
-#     filtro_mes = request.args.get('filtro_mes', str(mes_atual))
-    
-#     query = request.args.get('query', '')
-
-#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes',
-#                                     params={'query': query, 'filtro_ano':filtro_ano, 'filtro_mes':filtro_mes})
-    
-#     print("STATUS:", response.status_code)
-#     print("TEXT:", response.text)
-
-#     if response.status_code == 200:
-#         processos = response.json()
-#     else:
-#         processos = []
-        
-#     print(response.json())
-
-#     return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html", processos=processos, query=query, filtro_ano=filtro_ano, 
-#                                                                                                 anos=anos, filtro_mes=filtro_mes,meses_com_nome=meses_com_nome)
-
-    
-    
-    
-
-
-
-
-
-
-
-
-
-
-################################################################# ATÉ AQUI É CADASTRAR SERVIDOR ####################################################################
 
 # Rota para exibir o formulário (GET)
 @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
@@ -304,8 +241,6 @@ def calcular_ressarcimentos_page():
         query=query,
         resultado=resultado
     )
-
-
 
 
 # @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['POST'])
@@ -330,11 +265,6 @@ def calcular_ressarcimentos_page():
 #     return render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/calcular_ressarcimentos.html", processos=processos, query=query)
 
 
-
-
-
-
-
 @sistema_de_ressarcimentos_blueprint.route("/get_servidor_data", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Acessos", descricao_nivel_minimo="Usuário")
@@ -348,11 +278,9 @@ def get_servidor_data():
     })
     data = response.json()
 
-    return data
+    return data    
 
 
-
-    
 # @sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar", methods=['GET'])
 # @login_requerido()
 # @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
@@ -365,6 +293,7 @@ def get_servidor_data():
 
 #     return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_cessao.html", processos = response.json())
 
+
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_cessao/<string:id>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
@@ -376,6 +305,7 @@ def buscar_dados_cessao(id):
     data = response.json()
 
     return data
+
 
 @sistema_de_ressarcimentos_blueprint.route("/editar_cessao", methods=['POST'])
 @login_requerido()
@@ -456,6 +386,7 @@ def editar_cessao():
         logging.error('Erro ao editar processo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ressarcimentos.consultar_cessoes_page", **request.args))
 
+
 # Página de pesquisa & cálculo de ressarcimentos filtrado em apenas saída
 @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
 @login_requerido()
@@ -479,6 +410,7 @@ def consultar_ressarcimentos_page():
          
     return render_template("sistema_de_ressarcimentos/analise_valores/analisar_valores.html", processos=processos, query=query)
 
+
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_ressarcimento/<string:id>")
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
@@ -490,6 +422,7 @@ def buscar_dados_ressarcimento(id):
     data = response.json()
 
     return data
+
 
 # @sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos", methods=['GET'])
 # @login_requerido()

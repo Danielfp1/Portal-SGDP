@@ -1,0 +1,32 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+import os
+
+# Imports de terceiros
+
+# Imports locais
+from app.config.requests import requests_session
+
+# =================================================================================================================================================================
+# Funções
+# =================================================================================================================================================================
+
+def consultar_cessao_service(ano: str, mes: str, query: str) -> list:
+    """Consulta as cessões cadastradas no sistema de ressarcimentos."""
+    ano = None if ano == "Todos os anos" else ano
+    mes = None if mes == "Todos os meses" else mes
+
+    response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_ressarcimentos/buscar_cessoes",
+                                    params={
+                                        "filtro_ano": ano,
+                                        "filtro_mes": mes,
+                                        "query": query
+                                    }, timeout=300)
+    data = response.json()
+
+    if data["status"] != "success":
+        raise Exception(data["message"])
+    return data["data"]

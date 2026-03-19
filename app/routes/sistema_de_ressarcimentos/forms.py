@@ -1,3 +1,4 @@
+from re import match
 from datetime import datetime
 
 from flask_wtf import FlaskForm
@@ -11,6 +12,16 @@ _LISTA_ANOS.update({
 )})
 
 class Query_filters(FlaskForm):
+    def validate_query(self, field):
+        _data = field.data.strip()
+        if not _data:
+            _data = "Campo em branco"
+        else:
+            if match("^[\w\d\s-]*$", _data):
+                field.data = _data
+                return
+        raise validators.ValidationError(rf"O dado de busca digitado é inválido. Dado digitado: {_data}")
+
     opcao_meses = SelectField(
         choices=[_LISTA_MESES[i] for i in range(1, 13)],
         validators=[validators.DataRequired()]
@@ -20,7 +31,8 @@ class Query_filters(FlaskForm):
         validators=[validators.DataRequired()]
     )
     query = StringField(
-        validators=[validators.input_required()]
+        validators=[
+            validators.input_required()]
     )
     submit = SubmitField(
         label="Buscar"
