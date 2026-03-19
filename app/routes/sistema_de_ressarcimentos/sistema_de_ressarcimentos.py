@@ -363,3 +363,12 @@ def buscar_dados_ressarcimento(id):
     data = response.json()
 
     return data
+
+@sistema_de_ressarcimentos_blueprint.route("/consultar_calculo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def consultar_calculo_ressarcimento_page():
+    """
+    Página de cadastro dos ressarcimentos.
+    """
+    return render_template("sistema_de_ressarcimentos/consultar_calculo_ressarcimento/consultar_calculo_ressarcimento.html")
