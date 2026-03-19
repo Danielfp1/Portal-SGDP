@@ -19,7 +19,7 @@ from app.config.requests import requests_session
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from .forms import Query_filters
-from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_cessao import consultar_cessao_service
+from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_cessao import consultar_cessao_service, consultar_cessao_ById_service
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -281,17 +281,17 @@ def get_servidor_data():
     return data    
 
 
-# @sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar", methods=['GET'])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def consultar_cessoes_visualizar_page():
-#     """
-#     Modal de Visualização da Cessão.
-#     """
+@sistema_de_ressarcimentos_blueprint.route("/consultar_cessao_visualizar/<id_cessao>", methods=['GET', "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def consultar_cessoes_visualizar_page(id_cessao):
+    """
+    Modal de Visualização da Cessão.
+    """
+    cessao = consultar_cessao_ById_service(id_cessao) if id_cessao else None
 
-#     response = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_cessoes_visualizar', headers={"Content-Type": "application/json"})
-
-#     return render_template("sistema_de_ressarcimentos/consultar_ressarcimentos/consultar_cessao.html", processos = response.json())
+    return render_template("sistema_de_ressarcimentos/consultar_cessao/visualizar_cessao/visualizar_cessao.html"
+                           )
 
 
 @sistema_de_ressarcimentos_blueprint.route("/buscar_dados_cessao/<string:id>")

@@ -30,3 +30,16 @@ def consultar_cessao_service(ano: str, mes: str, query: str) -> list:
     if data["status"] != "success":
         raise Exception(data["message"])
     return data["data"]
+
+
+def consultar_cessao_ById_service(id_cessao: int) -> dict:
+    """Consulta uma cessão específica cadastrada no sistema de ressarcimentos."""
+    response = requests_session.get(os.getenv("API_BASE_URL")+"/api/sistema_de_ressarcimentos/buscar_dados_cessao/",
+                                    params={
+                                        "id_cessao": id_cessao 
+                                    }, timeout=300)
+    data = response.json()
+
+    if data["status"] != "success":
+        raise Exception(data["message"])
+    return data["data"]

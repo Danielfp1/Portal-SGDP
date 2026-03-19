@@ -35,3 +35,7 @@ class Query_filters(FlaskForm):
     submit = SubmitField(
         label="Buscar"
     )
+
+
+class visualizar_cessao(FlaskForm):
+    pass
