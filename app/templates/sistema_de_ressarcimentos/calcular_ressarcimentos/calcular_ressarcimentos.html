@@ -1,45 +1,207 @@
 {% extends 'base/template/template.html' %}
 
 {% block content %}
-<h1 class="text-center fw-bold mb-4 mt-4">CALCULAR RESSARCIMENTO</h1>
 
+<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" />
+
+<style>.container {max-width: 100%;}</style>
+
+<!-- CABEÇALHO DO PRIMEIRO TEMPLATE -->
 <div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
     <div class="container d-flex justify-content-between align-items-center">
         <div>
             <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2>
-            <small class="text-muted">Sistema de Ressarcimentos</small>
+            <small class="text-muted">Área </small>
         </div>
-
-        <a href="{{ url_for('sistema_de_ressarcimentos.menu') }}"
-           class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-2"></i> Voltar
-        </a>
     </div>
 </div>
 
-<div class="container">
-    <div class="mx-auto" style="max-width: 1400px;">
-
-        <form method="POST" action="{{ url_for('sistema_de_ressarcimentos.calcular_ressarcimentos') }}">
-            <div class="mb-3">
-                <label for="query" class="form-label">Buscar Servidor / Processo</label>
-                <input type="text" class="form-control" id="query" name="query" value="{{ query }}">
+<!-- CONTEÚDO PRINCIPAL (SEU CÓDIGO ORIGINAL) -->
+<div class="container py-4">
+  <div class="row">
+    <!-- Columna da esquerda - Dados Cessão -->
+    <div class="col-md-4">
+      <div class="card shadow-sm rounded-4 mb-4 h-100">
+        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
+        <div class="card-body">
+          <!-- Linha SELECT Nome | CPF -->
+          <div class="row g-3 mb-3">
+            <div class="col-8">
+              <div class="form-floating">
+                <select class="form-select" id="selectNome">
+                  <option value="">Selecione o Nome</option>
+                  {% for processo in processos %}
+                    <option value="{{ processo.id }}">{{ processo.nome }} - {{ processo.data_inicio_cessao }}</option>
+                  {% endfor %}
+                </select>
+                <label for="visualizarNome">Nome</label>
+              </div>
             </div>
-
-            <button type="submit" class="btn btn-primary">Calcular</button>
-        </form>
-
-        {% if resultado %}
-            <div class="mt-4">
-                {% if resultado.erro %}
-                    <div class="alert alert-danger">{{ resultado.erro }}</div>
-                {% else %}
-                    <h4>Resultado do Cálculo</h4>
-                    <pre>{{ resultado | tojson(indent=2) }}</pre>
-                {% endif %}
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" id="selectCpf">
+                  <option value="">Selecione o CPF</option>
+                  {% for processo in processos %}
+                  <option value="{{ processo.id }}">{{ processo.cpf }} - {{ processo.data_inicio_cessao }}</option>
+                  {% endfor %}
+                </select>
+                <label for="visualizarCpf">CPF</label>
+              </div>
             </div>
-        {% endif %}
+          </div>
+          <!-- Linha Cargo Interno -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-12">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarCargoInternoCadastro" placeholder="Cargo Interno" disabled>
+                <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
+              </div>
+            </div>
+          </div>
+          <!-- Data Início | Data Fim | N° Processo -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="selectDataInicio" disabled>
+                <label for="selectDataInicio">Data Início</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="selectDataFim" disabled>
+                <label for="selectDataFim">Data Fim</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
+                <label for="visualizarNumProcesso">N° Processo Cessão</label>
+              </div>
+            </div>
+          </div>
+          <!-- Linha Proc. Ressarcimento | Origem -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarNumeroRessarcimento" disabled>
+                <label for="visualizarNumeroRessarcimento">Proc. Ressarcimento</label>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarOrigem" disabled>
+                <label for="visualizarOrigem">Origem</label>
+              </div>
+            </div>
+          </div>
+          <!-- Linha N° Portaria | Cessionário-->
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarNumero" disabled>
+                <label for="visualizarNumero">Nº Portaria</label>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="visualizarCessionario" disabled>
+                <label for="visualizarCessionario">Cessionário</label>
+              </div>
+            </div>
+          </div>
+          <!-- Linha Tipo de Diploma | Observação -->
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="form-floating">
+                <select class="form-select" id="visualizarDiplomaLegal" disabled>
+                  <option value="">Selecione</option>
+                  <option value="decreto">Decreto</option>
+                  <option value="despacho">Despacho</option>
+                  <option value="oficio">Ofício</option>
+                  <option value="portaria">Portaria</option>
+                </select>
+                <label for="visualizarDiplomaLegal">Tipo de diploma</label>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <div class="form-floating">
+                <textarea class="form-control" id="visualizarObservacao" rows="3" disabled></textarea>
+                <label for="visualizarObservacao">Observação</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>  <!-- Fim da coluna esquerda -->
 
-    </div>
-</div>
+    <!-- Coluna Valores -->
+    <div class="col-md-8">
+      <div class="card shadow-sm rounded-4 mb-4 h-100">
+        <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorButtonData" placeholder="Button Data">
+                <label for="valorButtonData"></label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorData" placeholder="Valor Data">
+                <label for="valorData">Data</label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorBruto" placeholder="Valor Bruto">
+                <label for="valorBruto">Bruto</label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorFérias" placeholder="Valor Férias">
+                <label for="valorFérias">Férias</label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valor13" placeholder="Valor 13°">
+                <label for="valor13">13°</label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorPatronal" placeholder="Valor Patronal">
+                <label for="valorPatronal">Patronal</label>
+              </div>
+            </div>
+            <div class="col-md-1">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorTotal" placeholder="Valor Total">
+                <label for="valorTotal">Total</label>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorTotalFinal" placeholder="Valor Total Final">
+                <label for="valorTotalFinal"></label>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="form-floating">
+                <input type="text" class="form-control" id="valorDataPagamento" placeholder="Data Pagamento">
+                <label for="valorDataPagamento">Data Pagamento</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>  <!-- Fim da coluna direita -->
+    
+  </div>  <!-- Fim da linha -->
+</div>  <!-- Fim do container -->
+
+{% include 'sistema_de_ressarcimentos/analise_valores/_scripts.html' %}
+
 {% endblock %}
