@@ -74,8 +74,7 @@
                 if(data['data']['vinculos'].length == 0){
                     // Se não tem vínculo, renderiza uma opção para cadastro na base
                 }else {
-                    preencherTabelaVinculos(data['data']['vinculos'], data['data']['ocorrencias']);
-                    renderSeletorPorcentagem(data['data']['ocorrencias']);
+                    preencherTabelaVinculos(data['data']['vinculos'], data['data']['ocorrencias']);                 
                 }
             } else {
                 alert(data['message']);
@@ -87,44 +86,6 @@
             limpaCampos()
         }
     });
-
-
-    function renderSeletorPorcentagem(ocorrencias) {
-        let container = document.getElementById("selecaoPorcentagem");
-
-        const gratificao40 = ocorrencias.filter(ocorrencia => 
-            ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 40%"
-        );
-        const gratificao50 = ocorrencias.filter(ocorrencia => 
-            ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 50%"
-        );
-
-        if (gratificao50.length > 0) {
-            container.innerHTML = "<h5>O servidor já possui gratificação de doutorado!</h5>";
-            document.getElementById('btnCadastrar').disabled = true;
-        } 
-        else if (gratificao40.length > 0) {
-            container.innerHTML = `
-                <p><b>O servidor já possui gratificação de 40%!</b></p>
-                <div class="btn-group btn-group" role="group">
-                    <input type="radio" class="btn-check" name="radioPorcentagem" value="10%" id="option7" autocomplete="off" checked>
-                    <label class="btn btn-outline-success" for="option7">10%</label>
-                </div>
-            `
-        } 
-        else {
-            container.innerHTML = `
-                <p><b>O servidor ainda não possui gratificação</b></p>
-                <div class="btn-group btn-group" role="group">
-                    <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" autocomplete="off" checked>
-                    <label class="btn btn-outline-success" for="option5">40%</label>
-
-                    <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option6" autocomplete="off">
-                    <label class="btn btn-outline-success" for="option6">50%</label>
-                </div>
-            `
-        }
-    }
 
     function obterUltimaLAP(vinculoId, ocorrencias) {
         const tiposLAP = [
@@ -152,6 +113,7 @@
     function preencherTabelaVinculos(vinculos, ocorrencias) {
         let tbody = document.getElementById("tbodyVinculos");
         tbody.innerHTML = "";
+        let grat;
 
         vinculos.forEach((vinculo, idx) => {
             const lap = obterUltimaLAP(vinculo.id, ocorrencias);
@@ -166,15 +128,38 @@
                 classe = "bg-secondary";
             }
 
+            const gratificacao = ocorrencias.filter(ocorrencia => 
+                ocorrencia.vinculo_id === vinculo.id && (
+                    ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 50%" ||
+                    ocorrencia.tipo_de_ocorrencia === "Gratificação de Formação Avançada - 40%"            
+                )   
+            );
+
+            if (gratificacao.length > 0) 
+            {
+                grat = gratificacao[0].tipo_de_ocorrencia.slice(-3);
+            }
+            else{
+              grat = "Não Possui."  
+            }
+
+            const isMaxed = (grat === "50%"); 
+            const inputDisabled = isMaxed ? "disabled" : ""; // Desablita o inputBox quando o servidor ja possui gratificação de doutorado (50%)
+
             let tr = document.createElement("tr");
             tr.innerHTML = `
                 <th scope="row" class="text-center align-middle">
-                    <input type="checkbox" class="checkbox-vinculo" name="vinculosSelecionados" value="${vinculo.id}" id="chkVinculo_${idx}">
+                    <input type="checkbox" class="checkbox-vinculo" name="vinculosSelecionados" value="${vinculo.id}" id="chkVinculo_${idx}"${inputDisabled}>
                 </th>
                 <td class="text-center align-middle">${vinculo.vinculo}</td>
                 <td class="text-center align-middle">${vinculo.cargo}</td>
                 <td class="align-middle">${vinculo.funcao}</td>
                 <td class="align-middle">${vinculo.unidade}</td>
+                <td class="text-center align-middle">
+                    <span class="badge bg-primary">
+                        ${grat}
+                    </span>
+                </td>
                 <td class="text-center align-middle">
                     <span class="badge ${classe}">
                         ${texto}
@@ -182,6 +167,7 @@
                     </span>
                 </td>
             `;
+      
             tbody.appendChild(tr);
         });
     }
@@ -205,6 +191,53 @@
         }
     });
 
+document.getElementById("tbodyVinculos").addEventListener('change', function(e) {
+    
+    if (e.target && e.target.classList.contains('checkbox-vinculo')) {       
+        const container = document.getElementById("selecaoPorcentagem");
+        const btnCadastrar = document.getElementById('btnCadastrar');
+
+        const marcados = Array.from(document.querySelectorAll('.checkbox-vinculo:checked'));//Verifica todos os inputboxes que estão marcados
+        
+        if (marcados.length === 0) { 
+            container.innerHTML = ""
+            btnCadastrar.disabled = false;
+            return;
+        }// Se não houver limpa tudo e para a execução
+            
+        const gratificacoes = marcados.map(cb => {
+            const linha = cb.closest('tr');
+            return linha.querySelector('td:nth-child(6) span').textContent.trim(); // Busca o texto dentro do <span> que está na coluna da gratificação (6° coluna)
+        });      
+
+        grat = gratificacoes.includes("40%")
+
+        if (grat) {
+        container.innerHTML = `
+            <p><b>Vínculo(s) selecionado(s) inclui gratificação de 40%</b></p>
+            <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option8">
+                <label class="btn btn-outline-success" for="option7">50%</label>
+            </div>
+        `;
+        } 
+        else {
+            container.innerHTML = `
+                <p><b>Vínculo(s) selecionado(s) ainda não possui(em) gratificação</b></p>
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="radioPorcentagem" value="40%" id="option5" checked>
+                    <label class="btn btn-outline-success" for="option5">40%</label>
+
+                    <input type="radio" class="btn-check" name="radioPorcentagem" value="50%" id="option6">
+                    <label class="btn btn-outline-success" for="option6">50%</label>
+                </div>
+            `;
+        }
+    }
+});
+
+        
+    
     document.getElementById("formCadastrarProcesso").addEventListener("submit", function(e) {
         const checkboxes = document.querySelectorAll(".checkbox-vinculo");
         const algumMarcado = Array.from(checkboxes).some(cb => cb.checked);
