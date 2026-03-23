@@ -46,24 +46,26 @@ def executar_inativacao_no_sistema(driver, dados: dict) -> str:
     try:
         cpf_formatado = formatar_cpf(dados.get('cpf'))
         cpf_puro = dados.get('cpf')
+        # 1. Get the raw date string (e.g., "01/04/2024")
         data_publicacao_raw = dados.get('data_publicacao') 
-
-       # =====================================================================
-        # LÓGICA PARA SUBTRAIR 1 DIA DA DATA
+        
+        # =====================================================================
+        # NEW: SUBTRACT 1 DAY FROM DATA_PUBLICACAO
         # =====================================================================
         try:
-            # 1. Converte a string "DD/MM/YYYY" para um objeto de data do Python
+            # Convert string to Python datetime object
             data_obj = datetime.strptime(data_publicacao_raw, "%d/%m/%Y")
             
-            # 2. Subtrai exatamente 1 dia (ele lida com virada de mês/ano automaticamente)
+            # Subtract exactly 1 day (Python handles months/years automatically!)
             data_subtraida = data_obj - timedelta(days=1)
             
-            # 3. Converte de volta para string no formato "DD/MM/YYYY"
+            # Convert back to string format "DD/MM/YYYY"
             data_publicacao = data_subtraida.strftime("%d/%m/%Y")
             
+            logging.info(f"Data original: {data_publicacao_raw} | Data -1 dia: {data_publicacao}")
         except Exception as e:
             logging.error(f"Erro ao converter a data {data_publicacao_raw}: {e}")
-            # Fallback de segurança: se der erro na conversão, usa a data original
+            # Fallback: if something goes wrong, use the original date
             data_publicacao = data_publicacao_raw
         
         # =====================================================================
