@@ -40,7 +40,16 @@ def faz_login_wp() -> webdriver.Chrome:
         send_keys(browser, (By.ID, "user_login"), os.getenv('ACESSO_WORDPRESS_EDUCACAO'))
         send_keys(browser, (By.ID, "user_pass"), os.getenv('SENHA_WORDPRESS_EDUCACAO'))
         click(browser, (By.ID, "wp-submit"))
-        time.sleep(3)
+        time.sleep(5)
+
+        # Enquanto o elemento estiver na tela ele aguarda
+        while True:
+            elementos = browser.find_elements(By.XPATH, '//*[@id="authcode"]')
+            visivel = any(e.is_displayed() for e in elementos)
+            if not visivel:
+                break
+            time.sleep(0.5)
+
         return browser
     
     except:
