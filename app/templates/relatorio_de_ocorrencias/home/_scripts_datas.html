@@ -119,6 +119,29 @@
           return digitos.slice(0, 2) + '/' + digitos.slice(2, 4) + '/' + digitos.slice(4);
       }
 
+      function formatarDataParaBr(data) {
+          const dia = String(data.getDate()).padStart(2, '0');
+          const mes = String(data.getMonth() + 1).padStart(2, '0');
+          const ano = String(data.getFullYear());
+          return `${dia}/${mes}/${ano}`;
+      }
+
+      function preencherDatas(dataInicioVinculo, dataFimValor) {
+          const dataInicioFormatada = formatarDataComMascara(dataInicioVinculo || '');
+          const dataFimFormatada = formatarDataComMascara(dataFimValor || '');
+
+          inputDataInicio.value = dataInicioFormatada;
+          inputDataFim.value = dataFimFormatada;
+
+          limparCampoInvalido(inputDataInicio);
+          limparCampoInvalido(inputDataFim);
+      }
+
+      function preencherDataFimComHoje() {
+          const hoje = new Date();
+          preencherDatas(inputDataInicio.value, formatarDataParaBr(hoje));
+      }
+
       function limparValidacaoDatas() {
           inputDataInicio.value = '';
           inputDataFim.value = '';
@@ -147,6 +170,9 @@
       window.relatorioOcorrenciasDatas = {
           validarDatas,
           limparValidacaoDatas,
+          preencherDatas,
+          preencherDataFimComHoje,
+          formatarDataParaBr,
       };
   })();
 </script>

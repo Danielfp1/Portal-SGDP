@@ -16,6 +16,26 @@
           inputCpf.value = inputCpf.value;
       });
 
+      function preencherDatasPorVinculoSelecionado() {
+          const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+          if (!selectedOption) return;
+
+          const dataInicioVinculo = selectedOption.getAttribute('data-data-inicio') || '';
+          const hoje = new Date();
+          const dataHojeBr = window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(hoje);
+          const dataFim = dataHojeBr || '';
+
+          if (dataInicioVinculo) {
+              window.relatorioOcorrenciasDatas?.preencherDatas?.(dataInicioVinculo, dataFim);
+          } else {
+              window.relatorioOcorrenciasDatas?.preencherDatas?.('', dataFim);
+          }
+      }
+
+      selectVinculo.addEventListener('change', function() {
+          preencherDatasPorVinculoSelecionado();
+      });
+
       form.addEventListener('submit', function(event) {
           event.preventDefault();
 
@@ -73,6 +93,7 @@
 
                   opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
                   opt.value = numeroVinculo;
+                  opt.setAttribute('data-data-inicio', dataInicio || '');
 
                   if (index === 0) {
                       opt.selected = true;
@@ -82,6 +103,7 @@
               });
 
               blocoVinculo.style.display = 'block';
+              preencherDatasPorVinculoSelecionado();
           })
           .catch(function() {
               alert('Erro ao buscar vínculos.');
