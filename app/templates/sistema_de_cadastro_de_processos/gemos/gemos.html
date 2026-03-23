@@ -23,11 +23,10 @@
                 
                 <!-- 2. CENTRO: BARRA DE BUSCA -->
                 <div class="flex-grow-1 d-flex justify-content-center">
-                    <div style="width: 100%; max-width: 650px;">
-                        <!-- ATUALIZADO: Aponta para gemos_page -->
+                    <div style="width: 100%; max-width: 1100px;">
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
-                                <select class="form-select" name="usuario" id="selectUsuario" style="max-width: 180px;" required onchange="this.form.submit()">
+                                <select class="form-select" name="usuario" id="selectUsuario" style="max-width: 160px;" required onchange="this.form.submit()">
                                     <option value="0" {{ 'selected' if usuario == 0 }}>Todos usuários</option>
                                     {% for u in usuarios %}
                                         <option value="{{ u.id }}" {{ 'selected' if u.id == usuario }}>{{ u.nome }}</option>
@@ -47,12 +46,21 @@
                                     <i class="bi bi-search"></i>
                                 </button>
 
-                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro">
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
                                     <i class="bi bi-x-lg"></i>
                                 </button>
 
-                                <button type="button" class="btn btn-success ms-2 text-nowrap" data-bs-toggle="modal" data-bs-target="#modalConsultarEnviados" title="Ver Ocorrências Enviadas">
-                                    <i class="bi bi-check2-all me-1"></i> Enviados
+                                <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
+                                    <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
+                                    <option value="pendentes" {{ 'selected' if status == 'pendentes' }}>Pendentes</option>
+                                    <option value="enviados" {{ 'selected' if status == 'enviados' }}>Enviados</option>
+                                    <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Cadastrados</option>
+                                </select>
+
+                                <!-- Botão de Executar Todos mantido, Botão de Modal Removido -->
+                                <button type="button" class="btn btn-warning ms-2 text-nowrap fw-bold" id="btnExecutarTodos" title="Executar todos os processos desta página">
+                                    <i class="bi bi-robot me-1"></i> Executar Todos
                                 </button>
 
                             </div>
@@ -79,12 +87,14 @@
                                 <th class="text-center">Portaria</th>
                                 <th>Data Pub.</th>
                                 <th>Usuário</th>
+                                <th class="text-center">Status</th> <!-- NOVA COLUNA -->
                                 <th class="text-center">Ações</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for p in processos %}
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% endif %}">
+                            <!-- Se o status for enviado fica verde (table-success), se for já cadastrado fica amarelo (table-warning) -->
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.status == 'ocorrencia_enviada' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% endif %}">
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -107,25 +117,43 @@
                                 <td class="text-center">{{ p.portaria }}</td>
                                 <td>{{ p.data_publicacao }}</td>
                                 <td>{{ p.nome_usuario }}</td>
+
+                                <!-- NOVA COLUNA DE STATUS -->
+                                <td class="text-center">
+                                    {% if p.status == 'ocorrencia_enviada' %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Enviado</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Pendente</span>
+                                    {% endif %}
+                                </td>
+
                                 <td class="text-center display-flex">
                                     <div class="d-flex justify-content-center gap-1">
                                         <!-- BOTÃO: Inserir Ocorrência MDL -->
-                                        <button type="button" class="btn btn-sm btn-primary py-0 btn-inserir-ocorrencia" 
-                                                numero-processo="{{ p.processo }}"
-                                                data-cpf="{{ p.servidor_cpf }}"
-                                                data-vinculo="{{ p.vinculo }}"
-                                                data-tipo-aposentadoria="{{ p.classificacao }}"
-                                                data-publicacao="{{ p.data_publicacao }}"
-                                                data-portaria="{{ p.portaria }}" 
-                                                title="Inserir Ocorrência MDL">
-                                            <i class="bi bi-robot"></i>
-                                        </button>
+                                        {% if p.status == 'ocorrencia_enviada' %}
+                                            <!-- Botão desabilitado se já foi enviado -->
+                                            <button type="button" class="btn btn-sm btn-success py-0" disabled title="Ocorrência já enviada">
+                                                <i class="bi bi-check-all"></i>
+                                            </button>
+                                        {% else %}
+                                            <!-- Botão normal se estiver pendente -->
+                                            <button type="button" class="btn btn-sm btn-primary py-0 btn-inserir-ocorrencia" 
+                                                    numero-processo="{{ p.processo }}"
+                                                    data-cpf="{{ p.servidor_cpf }}"
+                                                    data-vinculo="{{ p.vinculo }}"
+                                                    data-tipo-aposentadoria="{{ p.classificacao }}"
+                                                    data-publicacao="{{ p.data_publicacao }}"
+                                                    data-portaria="{{ p.portaria }}" 
+                                                    title="Inserir Ocorrência MDL">
+                                                <i class="bi bi-robot"></i>
+                                            </button>
+                                        {% endif %}
                                     </div>
                                 </td>
                             </tr>
                             {% else %}
                             <tr id="rowEmpty">
-                                <td colspan="10" class="text-center py-4 text-muted">
+                                <td colspan="11" class="text-center py-4 text-muted"> <!-- Atualizado para 11 colunas -->
                                     Nenhum processo encontrado.
                                 </td>
                             </tr>
@@ -144,12 +172,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <!-- ATUALIZADO: Aponta para gemos_page -->
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', mes=mes, ano=ano, query=query, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <!-- ATUALIZADO: Aponta para gemos_page -->
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', mes=mes, ano=ano, query=query, page=page+1) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>
@@ -162,12 +188,6 @@
 
 <!-- Se você tiver um _scripts.html específico para a página do gemos, inclua-o aqui -->
 {% include 'sistema_de_cadastro_de_processos/gemos/_scripts.html' ignore missing %}
-
-<!-- Include the Modal HTML -->
-{% include 'sistema_de_cadastro_de_processos/gemos/_modal_consultar_enviados/_modal_consultar_enviados.html' ignore missing %}
-
-<!-- Include the Modal Scripts -->
-{% include 'sistema_de_cadastro_de_processos/gemos/_modal_consultar_enviados/_scripts.html' ignore missing %}
 
 {% endblock %}
 
