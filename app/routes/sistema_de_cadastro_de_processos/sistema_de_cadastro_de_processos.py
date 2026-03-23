@@ -19,6 +19,7 @@ from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar
 from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes, ocorrencia_modulacoes_lote
+from app.services.sistema_de_cadastro_de_processos.suspe_sfr.suspe_sfr import inativar_servidor_bot, inativar_servidores_lote_bot
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -1134,68 +1135,6 @@ def get_dados_vencimento_ch():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/definir_marcador_sei", methods=["POST"])
-# @login_requerido()
-# def definir_marcador_sei():
-#     """
-#     1. Chama API Externa para atribuir no SEI.
-#     2. Se sucesso, chama API Local para atualizar o banco.
-#     """
-#     try:
-#         data = request.get_json()
-#         processo = data.get("processo")
-#         id_usuario = data.get("id_usuario") 
-#         sigla = data.get("sigla")
-#         unidade_completa = data.get("unidade_id")
-
-#         if not processo or not id_usuario or not unidade_completa:
-#             return jsonify({"status": "error", "message": "Dados incompletos."}), 400
-
-#         # Extrai ID da Unidade para o SEI (ex: "15916")
-#         id_unidade_sei = ""
-#         if "-" in unidade_completa:
-#             id_unidade_sei = unidade_completa.split("-")[-1].strip()
-#         else:
-#             id_unidade_sei = unidade_completa 
-            
-#         # 1. Chama API Externa (SEI)
-#         payload_api = {
-#             "IdUnidade": id_unidade_sei
-#         }
-        
-#         resp = requests_session.post(
-#             "https://sgdp.dev.educacao.go.gov.br/api/sei_api/listar_marcadores_unidade", # <<<<<< RETIRAR o .dev
-#             json=payload_api,
-#             timeout=10
-#         )
-
-#         if resp.ok:
-#             # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
-            
-#             try:
-#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/definir_marcador"
-                
-#                 payload_local = {
-#                     "processo": processo,
-#                     "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
-#                     "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
-#                 }
-                
-#                 # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
-#                 requests_session.post(url_local, json=payload_local, timeout=5)
-                
-#             except Exception as e:
-#                 print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
-#                 # Não retornamos erro aqui pois o principal (SEI) funcionou
-
-#             return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
-        
-#         else:
-#             return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
-
-#     except Exception as e:
-#         return jsonify({"status": "error", "message": str(e)}), 500
-
 @sistema_de_cadastro_de_processos_blueprint.route("/atualizar_ch", methods=["POST"])
 @login_requerido()
 def atualizar_ch():
@@ -1303,9 +1242,6 @@ def atualizar_data_envio():
 
 # ======================================================================
 # Página GEMOS
-# ======================================================================
-# ======================================================================
-# Página Superintendente
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/gemos_page", methods=["GET"])
 @login_requerido()
@@ -1559,23 +1495,250 @@ def inserir_ocorrencias_lote():
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
 
-# @sistema_de_cadastro_de_processos_blueprint.route("/listar_ocorrencias_enviadas", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
-# def listar_ocorrencias_enviadas():
-#     try:
-#         api_base_url = os.getenv("API_BASE_URL")
+# ======================================================================
+# Página SUSPE
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/suspe_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def suspe_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
 
-#         payload = {}
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.get("status", default="todos", type=str) 
 
-#         # Make the request to your API
-#         response = requests_session.post(
-#             f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_ocorrencias_enviadas",
-#             json=payload
-#         )
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 10
+    }
 
-#         # Extract the JSON from the API response and send it to the frontend
-#         return jsonify(response.json()), response.status_code
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe",
+            json=payload
+        )
         
-#     except Exception as e:
-#         return jsonify({"status": "error", "message": str(e)}), 500 
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/suspe/suspe.html",
+        title="Módulo SUSPE",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict
+    )
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inativar_servidor_suspe():
+    """
+    Rota para inativar o servidor diretamente no site/sistema (SUSPE).
+    """
+    try:
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        data_publicacao = request.json.get("data_publicacao")
+
+        # 1. Execute your Selenium bot for SUSPE here
+        # Replace 'inativar_servidor_bot' with your actual bot function
+        resultado_automacao = inativar_servidor_bot(cpf, data_publicacao)
+    
+        # 2. Check if automation returned success or already registered
+        if resultado_automacao in ["sucesso", "ja_cadastrado"]:
+            
+            # Define which status goes to the database
+            status_db = "cadastrado" if resultado_automacao == "sucesso" else "ja_cadastrado"
+            
+            api_base_url = os.getenv("API_BASE_URL")
+            payload = {
+                "processo": processo,
+                "status": status_db 
+            }
+            
+            # Send to your API to update the database
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe", # Adjust this endpoint to your actual API route
+                json=payload
+            )
+            
+            if response.status_code == 200:
+                msg = "Servidor inativado com sucesso!" if resultado_automacao == "sucesso" else "Aviso: Este servidor já estava inativado."
+                return jsonify({"status": "success", "message": msg}), 200
+            else:
+                return jsonify({"status": "warning", "message": "Servidor inativado, mas houve falha ao atualizar o sistema."}), 200
+                
+        else:
+            return jsonify({"status": "error", "message": "A automação não conseguiu inativar o servidor."}), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidores_lote_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inativar_servidores_lote_suspe():
+    """
+    Rota para inativar múltiplos servidores em lote no SUSPE.
+    """
+    try:
+        # 1. Get filters sent by JavaScript
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
+        
+        # 2. Build payload to fetch ALL filtered processes
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # 3. Call API to fetch filtered processes (Make sure to use your SUSPE listing endpoint)
+        response_busca = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe", # Adjust endpoint
+            json=payload_busca
+        )
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API para buscar os processos."}), 500
+            
+        dados_json = response_busca.json()
+        
+        if dados_json.get('status') != 'success':
+            return jsonify({"status": "error", "message": dados_json.get('message', 'Erro ao buscar processos na API.')}), 400
+            
+        lista_processos = dados_json.get('data', [])
+        
+        if not lista_processos:
+            return jsonify({"status": "error", "message": "Nenhum processo pendente encontrado com os filtros atuais."}), 400
+
+        # 4. Format list for Selenium
+        ocorrencias = []
+        for p in lista_processos:
+            # SAFETY LOCK: Only add if NOT already inactivated
+            if p.get("status") != "cadastrado":
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "data_publicacao": p.get("data_publicacao")
+                })
+
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Todos os servidores deste filtro já foram inativados!"}), 400
+
+        # 5. Execute Selenium batch bot
+        # Replace 'inativar_servidores_lote_bot' with your actual bot function
+        resultados = inativar_servidores_lote_bot(ocorrencias)
+
+        # 6. Prepare data for API
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
+
+        for res in resultados:
+            processo = res.get("processo")
+            
+            if res.get("sucesso") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "cadastrado"})
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ja_cadastrado"})
+                qtd_ja_cadastrado += 1
+
+        total_atualizados = qtd_sucesso + qtd_ja_cadastrado
+
+        # If at least 1 update, send to API
+        if total_atualizados > 0:
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe_lote", # Adjust endpoint
+                json=payload_api
+            )
+
+        # 7. Return detailed feedback
+        if total_atualizados == len(ocorrencias):
+            return jsonify({
+                "status": "success", 
+                "message": f"Lote concluído! {qtd_sucesso} inativados, {qtd_ja_cadastrado} já estavam inativados."
+            }), 200
+        elif total_atualizados > 0:
+            return jsonify({
+                "status": "warning", 
+                "message": f"Lote parcial: {total_atualizados} de {len(ocorrencias)} processados. Verifique os erros."
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhum servidor pôde ser inativado no lote."
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
