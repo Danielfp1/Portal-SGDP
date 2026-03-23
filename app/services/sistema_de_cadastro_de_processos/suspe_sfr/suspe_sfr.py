@@ -5,6 +5,7 @@
 import time
 import logging
 import re # IMPORTANTE: Necessário para a lógica de encontrar as datas
+from datetime import timedelta, datetime
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -45,7 +46,25 @@ def executar_inativacao_no_sistema(driver, dados: dict) -> str:
     try:
         cpf_formatado = formatar_cpf(dados.get('cpf'))
         cpf_puro = dados.get('cpf')
-        data_publicacao = dados.get('data_publicacao') 
+        data_publicacao_raw = dados.get('data_publicacao') 
+
+       # =====================================================================
+        # LÓGICA PARA SUBTRAIR 1 DIA DA DATA
+        # =====================================================================
+        try:
+            # 1. Converte a string "DD/MM/YYYY" para um objeto de data do Python
+            data_obj = datetime.strptime(data_publicacao_raw, "%d/%m/%Y")
+            
+            # 2. Subtrai exatamente 1 dia (ele lida com virada de mês/ano automaticamente)
+            data_subtraida = data_obj - timedelta(days=1)
+            
+            # 3. Converte de volta para string no formato "DD/MM/YYYY"
+            data_publicacao = data_subtraida.strftime("%d/%m/%Y")
+            
+        except Exception as e:
+            logging.error(f"Erro ao converter a data {data_publicacao_raw}: {e}")
+            # Fallback de segurança: se der erro na conversão, usa a data original
+            data_publicacao = data_publicacao_raw
         
         # =====================================================================
         # 1. PESQUISAR O SERVIDOR
