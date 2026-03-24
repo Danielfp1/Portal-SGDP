@@ -10,6 +10,9 @@ from flask import Blueprint, jsonify, request, render_template
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
+from app.services.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
+    get_vinculos_by_cpf_api
+)
 
 ################################################################################################################################################################################################
 # Blueprint
