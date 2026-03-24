@@ -19,3 +19,16 @@ def get_vinculos_by_cpf_api(cpf) :
     )
 
     return response
+
+
+def buscar_ocorrencias_api(vinculo_id, data_inicio, data_fim):
+    response = requests_session.post(
+        f'{os.getenv("API_BASE_URL")}/api/relatorio_de_ocorrencias/buscar_ocorrencias',
+        json={
+            "vinculo_id": vinculo_id,
+            "data_inicio": data_inicio,
+            "data_fim": data_fim,
+        },
+    )
+
+    return response
