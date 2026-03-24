@@ -3,51 +3,45 @@
 {% block content %}
 
 <div class="d-flex justify-content-center align-items-start" style="min-height: 70vh;">
-  <div class="w-100" style="max-width: 480px;">
+    <div class="w-100" style="max-width: 480px;">
 
-    <h2 class="text-center my-3 fs-4">Relatório de Licenças</h2>
+        <h2 class="text-center my-3 fs-4">Relatório de Ocorrências</h2>
 
-    <form id="form-busca-cpf" class="input-group mb-2">
-      <input
-          id="input-cpf"
-          type="text"
-          class="form-control form-control-sm"
-          placeholder="CPF do Servidor"
-          aria-label="Pesquisar"
-      >
-      <button class="btn btn-sm btn-primary bg-custom-green-1 border-0">
-          Procurar
-      </button>
-    </form>
+        <form id="form-busca-cpf" class="input-group mb-2">
+            <input id="input-cpf" type="text" class="form-control form-control-sm" placeholder="CPF do Servidor" aria-label="Pesquisar">
+            <button class="btn btn-sm btn-primary bg-custom-green-1 border-0">
+                Procurar
+            </button>
+        </form>
 
-    <h6 id="nome-servidor" class="my-2 text-center"></h6>
+        <h6 id="nome-servidor" class="my-2 text-center"></h6>
 
-    <div id="bloco-vinculo" class="my-4" style="display: none;">
-      <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
-      <select id="select-vinculo" class="form-select form-select-sm">
-        <option value="">Digite o CPF e clique em Procurar</option>
-      </select>
-      <div id="intervalo" class="row justify-content-center g-5">
-        <div class="col-auto">
-            <label for="data_inicio" class="form-label mb-1">Data Início:</label>
-            <input id="data_inicio" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
+        <div id="bloco-vinculo" class="my-4" style="display: none;">
+            <label for="select-vinculo" class="form-label mb-1">Vínculo</label>
+            <select id="select-vinculo" class="form-select form-select-sm">
+                <option value="">Digite o CPF e clique em Procurar</option>
+            </select>
+            <div id="intervalo" class="row justify-content-center g-5">
+                <div class="col-auto">
+                    <label for="data_inicio" class="form-label mb-1">Data Início:</label>
+                    <input id="data_inicio" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
+                </div>
+                <div class="col-auto">
+                    <label for="data_fim" class="form-label mb-1">Data Fim:</label>
+                    <input id="data_fim" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
+                </div>
+                <div class="d-flex justify-content-center gap-2 mt-2">
+                    <button id="btn-limpar" class="btn btn-sm btn-secondary" type="button">Limpar</button>
+                    <button id="btn-relatorio" class="btn btn-sm btn-primary" type="button">Buscar</button>
+                </div>
+            </div>
+
         </div>
-        <div class="col-auto">
-            <label for="data_fim" class="form-label mb-1">Data Fim:</label>
-            <input id="data_fim" type="text" class="form-control form-control-sm" placeholder="DD/MM/AAAA">
-        </div>
-      <div class="d-flex justify-content-center gap-2 mt-2">
-        <button id="btn-limpar" class="btn btn-sm btn-secondary" type="button">Limpar</button>
-        <button id="btn-relatorio" class="btn btn-sm btn-primary" type="button">Buscar</button>
-      </div>
     </div>
 
-  </div>
-</div>
+    {% include 'relatorio_de_ocorrencias/home/_modal_ocorrencias.html' %}
+    {% include 'relatorio_de_ocorrencias/home/_scripts_datas.html' %}
+    {% include 'relatorio_de_ocorrencias/home/_scripts_busca_vinculos.html' %}
+    {% include 'relatorio_de_ocorrencias/home/_scripts_busca_ocorrencias.html' %}
 
-{% include 'relatorio_de_ocorrencias/home/_modal_ocorrencias.html' %}
-{% include 'relatorio_de_ocorrencias/home/_scripts_datas.html' %}
-{% include 'relatorio_de_ocorrencias/home/_scripts_busca_vinculos.html' %}
-{% include 'relatorio_de_ocorrencias/home/_scripts_busca_ocorrencias.html' %}
-
-{% endblock %}
+    {% endblock %}
