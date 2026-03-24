@@ -90,10 +90,12 @@
                   const dataInicio = v.data_inicio;
                   const cargoDesc = (v.cargo && v.cargo.descricao) ? v.cargo.descricao : '';
                   const numeroVinculo = v.vinculo;
+                  const vinculoId = v.id;
 
                   opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
                   opt.value = numeroVinculo;
                   opt.setAttribute('data-data-inicio', dataInicio || '');
+                  opt.setAttribute('data-vinculo-id', vinculoId || '');
 
                   if (index === 0) {
                       opt.selected = true;
@@ -109,14 +111,6 @@
               alert('Erro ao buscar vínculos.');
           });
 
-      });
-
-      btnRelatorio.addEventListener('click', function () {
-          const validacao = window.relatorioOcorrenciasDatas?.validarDatas?.();
-          if (validacao && !validacao.ok) {
-              alert(validacao.mensagem);
-              return;
-          }
       });
 
       btnLimpar.addEventListener('click', function () {
