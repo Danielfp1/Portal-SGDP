@@ -1,0 +1,115 @@
+<div class="modal fade" id="modal-ocorrencias" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Ocorrências</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">
+          Selecione as ocorrências desejadas.
+        </p>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="ocorrencias-selecionar-todos">
+          <label class="form-check-label fw-semibold" for="ocorrencias-selecionar-todos">
+            Selecionar todos
+          </label>
+        </div>
+
+        <div id="ocorrencias-empty" class="alert alert-info d-none mb-0">
+          Nenhuma ocorrência encontrada.
+        </div>
+
+        <div id="ocorrencias-grupos" class="d-none">
+          <div class="mb-4" data-grupo="com_remuneracao">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-semibold mb-0">Remunerados</h6>
+              <div class="form-check m-0">
+                <input class="form-check-input checkbox-grupo" type="checkbox" id="grupo-com-remuneracao">
+                <label class="form-check-label small" for="grupo-com-remuneracao">Selecionar grupo</label>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle">
+                <thead>
+                  <tr>
+                    <th style="width: 44px;">Sel.</th>
+                    <th>Rubrica</th>
+                    <th>Tipo de ocorrência</th>
+                    <th>Grupo de ocorrência</th>
+                    <th>Data da transação</th>
+                    <th>Data término</th>
+                    <th>Data início</th>
+                    <th>Data de invalidação</th>
+                    <th>Dados da invalidação</th>
+                  </tr>
+                </thead>
+                <tbody id="ocorrencias-com-remuneracao"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="mb-4" data-grupo="sem_remuneracao">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-semibold mb-0">Sem Remuneração</h6>
+              <div class="form-check m-0">
+                <input class="form-check-input checkbox-grupo" type="checkbox" id="grupo-sem-remuneracao">
+                <label class="form-check-label small" for="grupo-sem-remuneracao">Selecionar todos do grupo</label>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle">
+                <thead>
+                  <tr>
+                    <th style="width: 44px;">Sel.</th>
+                    <th>Rubrica</th>
+                    <th>Tipo de ocorrência</th>
+                    <th>Grupo de ocorrência</th>
+                    <th>Data da transação</th>
+                    <th>Data término</th>
+                    <th>Data início</th>
+                    <th>Data de invalidação</th>
+                    <th>Dados da invalidação</th>
+                  </tr>
+                </thead>
+                <tbody id="ocorrencias-sem-remuneracao"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="mb-4" data-grupo="averbacao">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-semibold mb-0">Averbações</h6>
+              <div class="form-check m-0">
+                <input class="form-check-input checkbox-grupo" type="checkbox" id="grupo-averbacao">
+                <label class="form-check-label small" for="grupo-averbacao">Selecionar todos do grupo</label>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle">
+                <thead>
+                  <tr>
+                    <th style="width: 44px;">Sel.</th>
+                    <th>Rubrica</th>
+                    <th>Tipo de ocorrência</th>
+                    <th>Grupo de ocorrência</th>
+                    <th>Data da transação</th>
+                    <th>Data término</th>
+                    <th>Data início</th>
+                    <th>Data de invalidação</th>
+                    <th>Dados da invalidação</th>
+                  </tr>
+                </thead>
+                <tbody id="ocorrencias-averbacao"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="ocorrencias-selecionadas-count" class="me-auto small text-muted">Selecionadas: 0</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-fazer-relatorio-modal">Fazer relatório</button>
+      </div>
+    </div>
+  </div>
+</div>
