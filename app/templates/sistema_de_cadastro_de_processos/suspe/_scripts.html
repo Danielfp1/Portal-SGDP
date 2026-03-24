@@ -1,146 +1,135 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     
-    // 
-    // 1. LÓGICA DO BOTÃO INDIVIDUAL (INATIVAR SERVIDOR)
-    // 
-    const botoesInativar = document.querySelectorAll('.btn-inativar_servidor');
-    
-    botoesInativar.forEach(botao => {
-        botao.addEventListener('click', async function(event) { 
-            event.preventDefault();
-            
-            // Pega todos os dados dos atributos do botão
-            const processo = this.getAttribute('numero-processo');
-            const cpf = this.getAttribute('data-cpf');
-            const vinculo = this.getAttribute('data-vinculo');
-            const tipoAposentadoria = this.getAttribute('data-tipo-aposentadoria');
-            const dataPublicacao = this.getAttribute('data-publicacao');
-            const portaria = this.getAttribute('data-portaria'); 
-            
-            const iconeOriginal = this.innerHTML;
+    // Função genérica para chamadas individuais
+    async function executarAcaoIndividual(botao, rota, acaoNome) {
+        const processo = botao.getAttribute('numero-processo');
+        const cpf = botao.getAttribute('data-cpf');
+        const dataPublicacao = botao.getAttribute('data-publicacao');
+        
+        const iconeOriginal = botao.innerHTML;
 
-            try {
-                // Trava a página e mostra loading no botão
-                travarPagina();
-                this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
-                this.disabled = true;
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            botao.disabled = true;
 
-                // CHAMA O MODAL DE CREDENCIAIS (Usando 'Expresso' igual ao seu exemplo funcional)
-                if (!await getCredentials('Expresso')) {
-                    destravarPagina();
-                    this.innerHTML = iconeOriginal;
-                    this.disabled = false;
-                    return;
-                }
-
-                // Envia a requisição para a rota do SUSPE
-                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.inativar_servidor_suspe') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        processo: processo,
-                        cpf: cpf,
-                        vinculo: vinculo,
-                        tipo_aposentadoria: tipoAposentadoria,
-                        data_publicacao: dataPublicacao,
-                        portaria: portaria 
-                    })
-                });
-
-                const data = await response.json();
-
-                if (data.status === 'success') {
-                    modalAviso('success', 'Sucesso', data.message);
-                    this.classList.replace('btn-primary', 'btn-success');
-                    this.innerHTML = '<i class="bi bi-check-lg"></i>';
-                } else {
-                    modalAviso(data.status, 'Aviso', data.message);
-                    this.innerHTML = iconeOriginal;
-                    this.disabled = false;
-                }
-
-            } catch (error) {
-                console.error(error);
-                modalAviso('error', 'Erro', 'Erro de comunicação com o servidor.');
-                this.innerHTML = iconeOriginal;
-                this.disabled = false;
-            } finally {
+            if (!await getCredentials('Expresso')) {
                 destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
             }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    cpf: cpf,
+                    data_publicacao: dataPublicacao
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Sucesso', data.message);
+                botao.classList.replace('btn-primary', 'btn-success');
+                botao.classList.replace('btn-info', 'btn-success');
+                botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                modalAviso(data.status, 'Aviso', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação ao ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // Função genérica para chamadas em lote
+    async function executarAcaoLote(botao, rota, acaoNome) {
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+        const query = document.getElementById('inputFiltroTabela').value;
+        const status = document.getElementById('selectStatus') ? document.getElementById('selectStatus').value : 'todos';
+
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando...';
+            botao.disabled = true;
+
+            if (!await getCredentials('Expresso')) {
+                destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mes, ano, query, status })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Lote Concluído', data.message);
+                setTimeout(() => window.location.reload(), 2500);
+            } else {
+                modalAviso(data.status, 'Atenção', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação no lote de ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // 1. BOTÕES INDIVIDUAIS
+    document.querySelectorAll('.btn-data_termino').forEach(botao => {
+        botao.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoIndividual(botao, "{{ url_for('sistema_de_cadastro_de_processos.set_data_termino_suspe') }}", "preencher data");
         });
     });
 
-    // 
-    // 2. LÓGICA DO BOTÃO "EXECUTAR TODOS" (LOTE COMPLETO SUSPE)
-    // 
-    const btnExecutarTodos = document.getElementById('btnExecutarTodos');
-    if (btnExecutarTodos) {
-        btnExecutarTodos.addEventListener('click', async function(event) {
-            event.preventDefault();
-            
-            const mes = document.getElementById('selectMes').value;
-            const ano = document.getElementById('inputAno').value;
-            const usuario = document.getElementById('selectUsuario').value;
-            const query = document.getElementById('inputFiltroTabela').value;
-            const status = document.getElementById('selectStatus') ? document.getElementById('selectStatus').value : 'todos';
+    document.querySelectorAll('.btn-inativar_servidor').forEach(botao => {
+        botao.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoIndividual(botao, "{{ url_for('sistema_de_cadastro_de_processos.inativar_servidor_suspe') }}", "inativar servidor");
+        });
+    });
 
-            const iconeOriginal = this.innerHTML;
+    // 2. BOTÕES EM LOTE
+    const btnExecutarTodosData = document.getElementById('btnExecutarTodosData');
+    if (btnExecutarTodosData) {
+        btnExecutarTodosData.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoLote(btnExecutarTodosData, "{{ url_for('sistema_de_cadastro_de_processos.set_data_termino_lote_suspe') }}", "Data Término");
+        });
+    }
 
-            try {
-                // Trava a página e mostra loading no botão
-                travarPagina();
-                this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando Lote...';
-                this.disabled = true;
-
-                // Pede a senha do Expresso apenas uma vez para o lote inteiro
-                if (!await getCredentials('Expresso')) {
-                    destravarPagina();
-                    this.innerHTML = iconeOriginal;
-                    this.disabled = false;
-                    return;
-                }
-
-                // Envia os filtros para a rota de lote
-                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.inativar_servidores_lote_suspe') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ 
-                        mes: mes,
-                        ano: ano,
-                        usuario: usuario,
-                        query: query,
-                        status: status
-                    })
-                });
-
-                const data = await response.json();
-
-                if (data.status === 'success') {
-                    modalAviso('success', 'Lote Concluído', data.message);
-                    
-                    // Recarrega a página após 2.5 segundos para o usuário ter tempo de ler a mensagem
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2500);
-                } else {
-                    modalAviso(data.status, 'Atenção', data.message);
-                    this.innerHTML = iconeOriginal;
-                    this.disabled = false;
-                }
-
-            } catch (error) {
-                console.error(error);
-                modalAviso('error', 'Erro', 'Erro de comunicação com o servidor durante a execução do lote.');
-                this.innerHTML = iconeOriginal;
-                this.disabled = false;
-            } finally {
-                destravarPagina();
-            }
+    const btnExecutarTodosInativar = document.getElementById('btnExecutarTodosInativar');
+    if (btnExecutarTodosInativar) {
+        btnExecutarTodosInativar.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoLote(btnExecutarTodosInativar, "{{ url_for('sistema_de_cadastro_de_processos.inativar_servidores_lote_suspe') }}", "Inativação");
         });
     }
 });

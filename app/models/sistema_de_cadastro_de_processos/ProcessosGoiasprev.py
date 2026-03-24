@@ -49,6 +49,7 @@ class ProcessosGoiasprev(db.Model):
     data_retroativa:                Mapped[Optional[date]] = mapped_column() # Data de retroativa da
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    evento_portaria:                Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
