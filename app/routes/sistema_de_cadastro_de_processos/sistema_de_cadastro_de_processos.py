@@ -1684,8 +1684,8 @@ def inativar_servidores_lote_suspe():
         # 4. Format list for Selenium
         ocorrencias = []
         for p in lista_processos:
-            # SAFETY LOCK: Only add if NOT already inactivated
-            if p.get("status") != "cadastrado":
+            # SAFETY LOCK: Só inativa em lote se o status for 'data_termino_preenchida'
+            if p.get("status") == "data_termino_preenchida":
                 ocorrencias.append({
                     "processo": p.get("processo"),
                     "cpf": p.get("servidor_cpf"),
@@ -1693,7 +1693,7 @@ def inativar_servidores_lote_suspe():
                 })
 
         if not ocorrencias:
-            return jsonify({"status": "warning", "message": "Todos os servidores deste filtro já foram inativados!"}), 400
+            return jsonify({"status": "warning", "message": "Nenhum servidor pronto para inativar! Preencha as datas primeiro."}), 400
 
         # 5. Execute Selenium batch bot
         # Replace 'inativar_servidores_lote_bot' with your actual bot function
@@ -1742,3 +1742,95 @@ def inativar_servidores_lote_suspe():
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def set_data_termino_suspe():
+    try:
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        data_publicacao = request.json.get("data_publicacao")
+
+        # Chama o bot passando a acao="data_termino"
+        resultado_automacao = inativar_servidor_bot(cpf, data_publicacao, acao="data_termino")
+    
+        if resultado_automacao == "sucesso":
+            api_base_url = os.getenv("API_BASE_URL")
+            payload = {"processo": processo, "status": "data_termino_preenchida"}
+            
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe", 
+                json=payload
+            )
+            return jsonify({"status": "success", "message": "Data de término preenchida com sucesso!"}), 200
+        else:
+            return jsonify({"status": "error", "message": "A automação não conseguiu preencher a data."}), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_lote_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def set_data_termino_lote_suspe():
+    try:
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
+        
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        response_busca = requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe", json=payload_busca)
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao buscar processos."}), 500
+            
+        lista_processos = response_busca.json().get('data', [])
+        
+        ocorrencias = []
+        for p in lista_processos:
+            # Só adiciona se não estiver inativado nem com a data preenchida
+            if p.get("status") not in ["cadastrado", "ja_cadastrado", "data_termino_preenchida"]:
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "data_publicacao": p.get("data_publicacao")
+                })
+
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Todos os servidores deste filtro já possuem data ou estão inativados!"}), 400
+
+        # Chama o bot de lote passando a acao="data_termino"
+        resultados = inativar_servidores_lote_bot(ocorrencias, acao="data_termino")
+
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+
+        for res in resultados:
+            if res.get("sucesso") == True:
+                payload_api["atualizacoes"].append({"processo": res.get("processo"), "status": "data_termino_preenchida"})
+                qtd_sucesso += 1
+
+        if qtd_sucesso > 0:
+            requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe_lote", json=payload_api)
+
+        if qtd_sucesso == len(ocorrencias):
+            return jsonify({"status": "success", "message": f"Lote concluído! {qtd_sucesso} datas preenchidas."}), 200
+        else:
+            return jsonify({"status": "warning", "message": f"Lote parcial: {qtd_sucesso} de {len(ocorrencias)} processados."}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
