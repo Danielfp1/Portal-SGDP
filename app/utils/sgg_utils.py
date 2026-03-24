@@ -66,7 +66,7 @@ def navegar_para_a_lista_de_funcionarios_sgg(driver: webdriver, codigo_estabelec
     switch_to_frame(driver, (By.NAME, "iframemeio"))
     click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
     time.sleep(1)
-    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+    click(driver, (By.XPATH, "//*[@id=\"pesquisar_botao\"]"))
     while not driver.find_elements(By.XPATH, "//*[@value='empresa']"):
         time.sleep(1)
         click(driver, (By.XPATH, "//*[text()='Pesquisar']"))

@@ -110,7 +110,7 @@ def alocar_setores_service(mudancas: list) -> bool:
     click(driver, (By.XPATH, "//*[text()='Empresas']"))
     switch_to_frame(driver, (By.NAME, "iframemeio"))
     click(driver, (By.XPATH, "//*[contains(text(),'Funcionário')]"))
-    click(driver, (By.XPATH, "//*[text()='Pesquisar']"))
+    click(driver, (By.XPATH, "//*[@id='pesquisar_botao']"))
 
     # Realiza as mudanças
     for mudanca in mudancas:

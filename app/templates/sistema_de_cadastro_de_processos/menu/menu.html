@@ -12,6 +12,21 @@
     }
 </style>
 
+<!-- {# CARD 2: GOIASPREV #}
+{# Passamos a cor de fundo como 8º argumento #}
+{% if 'goiasprev' in cartoes_permitidos %}
+    {{ option(
+        "Goiasprev WEB", 
+        url_for('sistema_de_cadastro_de_processos.goiasprev_page'),
+        "card_goiasprev.svg",   
+        100,                    
+        "fs-4",                 
+        "#1C4116",              
+        "3px",
+        "#97E29F"               
+    ) }}
+{% endif %} -->
+
 <div class="p-5 d-flex flex-wrap gap-5 justify-content-center">
 
     {# CARD 1: APOSENTADORIA #}
@@ -23,20 +38,6 @@
         ) }}
     {% endif %}
 
-    {# CARD 2: GOIASPREV #}
-    {# Passamos a cor de fundo como 8º argumento #}
-    {% if 'goiasprev' in cartoes_permitidos %}
-        {{ option(
-            "Goiasprev WEB", 
-            url_for('sistema_de_cadastro_de_processos.goiasprev_page'),
-            "card_goiasprev.svg",   
-            100,                    
-            "fs-4",                 
-            "#1C4116",              
-            "3px",
-            "#97E29F"               
-        ) }}
-    {% endif %}
 
     {# CARD 3: FOLHA #}
     {# Usa os padrões (bg_color='white') #}
@@ -53,6 +54,15 @@
         {{ option(
             "GEMOS", 
             url_for('sistema_de_cadastro_de_processos.gemos_page')
+        ) }}
+    {% endif %}
+
+    {# CARD 4: SUSPE #}
+    {# Usa os padrões (bg_color='white') #}
+    {% if 'suspe' in cartoes_permitidos %}
+        {{ option(
+            "SUSPE", 
+            url_for('sistema_de_cadastro_de_processos.suspe_page')
         ) }}
     {% endif %}
 

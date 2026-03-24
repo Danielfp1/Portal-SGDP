@@ -1,0 +1,136 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Função genérica para chamadas individuais
+    async function executarAcaoIndividual(botao, rota, acaoNome) {
+        const processo = botao.getAttribute('numero-processo');
+        const cpf = botao.getAttribute('data-cpf');
+        const dataPublicacao = botao.getAttribute('data-publicacao');
+        
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            botao.disabled = true;
+
+            if (!await getCredentials('Expresso')) {
+                destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    cpf: cpf,
+                    data_publicacao: dataPublicacao
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Sucesso', data.message);
+                botao.classList.replace('btn-primary', 'btn-success');
+                botao.classList.replace('btn-info', 'btn-success');
+                botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                modalAviso(data.status, 'Aviso', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação ao ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // Função genérica para chamadas em lote
+    async function executarAcaoLote(botao, rota, acaoNome) {
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+        const query = document.getElementById('inputFiltroTabela').value;
+        const status = document.getElementById('selectStatus') ? document.getElementById('selectStatus').value : 'todos';
+
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando...';
+            botao.disabled = true;
+
+            if (!await getCredentials('Expresso')) {
+                destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mes, ano, query, status })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Lote Concluído', data.message);
+                setTimeout(() => window.location.reload(), 2500);
+            } else {
+                modalAviso(data.status, 'Atenção', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação no lote de ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // 1. BOTÕES INDIVIDUAIS
+    document.querySelectorAll('.btn-data_termino').forEach(botao => {
+        botao.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoIndividual(botao, "{{ url_for('sistema_de_cadastro_de_processos.set_data_termino_suspe') }}", "preencher data");
+        });
+    });
+
+    document.querySelectorAll('.btn-inativar_servidor').forEach(botao => {
+        botao.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoIndividual(botao, "{{ url_for('sistema_de_cadastro_de_processos.inativar_servidor_suspe') }}", "inativar servidor");
+        });
+    });
+
+    // 2. BOTÕES EM LOTE
+    const btnExecutarTodosData = document.getElementById('btnExecutarTodosData');
+    if (btnExecutarTodosData) {
+        btnExecutarTodosData.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoLote(btnExecutarTodosData, "{{ url_for('sistema_de_cadastro_de_processos.set_data_termino_lote_suspe') }}", "Data Término");
+        });
+    }
+
+    const btnExecutarTodosInativar = document.getElementById('btnExecutarTodosInativar');
+    if (btnExecutarTodosInativar) {
+        btnExecutarTodosInativar.addEventListener('click', (e) => {
+            e.preventDefault();
+            executarAcaoLote(btnExecutarTodosInativar, "{{ url_for('sistema_de_cadastro_de_processos.inativar_servidores_lote_suspe') }}", "Inativação");
+        });
+    }
+});
+</script>
