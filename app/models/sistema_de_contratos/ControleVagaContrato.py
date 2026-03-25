@@ -7,11 +7,14 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, List, Optional
 
 # Imports de terceiros
-from sqlalchemy import String, or_
+from sqlalchemy import String, and_, or_
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+from app.models.base.Cargo import Cargo
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -48,5 +51,33 @@ class ControleVagaContrato(db.Model):
     contrato:      Mapped["Contrato"] = db.relationship("Contrato", back_populates="controle_vaga")
 
     @staticmethod
-    def vagas_disponiveis():
-        """Retorna as vagas que estão disponiveis de um cargo"""
+    def vagas_disponiveis(cargo_id: int, unidade_id: Optional[int] = None):
+        """Retorna uma query de vagas disponíveis para um cargo (e opcionalmente para uma unidade)."""
+
+        from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+        from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+        from app.models.base.Cargo import Cargo
+
+        hoje = datetime.now().date()
+        ocupacao_ativa = or_(ControleVagaContrato.data_fim.is_(None), ControleVagaContrato.data_fim > hoje)
+
+        query = VagaContrato.query\
+            .join(QuantitativoCargoContrato, QuantitativoCargoContrato.id == VagaContrato.quantitativo_id)\
+            .join(Cargo, Cargo.id == QuantitativoCargoContrato.cargo_id)\
+            .outerjoin(
+                ControleVagaContrato,
+                and_(
+                    ControleVagaContrato.vaga_id == VagaContrato.id,
+                    ocupacao_ativa,
+                ),
+            )\
+            .filter(
+                VagaContrato.extinta == False,
+                Cargo.id == cargo_id,
+                ControleVagaContrato.id.is_(None),
+            )
+
+        if unidade_id is not None:
+            query = query.filter(VagaContrato.unidade_id == unidade_id)
+
+        return query

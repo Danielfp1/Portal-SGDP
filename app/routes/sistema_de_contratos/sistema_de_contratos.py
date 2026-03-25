@@ -7,13 +7,16 @@ import logging
 import traceback
 import os
 from flask import Blueprint, flash, redirect, request, send_from_directory, session, url_for, render_template, jsonify
+from sqlalchemy import or_
 
 # Imports locais
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from app.config.requests import requests_session
-from app.services.sistema_de_inclusao.sei_gerar_processo_via_API import criar_processo_com_oficio
 from app.config.db import db
-from app.services.sistema_de_inclusao.sistema_de_inclusao import buscar_dados_pessoais
+from app.models.sistema_de_contratos.QuantitativoCargoContrato import QuantitativoCargoContrato
+from app.models.sistema_de_contratos.ControleVagaContrato import ControleVagaContrato
+from app.models.sistema_de_contratos.VagaContrato import VagaContrato
+from app.models.base.Cargo import Cargo
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -53,15 +56,14 @@ def controle_vagas_page():
     
     # Busca os dados da página
     page = request.args.get("page", 1, int)
-    query = request.args.get("query")
+    query = request.args.get("query", None, str)
 
     # Dados de desenvolvimento
-    from app.models.sistema_de_inclusao.QuantitativoCargo import QuantitativoCargo
-    from app.models.base.Cargo import Cargo
-    from sqlalchemy import or_
-    quantitativos = QuantitativoCargo.query\
-        .join(Cargo, Cargo.id == QuantitativoCargo.cargo_id)\
-        .order_by(QuantitativoCargo.cargo_id)
+    quantitativos = QuantitativoCargoContrato.query\
+        .join(Cargo, Cargo.id == QuantitativoCargoContrato.cargo_id)\
+        .join(VagaContrato, VagaContrato.quantitativo_id == QuantitativoCargoContrato.id)\
+        .join(ControleVagaContrato, ControleVagaContrato.vaga_id == VagaContrato.id)\
+        .order_by(QuantitativoCargoContrato.cargo_id)
     
     # Filtra de acordo com a query do usuário
     if query:
