@@ -4351,7 +4351,7 @@
     let alteracoesCargaHoraria = {};
     let dadosAnosGlobal = [];
     let dadosCargasHorariasGlobal = {};
-
+    let filtro2019Ativo = false
     /**
      * Carrega dados do histórico funcional para carga horária
      */
@@ -4983,6 +4983,12 @@
                 const dados = [];
                 if (tbody && tbody.rows.length > 0) {
                     for (const row of tbody.rows) {
+                        
+                        // =======================================================
+                        // NOVO: PULA AS LINHAS QUE FORAM ESCONDIDAS PELO FILTRO
+                        // =======================================================
+                        if (row.classList.contains('d-none')) continue;
+                        
                         // ADAPTAÇÃO: Buscar o ano de forma segura devido aos novos botões/checkboxes
                         let ano = 0;
                         const checkbox = row.cells[0].querySelector('.ano-checkbox');
@@ -6056,6 +6062,45 @@
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
 
         calcularTudoFinanceiro(); 
+    }
+
+    function toggleFiltro2019() {
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        if (!tbody) return;
+        
+        const rows = tbody.querySelectorAll('tr');
+        const btn = document.getElementById('btn_filtrar_2019');
+        
+        filtro2019Ativo = !filtro2019Ativo;
+        
+        rows.forEach(row => {
+            // O ano fica na primeira célula (td) da linha
+            const cellAno = row.querySelector('td:first-child');
+            if (cellAno) {
+                const textoAno = cellAno.innerText || cellAno.textContent;
+                
+                if (filtro2019Ativo) {
+                    // Se ativou o filtro, esconde o que NÃO tiver "2019"
+                    if (textoAno.includes('2019')) {
+                        row.classList.remove('d-none');
+                    } else {
+                        row.classList.add('d-none');
+                    }
+                } else {
+                    // Se desativou, mostra tudo novamente
+                    row.classList.remove('d-none');
+                }
+            }
+        });
+        
+        // Atualiza a cor e o texto do botão para dar feedback ao usuário
+        if (filtro2019Ativo) {
+            btn.innerHTML = '<i class="bi bi-funnel-fill"></i> Mostrar Todos os Anos';
+            btn.classList.replace('btn-outline-primary', 'btn-primary');
+        } else {
+            btn.innerHTML = '<i class="bi bi-funnel"></i> Filtrar Apenas 2019';
+            btn.classList.replace('btn-primary', 'btn-outline-primary');
+        }
     }
 
     // ============================================================================

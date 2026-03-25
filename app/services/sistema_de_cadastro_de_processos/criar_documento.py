@@ -964,9 +964,11 @@ def inserir_documento_service(
                 </table>
                 """
 
+                style_obs = 'font-family: Calibri, sans-serif; font-size: 7pt;'
+
                 # 6. OBSERVAÇÕES
                 html_obs = f"""
-                <div style="{style_calibri}">
+                <div style="{style_obs}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
@@ -989,10 +991,15 @@ def inserir_documento_service(
                     'IV': tabela_venc.get('4', {})
                 }
 
+                referencia_salarial = dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')
+
+                if referencia_salarial == "3/2026":
+                    referencia_salarial = "1/2026"
+
                 html_quadro_permanente = f"""
                 <div style="margin-top:30px; {style_calibri}">
                     <p class="Texto_Centralizado"><b>VALOR DA HORA AULA MAGISTÉRIO PARA 200H</b></p>
-                    <p class="Texto_Centralizado">Vigência: {dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')}</p>
+                    <p class="Texto_Centralizado">Vigência: {referencia_salarial}</p>
                     <br>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Permanente: Professor</strong></p>
                     <table border="1" style="{style_table} text-align:center;">
@@ -1046,7 +1053,7 @@ def inserir_documento_service(
                 html_quadro_transitorio += "</table></div>"
 
                 # MONTAGEM FINAL
-                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br><br><br>" + html_quadro_permanente + html_quadro_transitorio
+                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br>" + html_quadro_permanente + html_quadro_transitorio
                 corpo_texto = corpo_texto.replace('\n', '').strip()
 
                 payload = {
@@ -1072,63 +1079,80 @@ def inserir_documento_service(
 
                 data_resp = response.json()
 
-                if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
-                    # Force the long standard text
-                    artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
-                else:
-                    # Use the value exactly as it came from the HTML (e.g., "Art. 6º" or "Art. 3º")
-                    artigo = artigo_termo_ciencia
+                # =====================================================================
+                # NOVO: VERIFICAÇÃO PARA PULAR O TERMO DE CIÊNCIA (ART. 3 E ART. 6)
+                # =====================================================================
+                artigo_limpo = artigo_termo_ciencia.strip()
+                
+                if not (artigo_limpo.startswith("Art. 3") or artigo_limpo.startswith("Art. 6")):
+                    
+                    if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
+                        # Force the long standard text
+                        artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
+                    else:
+                        # Use the value exactly as it came from the HTML
+                        artigo = artigo_termo_ciencia
 
-                corpo_texto_termo = f"""
-                <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
-                </div>
-                <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
-                <br>
-                <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
-                </div>
-                <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
-                <br>
-                """
+                    corpo_texto_termo = f"""
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
+                    <br>
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
+                    <br>
+                    """
 
-                data_termo = """
-                <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
-                <br>
-                """
+                    data_termo = """
+                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
+                    <br>
+                    """
 
-                rodape_termo = f"""
-                <br>
-                <br>
-                <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
-                <br>
-                <br>
-                """
+                    rodape_termo = f"""
+                    <br>
+                    <br>
+                    <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
+                    <br>
+                    <br>
+                    """
 
-                payload = {
-                    "IdUnidade": id_unidade_sei,
-                    "Documento": {
-                        "IdProcedimento": numero_processo,
-                        "Tipo": "G",
-                        "IdSerie": 785, 
-                        "Descricao": "",
-                        "NivelAcesso": "0",
-                        "ConteudoSecoes": [
-                            {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
-                            {"Nome": "Data", "Conteudo": data_termo},
-                            {"Nome": "Rodapé", "Conteudo": rodape_termo}
-                        ]
+                    payload_termo = {
+                        "IdUnidade": id_unidade_sei,
+                        "Documento": {
+                            "IdProcedimento": numero_processo,
+                            "Tipo": "G",
+                            "IdSerie": 785, 
+                            "Descricao": "",
+                            "NivelAcesso": "0",
+                            "ConteudoSecoes": [
+                                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
+                                {"Nome": "Data", "Conteudo": data_termo},
+                                {"Nome": "Rodapé", "Conteudo": rodape_termo}
+                            ]
+                        }
                     }
-                }
+                    
+                    # Executa a chamada para gerar o Termo de Ciência
+                    response_termo = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload_termo)
+                    
+                    if response_termo.status_code != 200:
+                        return {"status": "error", "message": f"Planilha gerada, mas erro ao gerar Termo de Ciência: {response_termo.text}"}
+
+                # Retorno de sucesso no final do bloco 'planilha_carga_horaria'
+                # Se pulou o IF acima, ele simplesmente retorna sucesso sem gerar o termo!
+                return {"status": "success", "message": "Documento(s) gerado(s) com sucesso no SEI!"}
 
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}

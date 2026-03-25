@@ -1,7 +1,7 @@
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import String, Integer, Boolean, Float
+from sqlalchemy import String, Integer, Boolean, Float, Date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import datetime, date
 from app.config.db import db
 
 # =================================================================================================================================================================
@@ -24,6 +24,7 @@ class OcorrenciaParaAtualizar(db.Model):
     
     # Dados
     id_ocorrencia: Mapped[int] = mapped_column(db.ForeignKey("SGDP_OCORRENCIAS.id"), nullable=False)
+    data_ocorrencia: Mapped[Optional[date]] = mapped_column(Date, nullable=True, default=date.today)
     status: Mapped[str] = mapped_column(String(50), nullable=False, server_default="PENDENTE")
     status_detalhes: Mapped[str] = mapped_column(String(50), nullable=False, server_default="PENDENTE")
     erro_detalhes: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

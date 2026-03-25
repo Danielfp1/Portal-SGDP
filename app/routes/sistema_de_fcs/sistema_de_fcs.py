@@ -413,7 +413,7 @@ def atualizar_tabela(tabela_id):
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def atualizar_ocorrencias_por_lote():
     while True:
-        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 5}).json()
+        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 100}).json()
 
         ocorrencias = lote.get("ocorrencias", [])
 
@@ -428,7 +428,7 @@ def atualizar_ocorrencias_por_lote():
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
         # passar a quantidade de threads desejada
-        resultados = processar_lote(lote["ocorrencias"], num_threads=5)
+        resultados = processar_lote(ocorrencias, num_threads=5)
 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
         data = response.json()
