@@ -512,7 +512,12 @@
                     <!-- ÁREA ESPECÍFICA: CARGA HORÁRIA -->
                     <!-- ================================================= -->
                     <div id="form_tabela_carga_horaria_container" class="d-none p-4 border rounded bg-light">
-                        <h5 class="fw-bold mb-3 text-dark">Tabela de Carga Horária Anual</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0 text-dark">Tabela de Carga Horária Anual</h5>
+                            <button type="button" id="btn_filtrar_2019" class="btn btn-sm btn-outline-primary" onclick="toggleFiltro2019()">
+                                <i class="bi bi-calendar-check"></i> Filtrar Apenas 2019
+                            </button>
+                        </div>
                         
                         <!-- Loading -->
                         <div id="loading_ch" class="text-center d-none my-3">
