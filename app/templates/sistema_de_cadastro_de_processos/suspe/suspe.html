@@ -26,12 +26,7 @@
                     <div style="width: 100%; max-width: 1100px;">
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suspe_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
-                                <select class="form-select" name="usuario" id="selectUsuario" style="max-width: 160px;" required onchange="this.form.submit()">
-                                    <option value="0" {{ 'selected' if usuario == 0 }}>Todos usuários</option>
-                                    {% for u in usuarios %}
-                                        <option value="{{ u.id }}" {{ 'selected' if u.id == usuario }}>{{ u.nome }}</option>
-                                    {% endfor %}
-                                </select>
+
                                 <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
                                     {% for m in range(1, 13) %}
                                         <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
@@ -51,16 +46,21 @@
                                     <i class="bi bi-x-lg"></i>
                                 </button>
 
-                                <!-- FILTRO CORRIGIDO PARA 'cadastrado' -->
                                 <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
                                     <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
                                     <option value="pendentes" {{ 'selected' if status == 'pendentes' }}>Pendentes</option>
-                                    <option value="cadastrado" {{ 'selected' if status == 'cadastrado' }}>Cadastrados</option>
-                                    <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Cadastrados</option>
+                                    <option value="data_termino_preenchida" {{ 'selected' if status == 'data_termino_preenchida' }}>Data Preenchida</option>
+                                    <option value="cadastrado" {{ 'selected' if status == 'cadastrado' }}>Inativados</option>
+                                    <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Inativados</option>
                                 </select>
 
-                                <button type="button" class="btn btn-warning ms-2 text-nowrap fw-bold" id="btnExecutarTodos" title="Executar todos os processos desta página">
-                                    <i class="bi bi-robot me-1"></i> Executar Todos
+                                <!-- NOVOS BOTÕES DE LOTE -->
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white" id="btnExecutarTodosData" title="Preencher Data Término em Lote" {% if status == 'data_termino_preenchida' or status == 'cadastrado' or status == 'ja_cadastrado' %}disabled{% endif %}>
+                                    <i class="bi bi-calendar-date me-1"></i> Lote: Data
+                                </button>
+                                
+                                <button type="button" class="btn btn-warning ms-2 text-nowrap fw-bold" id="btnExecutarTodosInativar" title="Inativar Servidores em Lote" {% if status == 'pendentes' or status == 'cadastrado' or status == 'ja_cadastrado' %}disabled{% endif %}>
+                                    <i class="bi bi-robot me-1"></i> Lote: Inativar
                                 </button>
 
                             </div>
@@ -86,15 +86,14 @@
                                 <th class="text-center">Tipo Aposentadoria</th>
                                 <th class="text-center">Portaria</th>
                                 <th>Data Pub.</th>
-                                <th>Usuário</th>
                                 <th class="text-center">Status</th>
                                 <th class="text-center">Ações</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for p in processos %}
-                            <!-- CORREÇÃO DA COR DE FUNDO: p.status == 'cadastrado' -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% endif %}">
+                            <!-- CORREÇÃO DA COR DE FUNDO -->
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -116,39 +115,60 @@
                                 <td class="text-center">{{ p.classificacao }}</td>
                                 <td class="text-center">{{ p.portaria }}</td>
                                 <td>{{ p.data_publicacao }}</td>
-                                <td>{{ p.nome_usuario }}</td>
 
-                                <!-- FIXED: STATUS COLUMN (Now showing Badges instead of buttons) -->
+                                <!-- STATUS COLUMN -->
                                 <td class="text-center">
                                     {% if p.status == 'cadastrado' %}
                                         <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Inativado</span>
                                     {% elif p.status == 'ja_cadastrado' %}
                                         <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Inativado</span>
+                                    {% elif p.status == 'data_termino_preenchida' %}
+                                        <span class="badge bg-info text-white"><i class="bi bi-calendar-check me-1"></i>Data OK</span>
                                     {% else %}
                                         <span class="badge bg-secondary">Pendente</span>
                                     {% endif %}
                                 </td>
 
-                                <!-- ACTIONS COLUMN -->
+                                <!-- ACTIONS COLUMN (AGORA COM 2 BOTÕES INTELIGENTES) -->
                                 <td class="text-center display-flex">
                                     <div class="d-flex justify-content-center gap-1">
-                                        <!-- CORREÇÃO DO BOTÃO DESABILITADO -->
+                                        
+                                        <!-- BOTÃO 1: DATA TÉRMINO -->
+                                        {% if p.status == 'cadastrado' or p.status == 'ja_cadastrado' or p.status == 'data_termino_preenchida' %}
+                                            <button type="button" class="btn btn-sm btn-secondary py-0" disabled title="Data já preenchida">
+                                                <i class="bi bi-calendar-check"></i>
+                                            </button>
+                                        {% else %}
+                                            <button type="button" class="btn btn-sm btn-info text-white py-0 btn-data_termino" 
+                                                    numero-processo="{{ p.processo }}"
+                                                    data-cpf="{{ p.servidor_cpf }}"
+                                                    data-publicacao="{{ p.data_publicacao }}"
+                                                    title="Preencher Data Término">
+                                                <i class="bi bi-calendar-date"></i>
+                                            </button>
+                                        {% endif %}
+
+                                        <!-- BOTÃO 2: INATIVAR -->
                                         {% if p.status == 'cadastrado' or p.status == 'ja_cadastrado' %}
                                             <button type="button" class="btn btn-sm btn-success py-0" disabled title="Servidor Já Inativado">
                                                 <i class="bi bi-check-all"></i>
                                             </button>
-                                        {% else %}
+                                        {% elif p.status == 'data_termino_preenchida' %}
+                                            <!-- SÓ HABILITA SE A DATA JÁ FOI PREENCHIDA -->
                                             <button type="button" class="btn btn-sm btn-primary py-0 btn-inativar_servidor" 
                                                     numero-processo="{{ p.processo }}"
                                                     data-cpf="{{ p.servidor_cpf }}"
-                                                    data-vinculo="{{ p.vinculo }}"
-                                                    data-tipo-aposentadoria="{{ p.classificacao }}"
                                                     data-publicacao="{{ p.data_publicacao }}"
-                                                    data-portaria="{{ p.portaria }}" 
                                                     title="Inativar Servidor">
                                                 <i class="bi bi-robot"></i>
                                             </button>
+                                        {% else %}
+                                            <!-- SE FOR PENDENTE, FICA DESABILITADO -->
+                                            <button type="button" class="btn btn-sm btn-secondary py-0" disabled title="Preencha a data primeiro">
+                                                <i class="bi bi-robot"></i>
+                                            </button>
                                         {% endif %}
+
                                     </div>
                                 </td>
                             </tr>
@@ -187,7 +207,6 @@
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
 </script>
 
-<!-- Se você tiver um _scripts.html específico para a página do suspe, inclua-o aqui -->
 {% include 'sistema_de_cadastro_de_processos/suspe/_scripts.html' ignore missing %}
 
 {% endblock %}

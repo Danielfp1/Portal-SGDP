@@ -1,7 +1,7 @@
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import String, Integer, Boolean, Float
+from sqlalchemy import String, Integer, Boolean, Float, Date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import datetime, date
 from app.config.db import db
 
 # =================================================================================================================================================================
