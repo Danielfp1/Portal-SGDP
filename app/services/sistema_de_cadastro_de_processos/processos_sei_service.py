@@ -100,7 +100,7 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
         sigla_atribuicao = _obter_sigla_sei_por_nome(nome_servidor, lista_codigos_sei)
 
         # 3. Choose API Route
-        ids_ver_tudo = [36006, 39733, 42446, 24650]
+        ids_ver_tudo = [36006, 39733, 42446, 24650, 36865]
         
         # Base Payload (Common)
         payload = {
