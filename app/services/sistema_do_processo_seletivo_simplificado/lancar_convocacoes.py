@@ -339,6 +339,25 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
     """
     Publica um convocação emergencial no WordPress.
     """
+    ch_dict = {
+        15: 20.0,
+        16: 21.33,
+        17: 22.67,
+        18: 24.0,
+        19: 25.33,
+        20: 26.67,
+        21: 28.0,
+        22: 29.33,
+        23: 30.67,
+        24: 32.0,
+        25: 33.33,
+        26: 34.67,
+        27: 36.0,
+        28: 37.33,
+        29: 38.67,
+        30: 40.0
+    }
+
     try:
         # Busca as datas que vão compor o corpo do texto
         publicacao = datetime.now().date().strftime("%d/%m/%Y")
@@ -435,7 +454,7 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
             with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\EMERGENCIAL_COM_CARGA_HORARIA.html", "r", encoding="utf-8") as f:
                 html_content = f.read()
             html_content = html_content.replace("@carga_horaria_aulas@", str(carga_horaria))
-            html_content = html_content.replace("@carga_horaria@", str(int(carga_horaria / 0.8)))
+            html_content = html_content.replace("@carga_horaria@", str(ch_dict[int(carga_horaria)]))
             html_content = html_content.replace("@turno@", turno)
         else:
             with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\EMERGENCIAL.html", "r", encoding="utf-8") as f:
