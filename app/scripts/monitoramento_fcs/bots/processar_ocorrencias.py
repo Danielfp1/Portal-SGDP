@@ -47,6 +47,15 @@ def finalizar_driver(driver):
     return driver
 
 
+def get_element_value_safe(driver, name):
+                    try:
+                        el = find(driver, (By.NAME, name), retries=1)
+                        v = el.get_attribute("value") or el.text or ""
+                        return str(v).strip()
+                    except Exception:
+                        return ""
+
+
 def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str, Any]:
     """
     Versão adaptada da função original em scripts/monitoramento_fcs/bots/consultar_detalhes.py
@@ -63,15 +72,7 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
         # 1) garantir frame/tela de consulta
         try:
             driver.switch_to.default_content()
-            if switch_to_frame:
-                switch_to_frame(driver, (By.NAME, "principal"))
-            else:
-                # fallback: procurar iframe por name
-                try:
-                    iframe = driver.find_element(By.NAME, "principal")
-                    driver.switch_to.frame(iframe)
-                except Exception:
-                    pass
+            switch_to_frame(driver, (By.NAME, "principal"))
         except WebDriverException as e:
             logging.exception("Erro ao trocar para frame principal.")
             if exception:
@@ -80,139 +81,53 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
 
         # 2) abrir tela de Consulta Ocorrências
         try:
-            if click_on_invisible_element:
-                click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
-            else:
-                el = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.XPATH, '//*[text()="Consulta Ocorrências"]')))
-                el.click()
+            click_on_invisible_element(driver, (By.XPATH, '//*[text()="Consulta Ocorrências"]'))
         except Exception as e:
             logging.exception("Erro ao acessar tela 'Consulta Ocorrências'.")
             if exception:
                 raise
             return resultados
-
         # 3) preencher CPF
         try:
-            if send_keys:
-                send_keys(driver, (By.NAME, "CPF"), cpf)
-            else:
-                el = WebDriverWait(driver, 5).until(EC.presence_of_element_located((By.NAME, "CPF")))
-                el.clear()
-                el.send_keys(cpf)
+            send_keys(driver, (By.NAME, "CPF"), cpf)
         except Exception as e:
             logging.exception(f"Erro ao preencher CPF {cpf}.")
             if exception:
                 raise
             return resultados
-
         # 4) clicar consultar
         try:
-            if click:
-                click(driver, (By.NAME, "Consultar"))
-            else:
-                btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.NAME, "Consultar")))
-                btn.click()
+            click(driver, (By.NAME, "Consultar"))
         except Exception as e:
             logging.exception("Erro ao clicar em Consultar.")
             if exception:
                 raise
             return resultados
-
         # 5) selecionar vínculo (se houver select)
         try:
-            select_element = WebDriverWait(driver, 30).until(EC.presence_of_element_located((By.NAME, "codVinculo")))
-            # se select habilitado, tentar selecionar via script (robusto)
-            try:
-                if select_element.is_enabled():
-                    script = f"""
-                        try {{
-                            var select = arguments[0];
-                            var option = select.querySelector('option[value="{vinculo}"]');
-                            if (option) {{
-                                select.value = "{vinculo}";
-                                var events = ['change','input','click'];
-                                events.forEach(function(e) {{ select.dispatchEvent(new Event(e, {{ bubbles: true }})); }});
-                                return true;
-                            }}
-                            return false;
-                        }} catch (e) {{ return false; }}
-                    """
-                    success = driver.execute_script(script, select_element)
-                    if not success:
-                        # fallback: iterar opções e setar manualmente
-                        try:
-                            options = select_element.find_elements(By.TAG_NAME, "option")
-                            found = False
-                            for opt in options:
-                                if opt.get_attribute("value") == str(vinculo):
-                                    opt.click()
-                                    found = True
-                                    break
-                            if not found:
-                                raise Exception("Opção de vínculo não encontrada")
-                        except Exception as inner:
-                            if exception:
-                                raise Exception(f"Vínculo {vinculo} não encontrado para CPF {cpf}.")
-                            return resultados
-                    # valida valor selecionado
-                    selected_value = driver.execute_script("return arguments[0].value;", select_element)
-                    if str(selected_value) != str(vinculo):
-                        # tenta lidar com alertas
-                        try:
-                            if alert_is_present and alert_is_present(driver):
-                                alert = driver.switch_to.alert
-                                alert.accept()
-                        except Exception:
-                            pass
-                        if exception:
-                            raise Exception(f"Não foi possível selecionar o vínculo {vinculo} para CPF {cpf}.")
-                        return resultados
-            except TimeoutException:
-                # select pode não existir (caso de único vínculo) — segue em frente
-                pass
-        except TimeoutException:
-            # não encontrou select dentro do tempo -> pode ser que não exista, segue
-            pass
+            select_option(driver, (By.NAME, "codVinculo"), option_value=vinculo)
         except Exception as e:
             logging.exception(f"Erro ao selecionar vínculo {vinculo} para CPF {cpf}: {e}")
             if exception:
                 raise
             return resultados
-
         # 6) executar consulta do vínculo selecionado (botão Consultar novamente)
         try:
-            if click:
-                click(driver, (By.NAME, "Consultar"))
-            else:
-                btn = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.NAME, "Consultar")))
-                btn.click()
+            click(driver, (By.XPATH, "/html/body/form/center/table/tbody/tr[5]/td[2]/input"))
         except Exception as e:
             logging.exception("Erro ao confirmar consulta do vínculo.")
             if exception:
                 raise
             return resultados
-
         # 7) iterar identificadores e coletar detalhes
         for identificador in identificadores:
             try:
                 # localiza linha/checkbox correspondente ao identificador e abre
                 try:
                     # clica no checkbox ao lado do td que contém o texto do identificador
-                    xpath_checkbox = f'//td[contains(text(), "{identificador}")]/preceding-sibling::td/input'
-                    if click:
-                        click(driver, (By.XPATH, xpath_checkbox))
-                    else:
-                        cb = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.XPATH, xpath_checkbox)))
-                        cb.click()
-
-                    # clica no segundo botão "Consultar" (index 1)
-                    btns = driver.find_elements(By.NAME, "Consultar")
-                    if len(btns) >= 2:
-                        btns[1].click()
-                    else:
-                        # fallback: tenta clicar no botão visível
-                        if click:
-                            click(driver, (By.NAME, "Consultar"))
+                    send_keys(driver, (By.NAME, "filtroGridRh"), identificador)
+                    click(driver, (By.XPATH, f"//input[@name='selRegistro' and @value='{identificador}']"))
+                    click(driver, (By.XPATH, "/html/body/form/center/input[4]"))
                 except Exception as e:
                     logging.warning(f"Não foi possível abrir a ocorrência {identificador}: {e}")
                     resultados[ str(identificador) ] = {
@@ -222,78 +137,73 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                     }
                     # tentar continuar com próximo identificador
                     continue
-
                 # troca para nova janela (detalhes) - espera janela
                 try:
+                    janela_original = driver.current_window_handle
                     switch_to_window(driver, -1)
                 except Exception:
-                    # fallback: esperar um pouco e tentar
-                    time.sleep(0.5)
-                    try:
-                        switch_to_window(driver, -1)
-                    except Exception:
-                        pass
-
+                    raise
                 # lida com modal/alert que pode aparecer (caso 'Desativado', etc)
                 try:
-                    WebDriverWait(driver, 2).until(EC.alert_is_present())
-                    alert = driver.switch_to.alert
-                    logging.info(f"Modal detectado para {identificador}: {alert.text}")
-                    alert.accept()
-                except TimeoutException:
-                    pass
+                    if alert_is_present(driver):
+                        alert = driver.switch_to.alert
+                        logging.info(f"Modal detectado para {identificador}: {alert.text}")
+                        alert.accept()
                 except Exception as modal_err:
                     logging.warning(f"Erro ao tratar modal para {identificador}: {modal_err}")
 
                 # coleta dados (defensivo)
                 dados_coletados = {}
                 tipos_dados_encontrados = []
-
-                def get_element_value_safe(name):
-                    try:
-                        el = driver.find_element(By.NAME, name)
-                        v = el.get_attribute("value") or el.text or ""
-                        return str(v).strip()
-                    except Exception:
-                        return ""
-
                 # tentativa 1: campos Função Comissionada
                 try:
-                    WebDriverWait(driver, 5).until(EC.presence_of_element_located((By.NAME, "txtCodigoTipoOcorrenciaPagtoEspecial")))
-                    dados_fc = {
-                        'cod_tipo_ocorrencia': get_element_value_safe("txtCodigoTipoOcorrenciaPagtoEspecial"),
-                        'nome_tipo_ocorrencia': get_element_value_safe("txtDescricaoTipoOcorrenciaPagtoEspecial"),
-                        'cod_fc': get_element_value_safe("codigoFuncaoComissionada"),
-                        'nome_fc': get_element_value_safe("descricaoFuncaoComissionada"),
-                        'nivel_fc': get_element_value_safe("nivelFuncaoComissionada"),
-                        'historico_fc': get_element_value_safe("historico")
-                    }
-                    dados_fc_filtrados = {k: v for k, v in dados_fc.items() if v and v.strip()}
-                    if dados_fc_filtrados:
-                        dados_coletados.update(dados_fc_filtrados)
-                        tipos_dados_encontrados.append("Função Comissionada")
-                        logging.info(f"Dados FC coletados para {identificador}: {list(dados_fc_filtrados.keys())}")
+                    found = find(driver, (By.NAME, "txtCodigoTipoOcorrenciaPagtoEspecial"), retries=2, exception=False)
+                    if found is not None:
+                        table_0 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[1]"))
+                        table_1 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[3]"))
+                        table_2 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody"))
+                        rows_available = [
+                            row[0][1:] if row[0] == "\xa0Função Comissionada/Gratificação" else row[0]
+                            for rows in (table_0, table_1, table_2) for row in rows
+                        ]
+
+                        dados_fc = {
+                            'cod_tipo_ocorrencia': get_element_value_safe(driver, "txtCodigoTipoOcorrenciaPagtoEspecial") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
+                            'nome_tipo_ocorrencia': get_element_value_safe(driver, "txtDescricaoTipoOcorrenciaPagtoEspecial") if "Tipo Ocorrência Pagamentos e Deduções Especiais:" in rows_available else "",
+                            'cod_fc': get_element_value_safe(driver, "codigoFuncaoComissionada") if "Função Comissionada/Gratificação" in rows_available else "",
+                            'nome_fc': get_element_value_safe(driver, "descricaoFuncaoComissionada") if "Função Comissionada/Gratificação" in rows_available else "",
+                            #
+                            'nivel_fc': get_element_value_safe(driver, "nivelFuncaoComissionada") if "Nível:" in rows_available else "",
+                            #
+                            'historico_fc': get_element_value_safe(driver, "historico") if "Histórico:" in rows_available else ""
+                        }
+
+                        dados_fc_filtrados = {k: v for k, v in dados_fc.items() if v and v.strip()}
+                        if dados_fc_filtrados:
+                            dados_coletados.update(dados_fc_filtrados)
+                            tipos_dados_encontrados.append("Função Comissionada")
+                            logging.info(f"Dados FC coletados para {identificador}: {list(dados_fc_filtrados.keys())}")
                 except Exception:
-                    # ignora e tenta próximo bloco
-                    pass
+                    raise
 
                 # tentativa 2: campos Rubrica
                 try:
-                    WebDriverWait(driver, 5).until(EC.presence_of_element_located((By.NAME, "txtCodgRubrica")))
-                    dados_rubrica = {
-                        'cod_rubrica': get_element_value_safe("txtCodgRubrica"),
-                        'nome_rubrica': get_element_value_safe("txtdescRubrica"),
-                        'valor_rubrica': get_element_value_safe("txtValorInformadoRubrica"),
-                        'tipo_rubrica': get_element_value_safe("txtTipoRubrica"),
-                        'observacao_rubrica': get_element_value_safe("txtObservacaoRubrica")
-                    }
-                    dados_rubrica_filtrados = {k: v for k, v in dados_rubrica.items() if v and v.strip()}
-                    if dados_rubrica_filtrados:
-                        dados_coletados.update(dados_rubrica_filtrados)
-                        tipos_dados_encontrados.append("Rubrica")
-                        logging.info(f"Dados Rubrica coletados para {identificador}: {list(dados_rubrica_filtrados.keys())}")
+                    found = find(driver, (By.NAME, "txtCodgRubrica"), retries=2, exception=False)
+                    if found is not None:
+                        dados_rubrica = {
+                            'cod_rubrica': get_element_value_safe(driver, "txtCodgRubrica"),
+                            'nome_rubrica': get_element_value_safe(driver, "txtdescRubrica"),
+                            'valor_rubrica': get_element_value_safe(driver, "txtValorInformadoRubrica"),
+                            'tipo_rubrica': get_element_value_safe(driver, "txtTipoRubrica"),
+                            'observacao_rubrica': get_element_value_safe(driver, "txtObservacaoRubrica")
+                        }
+                        dados_rubrica_filtrados = {k: v for k, v in dados_rubrica.items() if v and v.strip()}
+                        if dados_rubrica_filtrados:
+                            dados_coletados.update(dados_rubrica_filtrados)
+                            tipos_dados_encontrados.append("Rubrica")
+                            logging.info(f"Dados Rubrica coletados para {identificador}: {list(dados_rubrica_filtrados.keys())}")
                 except Exception:
-                    pass
+                    raise
 
                 # tentativa 3: campos genéricos (somente se ainda vazio)
                 if not dados_coletados:
@@ -304,7 +214,7 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                         ]
                         dados_genericos = {}
                         for campo in campos_genericos:
-                            v = get_element_value_safe(campo)
+                            v = get_element_value_safe(driver, campo)
                             if v:
                                 dados_genericos[campo] = v
                         if dados_genericos:
@@ -312,7 +222,7 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                             tipos_dados_encontrados.append("Dados Genéricos")
                             logging.info(f"Dados genéricos coletados para {identificador}: {list(dados_genericos.keys())}")
                     except Exception:
-                        pass
+                        raise
 
                 # montar texto final de detalhes
                 detalhes_texto = ""
@@ -336,41 +246,12 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
 
                 # fechar modal/janela de detalhes e voltar
                 try:
-                    # botão ok fechar - se não existir, fecha a janela
-                    try:
-                        if click:
-                            click(driver, (By.NAME, 'ok'))
-                        else:
-                            ok_btn = driver.find_element(By.NAME, 'ok')
-                            ok_btn.click()
-                    except Exception:
-                        # tenta voltar para a janela principal
-                        try:
-                            driver.switch_to.window(driver.window_handles[0])
-                        except Exception:
-                            pass
-
-                    # volta para janela principal e frame
-                    try:
-                        switch_to_window(driver, 0)
-                    except Exception:
-                        try:
-                            driver.switch_to.window(driver.window_handles[0])
-                        except Exception:
-                            pass
-                    try:
-                        if switch_to_frame:
-                            switch_to_frame(driver, (By.NAME, "principal"))
-                        else:
-                            iframe = driver.find_element(By.NAME, "principal")
-                            driver.switch_to.frame(iframe)
-                    except Exception:
-                        pass
-
+                    driver.close()
+                    driver.switch_to.window(janela_original)
+                    switch_to_frame(driver, (By.NAME, "principal"))
                 except Exception as e:
                     logging.warning(f"Erro ao fechar detalhes/voltar para principal para {identificador}: {e}")
                     # não interrompe loop
-
             except Exception as ident_e:
                 logging.exception(f"Erro processando identificador {identificador}: {ident_e}")
                 resultados[str(identificador)] = {
@@ -378,18 +259,9 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                     'erro': str(ident_e),
                     'detalhes_texto': ""
                 }
-                # tenta garantir que voltamos para janela principal
-                try:
-                    switch_to_window(driver, 0)
-                    if switch_to_frame:
-                        switch_to_frame(driver, (By.NAME, "principal"))
-                except Exception:
-                    pass
                 continue  # prossiga com próximo identificador
-
         # fim do for identificadores
         return resultados
-
     except Exception as e:
         logging.exception(f"Erro geral em consultar_ocorrencias (cpf={cpf}, vinculo={vinculo}): {e}")
         if exception:
