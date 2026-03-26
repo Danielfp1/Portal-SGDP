@@ -77,6 +77,20 @@
             return Array.from(modalEl.querySelectorAll('input[type="checkbox"][data-ocorrencia]'));
         }
 
+        function getOcorrenciasSelecionadas() {
+            return getCheckboxesModal()
+                .filter(cb => cb.checked)
+                .map(function(cb) {
+                    return {
+                        id: Number(cb.getAttribute('data-ocorrencia')),
+                        tipo_de_ocorrencia_grupo: cb.getAttribute('data-grupo') || ''
+                    };
+                })
+                .filter(function(item) {
+                    return Number.isFinite(item.id) && item.id > 0;
+                });
+        }
+
         function sincronizarMasterGrupo(grupoKey) {
             const grupo = grupos[grupoKey];
             if (!grupo || !grupo.master) return;
@@ -224,7 +238,55 @@
 
         if (btnFazerRelatorioModal) {
             btnFazerRelatorioModal.addEventListener('click', function() {
-                // Sem ação por enquanto.
+                const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+                const vinculoId = selectedOption ? selectedOption.getAttribute('data-vinculo-id') : null;
+                if (!vinculoId) {
+                    alert('Selecione um vínculo válido.');
+                    return;
+                }
+
+                const validacao = window.relatorioOcorrenciasDatas?.validarDatas?.();
+                if (!validacao || !validacao.ok) {
+                    const msg = validacao?.mensagem || 'Informe um período válido.';
+                    alert(msg);
+                    return;
+                }
+
+                const ocorrenciasSelecionadas = getOcorrenciasSelecionadas();
+                if (!ocorrenciasSelecionadas.length) {
+                    alert('Selecione ao menos uma ocorrência para gerar o relatório.');
+                    return;
+                }
+
+                const cpf = (document.getElementById('input-cpf')?.value || '').trim();
+                if (!cpf) {
+                    alert('Informe um CPF válido.');
+                    return;
+                }
+
+                const payload = {
+                    cpf,
+                    vinculo_id: Number(vinculoId),
+                    data_inicio: formatarDataIso(validacao.dataInicio),
+                    data_fim: formatarDataIso(validacao.dataFim),
+                    ocorrencias_selecionadas: ocorrenciasSelecionadas,
+                };
+
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{{ url_for("relatorio_de_ocorrencias.gerar_pdf_ocorrencias") }}';
+                form.target = '_blank';
+                form.style.display = 'none';
+
+                const payloadInput = document.createElement('input');
+                payloadInput.type = 'hidden';
+                payloadInput.name = 'payload_json';
+                payloadInput.value = JSON.stringify(payload);
+                form.appendChild(payloadInput);
+
+                document.body.appendChild(form);
+                form.submit();
+                form.remove();
             });
         }
 
