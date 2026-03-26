@@ -509,6 +509,34 @@
                     </div>
 
                     <!-- ================================================= -->
+                    <!-- NOVO: DADOS FUNCIONAIS EDITÁVEIS (Serve para Tabela e Planilha) -->
+                    <!-- ================================================= -->
+                    <div id="container_dados_funcionais_cabecalho" class="d-none p-4 border rounded bg-light mb-4">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Funcionais (Cabeçalho do Documento)</h5>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold text-dark">Cargo</label>
+                                <input type="text" class="form-control" id="input_cargo_editavel" name="cargo_editavel">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold text-dark">Classe</label>
+                                <input type="text" class="form-control" id="input_classe_editavel" name="classe_editada">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold text-dark">Tipo (Nível/Ref.)</label>
+                                <select class="form-select" id="select_tipo_nivel_ref" name="tipo_nivel_ref">
+                                    <option value="NÍVEL">Nível</option>
+                                    <option value="REFERÊNCIA">Referência</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold text-dark">Valor</label>
+                                <input type="text" class="form-control" id="input_nivel_ref_editavel" name="nivel_ref_editado">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ================================================= -->
                     <!-- ÁREA ESPECÍFICA: CARGA HORÁRIA -->
                     <!-- ================================================= -->
                     <div id="form_tabela_carga_horaria_container" class="d-none p-4 border rounded bg-light">
@@ -657,8 +685,8 @@
                     <!-- ÁREA ESPECÍFICA: PLANILHA DE CÁLCULO (MÉDIA + VENCIMENTO) -->
                     <!-- ================================================= -->
                     <div id="form_planilha_carga_horaria_container" class="d-none p-4 border rounded bg-light">
-                        <h5 class="fw-bold mb-2 text-dark">Artigo do Termo de Ciência</h5>
 
+                        <h5 class="fw-bold mb-2 text-dark">Artigo do Termo de Ciência</h5>
                         <!-- 1. TIPO DE ARTIGO -->
                         <div class="mb-3">
                             <label for="tipo_artigo_termo_ciencia" class="form-label small fw-bold text-dark">Tipo de Artigo <span class="text-danger">*</span></label>
@@ -892,7 +920,7 @@
                             <br>
 
                             <div id="tabela_segunda_pagina" class="p-4 border rounded bg-light">
-                            <h5 class="fw-bold mb-4 text-dark">VALOR DA HORA AULA MAGISTÉRIO PARA 200H<br><small class="text-muted" style="font-size: 0.7em;">Vigência: 1° de Janeiro de 2026</small></h5>
+                            <h5 class="fw-bold mb-4 text-dark">VALOR DA HORA AULA MAGISTÉRIO PARA 200H<br><small class="text-muted" style="font-size: 0.7em;" id="label_vigencia_hora_aula">Vigência: 1° de Janeiro de 2026</small></h5>
 
                             <!-- QUADRO PERMANENTE: PROFESSOR -->
                             <div class="mb-5">
