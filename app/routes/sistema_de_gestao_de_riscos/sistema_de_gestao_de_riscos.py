@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_alocar_setores_page_importar_servidores import *
-from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details, editar_servidor_sgg, remover_servidor_lista_servidores_editar_service
+# from ...services.sistema_de_gestao_de_riscos.sistema_de_gestao_de_riscos_editar_servidor_page import importar_servidores_editar_service, buscar_servidor_details, editar_servidor_sgg, remover_servidor_lista_servidores_editar_service
 from ...models.sistema_de_gestao_de_riscos.Funcionario import Funcionario
 
 ################################################################################################################################################################################################

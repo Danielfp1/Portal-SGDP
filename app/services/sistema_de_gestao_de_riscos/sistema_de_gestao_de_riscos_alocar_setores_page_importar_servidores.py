@@ -312,6 +312,21 @@ def buscar_cargos_empresa_sgg(codigo_estabelecimento: int) -> list:
     return cargos
 
 
+def diferenciar_cargos(mudancas: list, codigo_estabelecimento: int):
+    # Chama a API para diferenciar os cargos, retornando a lista de cargos extra, com a descrição das atividades
+    _response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_gestao_de_riscos/diferenciar_cargos",
+                                json={
+                                    "mudancas": mudancas,
+                                    "codigo_estabelecimento": codigo_estabelecimento
+                                }, timeout=300)
+    json = _response.json()
+    # Verifica se houve erro
+    if json["status"] != "success":
+        raise Exception(json["message"])
+    diferenciacoes = json["data"]
+
+    return diferenciacoes
+
 
 def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabelecimento: int) -> dict:
     """
@@ -325,17 +340,7 @@ def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabele
     Returns:
         dict: Dicionário com as diferenciações existentes, onde a chave é o id do cargo e o valor é a descrição das atividades. Exemplo: {1: "Descrição das atividades do cargo 1", 2: "...", [...]}
     """
-    # Chama a API para diferenciar os cargos, retornando a lista de cargos extra, com a descrição das atividades
-    _response = requests_session.post(os.getenv("API_BASE_URL")+"/api/sistema_de_gestao_de_riscos/diferenciar_cargos",
-                                json={
-                                    "mudancas": mudancas,
-                                    "codigo_estabelecimento": codigo_estabelecimento
-                                }, timeout=300)
-    json = _response.json()
-    # Verifica se houve erro
-    if json["status"] != "success":
-        raise Exception(json["message"])
-    diferenciacoes = json["data"]
+    diferenciacoes = diferenciar_cargos(mudancas, codigo_estabelecimento)
 
     # cargos = {
         # cargo["id_cargo"]: cargo["codigo_rh"]
@@ -375,15 +380,18 @@ def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabele
         # DESCOMENTAR PARA PRODUÇÃO
         # ========================================================================================================================================
         # Checa se deve adicionar no banco, ou se a diferenciação já estava inserida.
-        # if diferenciacao["inserido_banco"] not in diferenciacao:
-            # # Insere a diferenciação no banco
-            # response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
-            # json = response.json()
-            # if json["status"] != "success":
-                # raise Exception(json["message"])
+        if "inserido_banco" not in diferenciacao:
+            # Insere a diferenciação no banco
+            response = requests_session.post(os.getenv("API_BASE_URL") + "/api/crud/DiferenciacaoEstabelecimento", json={"cargo": diferenciacao["cargo"], "setor": diferenciacao["setor"], "estabelecimento": codigo_estabelecimento, "cbo": diferenciacao["cbo"]}, timeout=600)
+            json = response.json()
+            if json["status"] != "success":
+                raise Exception(json["message"])
         # ========================================================================================================================================
-    return diferenciacoes_existentes
-
+    diferenciacoes = {
+        cargo["id_cargo"]: cargo["descricao"]
+        for cargo in diferenciacoes
+    }
+    return diferenciacoes
 
 
 def buscar_cargos_setor_sgg(codigo_estabelecimento: int, setores: list) -> dict:
@@ -455,13 +463,13 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
             for setor in setores
         }
 
-        diferenciacoes_existentes = diferenciar_cargos_sgg(setores_lookup, mudancas, codigo_estabelecimento)
+        diferenciacoes = diferenciar_cargos_sgg(setores_lookup, mudancas, codigo_estabelecimento)
         cargos_setor = buscar_cargos_setor_sgg(codigo_estabelecimento, setores) if codigo_estabelecimento else None
 
         for setor in setores:
             for mudanca in mudancas:
                 if mudanca["setor_a_ser_alocado"] == setor["setor"]:
-                    mudanca["descricao_atividades"] = cargos_setor[setor["setor"]][mudanca["cargo"]]["descricao_atividades"] if mudanca["cargo"] in cargos_setor[setor["setor"]] else diferenciacoes_existentes[mudanca["id_cargo"]]
+                    mudanca["descricao_atividades"] = diferenciacoes[mudanca["id_cargo"]]
                     if mudanca["cargo"] in cargos_setor[setor["setor"]]: mudanca["id_cargo"] = cargos_setor[setor["setor"]][mudanca["cargo"]]["id_cargo"]
                     mudanca["setor"] = setor["setor"]
                     mudanca["id_setor"] = setor["id_setor"]

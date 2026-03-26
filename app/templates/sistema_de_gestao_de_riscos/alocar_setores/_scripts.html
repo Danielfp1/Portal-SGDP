@@ -81,7 +81,7 @@
             // });
 
             // Se não houver mudanças, avisa o usuário e retorna
-            if (mudancasSetores.length === 0 && servidores_editar.length === 0) {
+            if (mudancasSetores.length === 0) {
                 alert('Nenhuma mudança de setor foi feita.');
                 return;
             }
@@ -97,7 +97,7 @@
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}', servidores_editar: servidores_editar}),
+                body: JSON.stringify({ mudancas: mudancasSetores, codigoEstabelecimento: '{{ query }}'}),
             });
             const result = await response.json();
 
