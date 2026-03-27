@@ -22,8 +22,39 @@ def buscar_dados_do_servidor_api(cpf) :
         POST /api/relatorio_de_ocorrencias/buscar_dados_do_servidor
         {"cpf": "<cpf>"}
 
+    Resposta esperada da API SGDP (200 - sucesso):
+        {
+            "status": "success",
+            "dados_do_servidor": {
+                "cpf": "769.942.011-04",
+                "idade": 52,
+                "nome": "HUDSON AMARAU DE OLIVEIRA",
+                "sexo": "M"
+            },
+            "vinculos": [
+                {
+                    "vinculo_id": 26236,
+                    "vinculo_num": 244537,
+                    "data_inicio": "2004-02-20",
+                    "data_fim": null,
+                    "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
+                    "cre": "CENTRALIZADA",
+                    "nome_cargo": "Professor - IV",
+                    "tempo_de_servico": "22 anos e 1 meses"
+                }
+            ]
+        }
+
+    Resposta esperada da API SGDP (200 - servidor não encontrado):
+        {
+            "status": "success",
+            "dados_do_servidor": [],
+            "vinculos": []
+        }
+
     Returns:
-        requests.Response: resposta bruta da API para ser tratada na rota.
+        requests.Response: resposta HTTP bruta da API SGDP, sem transformação
+        de payload pelo serviço do Portal.
     """
 
     response = requests_session.post(

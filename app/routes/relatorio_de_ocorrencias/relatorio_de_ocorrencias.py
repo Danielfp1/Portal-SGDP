@@ -214,7 +214,7 @@ def buscar_dados_do_servidor():
             "cpf": "769.942.011-04"
         }
 
-    Response JSON (sucesso):
+    Response JSON (200 - sucesso):
         {
             "status": "success",
             "dados_do_servidor": {
@@ -228,10 +228,31 @@ def buscar_dados_do_servidor():
                     "vinculo_id": 26236,
                     "vinculo_num": 244537,
                     "data_inicio": "2004-02-20",
-                    "data_fim": null
+                    "data_fim": null,
+                    "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
+                    "cre": "CENTRALIZADA",
+                    "nome_cargo": "Professor - IV",
+                    "tempo_de_servico": "22 anos e 1 meses"
                 }
             ]
         }
+
+    Response JSON (200 - servidor não encontrado):
+        {
+            "status": "success",
+            "dados_do_servidor": [],
+            "vinculos": []
+        }
+
+    Response JSON (400 - validação no Portal):
+        {
+            "status": "error",
+            "message": "CPF não informado."
+        }
+
+    Response em caso de erro da API SGDP:
+        O Portal apenas propaga o corpo retornado por SGDP e o mesmo
+        status code da resposta upstream.
 
     """
 
