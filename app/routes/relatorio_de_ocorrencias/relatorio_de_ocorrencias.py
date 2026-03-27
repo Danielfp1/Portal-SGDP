@@ -12,7 +12,7 @@ from flask import Blueprint, jsonify, request, render_template, send_file
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.services.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
-    get_vinculos_by_cpf_api,
+    buscar_dados_do_servidor_api,
     buscar_ocorrencias_api
 )
 from app.services.relatorio_de_ocorrencias.pdf_builder import build_relatorio_ocorrencias_pdf
@@ -109,10 +109,10 @@ def _montar_cabecalho_servidor(cpf, vinculo_id, vinculos_cache=None):
     vinculos = vinculos_data.get("vinculos") or []
     vinculo_match = next((v for v in vinculos if str(v.get("id")) == str(vinculo_id)), {})
 
-    detalhado_resp = get_dados_vinculo_detalhado_api(vinculo_id)
+    detalhado_resp = buscar_dados_do_servidor_api(vinculo_id)
     detalhado_data = _response_json(detalhado_resp) if detalhado_resp is not None else {}
 
-    servidor_resp = buscar_dados_servidor_completo_api(cpf)
+    servidor_resp = buscar_dados_do_servidor_api(cpf)
     servidor_data = _response_json(servidor_resp) if servidor_resp is not None else {}
     servidor_obj = (servidor_data.get("data") or {}).get("servidor") or {}
     if not isinstance(servidor_obj, dict):
@@ -199,12 +199,39 @@ def home_page():
     return render_template("relatorio_de_ocorrencias/home/home.html")
 
 
-@relatorio_de_ocorrencias_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
+@relatorio_de_ocorrencias_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
-def get_vinculos_by_cpf():
+def buscar_dados_do_servidor():
     """
-    Proxy no Portal-SGDP para a API do sgdp.
+    Proxy do Portal-SGDP para a API sgdp.
+
+    Endpoint:
+        POST /relatorio_de_ocorrencias/buscar_dados_do_servidor
+
+    Request JSON:
+        {
+            "cpf": "769.942.011-04"
+        }
+
+    Response JSON (sucesso):
+        {
+            "status": "success",
+            "dados_do_servidor": {
+                "cpf": "769.942.011-04",
+                "idade": 52,
+                "nome": "HUDSON AMARAU DE OLIVEIRA",
+                "sexo": "M"
+            },
+            "vinculos": [
+                {
+                    "vinculo_id": 26236,
+                    "vinculo_num": 244537,
+                    "data_inicio": "2004-02-20",
+                    "data_fim": null
+                }
+            ]
+        }
 
     """
 
@@ -214,7 +241,7 @@ def get_vinculos_by_cpf():
     if not cpf:
         return jsonify({"status": "error", "message": "CPF não informado."}), 400
     
-    response = get_vinculos_by_cpf_api(cpf)
+    response = buscar_dados_do_servidor_api(cpf)
     return jsonify(response.json()), response.status_code
 
 
@@ -290,7 +317,7 @@ def gerar_pdf_ocorrencias():
             grupo = "outro"
         ocorrencias_por_grupo[grupo].append(ocorrencia)
 
-    vinculos_resp = get_vinculos_by_cpf_api(cpf)
+    vinculos_resp = buscar_dados_do_servidor_api(cpf)
     vinculos_data = _response_json(vinculos_resp)
     cabecalho = _montar_cabecalho_servidor(cpf, vinculo_id, vinculos_cache=vinculos_data)
 
