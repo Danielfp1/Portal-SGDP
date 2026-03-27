@@ -55,7 +55,7 @@
 
           nomeServidorEl.textContent = '';
 
-          fetch('{{ url_for("relatorio_de_ocorrencias.get_vinculos_by_cpf") }}', {
+          fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
               method: 'POST',
               headers: {
                   'Content-Type': 'application/json'
@@ -65,13 +65,15 @@
           .then(response => response.json().then(data => ({ ok: response.ok, data })))
           .then(({ ok, data }) => {
               if (!ok || data.status !== 'success') {
-                  const msg = (data && data.message) ? data.message : 'Erro ao buscar vínculos.';
+                  const msg = (data && data.message) ? data.message : 'Erro ao dados do servidor(a).';
                   alert(msg);
                   return;
               }
 
               const vinculos = data.vinculos || [];
-              nomeServidorEl.textContent = data.nome_servidor_local ? ('Servidor(a): ' + data.nome_servidor_local) : '';
+              const dadosServidor = data.dados_do_servidor;
+              const nomeServidor = dadosServidor.nome || data.nome_servidor_local || '';
+              nomeServidorEl.textContent = nomeServidor ? ('Servidor(a): ' + nomeServidor) : '';
 
               selectVinculo.innerHTML = '';
 
@@ -87,10 +89,10 @@
               vinculos.forEach(function(v, index) {
                   const opt = document.createElement('option');
 
-                  const dataInicio = v.data_inicio;
-                  const cargoDesc = (v.cargo && v.cargo.descricao) ? v.cargo.descricao : '';
-                  const numeroVinculo = v.vinculo;
-                  const vinculoId = v.id;
+                  const dataInicio = window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(new Date(`${v.data_inicio}T00:00:00`));
+                  const cargoDesc = v.nome_cargo;
+                  const numeroVinculo = v.vinculo_num;
+                  const vinculoId = v.vinculo_id;
 
                   opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
                   opt.value = numeroVinculo;
