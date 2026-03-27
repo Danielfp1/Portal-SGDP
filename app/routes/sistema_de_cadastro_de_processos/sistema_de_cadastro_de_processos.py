@@ -187,9 +187,9 @@ def aposentadoria_page():
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890]
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
@@ -485,8 +485,6 @@ def home_page_criar_documento():
 
     elif tipo_documento == "planilha_carga_horaria":
         json_planilha = request.form.get("json_memoria_calculo_planilha")
-
-        # Captura os dados financeiros calculados pelo JS no front
         dados_financeiros_planilha = {
             "vencimento_base": request.form.get("fin_vencimento_base_200h"),
             "hora_aula": request.form.get("fin_valor_hora_aula"),
@@ -496,11 +494,22 @@ def home_page_criar_documento():
             "qq_valor": request.form.get("fin_qq_valor_anual"),
             "total_geral": request.form.get("fin_total_geral"),
             "valor_mensal_final": request.form.get("fin_valor_mensal"),
-            "total_horas": request.form.get("footer_total_horas_hidden"), # Adicione esse hidden no HTML se precisar
+            "total_horas": request.form.get("footer_total_horas_hidden"), 
             "media_final": request.form.get("media_carga_horaria"),
             "qq_quantidade": request.form.get("qq_quantidade_final"),
             "quadro_permanente": request.form.get("tbody_quadro_permanente"),
-            "quadro_transitorio": request.form.get("tbody_quadro_transitorio")
+            "quadro_transitorio": request.form.get("tbody_quadro_transitorio"),
+            
+            # NOVO: Captura o cargo e letra que vieram do JS (que já estão corrigidos para 2019 se for Art 3/6)
+            # "cargo_nome": request.form.get("fin_cargo_nome"), 
+            # "letra": request.form.get("fin_letra")
+
+            # NOVO: Captura os campos editáveis do cabeçalho
+            "cargo_editavel": request.form.get("cargo_editavel"),
+            "classe_editada": request.form.get("classe_editada"),
+            "tipo_nivel_ref": request.form.get("tipo_nivel_ref"),
+            "nivel_ref_editado": request.form.get("nivel_ref_editado")
+
         }
         json_tabela = request.form.get("tabela_carga_horaria_json")
         try: 
@@ -638,7 +647,12 @@ def home_page_criar_documento():
             cargo_id=cargo_id,
             artigo_termo_ciencia=artigo_termo_ciencia,
             cpf_raw=cpf_raw,
-            servidor_id_raw=servidor_id_raw
+            servidor_id_raw=servidor_id_raw,
+
+            cargo_editavel=request.form.get("cargo_editavel"),
+            classe_editada=request.form.get("classe_editada"),
+            tipo_nivel_ref=request.form.get("tipo_nivel_ref", "NÍVEL"),
+            nivel_ref_editado=request.form.get("nivel_ref_editado")
         )
 
         if resultado['status'] == 'success':
@@ -1115,6 +1129,7 @@ def get_dados_vencimento_ch():
     
     # 2. CORREÇÃO: Usar a chave correta enviada pelo JS ('vinculo_id')
     vinculo_id = data_input.get("vinculo_id")
+    artigo = data_input.get("artigo")
 
     if not vinculo_id:
         return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
@@ -1123,7 +1138,7 @@ def get_dados_vencimento_ch():
         # Chama a API interna
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_financeiros_planilha_ch",
-            json={"vinculo_id": vinculo_id} 
+            json={"vinculo_id": vinculo_id, "artigo": artigo}  
         )
         
         # Pega a resposta da API
