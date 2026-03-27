@@ -469,6 +469,9 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
         html_content = html_content.replace("@dia_encerramento@", encerramento)
 
         titulos = driver.find_elements(By.TAG_NAME, "h3")
+        if not titulos:
+            titulos = driver.find_elements(By.TAG_NAME, "h2")
+            
         titulos[0].click()
         click_on_invisible_element(driver, (By.XPATH, "//*[text()='Ver']"))
         click_on_invisible_element(driver, (By.XPATH, "//*[text()='Código-fonte']"))
