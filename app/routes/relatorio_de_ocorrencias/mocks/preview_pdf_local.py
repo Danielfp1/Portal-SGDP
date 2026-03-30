@@ -121,6 +121,19 @@ PREVIEW_PDF_LOCAL_DATA_BASE = {
                 "dados_da_invalidacao": "",
             }
         ],
+        "outro": [
+            {
+                "identificador": "9001",
+                "rubrica": "0",
+                "tipo_de_ocorrencia": "Outro Afastamento",
+                "grupo_de_ocorrencia": "Outros",
+                "data_da_transacao": "2024-04-10",
+                "data_de_termino": "2024-04-25",
+                "data_de_inicio": "2024-04-10",
+                "data_de_invalidacao": None,
+                "dados_da_invalidacao": "",
+            }
+        ],
     },
 }
 
