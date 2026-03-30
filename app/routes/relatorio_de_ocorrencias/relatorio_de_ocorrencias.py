@@ -303,7 +303,14 @@ def gerar_pdf_ocorrencias():
 
     vinculos_resp = buscar_dados_do_servidor_api(cpf)
     vinculos_data = _response_json(vinculos_resp)
-    cabecalho = _montar_cabecalho_servidor(cpf, vinculo_id, vinculos_cache=vinculos_data)
+    if vinculos_resp.status_code >= 400 or vinculos_data.get("status") != "success":
+        msg = vinculos_data.get("message") or "Erro ao buscar dados do servidor para o relatório."
+        return jsonify({"status": "error", "message": msg}), 400
+
+    try:
+        cabecalho = _montar_cabecalho_servidor(vinculo_id=vinculo_id, dados_servidor=vinculos_data)
+    except ValueError as exc:
+        return jsonify({"status": "error", "message": str(exc)}), 400
 
     periodo = f"{_format_date_br(data_inicio)} a {_format_date_br(data_fim)}"
     pdf_bytes = build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo)
@@ -327,7 +334,10 @@ def preview_pdf_local():
 
     cabecalho = preview_data["cabecalho"]
     periodo = preview_data["periodo"]
-    ocorrencias_por_grupo = preview_data["ocorrencias_por_grupo"]
+    ocorrencias_por_grupo = {
+        key: list((preview_data["ocorrencias_por_grupo"] or {}).get(key) or [])
+        for key in GRUPOS_ORDEM
+    }
 
     pdf_bytes = build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo)
     response = send_file(
