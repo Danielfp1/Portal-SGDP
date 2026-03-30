@@ -62,35 +62,6 @@ def _format_date_br(value):
     return data.strftime("%d/%m/%Y") if data else "-"
 
 
-def _diff_ymd(start, end):
-    years = end.year - start.year
-    months = end.month - start.month
-    days = end.day - start.day
-
-    if days < 0:
-        months -= 1
-        if end.month == 1:
-            prev_month = 12
-            prev_year = end.year - 1
-        else:
-            prev_month = end.month - 1
-            prev_year = end.year
-        days_in_prev_month = (date(end.year, end.month, 1) - date(prev_year, prev_month, 1)).days
-        days += days_in_prev_month
-
-    if months < 0:
-        years -= 1
-        months += 12
-    return years, months, days
-
-
-def _format_elapsed(start_date):
-    if not start_date:
-        return "-"
-    y, m, d = _diff_ymd(start_date, date.today())
-    return f"{y} anos, {m} meses, {d} dias"
-
-
 def _get_payload():
     if request.is_json:
         return request.get_json(silent=True) or {}
@@ -104,69 +75,61 @@ def _get_payload():
     return {}
 
 
-def _montar_cabecalho_servidor(cpf, vinculo_id, vinculos_cache=None):
-    vinculos_data = vinculos_cache or {}
-    vinculos = vinculos_data.get("vinculos") or []
-    vinculo_match = next((v for v in vinculos if str(v.get("id")) == str(vinculo_id)), {})
+def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
+    vinculos_data = dados_servidor or {}
 
-    detalhado_resp = buscar_dados_do_servidor_api(vinculo_id)
-    detalhado_data = _response_json(detalhado_resp) if detalhado_resp is not None else {}
+    if vinculos_data.get("status") != "success":
+        raise ValueError("Falha ao buscar dados do servidor para montar o cabeçalho do PDF.")
 
-    servidor_resp = buscar_dados_do_servidor_api(cpf)
-    servidor_data = _response_json(servidor_resp) if servidor_resp is not None else {}
-    servidor_obj = (servidor_data.get("data") or {}).get("servidor") or {}
+    servidor_obj = vinculos_data.get("dados_do_servidor")
+    vinculos = vinculos_data.get("vinculos")
+
     if not isinstance(servidor_obj, dict):
-        servidor_obj = {}
+        raise ValueError("Servidor não encontrado para o CPF informado.")
+    if not isinstance(vinculos, list):
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos' ausente ou inválido.")
 
-    nome_servidor = (
-        vinculos_data.get("nome_servidor_local")
-        or detalhado_data.get("nome_servidor")
-        or servidor_obj.get("nome")
-        or "-"
-    )
+    vinculo_match = next((v for v in vinculos if str(v.get("vinculo_id")) == str(vinculo_id)), None)
+    if not isinstance(vinculo_match, dict):
+        raise ValueError("Vínculo informado não foi encontrado para o CPF informado.")
 
-    cargo = (
-        detalhado_data.get("cargo")
-        or ((vinculo_match.get("cargo") or {}).get("descricao"))
-        or "-"
-    )
-
-    data_inicio = (
-        detalhado_data.get("data_inicio_vinculo")
-        or vinculo_match.get("data_inicio")
-        or "-"
-    )
-
-    idade = detalhado_data.get("idade") or "-"
-    tempo_servico = detalhado_data.get("tempo_servico") or "-"
+    nome_servidor = servidor_obj.get("nome")
+    if not nome_servidor:
+        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.nome' ausente.")
 
     sexo_raw = servidor_obj.get("sexo")
     if sexo_raw == "M":
         sexo = "Masculino"
     elif sexo_raw == "F":
         sexo = "Feminino"
-    elif sexo_raw:
+    elif isinstance(sexo_raw, str) and sexo_raw.strip():
         sexo = str(sexo_raw)
     else:
-        sexo = "-"
+        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.sexo' ausente.")
 
-    # Fallback de idade caso venha somente data de nascimento no endpoint de servidor.
-    if idade == "-":
-        data_nascimento = servidor_obj.get("data_nascimento")
-        nascimento = _parse_date_flex(data_nascimento)
-        if nascimento:
-            idade = _format_elapsed(nascimento)
+    idade = servidor_obj.get("idade")
+    if idade is None:
+        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.idade' ausente.")
 
-    # Fallback de tempo de servico com base no inicio do vinculo.
-    if tempo_servico == "-":
-        inicio = _parse_date_flex(data_inicio)
-        tempo_servico = _format_elapsed(inicio) if inicio else "-"
+    cpf = servidor_obj.get("cpf")
+    if not cpf:
+        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.cpf' ausente.")
 
-    numero_vinculo = (
-        detalhado_data.get("numero_vinculo")
-        or vinculo_match.get("vinculo")
-        or "-"
-    )
+    cargo = vinculo_match.get("nome_cargo")
+    if not cargo:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.nome_cargo' ausente.")
+
+    numero_vinculo = vinculo_match.get("vinculo_num")
+    if numero_vinculo in (None, ""):
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.vinculo_num' ausente.")
+
+    data_inicio = vinculo_match.get("data_inicio")
+    if not data_inicio:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.data_inicio' ausente.")
+
+    tempo_servico = vinculo_match.get("tempo_de_servico")
+    if not tempo_servico:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.tempo_de_servico' ausente.")
 
     return {
         "nome_servidor": nome_servidor,
