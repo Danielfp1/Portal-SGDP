@@ -52,6 +52,7 @@ class ProcessosGoiasprev(db.Model):
     evento_portaria:                Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
     verificado_goiasprev:           Mapped[Optional[int]] = mapped_column(String(1)) # 0 Verificar, 1 Cadastrado Via Api, 2 Cadastrado Manualmente.
     processo_novo:                  Mapped[bool] = mapped_column(server_default=db.false()) # 0 Verifiquei que é novo, 1 É novo.
+    usuario_ciente:                 Mapped[Optional[str]] = mapped_column(String(1000)) # Registra o usuario_id do usuário que marcou ciência do processo novo.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
