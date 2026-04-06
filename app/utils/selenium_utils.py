@@ -779,3 +779,11 @@ def remove_implicit_wait_for(driver: webdriver, f: callable, *args, **kwargs) ->
 
         # Restaura o tempo de espera
         driver.implicitly_wait(global_implicit_wait)
+
+
+def get_input(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> str:
+
+    element = driver.find_element(*locator)
+    string_ = element.get_attribute("value")
+
+    return string_
