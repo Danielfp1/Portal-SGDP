@@ -37,8 +37,8 @@ class VagaContrato(db.Model):
     # Define as colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True) # Chave de identificação
     quantitativo_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_QUANTITATIVOS_CARGOS.id')) # Chave que relaciona as informações da vaga
-    coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id')) # Chave que guarda a unidade de pertencimento
-    unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) 
+    # coordenacao_regional_id:    Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_COORDENACOES_REGIONAIS.id')) # Chave que guarda a unidade de pertencimento
+    # unidade_id:                 Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) 
     observacao:                 Mapped[Optional[str]] = mapped_column(String(100))
     extinta:                    Mapped[bool] = mapped_column(server_default=db.false()) # Indica se a vaga foi extinta.
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
@@ -48,7 +48,15 @@ class VagaContrato(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
-    coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
+    # unidade:                    Mapped["Unidade"] = db.relationship("Unidade")
+    # coordenacao_regional:       Mapped["CoordenacaoRegional"] = db.relationship("CoordenacaoRegional")
     quantitativo:               Mapped["QuantitativoCargoContrato"] = db.relationship("QuantitativoCargoContrato", back_populates='vagas')
     controle_vaga:              Mapped[List["ControleVagaContrato"]] = db.relationship("ControleVagaContrato", back_populates="vaga")
+
+# =================================================================================================================================================================
+# Métodos da classe
+# =================================================================================================================================================================
+
+    @staticmethod
+    def vagas():
+        pass
