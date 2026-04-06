@@ -9,7 +9,7 @@ from selenium.webdriver.common.by import By
 from selenium import webdriver
 
 from app.utils.selenium_utils import click, switch_to_frame, click_on_invisible_element, send_keys, select_option, alert_is_present, iniciar_chrome
-from app.utils.expresso_utils import realizar_login
+from ....utils.expresso_utils import realizar_login_portal_antigo
 from ....models.sistema_do_aplicacoes_expresso.Servidor_ocorrencia import Servidor_ocorrencia
 from ....models.sistema_do_aplicacoes_expresso.Ocorrencia import Ocorrencia
 
@@ -24,16 +24,13 @@ def iniciar_bot_expresso():
     global driver
     global sessao_expresso
 
-    # Inicia o driver se ele não estiver iniciado
-    if not sessao_expresso:
+    # Inicia o driver
+    if not driver:
         driver = iniciar_chrome()
-        realizar_login(driver)
+    # Realiza o login no portal
+    if not sessao_expresso:
+        realizar_login_portal_antigo(driver)
         sessao_expresso = True
-    else:
-        try:
-            driver.get("https://aplicacoes.expresso.go.gov.br/")
-        except:
-            driver = iniciar_chrome()
 
     return driver
 
@@ -50,9 +47,9 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
     # Inicia o navegador e loga na conta
     driver = iniciar_bot_expresso()
     # Navega para a aba de pagamentos especiais
-    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
     switch_to_frame(driver, (By.NAME, "principal"))
-    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[5]/div[11]"))
+    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Pagamento Especial"]'))
 
     # Inclui todos os servidores marcados como "ENVIAR" e retorna o resultado para ser gravado no Excel
     try:
@@ -126,12 +123,9 @@ def iniciar_bot_pagamentos_especiais(file, inicio_da_folha: str) -> bool:
                     logging.error(f"Erro na inserção de dados. Erro - {e}", "error")
                     erros_ocorrencias = erros_ocorrencias + 1
                 finally:
-                    # driver.get("https://aplicacoes.expresso.go.gov.br/")
-                    # click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
-                    driver.get("https://aplicacoes.expresso.go.gov.br/")
-                    click(driver, (By.XPATH, "/html/body/app-root/app-main/div/div/div/app-dashboard/div[2]/div/div[2]/app-application-card[10]/a"))
+                    driver.switch_to.default_content()
                     switch_to_frame(driver, (By.NAME, "principal"))
-                    click_on_invisible_element(driver, (By.XPATH, "/html/body/div[5]/div[11]"))
+                    click_on_invisible_element(driver, (By.XPATH, '//*[text()="Pagamento Especial"]'))
                     # Vai para a próxima ocorrência, de código diferente à anterior
                     ocorrencia_index = ocorrencia_index + 1 if ln_ocorrencia.cod != "146" else ocorrencia_index + len(pRH_df_filtered_rubrica.index)
                     # Escreve o status da ocorrência na coluna "status"; e quando foi escrito
