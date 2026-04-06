@@ -48,6 +48,7 @@
 
                                 <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
                                     <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
+                                    <option value="novos" {{ 'selected' if status == 'novos' }}>Apenas Novos</option> <!-- NOVA OPÇÃO -->
                                     <option value="pendentes" {{ 'selected' if status == 'pendentes' }}>Pendentes</option>
                                     <option value="data_termino_preenchida" {{ 'selected' if status == 'data_termino_preenchida' }}>Data Preenchida</option>
                                     <option value="cadastrado" {{ 'selected' if status == 'cadastrado' }}>Inativados</option>
@@ -62,6 +63,12 @@
                                 <button type="button" class="btn btn-warning ms-2 text-nowrap fw-bold" id="btnExecutarTodosInativar" title="Inativar Servidores em Lote" {% if status == 'pendentes' or status == 'cadastrado' or status == 'ja_cadastrado' %}disabled{% endif %}>
                                     <i class="bi bi-robot me-1"></i> Lote: Inativar
                                 </button>
+
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
 
                             </div>
                         </form>
@@ -93,7 +100,7 @@
                         <tbody>
                             {% for p in processos %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -133,6 +140,13 @@
                                 <td class="text-center display-flex">
                                     <div class="d-flex justify-content-center gap-1">
                                         
+                                        <!-- BOTÃO DE CIÊNCIA (OLHO) -->
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
                                         <!-- BOTÃO 1: DATA TÉRMINO -->
                                         {% if p.status == 'cadastrado' or p.status == 'ja_cadastrado' or p.status == 'data_termino_preenchida' %}
                                             <button type="button" class="btn btn-sm btn-secondary py-0" disabled title="Data já preenchida">

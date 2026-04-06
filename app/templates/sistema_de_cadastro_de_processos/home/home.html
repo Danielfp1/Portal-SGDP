@@ -34,6 +34,13 @@
             {% endfor %}
         </select>
 
+        <!-- Adicione isso junto aos seus outros botões de filtro na home.html -->
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.aposentadoria_page', query=query, filtro_ano=filtro_ano, filtro_mes=filtro_mes, filtro_dia=filtro_dia, filtro_novos=filtro_novos, filtro_unidade=filtro_unidade, filtro_sem_cpf='true') }}" 
+        class="btn btn-sm {% if filtro_sem_cpf == 'true' %}btn-danger{% else %}btn-outline-danger{% endif %} ms-2" 
+        title="Filtrar processos que ainda não possuem CPF registrado">
+            <i class="bi bi-person-x-fill"></i> Sem CPF
+        </a>
+
         {# SWITCH NOVOS #}
         <div class="input-group-text bg-white border-secondary">
             <div class="form-check form-switch m-0">
@@ -59,12 +66,12 @@
         <input type="text" class="form-control border-secondary" placeholder="Pesquisar Processo ou Interessado" name="query" value="{% if query %}{{ query }}{% endif %}">
         
         <button class="btn btn-primary bg-custom-green-1 border-0" type="submit">
-            <b class="bi bi-search"> Pesquisar</b>
+            <b class="bi bi-search"></b>
         </button>
         
         {# BOTÃO LIMPAR (Aparece via JS) #}
-        <button id="jsBtnLimpar" type="button" class="btn btn-outline-secondary d-none" title="Limpar Filtros">
-            <b class="bi bi-x-lg"> Limpar Filtros</b>
+        <button id="jsBtnLimpar" type="button" class="btn btn-outline-secondary d-none" title="Limpar">
+            <b class="bi bi-x-lg"> Limpar</b>
         </button>
 
         {# ========================================== #}

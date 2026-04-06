@@ -182,6 +182,7 @@ def aposentadoria_page():
     filtro_dia = request.args.get('filtro_dia', default='', type=str)
     filtro_novos = request.args.get('filtro_novos', default='', type=str)
     filtro_unidade = request.args.get('filtro_unidade', default='', type=str)
+    filtro_sem_cpf = request.args.get('filtro_sem_cpf', default='', type=str)
 
     try:
         servidor_id = session["servidor"]["id"]
@@ -202,7 +203,8 @@ def aposentadoria_page():
             filtro_mes=filtro_mes,
             filtro_dia=filtro_dia,
             filtro_novos=filtro_novos,
-            filtro_unidade=filtro_unidade
+            filtro_unidade=filtro_unidade,
+            filtro_sem_cpf=filtro_sem_cpf
         )
 
         if resultado.get("status") == "error":
@@ -242,7 +244,8 @@ def aposentadoria_page():
         filtro_mes=filtro_mes,
         filtro_dia=filtro_dia,
         filtro_novos=filtro_novos,
-        filtro_unidade=filtro_unidade
+        filtro_unidade=filtro_unidade,
+        filtro_sem_cpf=filtro_sem_cpf
     )
 
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
@@ -1264,7 +1267,9 @@ def atualizar_data_envio():
 def gemos_page():
     
     api_base_url = os.getenv('API_BASE_URL')
-    
+
+    usuario_logado = session["servidor"]["id"]
+
     # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
     mes_padrao = hoje.month
@@ -1294,7 +1299,8 @@ def gemos_page():
         "usuario": usuario,
         "status": status,
         "page": page,
-        "page_size": 10
+        "page_size": 10,
+        "usuario_logado": usuario_logado
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -1319,17 +1325,26 @@ def gemos_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
         else:
             flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
 
     except Exception as e:
         flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
 
     # Retornamos todos os dados para a página HTML
     return render_template(
-        "sistema_de_cadastro_de_processos/gemos/gemos.html", # <--- FIXED PATH
+        "sistema_de_cadastro_de_processos/gemos/gemos.html",
         title="Módulo GEMOS",
         processos=lista_processos,
         mes_padrao=mes_padrao,
@@ -1344,7 +1359,10 @@ def gemos_page():
         usuario=usuario,
         status=status,
         query=query,
-        templates=templates_dict
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
@@ -1509,7 +1527,7 @@ def inserir_ocorrencias_lote():
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
-
+    
 # ======================================================================
 # Página SUSPE
 # ======================================================================
@@ -1519,6 +1537,8 @@ def inserir_ocorrencias_lote():
 def suspe_page():
     
     api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
     
     # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
@@ -1549,7 +1569,8 @@ def suspe_page():
         "usuario": usuario,
         "status": status,
         "page": page,
-        "page_size": 10
+        "page_size": 10,
+        "usuario_logado": usuario_logado
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -1574,13 +1595,23 @@ def suspe_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
         else:
             flash("Erro ao comunicar com a API.", "error")
-
+            processos_novos = []
+            tem_processo_novo = False
+            
     except Exception as e:
         flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
 
     # Retornamos todos os dados para a página HTML
     return render_template(
@@ -1599,7 +1630,10 @@ def suspe_page():
         usuario=usuario,
         status=status,
         query=query,
-        templates=templates_dict
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
@@ -1785,7 +1819,6 @@ def set_data_termino_suspe():
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
 
-
 @sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_lote_suspe", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
@@ -1849,3 +1882,96 @@ def set_data_termino_lote_suspe():
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
+    
+# ==============================================================================
+# GERAL
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_processo_novo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_processo_novo():
+    data = request.get_json()
+    sup_id = data.get("superintendente_id")
+    usuario_logado = session["servidor"]["id"]
+
+    if not sup_id:
+        return jsonify({"status": "error", "message": "ID do processo não fornecido."}), 400
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # CORREÇÃO: Chama a rota correta da API para ATUALIZAR o status
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_processo_novo",
+            json={"id": sup_id,
+                  "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        # Retorna a resposta exata que a API devolveu (success ou error)
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_gemos():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_gemos",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_suspe():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_suspe",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
