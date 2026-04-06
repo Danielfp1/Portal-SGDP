@@ -3,6 +3,7 @@ import threading
 import time
 import sys
 import os
+
 from typing import List, Dict, Any
 from selenium.common.exceptions import TimeoutException, WebDriverException
 
@@ -19,7 +20,6 @@ def iniciar_driver():
     login_sucesso = False
     while not login_sucesso:
         try: 
-
             driver = iniciar_chrome()
             realizar_login_portal_antigo(driver, goias_prev=True)
             acessar_rhnet(driver, portal="Portal Goiás")
@@ -29,7 +29,6 @@ def iniciar_driver():
             logging.error(f"Erro ao acessar o sistema: {e}")
             time.sleep(3)
             continue
-
     return driver
 
 
@@ -43,7 +42,6 @@ def finalizar_driver(driver):
         pass
     finally:
         driver = None
-
     return driver
 
 
@@ -155,16 +153,21 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                 # coleta dados (defensivo)
                 dados_coletados = {}
                 tipos_dados_encontrados = []
-                # tentativa 1: campos Função Comissionada
+
+                # tentativa: campos Função Comissionada
                 try:
                     found = find(driver, (By.NAME, "txtCodigoTipoOcorrenciaPagtoEspecial"), retries=2, exception=False)
+                    dados_fc = None
                     if found is not None:
-                        table_0 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[1]"))
-                        table_1 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[3]"))
-                        table_2 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[4]/tbody"))
+                        table_0 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[1]"), retries=1, exception=False) or []
+                        table_1 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[2]"), retries=1, exception=False) or []
+                        table_2 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[3]"), retries=1, exception=False) or []
+                        table_3 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[4]"), retries=1, exception=False) or []
+                        table_4 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[5]"), retries=1, exception=False) or []
+                        table_5 = get_table_data(driver, (By.XPATH, "/html/body/form/center/table[6]"), retries=1, exception=False) or []
                         rows_available = [
-                            row[0][1:] if row[0] == "\xa0Função Comissionada/Gratificação" else row[0]
-                            for rows in (table_0, table_1, table_2) for row in rows
+                            row[0][1:] if row[0].startswith("\xa0") else row[0]
+                            for rows in (table_0, table_1, table_2, table_3, table_4, table_5) for row in rows
                         ]
 
                         dados_fc = {
@@ -185,25 +188,27 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                             logging.info(f"Dados FC coletados para {identificador}: {list(dados_fc_filtrados.keys())}")
                 except Exception:
                     raise
-
-                # tentativa 2: campos Rubrica
+                
                 try:
                     found = find(driver, (By.NAME, "txtCodgRubrica"), retries=2, exception=False)
+                    dados_rubrica = None
                     if found is not None:
                         dados_rubrica = {
-                            'cod_rubrica': get_element_value_safe(driver, "txtCodgRubrica"),
-                            'nome_rubrica': get_element_value_safe(driver, "txtdescRubrica"),
-                            'valor_rubrica': get_element_value_safe(driver, "txtValorInformadoRubrica"),
-                            'tipo_rubrica': get_element_value_safe(driver, "txtTipoRubrica"),
+                            'cod_rubrica': get_element_value_safe(driver, "txtCodgRubrica") if "Rubrica:" in rows_available else "",
+                            'nome_rubrica': get_element_value_safe(driver, "txtdescRubrica") if "Rubrica:" in rows_available else "",
+                            'valor_rubrica': get_element_value_safe(driver, "txtValorInformadoRubrica") if "Valor da Parcela:" in rows_available else "",
+                            'tipo_rubrica': get_element_value_safe(driver, "txtTipoRubrica") if "Tipo de Rubrica:" in rows_available else "",
                             'observacao_rubrica': get_element_value_safe(driver, "txtObservacaoRubrica")
                         }
-                        dados_rubrica_filtrados = {k: v for k, v in dados_rubrica.items() if v and v.strip()}
-                        if dados_rubrica_filtrados:
-                            dados_coletados.update(dados_rubrica_filtrados)
-                            tipos_dados_encontrados.append("Rubrica")
-                            logging.info(f"Dados Rubrica coletados para {identificador}: {list(dados_rubrica_filtrados.keys())}")
-                except Exception:
-                    raise
+                        dados_rubrica = {k: v for k, v in dados_rubrica.items() if v}
+                except Exception as e:
+                    logging.error(str(e))
+                    raise "Erro inesperado no processo de busca de campos de rúbricas."
+
+                if dados_rubrica is not None:
+                    dados_coletados.update(dados_rubrica)
+                    tipos_dados_encontrados.append("Rubrica")
+                    logging.info(f"Dados Rubrica coletados para {identificador}: {list(dados_rubrica.keys())}")
 
                 # tentativa 3: campos genéricos (somente se ainda vazio)
                 if not dados_coletados:
@@ -227,10 +232,7 @@ def consultar_ocorrencias(driver, row: dict, exception: bool = True) -> Dict[str
                 # montar texto final de detalhes
                 detalhes_texto = ""
                 if dados_coletados:
-                    try:
-                        detalhes_texto = " | ".join([f"{k}: {v}" for k, v in dados_coletados.items()])
-                    except Exception:
-                        detalhes_texto = str(dados_coletados)
+                    detalhes_texto = str(dados_coletados)
 
                     resultados[str(identificador)] = {
                         'tipos_dados': tipos_dados_encontrados,

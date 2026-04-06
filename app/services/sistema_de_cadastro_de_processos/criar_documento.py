@@ -1164,7 +1164,7 @@ def inserir_documento_service(
                 <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
                 <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
                 <br>
-                <p class='Texto_Centralizado'><b>Aparecida de Fátima Gavioli Soares Pereira</b></p>
+                <p class='Texto_Centralizado'><b>Helena da Costa Bezerra</b></p>
                 <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
                 <br>
                 <br>

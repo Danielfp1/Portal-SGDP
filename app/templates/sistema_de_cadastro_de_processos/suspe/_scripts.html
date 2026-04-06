@@ -133,4 +133,115 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
+
+// ==========================================
+// SCRIPT DO POPUP DE ALERTA (SEMPRE MOSTRA SE HOUVER NOVOS)
+// ==========================================
+document.addEventListener('DOMContentLoaded', function() {
+    const temProcessoNovo = "{{ tem_processo_novo }}" === "True";
+    const mesAtual = "{{ mes }}"; 
+    const anoAtual = "{{ ano }}"; 
+    
+    const processosNovosStr = '{{ processos_novos | tojson | safe }}';
+    let processosNovos = [];
+    try {
+        processosNovos = JSON.parse(processosNovosStr);
+    } catch(e) { 
+        console.error("Erro ao ler processos novos", e); 
+    }
+
+    if (temProcessoNovo && processosNovos.length > 0) {
+        const mesFormatado = mesAtual.toString().padStart(2, '0');
+        
+        let listaHtml = '<ul class="text-start mt-3 mb-0" style="max-height: 120px; overflow-y: auto; background: #f8f9fa; padding: 10px 10px 10px 30px; border-radius: 5px; border: 1px solid #dee2e6;">';
+        processosNovos.forEach(proc => {
+            listaHtml += `<li class="text-primary fw-bold" style="font-size: 0.9rem;">${proc}</li>`;
+        });
+        listaHtml += '</ul>';
+
+        const mensagemHtml = `Existem <b>${processosNovos.length}</b> processos novos pendentes de ciência nesta referência (<b>${mesFormatado}/${anoAtual}</b>):<br>${listaHtml}<br>Clique no ícone de olho (<i class="bi bi-eye-fill text-info"></i>) na tabela para confirmar a ciência.`;
+        
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'info',
+                title: 'Novos Processos!',
+                html: mensagemHtml,
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Entendido'
+            });
+        } else {
+            alert(`ATENÇÃO: Existem ${processosNovos.length} processos novos pendentes de ciência.\n\nClique no ícone de olho na tabela para confirmar a ciência.`);
+        }
+    }
+});
+
+// ==========================================
+// SCRIPT PARA MARCAR CIÊNCIA DO PROCESSO NOVO (GEMOS)
+// ==========================================
+async function marcarCienciaProcessoNovo(supId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ superintendente_id: supId }) // Enviando o ID da TabelaSuperintendente
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            window.location.reload();
+        } else {
+            alert("Erro ao registrar ciência: " + data.message);
+        }
+    } catch (error) {
+        console.error("Erro na requisição:", error);
+        alert("Erro de comunicação com o servidor.");
+    }
+}
+
+// 
+// SCRIPT PARA MARCAR CIÊNCIA EM TODOS OS NOVOS (SUSPE)
+// 
+const btnCienciaTodos = document.getElementById('btnCienciaTodos');
+if (btnCienciaTodos) {
+    btnCienciaTodos.addEventListener('click', async function() {
+        if (!confirm("Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?")) {
+            return;
+        }
+        
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+        
+        const iconeOriginal = this.innerHTML;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+        this.disabled = true;
+        
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_suspe') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mes: mes, ano: ano })
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert("Erro ao registrar ciência: " + data.message);
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        } catch (error) {
+            console.error("Erro na requisição:", error);
+            alert("Erro de comunicação com o servidor.");
+            this.innerHTML = iconeOriginal;
+            this.disabled = false;
+        }
+    });
+}
+
 </script>
