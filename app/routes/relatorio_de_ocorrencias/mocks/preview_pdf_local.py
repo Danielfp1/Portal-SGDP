@@ -3,11 +3,12 @@
 from copy import deepcopy
 
 
-PREVIEW_PDF_LOCAL_DATA_BASE = {
+mock_pdf_preview = {
     "cabecalho": {
         "nome_servidor": "Servidor Teste da Silva",
         "sexo": "Masculino",
-        "cargo": "Professor",
+        "cargo": "Professor - IV",
+        "funcao": "SUPERINTENDENTE",
         "numero_vinculo": "123456",
         "data_inicio": "01/02/2010",
         "idade": "42 anos",
@@ -15,7 +16,7 @@ PREVIEW_PDF_LOCAL_DATA_BASE = {
         "cpf": "000.000.000-00",
         "gerado_em": "Gerado em: 24/03/2026 14:30:00",
     },
-    "periodo": "01/01/2024 a 31/12/2024",
+    "periodo": "01/01/2024 à 31/12/2024",
     "ocorrencias_por_grupo": {
         "com_remuneracao": [
             {
@@ -146,23 +147,23 @@ def _expandir_ocorrencias(ocorrencias_por_grupo, multiplicador):
     return dados
 
 
-PREVIEW_PDF_LOCAL_DATA_P = deepcopy(PREVIEW_PDF_LOCAL_DATA_BASE)
+mock_pdf_preview_P = deepcopy(mock_pdf_preview)
 
-PREVIEW_PDF_LOCAL_DATA_M = deepcopy(PREVIEW_PDF_LOCAL_DATA_BASE)
-PREVIEW_PDF_LOCAL_DATA_M["ocorrencias_por_grupo"] = _expandir_ocorrencias(
-    PREVIEW_PDF_LOCAL_DATA_BASE["ocorrencias_por_grupo"], multiplicador=5
+mock_pdf_preview_M = deepcopy(mock_pdf_preview)
+mock_pdf_preview_M["ocorrencias_por_grupo"] = _expandir_ocorrencias(
+    mock_pdf_preview["ocorrencias_por_grupo"], multiplicador=5
 )
 
-PREVIEW_PDF_LOCAL_DATA_G = deepcopy(PREVIEW_PDF_LOCAL_DATA_BASE)
-PREVIEW_PDF_LOCAL_DATA_G["ocorrencias_por_grupo"] = _expandir_ocorrencias(
-    PREVIEW_PDF_LOCAL_DATA_BASE["ocorrencias_por_grupo"], multiplicador=12
+mock_pdf_preview_G = deepcopy(mock_pdf_preview)
+mock_pdf_preview_G["ocorrencias_por_grupo"] = _expandir_ocorrencias(
+    mock_pdf_preview["ocorrencias_por_grupo"], multiplicador=12
 )
 
-PREVIEW_PDF_LOCAL_DATA_BY_SIZE = {
-    "p": PREVIEW_PDF_LOCAL_DATA_P,
-    "m": PREVIEW_PDF_LOCAL_DATA_M,
-    "g": PREVIEW_PDF_LOCAL_DATA_G,
+mock_pdf = {
+    "p": mock_pdf_preview_P,
+    "m": mock_pdf_preview_M,
+    "g": mock_pdf_preview_G,
 }
 
 # Mantem compatibilidade com a rota atual.
-PREVIEW_PDF_LOCAL_DATA = PREVIEW_PDF_LOCAL_DATA_M
+mock_pdf_preview = mock_pdf_preview_M
