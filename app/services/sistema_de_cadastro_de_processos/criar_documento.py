@@ -64,7 +64,13 @@ def inserir_documento_service(
         cargo_id=None,
         artigo_termo_ciencia=None,
         cpf_raw=None,
-        servidor_id_raw=None
+        servidor_id_raw=None,
+
+        cargo_editavel=None,
+        classe_editada=None,
+        tipo_nivel_ref=None,
+        nivel_ref_editado=None
+
     ):
 
     """
@@ -211,7 +217,7 @@ def inserir_documento_service(
             html_status = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_status)}</p>" if texto_status else ""
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
 
-            if servidor_id_raw == "24938":
+            if servidor_id_raw == 24938:
                 if tipo_certidao == 'aposentadoria':
                     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
                     # if nome_analista == "ANA PAULA DE OLIVEIRA":
@@ -505,44 +511,37 @@ def inserir_documento_service(
                 id_unidade_sei = "06631"  # SUAP
                 payload = None
                 
-                # --- LOGIC TO SPLIT CARGO AND LEVEL ---
-                cargo = ""
-                classe_cargo = ""
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt; color: #000;'
 
-                if cargo_servidor and "-" in cargo_servidor:
-                    parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()
-                    classe_cargo = "-".join(parts[1:]).strip()
-                else:
-                    cargo = cargo_servidor if cargo_servidor else ""
-                    classe_cargo = nivel_progressao if nivel_progressao else ""
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
+                
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
 
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
+                    
                 # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
                 dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
                 
                 if not dados_final:
                     return {"status": "error", "message": "Tabela vazia."}
-                
-                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt;'
-
-                if cargo_id in [1, 2, 3, 4]: 
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    """
-                else:
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>Referência:&nbsp;</strong>{nivel_progressao}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    """
 
                 # --- 2. CONVERT LIST TO HTML TABLE ---
                 html_table = (
@@ -764,38 +763,29 @@ def inserir_documento_service(
                         return val_str.replace(',', 'X').replace('.', ',').replace('X', '.')
                     except: return str(valor)
 
-                # 1. CABEÇALHO
-                cargo = ""
-                classe_cargo = ""
-                if cargo_servidor and "-" in cargo_servidor:
-                    parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()
-                    classe_cargo = "-".join(parts[1:]).strip()
-                else:
-                    cargo = cargo_servidor if cargo_servidor else ""
-                    classe_cargo = nivel_progressao if nivel_progressao else ""
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
                 
-                if str(cargo_id) in ['1', '2', '3', '4']: 
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                        <br>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
+
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
                     <br>
-                    """
-                else:
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>REFERÊNCIA:&nbsp;</strong>{nivel_progressao}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    <br>
-                    """
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
 
                 # 2. TABELA 1: MEMÓRIA DE CÁLCULO
                 html_memoria = f"""
@@ -1174,7 +1164,7 @@ def inserir_documento_service(
                 <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
                 <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
                 <br>
-                <p class='Texto_Centralizado'><b>Aparecida de Fátima Gavioli Soares Pereira</b></p>
+                <p class='Texto_Centralizado'><b>Helena da Costa Bezerra</b></p>
                 <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
                 <br>
                 <br>

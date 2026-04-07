@@ -74,7 +74,7 @@ def _obter_sigla_sei_por_nome(nome_servidor, lista_sub_unidades):
         print(f"Erro ao buscar sigla SEI: {str(e)}")
         return None
 
-def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None, filtro_ano=None, filtro_mes=None, filtro_dia=None, filtro_novos=None, filtro_unidade=None):
+def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, search_query=None, filtro_ano=None, filtro_mes=None, filtro_dia=None, filtro_novos=None, filtro_unidade=None, filtro_sem_cpf=None):
     """
     Orchestrates the search:
     1. Gets server units.
@@ -100,7 +100,7 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
         sigla_atribuicao = _obter_sigla_sei_por_nome(nome_servidor, lista_codigos_sei)
 
         # 3. Choose API Route
-        ids_ver_tudo = [36006, 39733, 42446, 24650]
+        ids_ver_tudo = [36006, 39733, 42446, 24650, 36865]
         
         # Base Payload (Common)
         payload = {
@@ -114,7 +114,8 @@ def listar_processos_por_unidade_e_atribuicao(servidor_id, page=1, per_page=15, 
             "filtro_mes": filtro_mes,
             "filtro_dia": filtro_dia,
             "filtro_novos": filtro_novos,
-            "filtro_unidade": filtro_unidade
+            "filtro_unidade": filtro_unidade,
+            "filtro_sem_cpf": filtro_sem_cpf
         }
 
         if servidor_id in ids_ver_tudo:

@@ -26,12 +26,6 @@
                     <div style="width: 100%; max-width: 1100px;">
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.gemos_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
-                                <select class="form-select" name="usuario" id="selectUsuario" style="max-width: 160px;" required onchange="this.form.submit()">
-                                    <option value="0" {{ 'selected' if usuario == 0 }}>Todos usuários</option>
-                                    {% for u in usuarios %}
-                                        <option value="{{ u.id }}" {{ 'selected' if u.id == usuario }}>{{ u.nome }}</option>
-                                    {% endfor %}
-                                </select>
                                 <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
                                     {% for m in range(1, 13) %}
                                         <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
@@ -53,6 +47,7 @@
 
                                 <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
                                     <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
+                                    <option value="novos" {{ 'selected' if status == 'novos' }}>Apenas Novos</option> <!-- NOVA OPÇÃO -->
                                     <option value="pendentes" {{ 'selected' if status == 'pendentes' }}>Pendentes</option>
                                     <option value="enviados" {{ 'selected' if status == 'enviados' }}>Enviados</option>
                                     <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Cadastrados</option>
@@ -62,6 +57,13 @@
                                 <button type="button" class="btn btn-warning ms-2 text-nowrap fw-bold" id="btnExecutarTodos" title="Executar todos os processos desta página">
                                     <i class="bi bi-robot me-1"></i> Executar Todos
                                 </button>
+
+                                <!-- BOTÃO: Ciência em Todos -->
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
 
                             </div>
                         </form>
@@ -86,15 +88,15 @@
                                 <th class="text-center">Tipo Aposentadoria</th>
                                 <th class="text-center">Portaria</th>
                                 <th>Data Pub.</th>
-                                <th>Usuário</th>
                                 <th class="text-center">Status</th> <!-- NOVA COLUNA -->
                                 <th class="text-center">Ações</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for p in processos %}
-                            <!-- Se o status for enviado fica verde (table-success), se for já cadastrado fica amarelo (table-warning) -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.status == 'ocorrencia_enviada' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% endif %}">
+                            <!-- Se sobrestado (vermelho), se novo (amarelo claro), se enviado (verde), se ja_cadastrado (amarelo escuro) -->
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'ocorrencia_enviada' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% endif %}">
+                            
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -116,12 +118,13 @@
                                 <td class="text-center">{{ p.classificacao }}</td>
                                 <td class="text-center">{{ p.portaria }}</td>
                                 <td>{{ p.data_publicacao }}</td>
-                                <td>{{ p.nome_usuario }}</td>
 
                                 <!-- NOVA COLUNA DE STATUS -->
                                 <td class="text-center">
                                     {% if p.status == 'ocorrencia_enviada' %}
                                         <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Enviado</span>
+                                    {% elif p.status == 'ja_cadastrado' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Cadastrado</span>
                                     {% else %}
                                         <span class="badge bg-secondary">Pendente</span>
                                     {% endif %}
@@ -129,10 +132,23 @@
 
                                 <td class="text-center display-flex">
                                     <div class="d-flex justify-content-center gap-1">
+
+                                        <!-- BOTÃO DE CIÊNCIA (OLHO) -->
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
                                         <!-- BOTÃO: Inserir Ocorrência MDL -->
                                         {% if p.status == 'ocorrencia_enviada' %}
                                             <!-- Botão desabilitado se já foi enviado -->
                                             <button type="button" class="btn btn-sm btn-success py-0" disabled title="Ocorrência já enviada">
+                                                <i class="bi bi-check-all"></i>
+                                            </button>
+                                        {% elif p.status == 'ja_cadastrado' %}
+                                            <!-- Botão desabilitado amarelo se já cadastrado -->
+                                            <button type="button" class="btn btn-sm btn-warning py-0 text-dark" disabled title="Ocorrência já estava cadastrada">
                                                 <i class="bi bi-check-all"></i>
                                             </button>
                                         {% else %}

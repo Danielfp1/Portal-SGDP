@@ -36,6 +36,7 @@
         const currentAno = urlParams.get('filtro_ano') || '';
         const currentMes = urlParams.get('filtro_mes') || '';
         const currentDia = urlParams.get('filtro_dia') || '';
+        const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true' || urlParams.has('filtro_sem_cpf');
         
         // 4. POPULAR SELECTS
         const years = Object.keys(DADOS_FILTROS_SERVER).sort((a, b) => b - a);
@@ -67,7 +68,7 @@
 
         // 5. VISIBILIDADE DO BOTÃO LIMPAR (CORRIGIDO AQUI)
         // Adicionado o 'currentUnidade' na verificação
-        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value || currentUnidade) {
+        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value || currentUnidade || currentSemCPF) {
             btnLimpar.classList.remove('d-none');
         }
 

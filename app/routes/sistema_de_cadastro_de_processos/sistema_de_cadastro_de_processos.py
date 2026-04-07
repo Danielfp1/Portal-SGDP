@@ -182,14 +182,15 @@ def aposentadoria_page():
     filtro_dia = request.args.get('filtro_dia', default='', type=str)
     filtro_novos = request.args.get('filtro_novos', default='', type=str)
     filtro_unidade = request.args.get('filtro_unidade', default='', type=str)
+    filtro_sem_cpf = request.args.get('filtro_sem_cpf', default='', type=str)
 
     try:
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890]
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
@@ -202,7 +203,8 @@ def aposentadoria_page():
             filtro_mes=filtro_mes,
             filtro_dia=filtro_dia,
             filtro_novos=filtro_novos,
-            filtro_unidade=filtro_unidade
+            filtro_unidade=filtro_unidade,
+            filtro_sem_cpf=filtro_sem_cpf
         )
 
         if resultado.get("status") == "error":
@@ -242,7 +244,8 @@ def aposentadoria_page():
         filtro_mes=filtro_mes,
         filtro_dia=filtro_dia,
         filtro_novos=filtro_novos,
-        filtro_unidade=filtro_unidade
+        filtro_unidade=filtro_unidade,
+        filtro_sem_cpf=filtro_sem_cpf
     )
 
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
@@ -485,8 +488,6 @@ def home_page_criar_documento():
 
     elif tipo_documento == "planilha_carga_horaria":
         json_planilha = request.form.get("json_memoria_calculo_planilha")
-
-        # Captura os dados financeiros calculados pelo JS no front
         dados_financeiros_planilha = {
             "vencimento_base": request.form.get("fin_vencimento_base_200h"),
             "hora_aula": request.form.get("fin_valor_hora_aula"),
@@ -496,11 +497,22 @@ def home_page_criar_documento():
             "qq_valor": request.form.get("fin_qq_valor_anual"),
             "total_geral": request.form.get("fin_total_geral"),
             "valor_mensal_final": request.form.get("fin_valor_mensal"),
-            "total_horas": request.form.get("footer_total_horas_hidden"), # Adicione esse hidden no HTML se precisar
+            "total_horas": request.form.get("footer_total_horas_hidden"), 
             "media_final": request.form.get("media_carga_horaria"),
             "qq_quantidade": request.form.get("qq_quantidade_final"),
             "quadro_permanente": request.form.get("tbody_quadro_permanente"),
-            "quadro_transitorio": request.form.get("tbody_quadro_transitorio")
+            "quadro_transitorio": request.form.get("tbody_quadro_transitorio"),
+            
+            # NOVO: Captura o cargo e letra que vieram do JS (que já estão corrigidos para 2019 se for Art 3/6)
+            # "cargo_nome": request.form.get("fin_cargo_nome"), 
+            # "letra": request.form.get("fin_letra")
+
+            # NOVO: Captura os campos editáveis do cabeçalho
+            "cargo_editavel": request.form.get("cargo_editavel"),
+            "classe_editada": request.form.get("classe_editada"),
+            "tipo_nivel_ref": request.form.get("tipo_nivel_ref"),
+            "nivel_ref_editado": request.form.get("nivel_ref_editado")
+
         }
         json_tabela = request.form.get("tabela_carga_horaria_json")
         try: 
@@ -638,7 +650,12 @@ def home_page_criar_documento():
             cargo_id=cargo_id,
             artigo_termo_ciencia=artigo_termo_ciencia,
             cpf_raw=cpf_raw,
-            servidor_id_raw=servidor_id_raw
+            servidor_id_raw=servidor_id_raw,
+
+            cargo_editavel=request.form.get("cargo_editavel"),
+            classe_editada=request.form.get("classe_editada"),
+            tipo_nivel_ref=request.form.get("tipo_nivel_ref", "NÍVEL"),
+            nivel_ref_editado=request.form.get("nivel_ref_editado")
         )
 
         if resultado['status'] == 'success':
@@ -1115,6 +1132,7 @@ def get_dados_vencimento_ch():
     
     # 2. CORREÇÃO: Usar a chave correta enviada pelo JS ('vinculo_id')
     vinculo_id = data_input.get("vinculo_id")
+    artigo = data_input.get("artigo")
 
     if not vinculo_id:
         return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
@@ -1123,7 +1141,7 @@ def get_dados_vencimento_ch():
         # Chama a API interna
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_financeiros_planilha_ch",
-            json={"vinculo_id": vinculo_id} 
+            json={"vinculo_id": vinculo_id, "artigo": artigo}  
         )
         
         # Pega a resposta da API
@@ -1249,7 +1267,9 @@ def atualizar_data_envio():
 def gemos_page():
     
     api_base_url = os.getenv('API_BASE_URL')
-    
+
+    usuario_logado = session["servidor"]["id"]
+
     # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
     mes_padrao = hoje.month
@@ -1279,7 +1299,8 @@ def gemos_page():
         "usuario": usuario,
         "status": status,
         "page": page,
-        "page_size": 10
+        "page_size": 10,
+        "usuario_logado": usuario_logado
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -1304,17 +1325,26 @@ def gemos_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
         else:
             flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
 
     except Exception as e:
         flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
 
     # Retornamos todos os dados para a página HTML
     return render_template(
-        "sistema_de_cadastro_de_processos/gemos/gemos.html", # <--- FIXED PATH
+        "sistema_de_cadastro_de_processos/gemos/gemos.html",
         title="Módulo GEMOS",
         processos=lista_processos,
         mes_padrao=mes_padrao,
@@ -1329,7 +1359,10 @@ def gemos_page():
         usuario=usuario,
         status=status,
         query=query,
-        templates=templates_dict
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
@@ -1494,7 +1527,7 @@ def inserir_ocorrencias_lote():
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
-
+    
 # ======================================================================
 # Página SUSPE
 # ======================================================================
@@ -1504,6 +1537,8 @@ def inserir_ocorrencias_lote():
 def suspe_page():
     
     api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
     
     # 1. LÓGICA DE REFERÊNCIA PADRÃO
     hoje = datetime.now()
@@ -1534,7 +1569,8 @@ def suspe_page():
         "usuario": usuario,
         "status": status,
         "page": page,
-        "page_size": 10
+        "page_size": 10,
+        "usuario_logado": usuario_logado
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -1559,13 +1595,23 @@ def suspe_page():
                 paginas_total = response_data.get('paginas_total', 1)
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+
             else:
                 flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
         else:
             flash("Erro ao comunicar com a API.", "error")
-
+            processos_novos = []
+            tem_processo_novo = False
+            
     except Exception as e:
         flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
 
     # Retornamos todos os dados para a página HTML
     return render_template(
@@ -1584,7 +1630,10 @@ def suspe_page():
         usuario=usuario,
         status=status,
         query=query,
-        templates=templates_dict
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
@@ -1770,7 +1819,6 @@ def set_data_termino_suspe():
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
 
-
 @sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_lote_suspe", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
@@ -1834,3 +1882,96 @@ def set_data_termino_lote_suspe():
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
+    
+# ==============================================================================
+# GERAL
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_processo_novo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_processo_novo():
+    data = request.get_json()
+    sup_id = data.get("superintendente_id")
+    usuario_logado = session["servidor"]["id"]
+
+    if not sup_id:
+        return jsonify({"status": "error", "message": "ID do processo não fornecido."}), 400
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # CORREÇÃO: Chama a rota correta da API para ATUALIZAR o status
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_processo_novo",
+            json={"id": sup_id,
+                  "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        # Retorna a resposta exata que a API devolveu (success ou error)
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_gemos():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_gemos",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_suspe():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_suspe",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500

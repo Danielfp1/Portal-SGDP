@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
 # Imports de terceiros
-from sqlalchemy import String
+from sqlalchemy import String, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -50,6 +50,9 @@ class ProcessosGoiasprev(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     evento_portaria:                Mapped[Optional[int]] = mapped_column(String(15)) # Número de evento gerado via serviço API SEI.
+    verificado_goiasprev:           Mapped[Optional[int]] = mapped_column(String(1)) # 0 Verificar, 1 Cadastrado Via Api, 2 Cadastrado Manualmente.
+    processo_novo:                  Mapped[bool] = mapped_column(server_default=db.false()) # 0 Verifiquei que é novo, 1 É novo.
+    usuario_ciente:                 Mapped[Optional[str]] = mapped_column(String(1000)) # Registra o usuario_id do usuário que marcou ciência do processo novo.
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas

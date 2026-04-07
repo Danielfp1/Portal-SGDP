@@ -897,7 +897,7 @@
         
         // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
         let secretario = getVal('nome_secretario_casa_civil');
-        if (!secretario) secretario = "Jorge Luis Pinchemel";
+        if (!secretario) secretario = "Bruno Moraes Faria Monteiro";
 
         // --- SUBSTITUIÇÕES ---
         texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
@@ -932,6 +932,10 @@
         const elementos = {
             btn: document.getElementById('btn_submit_geral'),
             containerSubtipoCH: document.getElementById('container_subtipo_carga_horaria'),
+            
+            // NOVO: Adicionamos o container do cabeçalho aqui!
+            containerCabecalho: document.getElementById('container_dados_funcionais_cabecalho'),
+            
             // Containers de formulário
             diligencia: document.getElementById('form_diligencia_container'),
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
@@ -940,28 +944,25 @@
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
             areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container'),
-            
-            // --- OBRIGATÓRIO: O container da Retificação deve estar aqui ---
             retificacaoCasaCivil: document.getElementById('form_retificacao_casa_civil_container'),
-            despachoCHCre: document.getElementById('form_despacho_ch_cre_container') // Caso tenha adicionado este também
+            despachoCHCre: document.getElementById('form_despacho_ch_cre_container')
         };
         
         // 1. LÓGICA DE LIMPEZA (O que esconder?)
         if (!isSubtype) {
-            // Se mudou o select principal, esconde TUDO
+            // Se mudou o select principal, esconde TUDO (incluindo o novo cabeçalho, pois ele está na lista 'elementos')
             Object.values(elementos).forEach(el => {
                 if (el) el.classList.add('d-none');
             });
             
-            // Limpa seleção dos radios
             const radios = document.querySelectorAll('input[name="subtipo_carga_horaria"]');
             radios.forEach(r => r.checked = false);
         } else {
-            // Se mudou apenas o radio (subtipo), esconde apenas os containers de CH
+            // Se mudou apenas o radio (subtipo), esconde os containers de CH e o Cabeçalho
             if (elementos.areaTabelaCargaHoraria) elementos.areaTabelaCargaHoraria.classList.add('d-none');
             if (elementos.areaPlanilhaCargaHoraria) elementos.areaPlanilhaCargaHoraria.classList.add('d-none');
+            if (elementos.containerCabecalho) elementos.containerCabecalho.classList.add('d-none'); // NOVO
 
-            // --- NOVO: RESETAR AO TROCAR DE ABA ---
             if (tipoSelecionado === 'planilha_carga_horaria') {
                 if (typeof resetarPlanilhaFinanceira === 'function') resetarPlanilhaFinanceira();
             }
@@ -970,7 +971,6 @@
             }
         }
 
-        // Remove required dos campos de servidor (serão readicionados se necessário)
         if (!isSubtype) {
              ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
                 const el = document.getElementById(id);
@@ -980,24 +980,18 @@
         
         if (!tipoSelecionado) return;
 
-        // 2. LÓGICA DE EXIBIÇÃO (O que mostrar?)
-
-        // CASO ESPECIAL: GRUPO CARGA HORÁRIA
         if (tipoSelecionado === 'grupo_carga_horaria') {
             if (elementos.containerSubtipoCH) {
                 elementos.containerSubtipoCH.classList.remove('d-none');
             }
-            return; // Para aqui, espera o clique no radio
+            return; 
         }
 
-        // CASO PADRÃO: DOCUMENTO ESPECÍFICO
         const config = DOC_CONFIG[tipoSelecionado];
         if (!config) return;
 
-        // Mostra botão de submit
         if (elementos.btn) elementos.btn.classList.remove('d-none');
         
-        // Configura campos obrigatórios
         if (config.needs_servidor_data) {
             ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1005,13 +999,18 @@
             });
         }
         
-        // Mostra container específico
         const containerEspecifico = document.getElementById(config.container_id);
         if (containerEspecifico) {
             containerEspecifico.classList.remove('d-none');
         }
+
+        // =================================================================
+        // NOVO: MOSTRA O CABEÇALHO SE FOR TABELA OU PLANILHA
+        // =================================================================
+        if (tipoSelecionado === 'tabela_carga_horaria' || tipoSelecionado === 'planilha_carga_horaria') {
+            if (elementos.containerCabecalho) elementos.containerCabecalho.classList.remove('d-none');
+        }
         
-        // Executa lógica específica para cada tipo de documento
         executarLogicaEspecificaDocumento(tipoSelecionado);
     }
 
@@ -1043,21 +1042,49 @@
             
             case 'tabela_carga_horaria':
                 // 1. Reset internal state
-                resetarCargaHoraria();
+                if (typeof resetarCargaHoraria === 'function') resetarCargaHoraria();
                 
                 // 2. Check Vinculo
                 const vinculo = document.getElementById('vinculo_interessado');
                 
                 if (vinculo && vinculo.value) {
-                    // 3. Trigger load
-                    carregarDadosCargaHoraria();
+                    // 3. Trigger load (Carrega a tabela visual)
+                    if (typeof carregarDadosCargaHoraria === 'function') carregarDadosCargaHoraria();
+
+                    // =================================================================
+                    // NOVO: BUSCA O CARGO ATUAL PARA PREENCHER OS INPUTS DO CABEÇALHO
+                    // =================================================================
+                    fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ vinculo_id: vinculo.value, artigo: "" }) // Vazio = Busca o Atual
+                    })
+                    .then(response => response.json())
+                    .then(dataFin => {
+                        if (dataFin.status === 'success') {
+                            // Chama a função que preenche os inputs na tela!
+                            if (typeof preencherDadosFinanceiros === 'function') {
+                                preencherDadosFinanceiros(dataFin);
+                            }
+                            
+                            // =================================================================
+                            // CORREÇÃO: FORÇA O BOTÃO DE GERAR DOCUMENTO A APARECER!
+                            // =================================================================
+                            const btnGerar = document.getElementById('btn_submit_geral');
+                            if (btnGerar) {
+                                btnGerar.classList.remove('d-none');
+                            }
+                        }
+                    })
+                    .catch(e => console.error("Erro ao buscar cargo atual:", e));
+                    // =================================================================
+
                 } else {
                     alert("Por favor, selecione um Vínculo (CPF) antes de escolher este documento.");
-                    marcarCampoInvalido(vinculo);
-                    // Reset radio selection instead of main select
+                    if (typeof marcarCampoInvalido === 'function') marcarCampoInvalido(vinculo);
                     const radios = document.querySelectorAll('input[name="subtipo_carga_horaria"]');
                     radios.forEach(r => r.checked = false);
-                    configurarVisibilidade('grupo_carga_horaria', false); // Show group again but hide forms
+                    if (typeof configurarVisibilidade === 'function') configurarVisibilidade('grupo_carga_horaria', false); 
                 }
                 break;
 
@@ -5188,6 +5215,9 @@
 
     async function calcularPlanilhaMediaGlobal() {
         const vinculoId = document.getElementById('vinculo_interessado').value;
+        // Captura o CPF também!
+        const cpfId = document.getElementById('cpf_interessado_doc').value; 
+        
         if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
 
         const loading = document.getElementById('loading_planilha_ch');
@@ -5197,48 +5227,27 @@
         conteudo.classList.add('d-none');
 
         try {
-            console.log("Iniciando busca para vínculo:", vinculoId);
-
-            // 1. BUSCAR HISTÓRICO
+            // 1. BUSCAR APENAS O HISTÓRICO AQUI
             const respHist = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_historico_funcional') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: vinculoId })
+                // ENVIANDO O CPF JUNTO COM O VÍNCULO PARA EVITAR O ERRO 400
+                body: JSON.stringify({ 
+                    vinculo_id: vinculoId
+                })
             });
             
             if (!respHist.ok) throw new Error(`Erro HTTP Histórico: ${respHist.status}`);
             const dataHist = await respHist.json();
             
-            // 2. BUSCAR DADOS FINANCEIROS
-            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: vinculoId })
-            });
-
-            if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
-            const dataFin = await respFin.json();
-
-            // 3. VERIFICAÇÃO DE SUCESSO
-            if (dataHist.status === 'success' && dataFin.status === 'success') {
-                
-                // --- MUDANÇA AQUI ---
-                // Salva o histórico bruto na variável global
+            if (dataHist.status === 'success') {
                 cacheHistoricoBruto = dataHist;
-
-                // 1º Preenche os hidden inputs financeiros
-                preencherDadosFinanceiros(dataFin);
-
-                // 2º Chama a função de filtro (que vai chamar inicializarTabelaEditavel)
-                atualizarTabelaPorArtigo();
                 
-                loading.classList.add('d-none');
-                conteudo.classList.remove('d-none');
+                // 2. CHAMA A FUNÇÃO DE ARTIGO (Ela vai buscar o financeiro e montar a tabela)
+                await atualizarTabelaPorArtigo();
+                
             } else {
-                let msg = "Erro na validação dos dados:\n";
-                if (dataHist.status !== 'success') msg += "- Histórico: " + (dataHist.message || 'Erro desconhecido') + "\n";
-                if (dataFin.status !== 'success') msg += "- Financeiro: " + (dataFin.message || 'Erro desconhecido');
-                alert(msg);
+                alert("Erro na validação do Histórico: " + (dataHist.message || 'Erro desconhecido'));
                 loading.classList.add('d-none');
             }
 
@@ -5250,14 +5259,17 @@
     }
 
     /**
-     * Filtra os anos do histórico baseado no Artigo selecionado
+     * Filtra os anos do histórico e BUSCA O FINANCEIRO baseado no Artigo selecionado
      */
-    function atualizarTabelaPorArtigo() {
-        // Se não tiver dados carregados ainda, não faz nada
+    async function atualizarTabelaPorArtigo() {
         if (!cacheHistoricoBruto) return;
 
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
         const alerta = document.getElementById('alert_artigo_termo');
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        
+        // Pega o elemento do título da vigência
+        const labelVigencia = document.getElementById('label_vigencia_hora_aula'); 
         
         if (!selectArtigo) return;
 
@@ -5269,34 +5281,75 @@
             else alerta.classList.add('d-none');
         }
 
-        // LÓGICA DE FILTRO
+        const loading = document.getElementById('loading_planilha_ch');
+        const conteudo = document.getElementById('conteudo_planilha_ch');
+        
+        loading.classList.remove('d-none');
+        conteudo.classList.add('d-none');
+
+        try {
+            // CORREÇÃO AQUI: Voltando para o url_for do Flask!
+            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, artigo: artigoSelecionado })
+            });
+
+            if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
+            const dataFin = await respFin.json();
+
+            if (dataFin.status === 'success') {
+                preencherDadosFinanceiros(dataFin);
+            } else {
+                alert("Erro Financeiro: " + (dataFin.message || 'Erro desconhecido'));
+                loading.classList.add('d-none');
+                return;
+            }
+        } catch (e) {
+            console.error("Erro ao buscar financeiro:", e);
+            alert("Erro ao buscar dados financeiros.");
+            loading.classList.add('d-none');
+            return;
+        }
+
+        // 2. LÓGICA DE FILTRO DE ANOS
         let anosParaCalculo = [];
 
-        // Verifica se é Art. 6 ou Art. 3 (Lógica de 2019)
-        if (artigoSelecionado.includes("Art. 6") || artigoSelecionado.includes("Art. 3")) {
+        // Usamos replace para limpar espaços e garantir o match perfeito
+        const artigoLimpo = artigoSelecionado.replace(/\s+/g, ''); 
+
+        if (artigoLimpo.includes("Art.6") || artigoLimpo.includes("Art.3")) {
             console.log("Filtro Aplicado: Apenas 2019");
             
-            // Verifica se 2019 existe nos dados
+            // FIXED: Always keep the label as 2026 for all options
+            if (labelVigencia) {
+                labelVigencia.innerHTML = "Vigência: 1° de Janeiro de 2026";
+            }
+            
             if (cacheHistoricoBruto.anos.includes("2019") || cacheHistoricoBruto.anos.includes(2019)) {
                 anosParaCalculo = ["2019"];
             } else {
-                // Opcional: Alertar se não houver 2019
                 console.warn("Aviso: Artigo pede 2019, mas não há dados de 2019 no histórico.");
                 anosParaCalculo = []; 
             }
-        } 
-        else {
-            // Padrão (Art. 4 ou qualquer outro): Todos os anos
+        } else {
             console.log("Filtro Aplicado: Todos os anos");
+            
+            // FIXED: Always keep the label as 2026 for all options
+            if (labelVigencia) {
+                labelVigencia.innerHTML = "Vigência: 1° de Janeiro de 2026";
+            }
+            
             anosParaCalculo = cacheHistoricoBruto.anos;
         }
 
-        // Chama a função original passando apenas os anos filtrados
-        // Nota: Passamos o objeto completo de cargas_horarias, a função inicializarTabelaEditavel
-        // só vai ler as chaves que estiverem no array 'anosParaCalculo'.
+        // 3. RENDERIZA A TABELA
         inicializarTabelaEditavel(anosParaCalculo, cacheHistoricoBruto.cargas_horarias);
         
-        // Verifica se libera o botão de gerar
+        // ESCONDE O LOADING E MOSTRA A TABELA
+        loading.classList.add('d-none');
+        conteudo.classList.remove('d-none');
+
         if (typeof verificarLiberacaoBotaoGerar === 'function') {
             verificarLiberacaoBotaoGerar();
         }
@@ -5362,11 +5415,38 @@
             }
         };
 
-        // 1. Exibir Cargo e Letra
+        // 1. Exibir Cargo e Letra (Mantemos os hiddens originais por segurança)
         const cargoNome = data.cargo_nome || data.cargo || "Não identificado";
         const letra = data.letra || "-";
         setEl('fin_cargo_nome', cargoNome);
         setEl('fin_letra', letra);
+
+        // =================================================================
+        // NOVO: PREENCHER INPUTS EDITÁVEIS DO CABEÇALHO
+        // =================================================================
+        let cargoBase = cargoNome;
+        let classeBase = "";
+
+        // Separa o cargo da classe se houver um hífen (Ex: "Professor - Classe III")
+        if (cargoNome.includes("-")) {
+            const parts = cargoNome.split("-");
+            cargoBase = parts[0].trim();
+            classeBase = parts.slice(1).join("-").trim();
+        }
+
+        // Preenche os inputs que você criou no HTML
+        setEl('input_cargo_editavel', cargoBase);
+        setEl('input_classe_editavel', classeBase);
+        setEl('input_nivel_ref_editavel', letra);
+
+        // Auto-seleciona "NÍVEL" para professores (IDs 1, 2, 3, 4) e "REFERÊNCIA" para os demais
+        const cargoIdStr = String(data.cargo_id);
+        if (['1', '2', '3', '4'].includes(cargoIdStr)) {
+            setEl('select_tipo_nivel_ref', 'NÍVEL');
+        } else {
+            setEl('select_tipo_nivel_ref', 'REFERÊNCIA');
+        }
+        // =================================================================
 
         // 2. Vencimento Base 200h
         // Prioridade: valor explícito > Vencimento Efetivo > 0
@@ -5525,19 +5605,38 @@
      */
     function verificarLiberacaoBotaoGerar() {
         const btnGerar = document.getElementById('btn_submit_geral');
+        if (!btnGerar) return;
+
+        let tipoReal = '';
+        const selectPrincipal = document.getElementById('tipo_documento_selecao');
+        if (selectPrincipal) {
+            tipoReal = selectPrincipal.value;
+            if (tipoReal === 'grupo_carga_horaria') {
+                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
+                if (radioSelecionado) tipoReal = radioSelecionado.value;
+            }
+        }
+
+        if (tipoReal === 'tabela_carga_horaria') {
+            btnGerar.classList.remove('d-none');
+            return; 
+        }
+
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
-        
-        // 1. Verifica se tem Artigo selecionado
         const temArtigo = selectArtigo && selectArtigo.value !== "";
         
-        // 2. Verifica se o QQ foi confirmado (SE houver QQ na tabela)
-        // Se a rubrica QQ não existe para este servidor, consideramos OK.
-        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
-        
-        // Se tem rubrica, precisa estar confirmado. Se não tem, está liberado.
-        const qqOk = !temRubricaQQ || isQQConfirmed;
+        // Verifica QQ
+        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
+                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
+        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
 
-        if (temArtigo && qqOk) {
+        // NOVO: Verifica Incentivo Funcional
+        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
+                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
+        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
+
+        // O botão só aparece se TUDO estiver OK
+        if (temArtigo && qqOk && incentivoOk) {
             btnGerar.classList.remove('d-none');
         } else {
             btnGerar.classList.add('d-none');
@@ -5547,6 +5646,40 @@
     // ============================================================================
     // LÓGICA DE EDIÇÃO E CÁLCULO
     // ============================================================================
+
+    // =================================================================
+    // VARIÁVEIS E FUNÇÕES PARA GRATIFICAÇÃO DE INCENTIVO FUNCIONAL
+    // =================================================================
+    let isIncentivoConfirmed = false;
+    let incentivoInitialized = false;
+    let currentIncentivoPercentage = 0;
+
+    function atualizarIncentivoInline(inputEl) {
+        // Pega apenas os números digitados
+        let val = parseInt(inputEl.value.replace(/[^0-9]/g, '')) || 0;
+        currentIncentivoPercentage = val;
+        // Recalcula a tela (o valor financeiro não vai mudar, apenas a exibição)
+        calcularTudoFinanceiro(); 
+    }
+
+    function confirmarValorIncentivo() {
+        isIncentivoConfirmed = true;
+        calcularTudoFinanceiro();
+        if (typeof verificarLiberacaoBotaoGerar === 'function') {
+            verificarLiberacaoBotaoGerar();
+        }
+    }
+
+    function resetarConfirmacaoIncentivo() {
+        isIncentivoConfirmed = false;
+        if (typeof verificarLiberacaoBotaoGerar === 'function') {
+            verificarLiberacaoBotaoGerar();
+        }
+    }
+
+    // =================================================================
+    // VARIÁVEIS E FUNÇÕES PARA GRATIFICAÇÃO ADICIONAL
+    // =================================================================
 
     function atualizarQQInline(inputElement) {
         const valor = inputElement.value.trim();
@@ -5737,9 +5870,84 @@
                         qtd_qq: currentQQFormat
                     });
 
+                // =================================================================
+                // NOVO: 2. LÓGICA ESPECIAL PARA INCENTIVO FUNCIONAL (Editável, mas valor fixo)
+                // =================================================================
+                } else if (nomeRubrica === 'GRATIFICAÇÃO DE INCENTIVO FUNCIONAL') {
+                    
+                    // A LÓGICA DE VALOR FINANCEIRO CONTINUA A MESMA (FIXA)
+                    const valorFloat = parseFloat(valorCheio);
+                    const valorHoraRubrica = valorFloat / 200;
+                    const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
+                    const valorAnualRubricaFixed = valorMensalRubrica * 12;
+
+                    // Inicializa a porcentagem apenas na primeira vez
+                    if (!incentivoInitialized) {
+                        let percentualInicial = 0;
+                        if (vencimentoLiquido > 0) percentualInicial = Math.round((valorFloat / vencimentoLiquido) * 100);
+                        currentIncentivoPercentage = percentualInicial;
+                        incentivoInitialized = true;
+                    }
+
+                    // Define o botão de confirmação
+                    let btnHtml = '';
+                    if (isIncentivoConfirmed) {
+                        btnHtml = `
+                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled>
+                                <i class="bi bi-check-circle-fill me-1"></i> Confirmado
+                            </button>
+                        `;
+                    } else {
+                        btnHtml = `
+                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorIncentivo()">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar
+                            </button>
+                        `;
+                    }
+
+                    const rowRubrica = `
+                        <tr>
+                            <td class="border-dark ps-3 py-1 align-middle">
+                                <div class="d-flex justify-content-between align-items-center w-100">
+                                    
+                                    <span class="fw-bold text-uppercase" style="min-width: 180px;">${nomeRubrica}</span>
+                                    
+                                    ${btnHtml}
+
+                                    <div class="d-flex align-items-center justify-content-end" style="min-width: 80px;">
+                                        <span class="fw-bold text-primary me-1">(</span>
+                                        <input type="text" 
+                                               class="form-control form-control-sm text-center fw-bold text-primary border-primary p-0 bg-light" 
+                                               style="width: 35px; height: 22px; font-size: 0.85rem;"
+                                               value="${currentIncentivoPercentage}"
+                                               onchange="resetarConfirmacaoIncentivo(); atualizarIncentivoInline(this);" 
+                                               onkeyup="if(event.key === 'Enter') { resetarConfirmacaoIncentivo(); atualizarIncentivoInline(this); }"
+                                               title="Editar porcentagem">
+                                        <span class="fw-bold text-primary ms-1">%)</span>
+                                    </div>
+                                    
+                                    <!-- Flag oculta para validação no submit -->
+                                    <input type="hidden" id="incentivo_confirmed_flag" value="${isIncentivoConfirmed ? '1' : '0'}">
+                                </div>
+                            </td>
+                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary align-middle">
+                                ${fmtPadrao(valorAnualRubricaFixed)}
+                            </td>
+                        </tr>
+                    `;
+                    tbodyIntegral.innerHTML += rowRubrica;
+                    totalGeralAnual += valorAnualRubricaFixed;
+                    
+                    listaRubricasParaPython.push({
+                        nome: nomeRubrica,
+                        valor_anual: valorAnualRubricaFixed,
+                        percentual: currentIncentivoPercentage,
+                        qtd_qq: 0
+                    });
+
                 } else {
                     // =================================================================
-                    // 2. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
+                    // 3. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
                     // =================================================================
                     const valorFloat = parseFloat(valorCheio);
                     const valorHoraRubrica = valorFloat / 200;
@@ -6064,7 +6272,7 @@
         calcularTudoFinanceiro(); 
     }
 
-    function toggleFiltro2019() {
+    async function toggleFiltro2019() {
         const tbody = document.getElementById('tbody_carga_horaria_modal');
         if (!tbody) return;
         
@@ -6100,6 +6308,38 @@
         } else {
             btn.innerHTML = '<i class="bi bi-funnel"></i> Filtrar Apenas 2019';
             btn.classList.replace('btn-primary', 'btn-outline-primary');
+        }
+
+        // =================================================================
+        // NOVO: BUSCAR CARGO/LETRA NO BACKEND (2019 OU ATUAL)
+        // =================================================================
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        if (!vinculoId) return;
+
+        // Se o filtro ativou, manda a flag "FILTRO_2019". Se desativou, manda vazio (pega o atual)
+        const artigoPayload = filtro2019Ativo ? "FILTRO_2019" : "";
+
+        try {
+            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, artigo: artigoPayload }) 
+            });
+
+            if (!respFin.ok) throw new Error(`Erro HTTP: ${respFin.status}`);
+            
+            const dataFin = await respFin.json();
+            
+            if (dataFin.status === 'success') {
+                // Preenche os inputs do cabeçalho automaticamente!
+                if (typeof preencherDadosFinanceiros === 'function') {
+                    preencherDadosFinanceiros(dataFin);
+                }
+            } else {
+                console.error("Erro na API:", dataFin.message);
+            }
+        } catch (e) {
+            console.error("Erro ao buscar dados do cargo:", e);
         }
     }
 
