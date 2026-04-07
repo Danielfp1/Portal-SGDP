@@ -16,6 +16,7 @@
       const detalheVinculoCre = document.getElementById('detalhe-vinculo-cre');
       const detalheVinculoTempoServico = document.getElementById('detalhe-vinculo-tempo-servico');
       const detalheVinculoDataInicio = document.getElementById('detalhe-vinculo-data-inicio');
+      const detalheFuncao = document.getElementById('detalhe-funcao');
       let servidorSelecionado = {};
       let vinculosDoServidor = [];
 
@@ -75,6 +76,7 @@
           if (detalheVinculoCre) detalheVinculoCre.textContent = '-';
           if (detalheVinculoTempoServico) detalheVinculoTempoServico.textContent = '-';
           if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = '-';
+          if (detalheFuncao) detalheFuncao.textContent = '-';
       }
 
       function atualizarDetalhesDoVinculoSelecionado() {
@@ -105,6 +107,7 @@
           if (detalheVinculoCre) detalheVinculoCre.textContent = formatarTexto(vinculoSelecionado?.cre);
           if (detalheVinculoTempoServico) detalheVinculoTempoServico.textContent = formatarTexto(vinculoSelecionado?.tempo_de_servico);
           if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = formatarDataIsoParaBr(vinculoSelecionado?.data_inicio);
+          if (detalheFuncao) detalheFuncao.textContent = formatarTexto(vinculoSelecionado?.funcao);
 
           blocoDetalhesServidor.classList.remove('d-none');
       }
@@ -146,7 +149,7 @@
           .then(response => response.json().then(data => ({ ok: response.ok, data })))
           .then(({ ok, data }) => {
               if (!ok || data.status !== 'success') {
-                  const msg = (data && data.message) ? data.message : 'Erro ao dados do servidor(a).';
+                  const msg = (data && data.message) ? data.message : 'Erro ao buscar dados do servidor(a).';
                   alert(msg);
                   servidorSelecionado = {};
                   vinculosDoServidor = [];
