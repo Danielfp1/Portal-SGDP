@@ -16,7 +16,7 @@ from app.services.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
     buscar_ocorrencias_api
 )
 from app.services.relatorio_de_ocorrencias.pdf_builder import build_relatorio_ocorrencias_pdf
-from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import PREVIEW_PDF_LOCAL_DATA_BY_SIZE
+from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import mock_pdf
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -130,6 +130,14 @@ def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
     tempo_servico = vinculo_match.get("tempo_de_servico")
     if not tempo_servico:
         raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.tempo_de_servico' ausente.")
+    
+    lotacao = vinculo_match.get("lotacao")
+    if not lotacao:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.lotacao' ausente.")
+    
+    funcao = vinculo_match.get("funcao")
+    if not funcao:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.funcao' ausente.")
 
     return {
         "nome_servidor": nome_servidor,
@@ -141,6 +149,8 @@ def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
         "tempo_de_servico": tempo_servico,
         "cpf": cpf,
         "gerado_em": f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
+        "lotacao": lotacao,
+        "funcao": funcao,
     }
 
 ################################################################################################################################################################################################
@@ -195,6 +205,7 @@ def buscar_dados_do_servidor():
                     "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
                     "cre": "CENTRALIZADA",
                     "nome_cargo": "Professor - IV",
+                    "funcao": "SUPERINTENDENTE",
                     "tempo_de_servico": "22 anos e 1 meses"
                 }
             ]
@@ -330,7 +341,7 @@ def gerar_pdf_ocorrencias():
 @acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
 def preview_pdf_local():
     tamanho = (request.args.get("t") or "m").strip().lower()
-    preview_data = PREVIEW_PDF_LOCAL_DATA_BY_SIZE.get(tamanho, PREVIEW_PDF_LOCAL_DATA_BY_SIZE["m"])
+    preview_data = mock_pdf.get(tamanho, mock_pdf["m"])
 
     cabecalho = preview_data["cabecalho"]
     periodo = preview_data["periodo"]
