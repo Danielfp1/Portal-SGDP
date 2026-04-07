@@ -39,16 +39,16 @@
     {% endif %}
 
 
-    {# CARD 3: FOLHA #}
+    {# CARD 2: GEFOP #}
     {# Usa os padrões (bg_color='white') #}
     {% if 'gefop' in cartoes_permitidos %}
         {{ option(
             "GEFOP", 
-            url_for('sistema_de_cadastro_de_processos.aposentadoria_page')
+            url_for('sistema_de_cadastro_de_processos.gefop_page')
         ) }}
     {% endif %}
 
-    {# CARD 4: GEMOS #}
+    {# CARD 3: GEMOS #}
     {# Usa os padrões (bg_color='white') #}
     {% if 'gemos' in cartoes_permitidos %}
         {{ option(
