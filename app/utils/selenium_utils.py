@@ -782,8 +782,44 @@ def remove_implicit_wait_for(driver: webdriver, f: callable, *args, **kwargs) ->
 
 
 def get_input(driver: webdriver, locator: tuple, retries: int = 5, delay: float = 0.25, exception: bool = True, verbose: bool = True) -> str:
+    """
+    Busca o valor de um campo input.
 
-    element = driver.find_element(*locator)
-    string_ = element.get_attribute("value")
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        locator (tuple): Localizador do elemento.
+        retries (int): Número de tentativas para clicar no elemento.
+        delay (int): Tempo de espera entre as tentativas.
+        exception (bool): Indica se uma exceção deve ser lançada em caso de erro.
+        verbose (bool): Indica se mensagens de log devem ser exibidas.
 
-    return string_
+    Returns:
+        str: Valor encontrado; ou None em casso de erros com Exceptio = False.
+    """
+    # Inicia o contador de tentativas
+    attempts = 0
+    while attempts < retries:
+        try:
+                element = driver.find_element(*locator)
+                string = element.get_attribute("value")
+        except Exception as e:
+            attempts += 1
+
+            # Aguarda o tempo de delay antes de tentar novamente
+            time.sleep(delay)
+
+            # Verifica se o número de tentativas foi excedido
+            if attempts == retries:
+                # Loga o erro
+                if verbose:
+                    logging.error(f"Não foi possível obter o valor no elemento {locator} após {retries} tentativas: " + str(e) + "\n" + traceback.format_exc())
+
+                # Lança uma exceção se a flag exception estiver ativada
+                if exception:
+                    raise
+
+                # Retorna None se o valor não foi encontrado
+                return None
+        else:
+            # Retorna o valor encontrado
+            return string
