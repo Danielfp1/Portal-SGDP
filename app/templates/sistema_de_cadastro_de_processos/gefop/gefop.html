@@ -1,0 +1,227 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<!-- CSS para padronizar o tamanho da fonte da tabela e formulário -->
+<style>
+    .container {max-width: 90%;}
+    .font-standard { font-size: 0.85rem; }
+    .table-standard td, .table-standard th { font-size: 0.82rem; }
+    .row-concluido,
+    .row-concluido > td,
+    .row-concluido > th {
+        background-color: #e9ecef !important;
+        color: #212529 !important;
+    }
+    .row-concluido td,
+    .row-concluido th {
+        border-color: rgba(33,37,41,.12) !important;
+    }
+    .row-concluido .badge {
+        background-color: #adb5bd !important;
+        color: #212529 !important;
+    }
+    .table-hover .row-concluido:hover > td,
+    .table-hover .row-concluido:hover > th {
+        background-color: #dee2e6 !important;
+    }
+</style>
+
+    <h1 class="text-center fw-bold my-3">MÓDULO GEFOP</h1>
+
+    <div class="">
+
+        <div class="card shadow border border-secondary-subtle rounded-3 h-100 mb-3"> 
+            
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                
+                <!-- 1. LADO ESQUERDO: Badge -->
+                <div style="width: 120px;">
+                    <span class="badge bg-light text-dark border font-standard" id="rowCountBadge">{{ total_consulta }} registros</span>
+                </div>
+                
+                <!-- 2. CENTRO: BARRA DE BUSCA -->
+                <div class="flex-grow-1 d-flex justify-content-center">
+                    <div style="width: 100%; max-width: 1100px;">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', **request.args) }}" method="GET">
+                            <div class="input-group input-group-sm w-100">
+
+                                <select class="form-select" name="mes" style="max-width: 80px;" id="selectMes" required onchange="this.form.submit()">
+                                    {% for m in range(1, 13) %}
+                                        <option value="{{ m }}" {{ 'selected' if m == mes }}>{{ "%02d"|format(m) }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <input type="number" class="form-control" name="ano" id="inputAno" style="max-width: 80px;" value="{{ ano }}" required onchange="this.form.submit()">
+
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+
+                                <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
+                                    <i class="bi bi-search"></i>
+                                </button>
+
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+
+                                <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
+                                    <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
+                                    <option value="novos" {{ 'selected' if status == 'novos' }}>Apenas Novos</option> <!-- NOVA OPÇÃO -->
+                                </select>
+
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                    
+                <!-- 3. LADO DIREITO: Div vazia -->
+                <div style="width: 120px;"></div>
+                
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Processo</th>
+                                <th>Ref.</th>
+                                <th>Servidor</th>
+                                <th>Cargo</th>
+                                <th class="text-center">Sobrestado</th>
+                                <th class="text-center">Tipo Aposentadoria</th>
+                                <th class="text-center">Portaria</th>
+                                <th>Data Pub.</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in processos %}
+                            <!-- CORREÇÃO DA COR DE FUNDO -->
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                                <td class="fw-bold text-dark">{{ p.processo }}</td>
+                                <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
+                                <td>
+                                    <div class="fw-bold">{{ p.servidor_nome }}</div>
+                                    <small class="text-muted">{{ p.servidor_cpf }}</small>
+                                </td>
+                                <td>
+                                    <div class="display-flex">{{ p.cargo }} [{{ p.vinculo }}]</div>
+                                </td>
+                                
+                                <td class="text-center fw-bold">
+                                    {% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}
+                                        <span class="text-danger">Sim</span>
+                                    {% else %}
+                                        Não
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-center">{{ p.classificacao }}</td>
+                                <td class="text-center">{{ p.portaria }}</td>
+                                <td>{{ p.data_publicacao }}</td>
+
+                                <!-- STATUS COLUMN -->
+                                <td class="text-center">
+                                    {% if p.status == 'enviado_goiasprev' %}
+                                        <span class="badge bg-success text-white"><i class="bi bi-check-circle me-1"></i>Concluído</span>
+                                    {% elif p.status == 'concluido' %}
+                                        <span class="badge bg-success text-white"><i class="bi bi-check-circle me-1"></i>Concluído</span>
+                                    {% elif p.status == 'calculado' %}
+                                        <span class="badge bg-primary text-white"><i class="bi bi-calculator me-1"></i>Calculado</span>
+                                    {% elif p.status == 'lancado_rhnet' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-cloud-upload me-1"></i>Lançado RHnet</span>
+                                    {% elif p.status == 'cadastrado' %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Inativado</span>
+                                    {% elif p.status == 'ja_cadastrado' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Inativado</span>
+                                    {% elif p.status == 'data_termino_preenchida' %}
+                                        <span class="badge bg-info text-white"><i class="bi bi-calendar-check me-1"></i>Data OK</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Pendente</span>
+                                    {% endif %}
+                                </td>
+
+                                <!-- ACTIONS COLUMN (AGORA COM 3 BOTÕES INTELIGENTES) -->
+                                <td class="text-center display-flex">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        
+                                        <!-- BOTÃO DE CIÊNCIA (OLHO) -->
+                                        {% if p.is_novo %}
+                                            <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        {% endif %}
+
+                                        <!-- BOTÃO 1: CALCULADO -->
+                                        <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" title="Marcar como Calculado" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado')" {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-calculator"></i>
+                                        </button>
+
+                                        <!-- BOTÃO 2: LANÇADO RHNET -->
+                                        <button type="button" class="btn btn-sm btn-warning py-0 shadow-sm" title="Marcar como Lançado RHNet" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'lancado_rhnet')" {% if p.status in ['lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-cloud-upload"></i>
+                                        </button>
+
+                                        <!-- BOTÃO 3: ENVIADO GOIASPREV -->
+                                        <button type="button" class="btn btn-sm btn-success py-0 shadow-sm" title="Marcar como Enviado GOIASPREV" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'enviado_goiasprev')" {% if p.status in ['enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                            <i class="bi bi-check-circle"></i>
+                                        </button>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="rowEmpty">
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    Nenhum processo encontrado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Paginação #}
+    {% if pages == 0 %}
+        {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.gefop_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+
+<!-- Passa os templates do banco para o JavaScript -->
+<script>
+    const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+</script>
+
+{% include 'sistema_de_cadastro_de_processos/gefop/_scripts.html' ignore missing %}
+
+{% endblock %}
+
+{% block botao_voltar %}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <i class="bi bi-arrow-left mt-1"></i>
+            <span>Voltar</span>
+        </a>
+    </div>
+{% endblock %}
