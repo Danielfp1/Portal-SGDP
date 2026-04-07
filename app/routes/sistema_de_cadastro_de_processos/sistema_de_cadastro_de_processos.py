@@ -1883,6 +1883,170 @@ def set_data_termino_lote_suspe():
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
     
+# ======================================================================
+# Página GEFOP
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gefop_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.get("status", default="todos", type=str) 
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 10,
+        "usuario_logado": usuario_logado
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+            
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/gefop.html",
+        title="Módulo GEFOP",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo
+    )
+
+# ==============================================================================
+# GEFOP: Verificar Status da Tarefa
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/verificar_status_tarefa_gefop", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def verificar_status_tarefa_gefop():
+    """
+    Rota para verificar o status da tarefa no GEFOP através da API.
+    Recebe: processo, cpf, superintendente_id, tipo_status
+    tipo_status: 'calculado', 'lancado_rhnet', 'enviado_goiasprev'
+    """
+    data = request.get_json()
+    superintendente_id = data.get("superintendente_id")
+    tipo_status = data.get("tipo_status", "calculado")  # default: calculado
+
+    api_base_url = os.getenv("API_BASE_URL")
+
+    try:
+        # Faz a chamada à API para verificar/atualizar o status da tarefa
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+            json={
+                "superintendente_id": superintendente_id,
+                "tipo_status": tipo_status,
+            }
+        )
+
+        if response.ok:
+            api_data = response.json()
+            
+            if api_data.get("status") == "success":
+                return jsonify({
+                    "status": "success",
+                    "message": api_data.get("message", "Status da tarefa atualizado com sucesso."),
+                    "data": api_data.get("data")
+                })
+            else:
+                return jsonify({
+                    "status": api_data.get("status", "error"),
+                    "message": api_data.get("message", "Erro ao verificar o status.")
+                })
+        else:
+            return jsonify({
+                "status": "error",
+                "message": f"Erro na comunicação com a API: {response.status_code}"
+            }), 500
+
+    except Exception as e:
+        registrar_log(f"Erro ao verificar status da tarefa GEFOP: {str(e)}", "error")
+        return jsonify({
+            "status": "error",
+            "message": f"Erro ao processar requisição: {str(e)}"
+        }), 500
+
 # ==============================================================================
 # GERAL
 # ==============================================================================
@@ -1961,6 +2125,35 @@ def marcar_ciencia_todos_novos_suspe():
         
         response = requests_session.post(
             f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_suspe",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gefop", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_gefop():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_gefop",
             json={
                 "mes": mes,
                 "ano": ano,
