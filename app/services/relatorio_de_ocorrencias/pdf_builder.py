@@ -25,12 +25,69 @@ GRUPOS_LABEL = {
 FONTE = "Helvetica"
 FONTE_NEGRITO = "Helvetica-Bold"
 
-def _texto(valor):
-    if valor is None:
-        return "-"
-    texto = str(valor).strip()
-    return texto if texto else "-"
+styles = getSampleStyleSheet()
+    
+secao_style = ParagraphStyle(
+    "secao_style",
+    parent=styles["Heading4"],
+    fontName=FONTE,
+    keepWithNext=False,
+    spaceAfter=2 * mm,
+)
 
+normal_style = styles["BodyText"]
+normal_style.fontSize = 8
+normal_style.leading = 10
+
+titulo_style = ParagraphStyle(
+    "titulo_style",
+    fontName = FONTE,
+    fontSize=18,
+    leading=22,
+    alignment=TA_CENTER,
+    spaceAfter=6 * mm,
+    keepWithNext = True
+)
+
+celula_style = ParagraphStyle(
+    "celula_style",
+    fontName = FONTE,
+    parent=normal_style,
+    fontSize=8,
+    leading=9,
+    wordWrap="CJK",
+    splitLongWords=True,
+)
+
+# estilo centralizado para datas
+celula_justify_center = ParagraphStyle(
+    "celula_justify_center",
+    fontName = FONTE,
+    parent=celula_style,
+    alignment=TA_CENTER,
+)
+
+sub_style = ParagraphStyle(
+        "sub_style",
+        parent=titulo_style,
+        fontSize=9,
+        spaceAfter=1 * mm,
+        keepWithNext = True
+    )
+
+def _texto(valor, justify="left"):
+    if valor is None:
+        texto = "-"
+    else:
+        texto = str(valor).strip()
+        texto = texto if texto else "-"
+
+    if justify == "center":
+        style = celula_justify_center
+    else:
+        style = celula_style
+
+    return Paragraph(texto, style)
 
 def _formatar_data_iso(data_iso):
     if not data_iso or not isinstance(data_iso, str):
@@ -52,61 +109,20 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
         # bottomMargin = 20 * mm,
     )
 
-    styles = getSampleStyleSheet()
-    
-    secao_style = ParagraphStyle(
-        "secao_style",
-        parent=styles["Heading4"],
-        fontName=FONTE,
-        keepWithNext=False,
-        spaceAfter=2 * mm,
-    )
-
-    normal_style = styles["BodyText"]
-    normal_style.fontSize = 8
-    normal_style.leading = 10
-
-    titulo_style = ParagraphStyle(
-        "titulo_style",
-        fontName = FONTE,
-        fontSize=18,
-        leading=22,
-        alignment=TA_CENTER,
-        spaceAfter=6 * mm,
-        keepWithNext = True
-    )
-
-    celula_style = ParagraphStyle(
-        "celula_style",
-        fontName = FONTE,
-        parent=normal_style,
-        fontSize=7,
-        leading=9,
-    )
-
-    # estilo centralizado para datas
-    celula_justify_center = ParagraphStyle(
-        "celula_justify_center",
-        fontName = FONTE,
-        parent=celula_style,
-        alignment=TA_CENTER,
-    )
-
     story = []
-    
                      
-    # story.append(Paragraph("Relatório de Ocorrências", titulo_sty'l'e))
+    # story.append(Paragraph("Relatório de Ocorrências", titulo_style))
     # story.append(Spacer(1, 4 * mm))
 
     cabecalho_data = [
-        ["Servidor:", _texto(cabecalho.get("nome_servidor")), "Sexo:", _texto(cabecalho.get("sexo"))],
-        ["Cargo:", _texto(cabecalho.get("cargo")), "Vinculo:", _texto(cabecalho.get("numero_vinculo"))],
-        ["Data de inicio:", _texto(cabecalho.get("data_inicio")), "Idade:", _texto(cabecalho.get("idade"))],
-        ["Tempo de servico:", _texto(cabecalho.get("tempo_de_servico")), "CPF:", _texto(cabecalho.get("cpf"))],
-        ["Periodo:", _texto(periodo), "Lotação:", "Centralizada"], 
+        ["Servidor:", _texto(cabecalho.get("nome_servidor")), "CPF:", _texto(cabecalho.get("cpf"))],
+        ["Sexo:", _texto(cabecalho.get("sexo")),"Vinculo:", _texto(cabecalho.get("numero_vinculo"))],
+        ["Cargo:", _texto(cabecalho.get("cargo")), "Data de inicio:", _texto(cabecalho.get("data_inicio"))], 
+        ["Função:", _texto(cabecalho.get("funcao")), "Idade:", _texto(cabecalho.get("idade"))],
+        ["Lotação:", _texto(cabecalho.get("lotacao")), "Tempo de serviço:", _texto(cabecalho.get("tempo_de_servico"))],
     ]
 
-    cabecalho_table = Table(cabecalho_data, colWidths=[25 * mm, 90 * mm, 20 * mm, 48 * mm])
+    cabecalho_table = Table(cabecalho_data, colWidths=[15 * mm, 112 * mm, 28 * mm, 30 * mm])
     cabecalho_table.setStyle(
         TableStyle(
             [
@@ -133,6 +149,8 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
     story.extend(bloco_inicial) 
     story.append(Spacer(1, 5 * mm))
 
+    story.append(Paragraph(f"{periodo}:", sub_style))
+
     headers = [
         "Tipo de ocorrência",
         "Data transação",
@@ -156,12 +174,12 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
         for item in itens:
             table_data.append(
                 [
-                    Paragraph(_texto(item.get("tipo_de_ocorrencia")), celula_style),
-                    Paragraph(_formatar_data_iso(item.get("data_da_transacao")), celula_justify_center),
-                    Paragraph(_formatar_data_iso(item.get("data_de_termino")), celula_justify_center),
-                    Paragraph(_formatar_data_iso(item.get("data_de_inicio")), celula_justify_center),
-                    Paragraph(_formatar_data_iso(item.get("data_de_invalidacao")), celula_justify_center),
-                    Paragraph(_texto(item.get("dados_da_invalidacao")), celula_justify_center),
+                    _texto(item.get("tipo_de_ocorrencia")),
+                    _texto(_formatar_data_iso(item.get("data_da_transacao")), "center"),
+                    _texto(_formatar_data_iso(item.get("data_de_termino")), "center"),
+                    _texto(_formatar_data_iso(item.get("data_de_inicio")), "center"),
+                    _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center"),
+                    _texto(item.get("dados_da_invalidacao"), "center"),
                 ]
             )
 
@@ -171,7 +189,6 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
                 [
                     # cabeçalhos específicos centralizados (linha 0)
                     ("ALIGN", (1, 0), (4, 0), "CENTER"),
-                    
                     ("GRID", (0, 0), (-1, -1), 0.25, colors.gray),
                     ("BACKGROUND", (0, 0), (-1, 0),  colors.lightblue),
                     ("FONTNAME", (0, 0), (-1, 0), FONTE_NEGRITO),
@@ -211,7 +228,7 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
         # --- Texto do rodapé ---
         canvas.setFont(FONTE, 8)
         canvas.drawString(doc.leftMargin, 9 * mm, "Portal SGDP")
-        canvas.drawCentredString(doc.pagesize[0] / 2, 9 * mm, "Relatório de Ocorrências - " + _texto(cabecalho.get("gerado_em")))
+        canvas.drawCentredString(doc.pagesize[0] / 2, 9 * mm, f"Relatório de Ocorrências - {cabecalho.get('gerado_em') or '-'}")
 
         # --- Logo no canto inferior direito ---
         logo_path = r"app\templates\base\login\LogoSeduc.jpg"
