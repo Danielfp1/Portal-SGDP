@@ -171,7 +171,7 @@ def gerar_pdf_ocorrencias(payload: dict) -> ResultadoGeracaoPdf:
         ocorrencias_por_grupo = {key: [] for key in GRUPOS_ORDEM}
         if total_ocorrencias_consulta >= 0:
             if total_ocorrencias_consulta == 0:
-                mensagem_ocorrencias = "Servidor(a) não possui nenhuma ocorrência"
+                mensagem_ocorrencias = "Vínculo não possui nenhuma ocorrência"
             else:
                 mensagem_ocorrencias = "Nenhuma ocorrência selecionada para o período."
         else:
