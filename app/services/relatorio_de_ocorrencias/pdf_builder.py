@@ -98,7 +98,7 @@ def _formatar_data_iso(data_iso):
     return data_iso
 
 
-def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
+def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, mensagem_ocorrencias=None):
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -150,6 +150,11 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo):
     story.append(Spacer(1, 5 * mm))
 
     story.append(Paragraph(f"{periodo}:", sub_style))
+
+    total_ocorrencias = sum(len(ocorrencias_por_grupo.get(g) or []) for g in GRUPOS_ORDEM)
+    if total_ocorrencias == 0 and mensagem_ocorrencias:
+        story.append(Spacer(1, 3 * mm))
+        story.append(_texto(mensagem_ocorrencias, "center"))
 
     headers = [
         "Tipo de ocorrência",

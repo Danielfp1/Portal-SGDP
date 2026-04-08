@@ -26,43 +26,6 @@ from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import mock_pdf
 
 relatorio_de_ocorrencias_blueprint = Blueprint("relatorio_de_ocorrencias", __name__)
 
-GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "outro"]
-
-
-def _response_json(response):
-    try:
-        return response.json()
-    except Exception:
-        return {}
-
-
-def _safe_int(value, default=-1):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _parse_date_flex(value):
-    if not value:
-        return None
-    if isinstance(value, date):
-        return value
-
-    texto = str(value).strip()
-    formatos = ("%d/%m/%Y", "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S")
-    for fmt in formatos:
-        try:
-            return datetime.strptime(texto[:19], fmt).date()
-        except ValueError:
-            continue
-    return None
-
-
-def _format_date_br(value):
-    data = _parse_date_flex(value)
-    return data.strftime("%d/%m/%Y") if data else "-"
-
 
 def _get_payload():
     if request.is_json:
@@ -76,84 +39,6 @@ def _get_payload():
             return {}
     return {}
 
-
-def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
-    vinculos_data = dados_servidor or {}
-
-    if vinculos_data.get("status") != "success":
-        raise ValueError("Falha ao buscar dados do servidor para montar o cabeçalho do PDF.")
-
-    servidor_obj = vinculos_data.get("dados_do_servidor")
-    vinculos = vinculos_data.get("vinculos")
-
-    if not isinstance(servidor_obj, dict):
-        raise ValueError("Servidor não encontrado para o CPF informado.")
-    if not isinstance(vinculos, list):
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos' ausente ou inválido.")
-
-    vinculo_match = next((v for v in vinculos if str(v.get("vinculo_id")) == str(vinculo_id)), None)
-    if not isinstance(vinculo_match, dict):
-        raise ValueError("Vínculo informado não foi encontrado para o CPF informado.")
-
-    nome_servidor = servidor_obj.get("nome")
-    if not nome_servidor:
-        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.nome' ausente.")
-
-    sexo_raw = servidor_obj.get("sexo")
-    if sexo_raw == "M":
-        sexo = "Masculino"
-    elif sexo_raw == "F":
-        sexo = "Feminino"
-    elif isinstance(sexo_raw, str) and sexo_raw.strip():
-        sexo = str(sexo_raw)
-    else:
-        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.sexo' ausente.")
-
-    idade = servidor_obj.get("idade")
-    if idade is None:
-        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.idade' ausente.")
-
-    cpf = servidor_obj.get("cpf")
-    if not cpf:
-        raise ValueError("Resposta inválida da API de servidor: campo 'dados_do_servidor.cpf' ausente.")
-
-    cargo = vinculo_match.get("nome_cargo")
-    if not cargo:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.nome_cargo' ausente.")
-
-    numero_vinculo = vinculo_match.get("vinculo_num")
-    if numero_vinculo in (None, ""):
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.vinculo_num' ausente.")
-
-    data_inicio = vinculo_match.get("data_inicio")
-    if not data_inicio:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.data_inicio' ausente.")
-
-    tempo_servico = vinculo_match.get("tempo_de_servico")
-    if not tempo_servico:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.tempo_de_servico' ausente.")
-    
-    lotacao = vinculo_match.get("lotacao")
-    if not lotacao:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.lotacao' ausente.")
-    
-    funcao = vinculo_match.get("funcao")
-    if not funcao:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.funcao' ausente.")
-
-    return {
-        "nome_servidor": nome_servidor,
-        "sexo": sexo,
-        "cargo": cargo,
-        "numero_vinculo": numero_vinculo,
-        "data_inicio": _format_date_br(data_inicio),
-        "idade": idade,
-        "tempo_de_servico": tempo_servico,
-        "cpf": cpf,
-        "gerado_em": f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
-        "lotacao": lotacao,
-        "funcao": funcao,
-    }
 
 ################################################################################################################################################################################################
 # Rotas
