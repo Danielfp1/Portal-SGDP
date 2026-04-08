@@ -4,18 +4,20 @@
 
 # Imports de terceiros
 import json
-from datetime import date, datetime
 from io import BytesIO
 
 from flask import Blueprint, jsonify, request, render_template, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
+from app.services.relatorio_de_ocorrencias.gerar_relatorio_ocorrencias_pdf_service import (
+    gerar_pdf_ocorrencias as gerar_pdf_ocorrencias_service,
+)
 from app.services.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
     buscar_dados_do_servidor_api,
     buscar_ocorrencias_api
 )
-from app.services.relatorio_de_ocorrencias.pdf_builder import build_relatorio_ocorrencias_pdf
+from app.services.relatorio_de_ocorrencias.pdf_builder import GRUPOS_ORDEM, build_relatorio_ocorrencias_pdf
 from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import mock_pdf
 
 ################################################################################################################################################################################################
@@ -265,75 +267,16 @@ def buscar_ocorrencias():
 @login_requerido()
 @acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
 def gerar_pdf_ocorrencias():
-    payload = _get_payload()
-    cpf = (payload.get("cpf") or "").strip()
-    vinculo_id = payload.get("vinculo_id")
-    data_inicio = payload.get("data_inicio")
-    data_fim = payload.get("data_fim")
-    ocorrencias_selecionadas = payload.get("ocorrencias_selecionadas") or []
-
-    if not cpf or not vinculo_id or not data_inicio or not data_fim:
-        return jsonify({"status": "error", "message": "Dados obrigatórios não informados."}), 400
-
-    if not isinstance(ocorrencias_selecionadas, list) or not ocorrencias_selecionadas:
-        return jsonify({"status": "error", "message": "Selecione ao menos uma ocorrência."}), 400
-
-    selected_map = {}
-    for item in ocorrencias_selecionadas:
-        try:
-            oid = int(item.get("id"))
-        except (TypeError, ValueError, AttributeError):
-            continue
-        if oid <= 0:
-            continue
-        selected_map[oid] = item.get("tipo_de_ocorrencia_grupo")
-
-    if not selected_map:
-        return jsonify({"status": "error", "message": "Nenhuma ocorrência válida selecionada."}), 400
-
-    ocorrencias_resp = buscar_ocorrencias_api(vinculo_id, data_inicio, data_fim)
-    ocorrencias_data = _response_json(ocorrencias_resp)
-
-    if ocorrencias_resp.status_code >= 400 or ocorrencias_data.get("status") != "success":
-        msg = ocorrencias_data.get("message") or "Erro ao buscar ocorrências para o relatório."
-        return jsonify({"status": "error", "message": msg}), 400
-
-    ocorrencias_api = ocorrencias_data.get("data") or []
-    ocorrencias_filtradas = [o for o in ocorrencias_api if _safe_int(o.get("id", -1)) in selected_map]
-
-    if not ocorrencias_filtradas:
-        return jsonify({"status": "error", "message": "As ocorrências selecionadas não foram encontradas na consulta atual."}), 400
-
-    ocorrencias_por_grupo = {key: [] for key in GRUPOS_ORDEM}
-    for ocorrencia in ocorrencias_filtradas:
-        oid = _safe_int(ocorrencia.get("id"))
-        grupo = selected_map.get(oid) or ocorrencia.get("tipo_de_ocorrencia_grupo") or "outro"
-        if grupo not in ocorrencias_por_grupo:
-            grupo = "outro"
-        ocorrencias_por_grupo[grupo].append(ocorrencia)
-
-    vinculos_resp = buscar_dados_do_servidor_api(cpf)
-    vinculos_data = _response_json(vinculos_resp)
-    if vinculos_resp.status_code >= 400 or vinculos_data.get("status") != "success":
-        msg = vinculos_data.get("message") or "Erro ao buscar dados do servidor para o relatório."
-        return jsonify({"status": "error", "message": msg}), 400
-
-    try:
-        cabecalho = _montar_cabecalho_servidor(vinculo_id=vinculo_id, dados_servidor=vinculos_data)
-    except ValueError as exc:
-        return jsonify({"status": "error", "message": str(exc)}), 400
-
-    periodo = f"{_format_date_br(data_inicio)} a {_format_date_br(data_fim)}"
-    pdf_bytes = build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo)
-
-    file_name = f"relatorio_ocorrencias_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+    resultado = gerar_pdf_ocorrencias_service(_get_payload())
+    if not resultado.ok:
+        return jsonify(resultado.erro_body), resultado.status_code
     response = send_file(
-        BytesIO(pdf_bytes),
+        BytesIO(resultado.pdf_bytes),
         mimetype="application/pdf",
         as_attachment=False,
-        download_name=file_name,
+        download_name=resultado.filename,
     )
-    response.headers["Content-Disposition"] = f'inline; filename="{file_name}"'
+    response.headers["Content-Disposition"] = f'inline; filename="{resultado.filename}"'
     return response
 
 @relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local", methods=["GET"])
