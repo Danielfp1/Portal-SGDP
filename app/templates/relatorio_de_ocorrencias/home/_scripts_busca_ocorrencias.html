@@ -264,7 +264,7 @@
         });
 
         if (btnFazerRelatorioModal) {
-            btnFazerRelatorioModal.addEventListener('click', function() {
+            btnFazerRelatorioModal.addEventListener('click', async function() {
                 const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
                 const vinculoId = selectedOption ? selectedOption.getAttribute('data-vinculo-id') : null;
                 if (!vinculoId) {
@@ -296,21 +296,51 @@
                     total_ocorrencias_consulta: getCheckboxesModal().length,
                 };
 
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '{{ url_for("relatorio_de_ocorrencias.gerar_pdf_ocorrencias") }}';
-                form.target = '_blank';
-                form.style.display = 'none';
+                const pdfUrl = '{{ url_for("relatorio_de_ocorrencias.gerar_pdf_ocorrencias") }}';
+                const prevDisabled = btnFazerRelatorioModal.disabled;
+                btnFazerRelatorioModal.disabled = true;
+                try {
+                    const response = await fetch(pdfUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        credentials: 'same-origin',
+                    });
+                    const ct = (response.headers.get('content-type') || '').toLowerCase();
 
-                const payloadInput = document.createElement('input');
-                payloadInput.type = 'hidden';
-                payloadInput.name = 'payload_json';
-                payloadInput.value = JSON.stringify(payload);
-                form.appendChild(payloadInput);
+                    if (response.ok && ct.includes('application/pdf')) {
+                        const blob = await response.blob();
+                        const objectUrl = URL.createObjectURL(blob);
+                        const win = window.open(objectUrl, '_blank');
+                        if (!win) {
+                            alert('O navegador bloqueou o pop-up. Permita pop-ups para visualizar o PDF.');
+                        }
+                        setTimeout(function() {
+                            URL.revokeObjectURL(objectUrl);
+                        }, 60000);
+                        return;
+                    }
 
-                document.body.appendChild(form);
-                form.submit();
-                form.remove();
+                    if (!response.ok) {
+                        const text = await response.text();
+                        let errMsg = 'Erro ao gerar o relatório.';
+                        try {
+                            const errJson = JSON.parse(text);
+                            if (errJson && errJson.message) errMsg = errJson.message;
+                        } catch (e) {
+                            if (text && text.trim()) errMsg = text.trim().slice(0, 500);
+                        }
+                        alert(errMsg);
+                        return;
+                    }
+
+                    await response.text();
+                    alert('Resposta inesperada do servidor ao gerar o relatório.');
+                } catch (e) {
+                    alert('Erro de rede ao gerar o relatório.');
+                } finally {
+                    btnFazerRelatorioModal.disabled = prevDisabled;
+                }
             });
         }
 
