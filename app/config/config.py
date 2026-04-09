@@ -98,6 +98,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
+    app.config['Relatório de Ocorrências'] = 'Beta 0.1.0'
 
 
 def configure_blueprints(app) -> None:
