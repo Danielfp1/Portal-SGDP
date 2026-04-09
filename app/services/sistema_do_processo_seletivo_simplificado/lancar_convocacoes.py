@@ -504,3 +504,173 @@ def publica_convocacao_emergencial(disciplina: str, municipio: str, lotacao: str
     except Exception as e:
         
         return {"status": "error", "message": f"Erro ao gerar a convocação: {str(e)}"}
+    
+def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, lotacao: str, carga_horaria: int, turno: str, motivo: str, qtd_meses: str):
+    try:
+        ch_dict = {
+            15: 20.0,
+            16: 21.33,
+            17: 22.67,
+            18: 24.0,
+            19: 25.33,
+            20: 26.67,
+            21: 28.0,
+            22: 29.33,
+            23: 30.67,
+            24: 32.0,
+            25: 33.33,
+            26: 34.67,
+            27: 36.0,
+            28: 37.33,
+            29: 38.67,
+            30: 40.0
+        }
+
+        # Busca as datas que vão compor o corpo do texto
+        publicacao = datetime.now().date().strftime("%d/%m/%Y")
+        encerramento = adiciona_dias_uteis(datetime.now(), 2)
+        encerramento = encerramento.strftime('%d/%m/%Y')
+
+        # Faz login no site
+        driver = faz_login_wp()
+
+        # Busca a regional no banco
+        response = requests_session.post(f"{os.getenv('API_BASE_URL')}/api/sistema_do_processo_seletivo_simplificado/buscar_regional_convocacao", json={"municipio": municipio})
+        data = response.json()
+
+        if data["status"] == "error":
+            raise Exception("Não foi possivel buscar a regional.")
+
+        regional = unicodedata.normalize('NFD', data['regional']).encode('ascii', 'ignore').decode('utf-8')
+        email = data['email_afim']
+        municipioo = data['municipio']
+        regional_link = regional.replace(" ", "-")
+        link = f"https://goias.gov.br/educacao/{regional_link}"
+        time.sleep(1)
+        
+        # Trata a regional para o caso de ser a CRE-GOIAS
+        if link == f"https://goias.gov.br/educacao/CRE-GOIAS":
+            link = f"https://goias.gov.br/educacao/cre-cidade-de-goias"
+            
+        # Trata a regional para o caso de ser a CRE-SAO-L-M-BELOS
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-L.-M.-BELOS":
+            link = f"https://goias.gov.br/educacao/cre-sao-luis-de-montes-belos"
+        
+        # Trata a regional para o caso de ser a CRE-SAO-M-ARAGUAIA
+        if link == f"https://goias.gov.br/educacao/CRE-SAO-M.-ARAGUAIA":
+            link = f"https://goias.gov.br/educacao/cre-sao-miguel-do-araguaia"
+
+        # Trata a regional para o caso de ser a CRE-AGUAS-LINDAS
+        if link == f"https://goias.gov.br/educacao/CRE-AGUAS-LINDAS":
+            link = f"https://goias.gov.br/educacao/cre-aguas-lindas-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-APARECIDA
+        if link == f"https://goias.gov.br/educacao/CRE-APARECIDA":
+            link = f"https://goias.gov.br/educacao/cre-aparecida-de-goiania"
+
+        # Trata a regional para o caso de ser a CRE-PLANALTINA
+        if link == f"https://goias.gov.br/educacao/CRE-PLANALTINA":
+            link = f"https://goias.gov.br/educacao/cre-planaltina-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-SANTA-HELENA
+        if link == f"https://goias.gov.br/educacao/CRE-SANTA-HELENA":
+            link = f"https://goias.gov.br/educacao/cre-santa-helena-de-goias"
+        
+        # Trata a regional para o caso de ser a CRE-PALMEIRAS
+        if link == f"https://goias.gov.br/educacao/CRE-PALMEIRAS":
+            link = f"https://goias.gov.br/educacao/cre-palmeiras-de-goias"
+
+        # Acessa a página de convocação da regional
+        driver.get(link)
+
+        regional = regional.replace("CRE-", "")
+        
+        # Fecha o aviso de cookies
+        botao_cookies = find(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=1, exception=False, verbose=False)
+        if botao_cookies:
+            click(driver=driver, locator=(By.CSS_SELECTOR, "button.cky-btn-accept"), retries=3, exception=False, verbose=False)
+
+        # Recarrega a página até conseguir clicar no botão de editar pq as vezes demora pra contabilizar o login  
+        driver.implicitly_wait(0.5)
+        tentativas = 0
+        for i in range(4):
+        
+            # Tenta clicar no botão de editar post
+            resultado = remove_implicit_wait_for(driver, click, driver, (By.XPATH, "//a[contains(@class, 'ab-item') and text()='Editar post']"), retries=5, verbose=False, exception=False)
+            if resultado:
+                break
+
+            # Se não conseguiu clicar no botão de editar post, tenta novamente
+            else:
+
+                # Incrementa o contador
+                tentativas += 1
+
+                # Recarrega a página
+                driver.refresh()
+
+        # Se não conseguiu clicar no botão de editar post após 3 tentativas, encerra o navegador
+        if tentativas == 4:
+            try:
+                driver.quit()
+            except:
+                pass
+        
+        # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
+        with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\COMUNICADO_EMERGENCIAL.html", "r", encoding="utf-8") as f:
+            html_content = f.read()
+        html_content = html_content.replace("@carga_horaria_aulas@", str(carga_horaria))
+        html_content = html_content.replace("@carga_horaria@", str(ch_dict[int(carga_horaria)]))
+        html_content = html_content.replace("@turno@", turno)
+        
+        # Caso seja déficit remove a frase contendo o tempo
+        if motivo == "Déficit": 
+            html_content = html_content.replace(" pelo período de, aproximadamente, @qtd_meses@ meses", "")
+
+        # Faz a troca dos placeholders
+        html_content = html_content.replace("@motivo@", motivo)
+        html_content = html_content.replace("@qtd_meses@", str(qtd_meses))
+        html_content = html_content.replace("@regional@", regional)
+        html_content = html_content.replace("@disciplina@", disciplina)
+        html_content = html_content.replace("@municipio@", municipioo)
+        html_content = html_content.replace("@email_afim@", email)
+        html_content = html_content.replace("@lotacao@", lotacao)
+        html_content = html_content.replace("@dia_publicacao@", publicacao)
+        html_content = html_content.replace("@dia_encerramento@", encerramento)
+
+        titulos = driver.find_elements(By.TAG_NAME, "h3")
+        if not titulos:
+            titulos = driver.find_elements(By.TAG_NAME, "h2")
+            
+        titulos[0].click()
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Ver']"))
+        click_on_invisible_element(driver, (By.XPATH, "//*[text()='Código-fonte']"))
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto = driver.find_elements(By.TAG_NAME, "textarea")
+        caixasTexto[-1].click()
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(Keys.ENTER)
+        caixasTexto[-1].send_keys(Keys.PAGE_UP)
+        caixasTexto[-1].send_keys(html_content)
+        click(driver, (By.XPATH, "//*[text()='OK']"))
+
+        # Espera o elemento que informa o sucesso do post ser renderizado para poder fechar o navegador
+        while len(driver.find_elements(By.XPATH,'//div[contains(., "Post atualizado.")]'))==0:
+
+            try:
+                # Clica no botão de publicar
+                click(driver, (By.XPATH, "//button[contains(@class, 'editor-post-publish-button__button')]"), verbose=False)
+
+            except:
+                # Tenta fechar a popup de autenticação
+                if len(driver.find_elements(By.CSS_SELECTOR, 'button.wp-auth-check-close')) > 0:
+                    click(driver, (By.CSS_SELECTOR, 'button.wp-auth-check-close'), retries=1, exception=False, verbose=False)
+
+        # Aguarda 2 segundos para possibilitar verificação manual do sucesso da publicação
+        time.sleep(2)
+        driver.quit()
+        return {"status": "success", "message": "Convocação emergencial publicada com sucesso.", "link": link}
+    
+    except Exception as e:
+        
+        return {"status": "error", "message": f"Erro ao gerar a convocação: {str(e)}"}
