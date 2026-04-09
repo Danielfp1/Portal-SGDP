@@ -54,7 +54,7 @@
                                     <option value="cadastrado" {{ 'selected' if status == 'cadastrado' }}>Inativados</option>
                                     <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Inativados</option>
                                 </select>
-
+                                
                                 <!-- NOVOS BOTÕES DE LOTE -->
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white" id="btnExecutarTodosData" title="Preencher Data Término em Lote" {% if status == 'data_termino_preenchida' or status == 'cadastrado' or status == 'ja_cadastrado' %}disabled{% endif %}>
                                     <i class="bi bi-calendar-date me-1"></i> Lote: Data
@@ -64,6 +64,7 @@
                                     <i class="bi bi-robot me-1"></i> Lote: Inativar
                                 </button>
 
+                                <!-- CORRIGIDO: Mostra apenas se realmente houver processo novo -->
                                 {% if tem_processo_novo %}
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
                                     <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
@@ -100,7 +101,7 @@
                         <tbody>
                             {% for p in processos %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo or p.status == 'novos' %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -141,7 +142,7 @@
                                     <div class="d-flex justify-content-center gap-1">
                                         
                                         <!-- BOTÃO DE CIÊNCIA (OLHO) -->
-                                        {% if p.is_novo %}
+                                        {% if p.is_novo or p.status == 'novos' %}
                                             <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
