@@ -201,9 +201,10 @@
         </div>
     </div>
 
+    
     {# Paginação #}
     {% if pages == 0 %}
-        {% set pages = 1 %}
+    {% set pages = 1 %}
     {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
@@ -216,7 +217,14 @@
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
-
+    
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
 <!-- Passa os templates do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
@@ -224,13 +232,4 @@
 
 {% include 'sistema_de_cadastro_de_processos/suspe/_scripts.html' ignore missing %}
 
-{% endblock %}
-
-{% block botao_voltar %}
-    <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <i class="bi bi-arrow-left mt-1"></i>
-            <span>Voltar</span>
-        </a>
-    </div>
 {% endblock %}
