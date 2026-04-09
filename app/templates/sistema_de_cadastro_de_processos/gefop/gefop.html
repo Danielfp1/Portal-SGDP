@@ -64,10 +64,51 @@
                                     <i class="bi bi-x-lg"></i>
                                 </button>
 
-                                <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
-                                    <option value="todos" {{ 'selected' if status == 'todos' }}>Todos Status</option>
-                                    <option value="novos" {{ 'selected' if status == 'novos' }}>Apenas Novos</option> <!-- NOVA OPÇÃO -->
-                                </select>
+                                <!-- CUSTOM MULTI-SELECT DROPDOWN -->
+                                <div class="dropdown">
+                                    <button class="form-select text-start" type="button" id="dropdownStatus" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" style="width: 180px; background-color: white;">
+                                        Filtros de Status
+                                    </button>
+                                    <ul class="dropdown-menu p-2 shadow" aria-labelledby="dropdownStatus" style="min-width: 220px; max-height: 400px; overflow-y: auto;">
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="todos" id="statusTodos" {% if 'todos' in status or not status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusTodos">Todos Status</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="novos" id="statusNovos" {% if 'novos' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100 fw-bold text-info" for="statusNovos">Apenas Novos</label>
+                                            </div>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="pendentes" id="statusPendentes" {% if 'pendentes' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusPendentes">Pendentes</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="calculado" id="statusCalculado" {% if 'calculado' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusCalculado">Calculado</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="lancado_rhnet" id="statusLancado" {% if 'lancado_rhnet' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusLancado">Lançado RHnet</label>
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="form-check">
+                                                <input class="form-check-input status-filtro-cb" type="checkbox" name="status" value="enviado_goiasprev" id="statusEnviado" {% if 'enviado_goiasprev' in status %}checked{% endif %}>
+                                                <label class="form-check-label w-100" for="statusEnviado">Enviado Goiasprev</label>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
 
                                 {% if tem_processo_novo %}
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
@@ -140,12 +181,6 @@
                                         <span class="badge bg-primary text-white"><i class="bi bi-calculator me-1"></i>Calculado</span>
                                     {% elif p.status == 'lancado_rhnet' %}
                                         <span class="badge bg-warning text-dark"><i class="bi bi-cloud-upload me-1"></i>Lançado RHnet</span>
-                                    {% elif p.status == 'cadastrado' %}
-                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Inativado</span>
-                                    {% elif p.status == 'ja_cadastrado' %}
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Inativado</span>
-                                    {% elif p.status == 'data_termino_preenchida' %}
-                                        <span class="badge bg-info text-white"><i class="bi bi-calendar-check me-1"></i>Data OK</span>
                                     {% else %}
                                         <span class="badge bg-secondary">Pendente</span>
                                     {% endif %}
@@ -210,6 +245,14 @@
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+
 <!-- Passa os templates do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
@@ -217,13 +260,4 @@
 
 {% include 'sistema_de_cadastro_de_processos/gefop/_scripts.html' ignore missing %}
 
-{% endblock %}
-
-{% block botao_voltar %}
-    <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <i class="bi bi-arrow-left mt-1"></i>
-            <span>Voltar</span>
-        </a>
-    </div>
 {% endblock %}

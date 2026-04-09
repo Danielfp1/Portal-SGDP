@@ -1362,7 +1362,8 @@ def gemos_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
@@ -1635,7 +1636,8 @@ def suspe_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
@@ -1922,7 +1924,9 @@ def gefop_page():
     query = request.args.get("query", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
     usuario = request.args.get("usuario", default=0, type=int)
-    status = request.args.get("status", default="todos", type=str) 
+    status = request.args.getlist("status")
+    if not status:
+        status = ["todos"]
 
     # Monta o payload para enviar para a API
     payload = {
@@ -1996,7 +2000,8 @@ def gefop_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 # ==============================================================================
