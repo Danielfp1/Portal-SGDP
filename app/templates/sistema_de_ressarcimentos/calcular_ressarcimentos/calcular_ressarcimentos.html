@@ -11,67 +11,85 @@
     <div class="container d-flex justify-content-between align-items-center">
         <div>
             <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2>
-            <small class="text-muted">Área </small>
+            <small class="text-muted">Verificar valores </small>
         </div>
     </div>
 </div>
 
 <!-- CONTEÚDO PRINCIPAL (SEU CÓDIGO ORIGINAL) -->
-<div class="container py-4">
+<div class="container py-0">
   <div class="row">
     <!-- Columna da esquerda - Dados Cessão -->
     <div class="col-md-4">
       <div class="card shadow-sm rounded-4 mb-4 h-100">
         <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
         <div class="card-body">
+
           <!-- Linha SELECT Nome | CPF -->
           <div class="row g-3 mb-3">
-            <div class="col-8">
+            <div class="col-12">
               <div class="form-floating">
                 <select class="form-select" id="selectNome">
                   <option value="">Selecione o Nome</option>
-                  {% for processo in processos %}
-                    <option value="{{ processo.id }}">{{ processo.nome }} - {{ processo.data_inicio_cessao }}</option>
-                  {% endfor %}
                 </select>
-                <label for="visualizarNome">Nome</label>
+                <label for="selectNome">Nome</label>
               </div>
             </div>
-            <div class="col-md-4">
-              <div class="form-floating">
-                <select class="form-select" id="selectCpf">
-                  <option value="">Selecione o CPF</option>
-                  {% for processo in processos %}
-                  <option value="{{ processo.id }}">{{ processo.cpf }} - {{ processo.data_inicio_cessao }}</option>
-                  {% endfor %}
-                </select>
-                <label for="visualizarCpf">CPF</label>
+  
+             <!-- ANO (direita) -->
+              <div class="col-md-3">
+                <div class="form-floating">
+                  <select class="form-select" id="selectAno"  disabled>
+                    <option value="">Selecione o ano</option>
+                  </select>
+                  <label for="selectAno">Ano</label>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <div class="form-floating">
+                  <select class="form-select" id="selectVinculo" disabled>
+                    <option value="">Selec. vínculo</option>
+                  </select>
+                  <label for="selectVinculo">Vínculo</label>
+                </div>
+              </div>
+
+             <!-- CPF (esquerda) -->
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="inputCpf" name="inputCpf" disabled>
+                  <label for="inputCpf">CPF</label>
+                </div>
+              </div>
+              
+              <!-- Linha Cargo Interno -->
+              <div class="row g-2 mb-1">
+                <div class="col-md-12">
+                  <div class="form-floating">
+                    <input type="text" class="form-control" id="visualizarCargoInternoCadastro" placeholder="Cargo Interno" disabled>
+                    <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <!-- Linha Cargo Interno -->
-          <div class="row g-3 mb-3">
-            <div class="col-md-12">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarCargoInternoCadastro" placeholder="Cargo Interno" disabled>
-                <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
-              </div>
-            </div>
-          </div>
+
           <!-- Data Início | Data Fim | N° Processo -->
           <div class="row g-3 mb-3">
             <div class="col-md-4">
               <div class="form-floating">
-                <input type="text" class="form-control" id="selectDataInicio" disabled>
+                <input type="date" class="form-control" id="selectDataInicio" disabled>
                 <label for="selectDataInicio">Data Início</label>
               </div>
             </div>
+
             <div class="col-md-4">
               <div class="form-floating">
-                <input type="text" class="form-control" id="selectDataFim" disabled>
+                <input type="date" class="form-control" id="selectDataFim" disabled>
                 <label for="selectDataFim">Data Fim</label>
               </div>
             </div>
+
             <div class="col-md-4">
               <div class="form-floating">
                 <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
@@ -79,6 +97,7 @@
               </div>
             </div>
           </div>
+
           <!-- Linha Proc. Ressarcimento | Origem -->
           <div class="row g-3 mb-3">
             <div class="col-md-4">
@@ -87,6 +106,7 @@
                 <label for="visualizarNumeroRessarcimento">Proc. Ressarcimento</label>
               </div>
             </div>
+
             <div class="col-md-8">
               <div class="form-floating">
                 <input type="text" class="form-control" id="visualizarOrigem" disabled>
@@ -94,14 +114,16 @@
               </div>
             </div>
           </div>
+
           <!-- Linha N° Portaria | Cessionário-->
           <div class="row g-3 mb-3">
             <div class="col-md-4">
               <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarNumero" disabled>
-                <label for="visualizarNumero">Nº Portaria</label>
+                <input type="number" class="form-control" id="visualizarNumPortaria" disabled>
+                <label for="visualizarNumPortaria">Nº Portaria</label>
               </div>
             </div>
+
             <div class="col-md-8">
               <div class="form-floating">
                 <input type="text" class="form-control" id="visualizarCessionario" disabled>
@@ -109,6 +131,7 @@
               </div>
             </div>
           </div>
+
           <!-- Linha Tipo de Diploma | Observação -->
           <div class="row g-3">
             <div class="col-md-4">
@@ -123,11 +146,21 @@
                 <label for="visualizarDiplomaLegal">Tipo de diploma</label>
               </div>
             </div>
+            
             <div class="col-md-8">
               <div class="form-floating">
                 <textarea class="form-control" id="visualizarObservacao" rows="3" disabled></textarea>
                 <label for="visualizarObservacao">Observação</label>
               </div>
+            </div>
+            <div class="d-flex justify-content-end mt-2">
+             <button type="button" id="btnAtualizar" class="btn btn-sm" style="background-color:#0d6efd; color:white; transition:0.2s;"
+                
+                onmouseover="this.style.transform='scale(1.08)'"
+                onmouseout="this.style.transform='scale(1)'"
+              >
+                Atualizar Proc. Ressarcimento
+              </button>
             </div>
           </div>
         </div>
@@ -139,69 +172,83 @@
       <div class="card shadow-sm rounded-4 mb-4 h-100">
         <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
         <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-1">
+          <div class="row g-1">
+            <!-- <div class="col-md-1">
               <div class="form-floating">
-                <input type="text" class="form-control" id="valorButtonData" placeholder="Button Data">
-                <label for="valorButtonData"></label>
+                <button type="button" id="valorButtonData" class="btn btn-primary w-200">
+                  Ver
+                </button>
+              </div>
+            </div> -->
+            <!-- Cabeçalho (opcional, mas recomendado) -->
+            <div class="d-flex fw-medium mb-2 border-bottom pb-1">
+
+              <div style="width: 80px;" class="text-center">Referencia</div>
+              <div style="width: 150px;" class="text-end">Bruto</div>
+              <div style="width: 150px;" class="text-end">Férias</div>
+              <div style="width: 120px;" class="text-end">13°</div>
+              <div style="width: 120px;" class="text-end">Patronal</div>
+              <div style="width: 120px;" class="text-end">Total</div>
+              <div style="width: 150px;" class="text-center">Observação</div>
+              <div style="width: 150px;" class="text-center">Data pagamento</div>
+              <div style="width: 110px;" class="text-center">Ver</div>
+
+            </div>
+
+            <!-- container dinâmico -->
+            <div id="containerExibir" class="mt-2"></div>
+
+            <div class="d-flex justify-content-between align-items-center">
+
+              <!-- Lado esquerdo -->
+              <div class="d-flex gap-2">
+                <button type="button" id="btnRelatorioProventos" class="btn btn-sm btn-success"
+                  style="transition:0.2s"
+                  onmouseover="this.style.transform='scale(1.05)'"
+                  onmouseout="this.style.transform='scale(1)'">
+                  Relatório Proventos
+                </button>
+
+                <button type="button" id="btnRelatorioDescontos" class="btn btn-sm btn-warning"
+                  style="transition:0.2s"
+                  onmouseover="this.style.transform='scale(1.05)'"
+                  onmouseout="this.style.transform='scale(1)'">
+                  Relatório Descontos
+                </button>
+              </div>
+
+              <!-- Lado direito -->
+              <button type="button" id="btnCalcular" class="btn btn-sm btn-primary"
+                style="transition:0.2s"
+                onmouseover="this.style.transform='scale(1.05)'"
+                onmouseout="this.style.transform='scale(1)'">
+                Calcular Valores
+              </button>
+            </div>
+            <div class="modal fade" id="modalPdf" tabindex="-1">
+              <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content">
+
+                  <div class="modal-header">
+                    <h5 class="modal-title">Pré-visualização do Relatório</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+
+                  <!-- <div class="modal-body p-0" style="height:80vh;">
+                    <iframe id="pdfFrame"
+                            style="width:100%; height:100%; border:none;">
+                    </iframe>
+                  </div> -->
+
+                </div>
               </div>
             </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorData" placeholder="Valor Data">
-                <label for="valorData">Data</label>
-              </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorBruto" placeholder="Valor Bruto">
-                <label for="valorBruto">Bruto</label>
-              </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorFérias" placeholder="Valor Férias">
-                <label for="valorFérias">Férias</label>
-              </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valor13" placeholder="Valor 13°">
-                <label for="valor13">13°</label>
-              </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorPatronal" placeholder="Valor Patronal">
-                <label for="valorPatronal">Patronal</label>
-              </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorTotal" placeholder="Valor Total">
-                <label for="valorTotal">Total</label>
-              </div>
-            </div>
-            <div class="col-md-3">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorTotalFinal" placeholder="Valor Total Final">
-                <label for="valorTotalFinal"></label>
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorDataPagamento" placeholder="Data Pagamento">
-                <label for="valorDataPagamento">Data Pagamento</label>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>  <!-- Fim da coluna direita -->
-    
   </div>  <!-- Fim da linha -->
 </div>  <!-- Fim do container -->
 
-{% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scriptS.html' %}
+{% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scripts.html' %}
 
 {% endblock %}

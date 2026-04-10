@@ -37,5 +37,6 @@ class Query_filters(FlaskForm):
     )
 
 
-class visualizar_cessao(FlaskForm):
-    pass
+# class visualizar_cessao(FlaskForm):
+#    pass
+

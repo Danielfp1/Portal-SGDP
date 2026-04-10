@@ -3,16 +3,16 @@
 
 <style>.container {max-width: 80%;}</style>
 
-<!-- <div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
-    <div class="container d-flex justify-content-between align-items-center">
+<div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
+    <div class="container-fluid px-2 d-flex justify-content-between align-items-center">
         <div>
-            <h2 class="fw-bold text-dark mb-1">CADASTRAR SERVIDOR</h2>
-            <small class="text-muted">Área </small>
+            <h2 class="fw-bold text-dark mb-1">Cadastro de Cessão</h2>
+            <small class="text-muted">Registro de cessão de servidor entre órgãos</small>
         </div>
     </div>
-</div> -->
+</div>
 
-<h1 class="text-center fw-bold  mb-4 mt-4">CADASTRAR SERVIDORR</h1>
+<!-- <h1 class="text-center fw-bold  mb-4 mt-4">CADASTRAR SERVIDORR</h1> -->
 <div>
     <!-- <form method="POST" action="{{ url_for('sistema_de_ressarcimentos.cadastrar_cessao') }}"> -->
     <form id="formCessao">
@@ -114,12 +114,12 @@
             <!-- ================= CESSÃO ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cessao">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#cessao">
                         📄 Dados da Cessão
                     </button>
                 </h2>
 
-                <div id="cessao" class="accordion-collapse collapse">
+                <div id="cessao" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <div class="row g-3">
                             <div class="col-md-4">
@@ -187,34 +187,34 @@
             <!-- ================= DIPLOMA LEGAL ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header ">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#diploma">
-                    📜 Diploma Legal
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#diploma">
+                    📜 ato
                     </button>
                 </h2>
-                <div id="diploma" class="accordion-collapse collapse">
+                <div id="diploma" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <select class="form-select" id="selectDiplomaLegal" name="selectDiplomaLegal" required> <!--ATO-->
+                                    <select class="form-select" id="selectAto" name="selectAto" required> <!--ATO-->
                                         <option value="">Selecione</option>
                                         <option value="Decreto">Decreto</option>
                                         <option value="Despacho">Despacho</option>
                                         <option value="Ofício">Ofício</option>
                                         <option value="Portaria">Portaria</option>
                                     </select>
-                                    <label>Tipo Diploma</label>
+                                    <label>Tipo do Ato</label>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputNumeroDiploma" name="inputNumeroAto" required> <!-- Diploma-->
+                                    <input type="text" class="form-control" id="inputNumeroAto" name="inputNumeroAto" required> <!-- Diploma-->
                                     <label>Nº</label>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-floating">
-                                    <input type="date" class="form-control" id="inputDataDiploma" name="inputDataAto"> <!-- Diploma-->
+                                    <input type="date" class="form-control" id="inputDataAto" name="inputDataAto"> <!-- Diploma-->
                                     <label>Data Documento</label>
                                 </div>
                             </div>
@@ -226,11 +226,11 @@
             <!-- ================= DIÁRIO OFICIAL ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#diario">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#diario">
                     📰 Diário Oficial
                     </button>
                 </h2>
-                <div id="diario" class="accordion-collapse collapse">
+                <div id="diario" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <div class="row g-3">
 
@@ -255,11 +255,11 @@
             <!-- ================= CASA CIVIL ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#casaCivil">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#casaCivil">
                     🏛 Casa Civil
                     </button>
                 </h2>
-                <div id="casaCivil" class="accordion-collapse collapse">
+                <div id="casaCivil" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <div class="row g-3">
                             <div class="col-md-4">
@@ -282,12 +282,12 @@
             <!-- ================= OBSERVAÇÃO ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#observacao">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#observacao">
                     📝 Observação
                     </button>
                 </h2>
 
-                <div id="observacao" class="accordion-collapse collapse">
+                <div id="observacao" class="accordion-collapse collapse show">
                     <div class="accordion-body">
                         <div class="form-floating">
                             <textarea class="form-control" id="inputObservacao" name="inputObservacao" style="height:100px"></textarea>
