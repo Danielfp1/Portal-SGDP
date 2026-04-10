@@ -41,6 +41,7 @@
     var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
+    
 
     /**
      * Instância do modal de edição de templates
@@ -293,12 +294,15 @@
     /**
      * Inicializa validação e busca por CPF
      */
-
     function inicializarListenerCPF() {
         const inputCpfDoc = document.getElementById("cpf_interessado_doc"); 
         const headerNome = document.getElementById("header_nome_interessado");
         const areaDados = document.getElementById("area_dados_interessado");
         const containerTipo = document.getElementById("container_tipo_documento");
+        
+        // Novos elementos
+        const containerTipoApo = document.getElementById("container_tipo_apo_modal");
+        const btnSalvar = document.getElementById("btn_salvar_registro_modal");
 
         if (inputCpfDoc) {
             inputCpfDoc.addEventListener("input", async function() {
@@ -309,14 +313,21 @@
                 else if (cpf.length > 9) cpf = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d+)/, '$1.$2.$3-$4');
                 this.value = cpf;
 
+                // Se o CPF for menor que 14, esconde tudo
                 if (cpf.length < 14) {
                     if(headerNome) headerNome.classList.add('d-none');
                     if(areaDados) areaDados.classList.add('d-none');
+                    if(containerTipoApo) containerTipoApo.classList.add('d-none');
+                    if(btnSalvar) btnSalvar.classList.add('d-none');
                 }
 
                 if (cpf.length === 14) {
                     try {
-                        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}", { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({"cpf": cpf}) });
+                        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos', **request.args) }}", { 
+                            method: 'POST', 
+                            headers: {'Content-Type': 'application/json'}, 
+                            body: JSON.stringify({"cpf": this.value}) // Enviando formatado
+                        });
                         const data = await response.json();
                         const vinculoSelect = document.getElementById("vinculo_interessado");
                         vinculoSelect.innerHTML = "";
@@ -342,18 +353,16 @@
                             headerNome.classList.remove('d-none');
                         }
                         
-                        // 1. MOSTRA A ÁREA DE DADOS
+                        // 1. MOSTRA A ÁREA DE DADOS E OS NOVOS CAMPOS
                         if(areaDados) areaDados.classList.remove('d-none');
+                        if(containerTipoApo) containerTipoApo.classList.remove('d-none');
+                        if(btnSalvar) btnSalvar.classList.remove('d-none');
 
                         // 2. LÓGICA DE EXIBIÇÃO DO TIPO DE DOCUMENTO
                         const selectDoc = document.getElementById('tipo_documento_selecao');
-                        
-                        // Se estiver vazio (Modo Tabela), MOSTRA o seletor para o usuário escolher
                         if (selectDoc && selectDoc.value === "") {
                             if(containerTipo) containerTipo.classList.remove('d-none');
-                        }
-                        // Se já tiver valor (Modo Manual/Certidão), garante que o FORMULÁRIO esteja visível
-                        else if (selectDoc && selectDoc.value !== "") {
+                        } else if (selectDoc && selectDoc.value !== "") {
                              configurarVisibilidade(selectDoc.value);
                         }
 
@@ -395,9 +404,18 @@
                             }
                         });
 
-                        if (vinculosAtivosEncontrados === 0) vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo ATIVO encontrado</option>";
-                        else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { 
-                            ultimoVinculoAdicionado.selected = true; 
+                        // LÓGICA DE SELEÇÃO DE VÍNCULO
+                        if (vinculosAtivosEncontrados === 0) {
+                            vinculoSelect.innerHTML = "<option value='' selected>Nenhum vínculo ATIVO encontrado</option>";
+                        } else {
+                            // Se temos um vínculo salvo no banco, seleciona ele!
+                            if (window.VINCULO_MODAL_ATUAL) {
+                                vinculoSelect.value = window.VINCULO_MODAL_ATUAL;
+                            } 
+                            // Se não tem salvo, mas só existe 1 ativo, seleciona ele automaticamente
+                            else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { 
+                                ultimoVinculoAdicionado.selected = true; 
+                            }
                             vinculoSelect.dispatchEvent(new Event('change')); 
                         }
 
@@ -406,6 +424,82 @@
                     }
                 }
             });
+        }
+    }
+
+    /**
+     * Função para Salvar o Vínculo e Tipo de Aposentadoria a partir do Modal
+     */
+    async function salvarRegistroModal() {
+        const processo = document.getElementById('numero_processo_doc').value;
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        const tipoApo = document.getElementById('tipo_aposentadoria_doc').value;
+        
+        // Pega o nome do DADOS_CACHE (que já existia no seu código)
+        const nomeInteressado = (typeof DADOS_CACHE !== 'undefined' && DADOS_CACHE.nome) ? DADOS_CACHE.nome : "";
+        
+        // PEGA A UNIDADE DA VARIÁVEL GLOBAL
+        const unidade = window.UNIDADE_MODAL_ATUAL;
+
+        if (!processo) {
+            alert("Processo não identificado.");
+            return;
+        }
+        if (!unidade) {
+            alert("Unidade não identificada. Feche o modal e abra novamente.");
+            return;
+        }
+        if (!vinculoId) {
+            alert("Por favor, selecione um vínculo ativo.");
+            return;
+        }
+        if (!tipoApo) {
+            alert("Por favor, selecione o Tipo de Aposentadoria.");
+            return;
+        }
+
+        const btn = document.getElementById('btn_salvar_registro_modal');
+        const originalHtml = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Salvando...';
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.atribuir_processo_sei') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    unidade_id: unidade, // <--- Enviando a unidade correta
+                    id_usuario: "", 
+                    sigla: "",
+                    vinculo_id: vinculoId,
+                    tipo_aposentadoria: tipoApo,
+                    nome_interessado_sei: nomeInteressado
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.status === 'success') {
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> Salvo!';
+                btn.classList.replace('btn-success', 'btn-outline-success');
+                
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="bi bi-save"></i> Salvar';
+                    btn.classList.replace('btn-outline-success', 'btn-success');
+                    btn.disabled = false;
+                }, 2000);
+            } else {
+                alert("Erro ao salvar: " + (data.message || "Falha desconhecida"));
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Erro de conexão com o servidor.");
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
         }
     }
 
@@ -533,6 +627,7 @@
             backdrops.forEach(backdrop => backdrop.remove());
             document.body.classList.remove('modal-open');
             document.body.style.paddingRight = '';
+            document.body.style.overflow = '';  // CRUCIAL: Reset overflow to allow scrolling
         } catch (e) {
             console.warn('Erro ao limpar backdrop:', e);
         }
@@ -802,7 +897,7 @@
         
         // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
         let secretario = getVal('nome_secretario_casa_civil');
-        if (!secretario) secretario = "Jorge Luis Pinchemel";
+        if (!secretario) secretario = "Bruno Moraes Faria Monteiro";
 
         // --- SUBSTITUIÇÕES ---
         texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
@@ -837,6 +932,10 @@
         const elementos = {
             btn: document.getElementById('btn_submit_geral'),
             containerSubtipoCH: document.getElementById('container_subtipo_carga_horaria'),
+            
+            // NOVO: Adicionamos o container do cabeçalho aqui!
+            containerCabecalho: document.getElementById('container_dados_funcionais_cabecalho'),
+            
             // Containers de formulário
             diligencia: document.getElementById('form_diligencia_container'),
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
@@ -845,28 +944,25 @@
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
             areaPlanilhaCargaHoraria: document.getElementById('form_planilha_carga_horaria_container'),
-            
-            // --- OBRIGATÓRIO: O container da Retificação deve estar aqui ---
             retificacaoCasaCivil: document.getElementById('form_retificacao_casa_civil_container'),
-            despachoCHCre: document.getElementById('form_despacho_ch_cre_container') // Caso tenha adicionado este também
+            despachoCHCre: document.getElementById('form_despacho_ch_cre_container')
         };
         
         // 1. LÓGICA DE LIMPEZA (O que esconder?)
         if (!isSubtype) {
-            // Se mudou o select principal, esconde TUDO
+            // Se mudou o select principal, esconde TUDO (incluindo o novo cabeçalho, pois ele está na lista 'elementos')
             Object.values(elementos).forEach(el => {
                 if (el) el.classList.add('d-none');
             });
             
-            // Limpa seleção dos radios
             const radios = document.querySelectorAll('input[name="subtipo_carga_horaria"]');
             radios.forEach(r => r.checked = false);
         } else {
-            // Se mudou apenas o radio (subtipo), esconde apenas os containers de CH
+            // Se mudou apenas o radio (subtipo), esconde os containers de CH e o Cabeçalho
             if (elementos.areaTabelaCargaHoraria) elementos.areaTabelaCargaHoraria.classList.add('d-none');
             if (elementos.areaPlanilhaCargaHoraria) elementos.areaPlanilhaCargaHoraria.classList.add('d-none');
+            if (elementos.containerCabecalho) elementos.containerCabecalho.classList.add('d-none'); // NOVO
 
-            // --- NOVO: RESETAR AO TROCAR DE ABA ---
             if (tipoSelecionado === 'planilha_carga_horaria') {
                 if (typeof resetarPlanilhaFinanceira === 'function') resetarPlanilhaFinanceira();
             }
@@ -875,7 +971,6 @@
             }
         }
 
-        // Remove required dos campos de servidor (serão readicionados se necessário)
         if (!isSubtype) {
              ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
                 const el = document.getElementById(id);
@@ -885,24 +980,18 @@
         
         if (!tipoSelecionado) return;
 
-        // 2. LÓGICA DE EXIBIÇÃO (O que mostrar?)
-
-        // CASO ESPECIAL: GRUPO CARGA HORÁRIA
         if (tipoSelecionado === 'grupo_carga_horaria') {
             if (elementos.containerSubtipoCH) {
                 elementos.containerSubtipoCH.classList.remove('d-none');
             }
-            return; // Para aqui, espera o clique no radio
+            return; 
         }
 
-        // CASO PADRÃO: DOCUMENTO ESPECÍFICO
         const config = DOC_CONFIG[tipoSelecionado];
         if (!config) return;
 
-        // Mostra botão de submit
         if (elementos.btn) elementos.btn.classList.remove('d-none');
         
-        // Configura campos obrigatórios
         if (config.needs_servidor_data) {
             ['cpf_interessado_doc', 'vinculo_interessado'].forEach(id => {
                 const el = document.getElementById(id);
@@ -910,13 +999,18 @@
             });
         }
         
-        // Mostra container específico
         const containerEspecifico = document.getElementById(config.container_id);
         if (containerEspecifico) {
             containerEspecifico.classList.remove('d-none');
         }
+
+        // =================================================================
+        // NOVO: MOSTRA O CABEÇALHO SE FOR TABELA OU PLANILHA
+        // =================================================================
+        if (tipoSelecionado === 'tabela_carga_horaria' || tipoSelecionado === 'planilha_carga_horaria') {
+            if (elementos.containerCabecalho) elementos.containerCabecalho.classList.remove('d-none');
+        }
         
-        // Executa lógica específica para cada tipo de documento
         executarLogicaEspecificaDocumento(tipoSelecionado);
     }
 
@@ -948,21 +1042,49 @@
             
             case 'tabela_carga_horaria':
                 // 1. Reset internal state
-                resetarCargaHoraria();
+                if (typeof resetarCargaHoraria === 'function') resetarCargaHoraria();
                 
                 // 2. Check Vinculo
                 const vinculo = document.getElementById('vinculo_interessado');
                 
                 if (vinculo && vinculo.value) {
-                    // 3. Trigger load
-                    carregarDadosCargaHoraria();
+                    // 3. Trigger load (Carrega a tabela visual)
+                    if (typeof carregarDadosCargaHoraria === 'function') carregarDadosCargaHoraria();
+
+                    // =================================================================
+                    // NOVO: BUSCA O CARGO ATUAL PARA PREENCHER OS INPUTS DO CABEÇALHO
+                    // =================================================================
+                    fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ vinculo_id: vinculo.value, artigo: "" }) // Vazio = Busca o Atual
+                    })
+                    .then(response => response.json())
+                    .then(dataFin => {
+                        if (dataFin.status === 'success') {
+                            // Chama a função que preenche os inputs na tela!
+                            if (typeof preencherDadosFinanceiros === 'function') {
+                                preencherDadosFinanceiros(dataFin);
+                            }
+                            
+                            // =================================================================
+                            // CORREÇÃO: FORÇA O BOTÃO DE GERAR DOCUMENTO A APARECER!
+                            // =================================================================
+                            const btnGerar = document.getElementById('btn_submit_geral');
+                            if (btnGerar) {
+                                btnGerar.classList.remove('d-none');
+                            }
+                        }
+                    })
+                    .catch(e => console.error("Erro ao buscar cargo atual:", e));
+                    // =================================================================
+
                 } else {
                     alert("Por favor, selecione um Vínculo (CPF) antes de escolher este documento.");
-                    marcarCampoInvalido(vinculo);
-                    // Reset radio selection instead of main select
+                    if (typeof marcarCampoInvalido === 'function') marcarCampoInvalido(vinculo);
                     const radios = document.querySelectorAll('input[name="subtipo_carga_horaria"]');
                     radios.forEach(r => r.checked = false);
-                    configurarVisibilidade('grupo_carga_horaria', false); // Show group again but hide forms
+                    if (typeof configurarVisibilidade === 'function') configurarVisibilidade('grupo_carga_horaria', false); 
                 }
                 break;
 
@@ -1261,22 +1383,16 @@
             btnSubmit.classList.remove('block');
         }
     }
-    
-    /*
-     * Função para abrir o modal de criação de documento com dados preenchidos
-     * @param {string} numeroProcesso - Número do processo a ser preenchido
-     * @param {string} interessados - Nome dos interessados a ser preenchido
-     * @param {string} unidadeRaw - Unidade bruta (ex: "Unidade XYZ - 12345")
-     */
-    function setDocumentoItem(numeroProcesso, interessados, unidadeRaw) {
-        MODO_CRIACAO_MANUAL = false;
-        // 1. Limpa tudo primeiro
-        resetarEstadoModal();
 
-        // 2. Filtra para remover Certidão (mantém Diligência)
+    // Variáveis globais para o modal
+    window.UNIDADE_MODAL_ATUAL = "";
+    window.VINCULO_MODAL_ATUAL = ""; // Para auto-selecionar o vínculo correto
+
+    function setDocumentoItem(numeroProcesso, interessados, unidadeRaw, cpfRegistrado = "", tipoApoRegistrado = "", vinculoIdRegistrado = "") {
+        MODO_CRIACAO_MANUAL = false;
+        resetarEstadoModal();
         filtrarOpcoesDocumento('tabela');
 
-        // 3. PREENCHIMENTO COM PROCESSO E NOME
         const campoProcesso = document.getElementById('numero_processo_doc');
         if (campoProcesso) {
             campoProcesso.value = numeroProcesso;
@@ -1284,7 +1400,6 @@
             campoProcesso.classList.add('bg-light');
         }
 
-        // B. Preenche Unidade ID
         const campoIdUnidade = document.getElementById('id_unidade_processo');
         if (campoIdUnidade && unidadeRaw) {
             const partes = unidadeRaw.toString().split('-');
@@ -1292,31 +1407,57 @@
             else campoIdUnidade.value = unidadeRaw.toString().replace(/\D/g, '');
         }
         
-        // C. Preenche Nome no Header se existir
         const headerNome = document.getElementById("header_nome_interessado");
         if (headerNome && interessados && interessados !== 'None') {
             headerNome.innerText = interessados;
             headerNome.classList.remove('d-none');
         }
         
-        // 4. MOSTRA O SELETOR DE TIPO IMEDIATAMENTE (Table mode)
         const containerTipo = document.getElementById('container_tipo_documento');
-        if(containerTipo) {
-            containerTipo.classList.remove('d-none');
-        } else {
+        if(containerTipo) containerTipo.classList.remove('d-none');
+
+        // --- LÓGICA DE PREENCHIMENTO AUTOMÁTICO ---
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const tipoApoInput = document.getElementById('tipo_aposentadoria_doc');
+        const containerTipoApo = document.getElementById('container_tipo_apo_modal');
+        const btnSalvar = document.getElementById('btn_salvar_registro_modal');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+
+        // Salva as variáveis globais
+        window.UNIDADE_MODAL_ATUAL = unidadeRaw;
+        window.VINCULO_MODAL_ATUAL = vinculoIdRegistrado;
+
+        if (cpfInput) {
+            if (cpfRegistrado) {
+                // Formata o CPF caso venha apenas números do banco
+                let cpfFmt = cpfRegistrado.replace(/\D/g, '');
+                if (cpfFmt.length === 11) {
+                    cpfFmt = cpfFmt.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+                }
+                cpfInput.value = cpfFmt;
+                
+                // DISPARA O EVENTO 'input' PARA BUSCAR OS VÍNCULOS AUTOMATICAMENTE!
+                cpfInput.dispatchEvent(new Event('input'));
+            } else {
+                cpfInput.value = '';
+                if(containerTipoApo) containerTipoApo.classList.add('d-none');
+                if(btnSalvar) btnSalvar.classList.add('d-none');
+                if(vinculoSelect) vinculoSelect.innerHTML = '';
+            }
         }
 
-        // 5. Abre o modal programaticamente (garante que os campos já estejam preenchidos)
+        if (tipoApoInput) {
+            tipoApoInput.value = tipoApoRegistrado || '';
+        }
+
         try {
             const modalEl = document.getElementById('modalCriarDocumento');
             if (modalEl) {
                 const modal = new bootstrap.Modal(modalEl);
                 modal.show();
-            } else {
-                console.warn('modalCriarDocumento element not found');
             }
         } catch (err) {
-            console.error('Erro ao abrir modal programaticamente:', err);
+            console.error('Erro ao abrir modal:', err);
         }
     }
 
@@ -3169,20 +3310,31 @@
     // Cria o HTML das options uma única vez
     const OPCOES_SERVIDORES_HTML = LISTA_SERVIDORES.map(nome => `<option value="${nome}">${nome}</option>`).join('');
 
-    // Função de confirmar - Atribui processo e extrai sigla do servidor selecionado
-    async function confirmarAtribuicaoInline(processo, unidade, selectId, btnElement) {
-        const selectElement = document.getElementById(selectId);
-        if (!selectElement) { alert("Erro: elemento select não encontrado."); return; }
+    // --- FUNÇÃO ATUALIZADA: CONFIRMAR AÇÃO ---
+    async function confirmarAtribuicaoInline(processo, unidade, selectId, vinculoId, tipoApoId, nomeInteressado, btnElement) {
+        // 1. Captura dados do Servidor (se existir o select na tela)
+        const selectElement = selectId ? document.getElementById(selectId) : null;
+        const idUsuario = selectElement ? selectElement.value : "";
+        const siglaUsuario = (selectElement && selectElement.selectedIndex > 0) ? selectElement.options[selectElement.selectedIndex].getAttribute('data-sigla') : "";
         
-        const idUsuario = selectElement.value;
-        if (!idUsuario) {
-            alert("Por favor, selecione um servidor.");
+        // 2. Captura dados do Vínculo e Tipo Aposentadoria
+        const selectVinculo = document.getElementById(vinculoId);
+        const idVinculo = (selectVinculo && !selectVinculo.classList.contains('d-none')) ? selectVinculo.value : "";
+        
+        const selectTipoApo = document.getElementById(tipoApoId);
+        const tipoAposentadoria = selectTipoApo ? selectTipoApo.value : "";
+
+        // --- VALIDAÇÕES ---
+        // 1. Pelo menos um dos dois (Servidor ou Vínculo) deve estar preenchido
+        if (!idUsuario && !idVinculo) {
+            alert("Selecione um Servidor para atribuir OU informe um CPF/Vínculo válido.");
             return;
         }
-        
-        const selectedOption = selectElement.options[selectElement.selectedIndex];
-        const nomeUsuario = selectedOption.text;
-        const siglaUsuario = selectedOption.getAttribute('data-sigla') || '';
+        // 2. Se preencheu o Vínculo, o Tipo de Aposentadoria é OBRIGATÓRIO
+        if (idVinculo && !tipoAposentadoria) {
+            alert("Ao informar um Vínculo, é obrigatório selecionar o Tipo de Aposentadoria.");
+            return;
+        }
 
         const iconOriginal = btnElement.innerHTML;
         btnElement.disabled = true;
@@ -3195,9 +3347,11 @@
                 body: JSON.stringify({
                     processo: processo,
                     unidade_id: unidade,
-                    id_usuario: idUsuario, // Enviamos o ID direto
-                    nome_usuario: nomeUsuario, // Opcional, só para log se quiser
-                    sigla: siglaUsuario
+                    id_usuario: idUsuario,
+                    sigla: siglaUsuario,
+                    vinculo_id: idVinculo,
+                    tipo_aposentadoria: tipoAposentadoria, // <--- Enviando o novo campo
+                    nome_interessado_sei: nomeInteressado
                 })
             });
 
@@ -3206,13 +3360,21 @@
             if (response.ok && data.status === 'success') {
                 const row = btnElement.closest('tr');
                 row.classList.add('table-success');
+                
                 setTimeout(() => {
-                    row.remove();
-                    const tbody = document.getElementById('tbodyPendencias');
-                    if (tbody.children.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Todos atribuídos!</td></tr>';
+                    if (idUsuario && MODO_ATUAL === 'pendencias') {
+                        row.remove();
+                        const tbody = document.getElementById('tbodyPendencias');
+                        if (tbody.children.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Todos atribuídos!</td></tr>';
+                        }
+                    } else {
+                        row.classList.remove('table-success');
+                        btnElement.innerHTML = '<i class="bi bi-check-all"></i>';
+                        btnElement.classList.replace('btn-success', 'btn-outline-success');
+                        btnElement.disabled = false;
                     }
-                }, 500);
+                }, 1000);
             } else {
                 alert("Erro: " + (data.message || "Falha desconhecida"));
                 btnElement.disabled = false;
@@ -3303,6 +3465,104 @@
         }
     }
 
+    // Máscara CPF
+    function mascaraCPFInline(i) {
+        let v = i.value.replace(/\D/g, '');
+        if (v.length > 11) v = v.slice(0, 11);
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+        i.value = v;
+    }
+
+    // --- FUNÇÃO AUXILIAR: BUSCAR VÍNCULOS AO SAIR DO CAMPO CPF ---
+    async function buscarVinculosInline(cpfId, vinculoId) {
+        const cpfInput = document.getElementById(cpfId);
+        const vinculoSelect = document.getElementById(vinculoId);
+        
+        // 1. Get the FORMATTED CPF directly from the input (e.g., "123.456.789-00")
+        const cpfFormatted = cpfInput.value.trim();
+        
+        // 2. Strip punctuation JUST to validate if the user typed all 11 numbers
+        const cpfNumbersOnly = cpfFormatted.replace(/\D/g, '');
+        
+        if (cpfNumbersOnly.length !== 11) {
+            vinculoSelect.classList.add('d-none');
+            vinculoSelect.innerHTML = '';
+            return;
+        }
+
+        vinculoSelect.classList.remove('d-none');
+        vinculoSelect.innerHTML = '<option value="">Buscando...</option>';
+
+        try {
+            const resp = await fetch("{{ url_for('sistema_de_cadastro_de_processos.home_page_criar_processo_buscar_vinculos') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                // 3. SEND THE FORMATTED CPF HERE!
+                body: JSON.stringify({ cpf: cpfFormatted }) 
+            });
+            const data = await resp.json();
+            
+            vinculoSelect.innerHTML = "";
+
+            if (data.status === 'error' || !data.vinculos || data.vinculos.length === 0) {
+                vinculoSelect.innerHTML = "<option value='' selected disabled>Nenhum vínculo encontrado</option>";
+                return;
+            }
+
+            const defaultOption = document.createElement("option");
+            defaultOption.value = "";
+            defaultOption.text = "Selecione um vínculo ativo...";
+            defaultOption.selected = true;
+            defaultOption.disabled = true;
+            vinculoSelect.appendChild(defaultOption);
+            
+            let vinculosAtivosEncontrados = 0;
+            let ultimoVinculoAdicionado = null;
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0); 
+
+            data.vinculos.forEach((item) => {
+                let isAtivo = false;
+                if (!item.data_fim) isAtivo = true;
+                else { 
+                    let dataFimObj; 
+                    if (item.data_fim.includes('/')) { 
+                        const partes = item.data_fim.split('/'); 
+                        dataFimObj = new Date(partes[2], partes[1] - 1, partes[0]); 
+                    } else {
+                        dataFimObj = new Date(item.data_fim); 
+                    }
+                    if (dataFimObj > hoje) isAtivo = true; 
+                }
+                
+                if (isAtivo) {
+                    const option = document.createElement("option");
+                    option.value = item.id;
+                    if (item.data_fim) {
+                        option.text = `${item.data_inicio} a ${item.data_fim} - ${item.cargo.descricao} [${item.vinculo}]`;
+                    } else {
+                        option.text = `${item.data_inicio} - ${item.cargo.descricao} [${item.vinculo}]`;
+                    }
+                    vinculoSelect.appendChild(option);
+                    vinculosAtivosEncontrados++;
+                    ultimoVinculoAdicionado = option;
+                }
+            });
+
+            if (vinculosAtivosEncontrados === 0) {
+                vinculoSelect.innerHTML = "<option value='' selected disabled>Nenhum vínculo ATIVO encontrado</option>";
+            } else if (vinculosAtivosEncontrados === 1 && ultimoVinculoAdicionado) { 
+                ultimoVinculoAdicionado.selected = true; 
+            }
+
+        } catch (e) {
+            console.error("Erro ao buscar vínculos:", e);
+            vinculoSelect.innerHTML = '<option value="" selected disabled>Erro na busca</option>';
+        }
+    }
+
     // Função para carregar a tabela unificada
     async function carregarTabelaUnificada() {
         const container = document.getElementById('containerTabelaPendencias');
@@ -3314,17 +3574,25 @@
         container.classList.remove('d-none');
         tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Carregando dados...</td></tr>';
 
-        // ADD: filtro UI (Ano>Mes>Dia) — será criado/atualizado aqui
+        // ADD: filtro UI (Ano>Mes>Dia + CPF) — será criado/atualizado aqui
         let filtroWrapper = document.getElementById('filtroDataWrapper');
         if (!filtroWrapper) {
             filtroWrapper = document.createElement('div');
             filtroWrapper.id = 'filtroDataWrapper';
             filtroWrapper.className = 'd-flex gap-2 mb-2 align-items-center';
             filtroWrapper.innerHTML = `
-                <div class="small text-muted">Filtrar Data Autuação:</div>
-                <select id="filtroAno" class="form-select form-select-sm" style="width:150px;"></select>
-                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:150px;"></select>
-                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:150px;"></select>
+                <div class="small text-muted">Filtros:</div>
+                <select id="filtroAno" class="form-select form-select-sm" style="width:130px;"></select>
+                <select id="filtroMes" class="form-select form-select-sm d-none" style="width:130px;"></select>
+                <select id="filtroDia" class="form-select form-select-sm d-none" style="width:130px;"></select>
+                
+                <!-- NOVO FILTRO DE CPF -->
+                <select id="filtroCpf" class="form-select form-select-sm ms-2" style="width:130px;">
+                    <option value="">Todos CPFs</option>
+                    <option value="com_cpf">Com CPF</option>
+                    <option value="sem_cpf">Sem CPF</option>
+                </select>
+
                 <button type="button" id="btnLimparFiltroDatas" class="btn btn-sm btn-outline-secondary ms-2 d-none">Limpar</button>
                 <div id="contadorFiltro" class="ms-3 small text-primary fw-bold"></div>
             `;
@@ -3334,6 +3602,7 @@
         const filtroAno = document.getElementById('filtroAno');
         const filtroMes = document.getElementById('filtroMes');
         const filtroDia = document.getElementById('filtroDia');
+        const filtroCpf = document.getElementById('filtroCpf'); // NOVO
         const btnLimparFiltro = document.getElementById('btnLimparFiltroDatas');
         const contadorFiltro = document.getElementById('contadorFiltro');
 
@@ -3342,31 +3611,36 @@
         
         if (MODO_ATUAL === 'pendencias') {
             urlRota = "{{ url_for('sistema_de_cadastro_de_processos.get_processos_sem_atribuicao') }}";
-            // Cabeçalho com Ações e Select
             thead.innerHTML = `
                 <tr>
-                    <th style="width: 10%;" class="text-center">Data Autuação</th>
-                    <th style="width: 15%;" class="text-center">Processo</th>
-                    <th style="width: 25%;">Interessados</th>
-                    <th style="width: 15%;" class="text-center">Marcadores</th>
-                    <th style="width: 25%;">Selecione o Servidor</th>
-                    <th style="width: 10%;" class="text-center">Ações</th>
+                    <th style="width: 10%;" class="text-center align-middle">Data Autuação</th>
+                    <th style="width: 10%;" class="text-center align-middle">Data Envio</th>
+                    <th style="width: 15%;" class="text-center align-middle">Processo</th>
+                    <th style="width: 10%;" class="text-center align-middle">Interessados</th>
+                    <th style="width: 5%;" class="text-center align-middle">CPF</th>
+                    <th style="width: 5%;" class="text-center align-middle">Vínculo</th>
+                    <th style="width: 15%;" class="text-center align-middle">Tipo Aposentadoria</th>
+                    <th style="width: 20%;" class="text-center align-middle">Selecione o Servidor</th>
+                    <th style="width: 10%;" class="text-center align-middle">Ações</th>
                 </tr>`;
         } else {
             urlRota = "{{ url_for('sistema_de_cadastro_de_processos.get_processos_geral') }}";
-            // Cabeçalho Simples com Atribuição
             thead.innerHTML = `
                 <tr>
-                    <th style="width: 10%;" class="text-center">Data Autuação</th>
-                    <th style="width: 15%;" class="text-center">Processo</th>
-                    <th style="width: 40%;">Interessados</th>
-                    <th style="width: 15%;" class="text-center">Marcadores</th>
-                    <th style="width: 20%;">Atribuição</th>
+                    <th style="width: 10%;" class="text-center align-middle">Data Autuação</th>
+                    <th style="width: 10%;" class="text-center align-middle">Data Envio</th>
+                    <th style="width: 15%;" class="text-center align-middle">Processo</th>
+                    <th style="width: 15%;" class="text-center align-middle">Interessados</th>
+                    <th style="width: 10%;" class="text-center align-middle">CPF</th>
+                    <th style="width: 15%;" class="text-center align-middle">Vínculo</th>
+                    <th style="width: 10%;" class="text-center align-middle">Tipo Aposentadoria</th>
+                    <th style="width: 10%;" class="text-center align-middle">Atribuição</th>
+                    <th style="width: 5%;" class="text-center align-middle">Ações</th>
                 </tr>`;
         }
 
         try {
-            // A. BUSCA USUÁRIOS (Apenas se for Pendências, para popular o select)
+            // A. BUSCA USUÁRIOS
             let opcoesServidoresHTML = '';
             if (MODO_ATUAL === 'pendencias') {
                 try {
@@ -3395,29 +3669,23 @@
             const data = await response.json();
 
             if (data.status === 'success' && Array.isArray(data.lista)) {
-                // cache for filtering
                 window.LAST_TABLE_DATA = data.lista;
-
                 tbody.innerHTML = ''; 
 
                 if (data.lista.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="${MODO_ATUAL === 'pendencias' ? 5 : 4}" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Nenhum processo encontrado.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="${MODO_ATUAL === 'pendencias' ? 9 : 9}" class="text-center text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Nenhum processo encontrado.</td></tr>`;
                     contadorFiltro.innerText = '';
                     return;
                 }
 
-                // build date index { year: { month: Set(days) } }
-                const dateIndex = {};
+                // Função auxiliar para converter datas
                 function parseToYMD(str) {
                     if (!str) return null;
                     str = String(str).trim();
-                    // ISO YYYY-MM-DD
                     const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
                     if (iso) return { y: iso[1], m: iso[2], d: iso[3] };
-                    // BR DD/MM/YYYY
                     const br = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
                     if (br) return { y: br[3], m: br[2], d: br[1] };
-                    // fallback Date
                     const dt = new Date(str);
                     if (!isNaN(dt.getTime())) {
                         const y = dt.getFullYear();
@@ -3428,44 +3696,179 @@
                     return null;
                 }
 
-                data.lista.forEach(p => {
-                    const ymd = parseToYMD(p.data_autuacao);
-                    if (!ymd) return;
-                    if (!dateIndex[ymd.y]) dateIndex[ymd.y] = {};
-                    if (!dateIndex[ymd.y][ymd.m]) dateIndex[ymd.y][ymd.m] = new Set();
-                    dateIndex[ymd.y][ymd.m].add(ymd.d);
-                });
+                // =================================================================
+                // NOVA LÓGICA: ATUALIZA OS SELECTS DE DATA BASEADO NO FILTRO DE CPF
+                // =================================================================
+                function updateDateDropdowns() {
+                    const selCpf = filtroCpf.value;
+                    const currentY = filtroAno.value;
+                    const currentM = filtroMes.value;
+                    const currentD = filtroDia.value;
 
-                // populate year select
-                const years = Object.keys(dateIndex).sort((a,b)=>b-a);
-                filtroAno.innerHTML = '<option value="" selected>Todos os anos</option>' + years.map(y=>`<option value="${y}">${y}</option>`).join('');
-                filtroMes.innerHTML = '';
-                filtroDia.innerHTML = '';
-                filtroMes.classList.add('d-none');
-                filtroDia.classList.add('d-none');
-                btnLimparFiltro.classList.add('d-none');
-                contadorFiltro.innerText = '';
+                    // 1. Filtra os dados base apenas pelo CPF para descobrir quais datas existem
+                    let baseData = window.LAST_TABLE_DATA;
+                    if (selCpf === 'com_cpf') {
+                        baseData = baseData.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
+                    } else if (selCpf === 'sem_cpf') {
+                        baseData = baseData.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
+                    }
 
-                // render helper
+                    // 2. Constrói o índice de datas apenas com os dados filtrados
+                    const dateIndex = {};
+                    baseData.forEach(p => {
+                        const ymd = parseToYMD(p.data_autuacao);
+                        if (!ymd) return;
+                        if (!dateIndex[ymd.y]) dateIndex[ymd.y] = {};
+                        if (!dateIndex[ymd.y][ymd.m]) dateIndex[ymd.y][ymd.m] = new Set();
+                        dateIndex[ymd.y][ymd.m].add(ymd.d);
+                    });
+
+                    // 3. Atualiza o Select de Ano
+                    const years = Object.keys(dateIndex).sort((a,b)=>b-a);
+                    filtroAno.innerHTML = '<option value="" selected>Todos os anos</option>' + years.map(y=>`<option value="${y}">${y}</option>`).join('');
+                    
+                    // Mantém o ano selecionado se ele ainda existir nas novas opções
+                    if (years.includes(currentY)) {
+                        filtroAno.value = currentY;
+                    } else {
+                        filtroAno.value = ''; 
+                    }
+
+                    // 4. Atualiza o Select de Mês
+                    if (filtroAno.value && dateIndex[filtroAno.value]) {
+                        const months = Object.keys(dateIndex[filtroAno.value]).sort();
+                        filtroMes.innerHTML = '<option value="" selected>Todos os meses</option>' + months.map(m=>{
+                            const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+                            const idx = parseInt(m,10)-1;
+                            const label = monthNames[idx] ? `${m} - ${monthNames[idx]}` : m;
+                            return `<option value="${m}">${label}</option>`;
+                        }).join('');
+                        filtroMes.classList.remove('d-none');
+
+                        if (months.includes(currentM)) {
+                            filtroMes.value = currentM;
+                        } else {
+                            filtroMes.value = '';
+                        }
+                    } else {
+                        filtroMes.innerHTML = '';
+                        filtroMes.classList.add('d-none');
+                        filtroMes.value = '';
+                    }
+
+                    // 5. Atualiza o Select de Dia
+                    if (filtroAno.value && filtroMes.value && dateIndex[filtroAno.value][filtroMes.value]) {
+                        const daysSet = Array.from(dateIndex[filtroAno.value][filtroMes.value]).sort();
+                        filtroDia.innerHTML = '<option value="" selected>Todos os dias</option>' + daysSet.map(d=>`<option value="${d}">${d}</option>`).join('');
+                        filtroDia.classList.remove('d-none');
+
+                        if (daysSet.includes(currentD)) {
+                            filtroDia.value = currentD;
+                        } else {
+                            filtroDia.value = '';
+                        }
+                    } else {
+                        filtroDia.innerHTML = '';
+                        filtroDia.classList.add('d-none');
+                        filtroDia.value = '';
+                    }
+                }
+
+                // render helper (Mantido igual)
                 function renderRows(rows) {
                     tbody.innerHTML = '';
                     rows.forEach(p => {
                         const interessadosLimpo = (p.interessados === 'null' || !p.interessados) ? '' : p.interessados;
+                        
+                        let dataEnvioExibicao = '';
+                        let dataParaEdicao = ''; 
+                        let corDataEnvio = '';
+                        let titleTooltip = '';
+                        
+                        if (p.data_envio_preenchida) {
+                            dataEnvioExibicao = p.data_envio_preenchida;
+                            dataParaEdicao = p.data_envio_preenchida; 
+                            corDataEnvio = 'text-primary fw-bold'; 
+                            titleTooltip = 'Data preenchida manualmente (Clique para editar)';
+                        } else {
+                            dataEnvioExibicao = p.data_envio || '';
+                            dataParaEdicao = ''; 
+                            corDataEnvio = 'text-muted'; 
+                            titleTooltip = 'Data original do SEI (Clique para editar)';
+                        }
+                        
+                        const tdDataEnvioHTML = `
+                            <td class="text-center align-middle">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <small id="span_data_envio_${p.processo}" 
+                                           class="${corDataEnvio}" 
+                                           title="${titleTooltip}" 
+                                           style="cursor: pointer; transition: opacity 0.2s;"
+                                           onmouseover="this.style.opacity='0.7'"
+                                           onmouseout="this.style.opacity='1'"
+                                           onclick="editarDataEnvio('${p.processo}', '${dataParaEdicao}')">
+                                        ${dataEnvioExibicao}
+                                    </small>
+                                    <button type="button" class="btn btn-sm btn-link text-decoration-none ms-1 p-0" 
+                                            onclick="editarDataEnvio('${p.processo}', '${dataParaEdicao}')" 
+                                            title="Editar Data de Envio">
+                                        <i class="bi bi-pencil-square text-secondary"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+
                         const tr = document.createElement('tr');
+                        const safeId = p.processo.replace(/[^a-zA-Z0-9]/g, '_');
+                        const cpfId = `cpf_${safeId}`;
+                        const vinculoId = `vinculo_${safeId}`;
+                        const selectId = `select_servidor_${safeId}`;
+                        const tipoApoId = `tipo_apo_${safeId}`; 
+                        
+                        let primeiroInteressado = "";
+                        if (p.interessados && p.interessados !== 'null') {
+                            primeiroInteressado = p.interessados.split('\n')[0].replace(/\t/g, '').trim();
+                            primeiroInteressado = primeiroInteressado.replace(/'/g, "\'"); 
+                        }
+
+                        let cpfValue = p.cpf_registrado || "";
+                        if (cpfValue && cpfValue.length === 11) {
+                            cpfValue = cpfValue.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+                        }
+
+                        let vinculoHtml = `<select class="form-select form-select-sm d-none" id="${vinculoId}" style="min-width: 150px;"></select>`;
+                        if (p.vinculo_id_registrado) {
+                            vinculoHtml = `
+                                <select class="form-select form-select-sm" id="${vinculoId}" style="min-width: 150px;">
+                                    <option value="${p.vinculo_id_registrado}" selected>${p.vinculo_texto_registrado}</option>
+                                </select>`;
+                        }
+
+                        const tiposAposentadoria = ['Voluntária', 'Invalidez', 'Incapacidade', 'Compulsória'];
+                        const tipoAposentadoriaAtual = p.tipo_aposentadoria || 'Voluntária';
+                        let optionsTipoApo = '';
+                        tiposAposentadoria.forEach(tipo => {
+                            const isSelected = (tipoAposentadoriaAtual === tipo) ? 'selected' : '';
+                            optionsTipoApo += `<option value="${tipo}" ${isSelected}>${tipo}</option>`;
+                        });
+                        const selectTipoApoHtml = `<select class="form-select form-select-sm" id="${tipoApoId}" style="min-width: 130px;">${optionsTipoApo}</select>`;
 
                         if (MODO_ATUAL === 'pendencias') {
-                            const safeId = p.processo.replace(/[^a-zA-Z0-9]/g, '_');
-                            const selectId = `select_servidor_${safeId}`;
                             tr.innerHTML = `
                                 <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
+                                ${tdDataEnvioHTML}
                                 <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
                                 <td class="align-middle busca-interessado"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                                <td class="align-middle"><div style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${p.marcadores || ''}</div></td>
+                                <td class="align-middle">
+                                    <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
+                                </td>
+                                <td class="align-middle">${vinculoHtml}</td>
+                                <td class="align-middle">${selectTipoApoHtml}</td>
                                 <td class="align-middle">
                                     <select class="form-select form-select-sm" id="${selectId}">${opcoesServidoresHTML}</select>
                                 </td>
                                 <td class="text-center align-middle">
-                                    <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', '${selectId}', this)" title="Atribuir Processo">
+                                    <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', '${selectId}', '${vinculoId}', '${tipoApoId}', '${primeiroInteressado}', this)" title="Confirmar Ação">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
                                 </td>
@@ -3474,29 +3877,46 @@
                             let textoAtribuicao = p.atribuicao;
                             if (textoAtribuicao) textoAtribuicao = textoAtribuicao.replace(/\u00A0/g, ' ').trim();
                             const atribuicaoDisplay = textoAtribuicao ? textoAtribuicao : '<span class="text-muted fst-italic">Sem atribuição</span>';
+                            
                             tr.innerHTML = `
                                 <td class="text-center align-middle"><small>${p.data_autuacao}</small></td>
+                                ${tdDataEnvioHTML}
                                 <td class="fw-bold text-center align-middle text-nowrap busca-processo">${p.processo}</td>
                                 <td class="align-middle"><div class="busca-interessado" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${interessadosLimpo}</div></td>
-                                <td class="align-middle"><div class="busca-marcadores" style="max-height: 60px; overflow-y: auto; font-size: 0.85rem;">${p.marcadores || ''}</div></td>
+                                <td class="align-middle">
+                                    <input type="text" class="form-control form-control-sm" id="${cpfId}" placeholder="CPF" value="${cpfValue}" oninput="mascaraCPFInline(this)" onblur="buscarVinculosInline('${cpfId}', '${vinculoId}')" maxlength="14" style="min-width: 120px;">
+                                </td>
+                                <td class="align-middle">${vinculoHtml}</td>
+                                <td class="align-middle">${selectTipoApoHtml}</td>
                                 <td class="align-middle fw-bold text-primary buscar-atribuicao">${atribuicaoDisplay}</td>
+                                <td class="text-center align-middle">
+                                    <button type="button" class="btn btn-sm btn-success" onclick="confirmarAtribuicaoInline('${p.processo}', '${p.unidade}', null, '${vinculoId}', '${tipoApoId}', '${primeiroInteressado}', this)" title="Salvar Vínculo">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </td>
                             `;
                         }
                         tbody.appendChild(tr);
                     });
                 }
 
-                // initial render (all rows)
-                renderRows(window.LAST_TABLE_DATA);
-                contadorFiltro.innerText = `${window.LAST_TABLE_DATA.length} registro${window.LAST_TABLE_DATA.length !== 1 ? 's' : ''}`;
-
-                // filter application
-                function applyDateFilters() {
+                // Aplica todos os filtros na tabela
+                function applyFilters() {
                     const selY = filtroAno.value;
                     const selM = filtroMes.value;
                     const selD = filtroDia.value;
+                    const selCpf = filtroCpf.value;
 
                     let filtrados = window.LAST_TABLE_DATA.slice();
+                    
+                    // 1. Filtro de CPF
+                    if (selCpf === 'com_cpf') {
+                        filtrados = filtrados.filter(p => p.cpf_registrado && p.cpf_registrado.trim() !== '');
+                    } else if (selCpf === 'sem_cpf') {
+                        filtrados = filtrados.filter(p => !p.cpf_registrado || p.cpf_registrado.trim() === '');
+                    }
+
+                    // 2. Filtros de Data
                     if (selY) filtrados = filtrados.filter(p => {
                         const ymd = parseToYMD(p.data_autuacao);
                         return ymd && ymd.y === selY;
@@ -3512,78 +3932,62 @@
 
                     renderRows(filtrados);
                     contadorFiltro.innerText = `${filtrados.length} registro${filtrados.length !== 1 ? 's' : ''}`;
+
+                    if (selY || selM || selD || selCpf) {
+                        btnLimparFiltro.classList.remove('d-none');
+                    } else {
+                        btnLimparFiltro.classList.add('d-none');
+                    }
                 }
 
-                // events
+                // Inicialização da Tabela
+                updateDateDropdowns();
+                applyFilters();
+
+                // =================================================================
+                // EVENTOS ATUALIZADOS
+                // =================================================================
+                
+                // Quando o CPF muda, reconstrói as datas disponíveis e filtra a tabela
+                filtroCpf.onchange = function() { 
+                    updateDateDropdowns(); 
+                    applyFilters(); 
+                };
+
+                // Quando o Ano muda, reseta Mês/Dia, reconstrói as opções e filtra
                 filtroAno.onchange = function() {
-                    const y = this.value;
-                    filtroMes.innerHTML = '';
-                    filtroDia.innerHTML = '';
-                    filtroMes.classList.add('d-none');
-                    filtroDia.classList.add('d-none');
-                    btnLimparFiltro.classList.add('d-none');
-
-                    if (!y) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    const months = Object.keys(dateIndex[y] || {}).sort();
-                    if (months.length === 0) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    filtroMes.innerHTML = '<option value="" selected>Todos os meses</option>' + months.map(m=>{
-                        const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-                        const idx = parseInt(m,10)-1;
-                        const label = monthNames[idx] ? `${m} - ${monthNames[idx]}` : m;
-                        return `<option value="${m}">${label}</option>`;
-                    }).join('');
-
-                    filtroMes.classList.remove('d-none');
-                    btnLimparFiltro.classList.remove('d-none');
-                    applyDateFilters();
+                    filtroMes.value = ''; 
+                    filtroDia.value = '';
+                    updateDateDropdowns(); 
+                    applyFilters();
                 };
 
+                // Quando o Mês muda, reseta Dia, reconstrói as opções e filtra
                 filtroMes.onchange = function() {
-                    const y = filtroAno.value;
-                    const m = this.value;
-                    filtroDia.innerHTML = '';
-                    filtroDia.classList.add('d-none');
-
-                    if (!m) {
-                        applyDateFilters();
-                        return;
-                    }
-
-                    const daysSet = dateIndex[y] && dateIndex[y][m] ? Array.from(dateIndex[y][m]).sort() : [];
-                    if (daysSet.length === 0) { applyDateFilters(); return; }
-
-                    filtroDia.innerHTML = '<option value="" selected>Todos os dias</option>' + daysSet.map(d=>`<option value="${d}">${d}</option>`).join('');
-                    filtroDia.classList.remove('d-none');
-                    applyDateFilters();
+                    filtroDia.value = ''; 
+                    updateDateDropdowns(); 
+                    applyFilters();
                 };
 
-                filtroDia.onchange = function() { applyDateFilters(); };
+                filtroDia.onchange = function() { 
+                    applyFilters(); 
+                };
 
                 btnLimparFiltro.onclick = function() {
+                    filtroCpf.value = '';
                     filtroAno.value = '';
                     filtroMes.value = '';
                     filtroDia.value = '';
-                    filtroMes.classList.add('d-none');
-                    filtroDia.classList.add('d-none');
-                    btnLimparFiltro.classList.add('d-none');
-                    contadorFiltro.innerText = '';
-                    renderRows(window.LAST_TABLE_DATA);
+                    updateDateDropdowns(); // Reconstrói com todos os dados
+                    applyFilters();        // Remove os filtros da tabela
                 };
 
             } else {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Erro ao carregar dados.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Erro ao carregar dados.</td></tr>`;
             }
         } catch (error) {
             console.error("Erro geral:", error);
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Erro de conexão.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Erro de conexão.</td></tr>`;
         }
     }
 
@@ -3654,6 +4058,187 @@
                 }
             }
         });
+    }
+
+    // ==========================================================================
+    // SISTEMA DE EDIÇÃO DE DATA DE ENVIO (MÁSCARA, CALENDÁRIO E SALVAMENTO)
+    // ==========================================================================
+
+    let modalEdicaoData = null; // Variável global para o modal
+
+    // 1. Função para aplicar máscara de data (DD/MM/AAAA)
+    function mascaraData(input) {
+        let v = input.value.replace(/\D/g, ''); 
+        if (v.length > 8) v = v.slice(0, 8);    
+        
+        if (v.length > 4) {
+            v = v.replace(/^(\d{2})(\d{2})(\d+)/, '$1/$2/$3');
+        } else if (v.length > 2) {
+            v = v.replace(/^(\d{2})(\d+)/, '$1/$2');
+        }
+        input.value = v;
+    }
+
+    // 2. Função para sincronizar o calendário nativo com o input de texto
+    function sincronizarDataDoCalendario(valorISO) {
+        if (!valorISO) return;
+        const partes = valorISO.split('-');
+        if (partes.length === 3) {
+            document.getElementById('inputEdicaoData').value = `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+    }
+
+    // 3. Função que constrói e abre o modal
+    function editarDataEnvio(processo, dataAtual) {
+        let modalEl = document.getElementById('modalEdicaoDataEnvio');
+        
+        // Se o modal ainda não existe no HTML, cria ele
+        if (!modalEl) {
+            const modalHtml = `
+            <div class="modal fade" id="modalEdicaoDataEnvio" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog modal-sm modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                  <div class="modal-header bg-light">
+                    <h6 class="modal-title fw-bold text-dark">Editar Data de Envio</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <p class="small text-muted mb-2">Processo: <strong id="modalEdicaoProcessoText" class="text-dark"></strong></p>
+                    <label class="form-label small fw-bold">Nova Data:</label>
+                    
+                    <div class="input-group">
+                        <input type="text" id="inputEdicaoData" class="form-control text-center fw-bold" 
+                               placeholder="DD/MM/AAAA" oninput="mascaraData(this)" maxlength="10"
+                               onkeypress="if(event.key === 'Enter') salvarDataEnvioEditada()">
+                               
+                        <!-- Botão agora usa onclick para forçar a abertura do calendário -->
+                        <button class="btn btn-outline-secondary" type="button" title="Escolher no calendário"
+                                onclick="document.getElementById('inputEdicaoDataPicker').showPicker()">
+                            <i class="bi bi-calendar3"></i>
+                        </button>
+                        
+                        <!-- Input nativo escondido de forma segura -->
+                        <input type="date" id="inputEdicaoDataPicker" 
+                               style="position: absolute; opacity: 0; width: 1px; height: 1px; z-index: -1;"
+                               onchange="sincronizarDataDoCalendario(this.value)">
+                    </div>
+                    
+                    <div class="form-text mt-2" style="font-size: 0.75rem; line-height: 1.2;">
+                        Deixe em branco e salve para restaurar a data original do SEI.
+                    </div>
+                    <input type="hidden" id="hiddenEdicaoProcesso">
+                  </div>
+                  <div class="modal-footer p-2 bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <!-- ADICIONADO onclick DIRETO NO BOTÃO -->
+                    <button type="button" class="btn btn-sm btn-primary px-3" id="btnSalvarEdicaoData" onclick="salvarDataEnvioEditada()">Salvar</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+            
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            modalEl = document.getElementById('modalEdicaoDataEnvio');
+        }
+
+        // Alimenta os dados do modal
+        document.getElementById('modalEdicaoProcessoText').innerText = processo;
+        document.getElementById('hiddenEdicaoProcesso').value = processo;
+        
+        const inputTexto = document.getElementById('inputEdicaoData');
+        const inputPicker = document.getElementById('inputEdicaoDataPicker');
+
+        if (dataAtual && dataAtual !== '-') {
+            inputTexto.value = dataAtual;
+            const partes = dataAtual.split('/');
+            if (partes.length === 3) {
+                inputPicker.value = `${partes[2]}-${partes[1]}-${partes[0]}`;
+            }
+        } else {
+            inputTexto.value = '';
+            inputPicker.value = '';
+        }
+        
+        // Recupera a instância do modal de forma segura no Bootstrap 5
+        modalEdicaoData = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modalEdicaoData.show();
+        
+        setTimeout(() => inputTexto.focus(), 500);
+    }
+
+    // 4. Função que envia para o backend
+    async function salvarDataEnvioEditada() {
+        const processo = document.getElementById('hiddenEdicaoProcesso').value;
+        let novaData = document.getElementById('inputEdicaoData').value.trim();
+        const btnSalvar = document.getElementById('btnSalvarEdicaoData');
+
+        if (novaData !== "" && novaData.length !== 10) {
+            alert("Formato incompleto! Por favor, preencha a data no formato DD/MM/AAAA.");
+            document.getElementById('inputEdicaoData').focus();
+            return;
+        }
+
+        btnSalvar.disabled = true;
+        btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.atualizar_data_envio') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    processo: processo,
+                    data_envio_preenchida: novaData
+                })
+            });
+
+            const data = await response.json();
+            
+            if (response.ok && data.status === 'success') {
+                
+                // 1. Atualiza o cache global (se existir, ou seja, se a tabela do modal foi carregada)
+                if (window.LAST_TABLE_DATA) {
+                    const procIndex = window.LAST_TABLE_DATA.findIndex(p => p.processo === processo);
+                    if (procIndex !== -1) {
+                        window.LAST_TABLE_DATA[procIndex].data_envio_preenchida = novaData;
+                    }
+                }
+                
+                // 2. Atualiza TODOS os lugares na tela que mostram essa data (Tabela Principal e Tabela do Modal)
+                const spans = document.querySelectorAll(`[id="span_data_envio_${processo}"]`);
+                
+                spans.forEach(span => {
+                    if (novaData !== "") {
+                        span.innerText = novaData;
+                        span.className = 'text-primary fw-bold';
+                        span.title = 'Data preenchida manualmente (Clique para editar)';
+                    } else {
+                        // Busca a data original que guardamos no atributo HTML
+                        span.innerText = span.getAttribute('data-original-sei') || '';
+                        span.className = 'text-muted';
+                        span.title = 'Data original do SEI (Clique para editar)';
+                    }
+                    
+                    // Atualiza o evento de clique para abrir com a nova data
+                    span.setAttribute('onclick', `editarDataEnvio('${processo}', '${novaData}')`);
+                    
+                    // Atualiza também o lápis que fica logo depois do span
+                    const btnLapis = span.nextElementSibling;
+                    if (btnLapis) {
+                        btnLapis.setAttribute('onclick', `editarDataEnvio('${processo}', '${novaData}')`);
+                    }
+                });
+                
+                modalEdicaoData.hide();
+            } else {
+                alert("Erro: " + (data.message || "Falha ao atualizar"));
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Erro de conexão ao tentar atualizar a data.");
+        } finally {
+            btnSalvar.disabled = false;
+            btnSalvar.innerHTML = 'Salvar';
+        }
     }
 
     // --- LÓGICA DESPACHO GOIASPREV ---
@@ -3793,7 +4378,7 @@
     let alteracoesCargaHoraria = {};
     let dadosAnosGlobal = [];
     let dadosCargasHorariasGlobal = {};
-
+    let filtro2019Ativo = false
     /**
      * Carrega dados do histórico funcional para carga horária
      */
@@ -4425,6 +5010,12 @@
                 const dados = [];
                 if (tbody && tbody.rows.length > 0) {
                     for (const row of tbody.rows) {
+                        
+                        // =======================================================
+                        // NOVO: PULA AS LINHAS QUE FORAM ESCONDIDAS PELO FILTRO
+                        // =======================================================
+                        if (row.classList.contains('d-none')) continue;
+                        
                         // ADAPTAÇÃO: Buscar o ano de forma segura devido aos novos botões/checkboxes
                         let ano = 0;
                         const checkbox = row.cells[0].querySelector('.ano-checkbox');
@@ -4565,7 +5156,7 @@
             console.log("Payload a enviar:", JSON.stringify(payload, null, 2));
 
             // Faz a requisição para o backend
-            const response = await fetch('/sistema_de_cadastro_de_processos/atualizar_ch', {
+            const response = await fetch('/aposentadoria/atualizar_ch', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -4624,6 +5215,9 @@
 
     async function calcularPlanilhaMediaGlobal() {
         const vinculoId = document.getElementById('vinculo_interessado').value;
+        // Captura o CPF também!
+        const cpfId = document.getElementById('cpf_interessado_doc').value; 
+        
         if (!vinculoId) { alert("Selecione um vínculo primeiro."); return; }
 
         const loading = document.getElementById('loading_planilha_ch');
@@ -4633,48 +5227,27 @@
         conteudo.classList.add('d-none');
 
         try {
-            console.log("Iniciando busca para vínculo:", vinculoId);
-
-            // 1. BUSCAR HISTÓRICO
+            // 1. BUSCAR APENAS O HISTÓRICO AQUI
             const respHist = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_historico_funcional') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: vinculoId })
+                // ENVIANDO O CPF JUNTO COM O VÍNCULO PARA EVITAR O ERRO 400
+                body: JSON.stringify({ 
+                    vinculo_id: vinculoId
+                })
             });
             
             if (!respHist.ok) throw new Error(`Erro HTTP Histórico: ${respHist.status}`);
             const dataHist = await respHist.json();
             
-            // 2. BUSCAR DADOS FINANCEIROS
-            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ vinculo_id: vinculoId })
-            });
-
-            if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
-            const dataFin = await respFin.json();
-
-            // 3. VERIFICAÇÃO DE SUCESSO
-            if (dataHist.status === 'success' && dataFin.status === 'success') {
-                
-                // --- MUDANÇA AQUI ---
-                // Salva o histórico bruto na variável global
+            if (dataHist.status === 'success') {
                 cacheHistoricoBruto = dataHist;
-
-                // 1º Preenche os hidden inputs financeiros
-                preencherDadosFinanceiros(dataFin);
-
-                // 2º Chama a função de filtro (que vai chamar inicializarTabelaEditavel)
-                atualizarTabelaPorArtigo();
                 
-                loading.classList.add('d-none');
-                conteudo.classList.remove('d-none');
+                // 2. CHAMA A FUNÇÃO DE ARTIGO (Ela vai buscar o financeiro e montar a tabela)
+                await atualizarTabelaPorArtigo();
+                
             } else {
-                let msg = "Erro na validação dos dados:\n";
-                if (dataHist.status !== 'success') msg += "- Histórico: " + (dataHist.message || 'Erro desconhecido') + "\n";
-                if (dataFin.status !== 'success') msg += "- Financeiro: " + (dataFin.message || 'Erro desconhecido');
-                alert(msg);
+                alert("Erro na validação do Histórico: " + (dataHist.message || 'Erro desconhecido'));
                 loading.classList.add('d-none');
             }
 
@@ -4686,14 +5259,17 @@
     }
 
     /**
-     * Filtra os anos do histórico baseado no Artigo selecionado
+     * Filtra os anos do histórico e BUSCA O FINANCEIRO baseado no Artigo selecionado
      */
-    function atualizarTabelaPorArtigo() {
-        // Se não tiver dados carregados ainda, não faz nada
+    async function atualizarTabelaPorArtigo() {
         if (!cacheHistoricoBruto) return;
 
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
         const alerta = document.getElementById('alert_artigo_termo');
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        
+        // Pega o elemento do título da vigência
+        const labelVigencia = document.getElementById('label_vigencia_hora_aula'); 
         
         if (!selectArtigo) return;
 
@@ -4705,34 +5281,75 @@
             else alerta.classList.add('d-none');
         }
 
-        // LÓGICA DE FILTRO
+        const loading = document.getElementById('loading_planilha_ch');
+        const conteudo = document.getElementById('conteudo_planilha_ch');
+        
+        loading.classList.remove('d-none');
+        conteudo.classList.add('d-none');
+
+        try {
+            // CORREÇÃO AQUI: Voltando para o url_for do Flask!
+            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, artigo: artigoSelecionado })
+            });
+
+            if (!respFin.ok) throw new Error(`Erro HTTP Financeiro: ${respFin.status}`);
+            const dataFin = await respFin.json();
+
+            if (dataFin.status === 'success') {
+                preencherDadosFinanceiros(dataFin);
+            } else {
+                alert("Erro Financeiro: " + (dataFin.message || 'Erro desconhecido'));
+                loading.classList.add('d-none');
+                return;
+            }
+        } catch (e) {
+            console.error("Erro ao buscar financeiro:", e);
+            alert("Erro ao buscar dados financeiros.");
+            loading.classList.add('d-none');
+            return;
+        }
+
+        // 2. LÓGICA DE FILTRO DE ANOS
         let anosParaCalculo = [];
 
-        // Verifica se é Art. 6 ou Art. 3 (Lógica de 2019)
-        if (artigoSelecionado.includes("Art. 6") || artigoSelecionado.includes("Art. 3")) {
+        // Usamos replace para limpar espaços e garantir o match perfeito
+        const artigoLimpo = artigoSelecionado.replace(/\s+/g, ''); 
+
+        if (artigoLimpo.includes("Art.6") || artigoLimpo.includes("Art.3")) {
             console.log("Filtro Aplicado: Apenas 2019");
             
-            // Verifica se 2019 existe nos dados
+            // FIXED: Always keep the label as 2026 for all options
+            if (labelVigencia) {
+                labelVigencia.innerHTML = "Vigência: 1° de Janeiro de 2026";
+            }
+            
             if (cacheHistoricoBruto.anos.includes("2019") || cacheHistoricoBruto.anos.includes(2019)) {
                 anosParaCalculo = ["2019"];
             } else {
-                // Opcional: Alertar se não houver 2019
                 console.warn("Aviso: Artigo pede 2019, mas não há dados de 2019 no histórico.");
                 anosParaCalculo = []; 
             }
-        } 
-        else {
-            // Padrão (Art. 4 ou qualquer outro): Todos os anos
+        } else {
             console.log("Filtro Aplicado: Todos os anos");
+            
+            // FIXED: Always keep the label as 2026 for all options
+            if (labelVigencia) {
+                labelVigencia.innerHTML = "Vigência: 1° de Janeiro de 2026";
+            }
+            
             anosParaCalculo = cacheHistoricoBruto.anos;
         }
 
-        // Chama a função original passando apenas os anos filtrados
-        // Nota: Passamos o objeto completo de cargas_horarias, a função inicializarTabelaEditavel
-        // só vai ler as chaves que estiverem no array 'anosParaCalculo'.
+        // 3. RENDERIZA A TABELA
         inicializarTabelaEditavel(anosParaCalculo, cacheHistoricoBruto.cargas_horarias);
         
-        // Verifica se libera o botão de gerar
+        // ESCONDE O LOADING E MOSTRA A TABELA
+        loading.classList.add('d-none');
+        conteudo.classList.remove('d-none');
+
         if (typeof verificarLiberacaoBotaoGerar === 'function') {
             verificarLiberacaoBotaoGerar();
         }
@@ -4798,11 +5415,38 @@
             }
         };
 
-        // 1. Exibir Cargo e Letra
+        // 1. Exibir Cargo e Letra (Mantemos os hiddens originais por segurança)
         const cargoNome = data.cargo_nome || data.cargo || "Não identificado";
         const letra = data.letra || "-";
         setEl('fin_cargo_nome', cargoNome);
         setEl('fin_letra', letra);
+
+        // =================================================================
+        // NOVO: PREENCHER INPUTS EDITÁVEIS DO CABEÇALHO
+        // =================================================================
+        let cargoBase = cargoNome;
+        let classeBase = "";
+
+        // Separa o cargo da classe se houver um hífen (Ex: "Professor - Classe III")
+        if (cargoNome.includes("-")) {
+            const parts = cargoNome.split("-");
+            cargoBase = parts[0].trim();
+            classeBase = parts.slice(1).join("-").trim();
+        }
+
+        // Preenche os inputs que você criou no HTML
+        setEl('input_cargo_editavel', cargoBase);
+        setEl('input_classe_editavel', classeBase);
+        setEl('input_nivel_ref_editavel', letra);
+
+        // Auto-seleciona "NÍVEL" para professores (IDs 1, 2, 3, 4) e "REFERÊNCIA" para os demais
+        const cargoIdStr = String(data.cargo_id);
+        if (['1', '2', '3', '4'].includes(cargoIdStr)) {
+            setEl('select_tipo_nivel_ref', 'NÍVEL');
+        } else {
+            setEl('select_tipo_nivel_ref', 'REFERÊNCIA');
+        }
+        // =================================================================
 
         // 2. Vencimento Base 200h
         // Prioridade: valor explícito > Vencimento Efetivo > 0
@@ -4811,6 +5455,9 @@
             base200h = parseFloat(cacheRubricas['VENCIMENTO EFETIVO']);
         }
         setEl('fin_vencimento_base_200h', base200h);
+
+        const vencimento_liquido = parseFloat(data.vencimento_liquido) || 0;
+        setEl('fin_vencimento_liquido', vencimento_liquido);
 
         const salMinimo = parseFloat(data.salario_minimo) || 0;
         const elSalMin = document.getElementById('salario_minimo'); // Input Hidden
@@ -4958,19 +5605,38 @@
      */
     function verificarLiberacaoBotaoGerar() {
         const btnGerar = document.getElementById('btn_submit_geral');
+        if (!btnGerar) return;
+
+        let tipoReal = '';
+        const selectPrincipal = document.getElementById('tipo_documento_selecao');
+        if (selectPrincipal) {
+            tipoReal = selectPrincipal.value;
+            if (tipoReal === 'grupo_carga_horaria') {
+                const radioSelecionado = document.querySelector('input[name="subtipo_carga_horaria"]:checked');
+                if (radioSelecionado) tipoReal = radioSelecionado.value;
+            }
+        }
+
+        if (tipoReal === 'tabela_carga_horaria') {
+            btnGerar.classList.remove('d-none');
+            return; 
+        }
+
         const selectArtigo = document.getElementById('tipo_artigo_termo_ciencia');
-        
-        // 1. Verifica se tem Artigo selecionado
         const temArtigo = selectArtigo && selectArtigo.value !== "";
         
-        // 2. Verifica se o QQ foi confirmado (SE houver QQ na tabela)
-        // Se a rubrica QQ não existe para este servidor, consideramos OK.
-        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
-        
-        // Se tem rubrica, precisa estar confirmado. Se não tem, está liberado.
-        const qqOk = !temRubricaQQ || isQQConfirmed;
+        // Verifica QQ
+        const temRubricaQQ = document.getElementById('btn_acao_qq') !== null || 
+                            (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k.includes("GRATIFICAÇÃO ADICIONAL")));
+        const qqOk = !temRubricaQQ || (typeof isQQConfirmed !== 'undefined' && isQQConfirmed);
 
-        if (temArtigo && qqOk) {
+        // NOVO: Verifica Incentivo Funcional
+        const temRubricaIncentivo = document.getElementById('btn_acao_incentivo') !== null || 
+                                   (typeof cacheRubricas !== 'undefined' && Object.keys(cacheRubricas).some(k => k === "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"));
+        const incentivoOk = !temRubricaIncentivo || (typeof isIncentivoConfirmed !== 'undefined' && isIncentivoConfirmed);
+
+        // O botão só aparece se TUDO estiver OK
+        if (temArtigo && qqOk && incentivoOk) {
             btnGerar.classList.remove('d-none');
         } else {
             btnGerar.classList.add('d-none');
@@ -4980,6 +5646,40 @@
     // ============================================================================
     // LÓGICA DE EDIÇÃO E CÁLCULO
     // ============================================================================
+
+    // =================================================================
+    // VARIÁVEIS E FUNÇÕES PARA GRATIFICAÇÃO DE INCENTIVO FUNCIONAL
+    // =================================================================
+    let isIncentivoConfirmed = false;
+    let incentivoInitialized = false;
+    let currentIncentivoPercentage = 0;
+
+    function atualizarIncentivoInline(inputEl) {
+        // Pega apenas os números digitados
+        let val = parseInt(inputEl.value.replace(/[^0-9]/g, '')) || 0;
+        currentIncentivoPercentage = val;
+        // Recalcula a tela (o valor financeiro não vai mudar, apenas a exibição)
+        calcularTudoFinanceiro(); 
+    }
+
+    function confirmarValorIncentivo() {
+        isIncentivoConfirmed = true;
+        calcularTudoFinanceiro();
+        if (typeof verificarLiberacaoBotaoGerar === 'function') {
+            verificarLiberacaoBotaoGerar();
+        }
+    }
+
+    function resetarConfirmacaoIncentivo() {
+        isIncentivoConfirmed = false;
+        if (typeof verificarLiberacaoBotaoGerar === 'function') {
+            verificarLiberacaoBotaoGerar();
+        }
+    }
+
+    // =================================================================
+    // VARIÁVEIS E FUNÇÕES PARA GRATIFICAÇÃO ADICIONAL
+    // =================================================================
 
     function atualizarQQInline(inputElement) {
         const valor = inputElement.value.trim();
@@ -5029,8 +5729,9 @@
         };
 
         const mediaGlobal = getVal('media_carga_horaria'); 
-        const base200h = getFloat('fin_vencimento_base_200h'); 
+        const base200h = getFloat('fin_vencimento_base_200h');
         const salMin = getVal('salario_minimo');
+        const vencimentoLiquido = cacheDadosFinanceiros ? (parseFloat(cacheDadosFinanceiros.vencimento_liquido) || 0) : 0; 
 
         // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
@@ -5088,7 +5789,7 @@
                     if (!qqInitialized) {
                         const valorFloat = parseFloat(valorCheio);
                         let percentualInicial = 0;
-                        if (base200h > 0) percentualInicial = Math.round((valorFloat / base200h) * 100);
+                        if (vencimentoLiquido > 0) percentualInicial = Math.round((valorFloat / vencimentoLiquido) * 100);
                         
                         // Assume formato simples "A" inicialmente (divide por 5)
                         const qtdInicial = Math.floor(percentualInicial / 5);
@@ -5169,9 +5870,84 @@
                         qtd_qq: currentQQFormat
                     });
 
+                // =================================================================
+                // NOVO: 2. LÓGICA ESPECIAL PARA INCENTIVO FUNCIONAL (Editável, mas valor fixo)
+                // =================================================================
+                } else if (nomeRubrica === 'GRATIFICAÇÃO DE INCENTIVO FUNCIONAL') {
+                    
+                    // A LÓGICA DE VALOR FINANCEIRO CONTINUA A MESMA (FIXA)
+                    const valorFloat = parseFloat(valorCheio);
+                    const valorHoraRubrica = valorFloat / 200;
+                    const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
+                    const valorAnualRubricaFixed = valorMensalRubrica * 12;
+
+                    // Inicializa a porcentagem apenas na primeira vez
+                    if (!incentivoInitialized) {
+                        let percentualInicial = 0;
+                        if (vencimentoLiquido > 0) percentualInicial = Math.round((valorFloat / vencimentoLiquido) * 100);
+                        currentIncentivoPercentage = percentualInicial;
+                        incentivoInitialized = true;
+                    }
+
+                    // Define o botão de confirmação
+                    let btnHtml = '';
+                    if (isIncentivoConfirmed) {
+                        btnHtml = `
+                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled>
+                                <i class="bi bi-check-circle-fill me-1"></i> Confirmado
+                            </button>
+                        `;
+                    } else {
+                        btnHtml = `
+                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorIncentivo()">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar
+                            </button>
+                        `;
+                    }
+
+                    const rowRubrica = `
+                        <tr>
+                            <td class="border-dark ps-3 py-1 align-middle">
+                                <div class="d-flex justify-content-between align-items-center w-100">
+                                    
+                                    <span class="fw-bold text-uppercase" style="min-width: 180px;">${nomeRubrica}</span>
+                                    
+                                    ${btnHtml}
+
+                                    <div class="d-flex align-items-center justify-content-end" style="min-width: 80px;">
+                                        <span class="fw-bold text-primary me-1">(</span>
+                                        <input type="text" 
+                                               class="form-control form-control-sm text-center fw-bold text-primary border-primary p-0 bg-light" 
+                                               style="width: 35px; height: 22px; font-size: 0.85rem;"
+                                               value="${currentIncentivoPercentage}"
+                                               onchange="resetarConfirmacaoIncentivo(); atualizarIncentivoInline(this);" 
+                                               onkeyup="if(event.key === 'Enter') { resetarConfirmacaoIncentivo(); atualizarIncentivoInline(this); }"
+                                               title="Editar porcentagem">
+                                        <span class="fw-bold text-primary ms-1">%)</span>
+                                    </div>
+                                    
+                                    <!-- Flag oculta para validação no submit -->
+                                    <input type="hidden" id="incentivo_confirmed_flag" value="${isIncentivoConfirmed ? '1' : '0'}">
+                                </div>
+                            </td>
+                            <td class="border-dark text-end pe-3 py-1 fw-bold text-primary align-middle">
+                                ${fmtPadrao(valorAnualRubricaFixed)}
+                            </td>
+                        </tr>
+                    `;
+                    tbodyIntegral.innerHTML += rowRubrica;
+                    totalGeralAnual += valorAnualRubricaFixed;
+                    
+                    listaRubricasParaPython.push({
+                        nome: nomeRubrica,
+                        valor_anual: valorAnualRubricaFixed,
+                        percentual: currentIncentivoPercentage,
+                        qtd_qq: 0
+                    });
+
                 } else {
                     // =================================================================
-                    // 2. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
+                    // 3. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
                     // =================================================================
                     const valorFloat = parseFloat(valorCheio);
                     const valorHoraRubrica = valorFloat / 200;
@@ -5179,7 +5955,7 @@
                     const valorAnualRubrica = valorMensalRubrica * 12;
 
                     let percentual = 0;
-                    if (base200h > 0) percentual = Math.round((valorFloat / base200h) * 100);
+                    if (base200h > 0) percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
 
                     const descExtra = `
                         <div class="d-flex justify-content-between align-items-center w-100">
@@ -5494,6 +6270,77 @@
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
 
         calcularTudoFinanceiro(); 
+    }
+
+    async function toggleFiltro2019() {
+        const tbody = document.getElementById('tbody_carga_horaria_modal');
+        if (!tbody) return;
+        
+        const rows = tbody.querySelectorAll('tr');
+        const btn = document.getElementById('btn_filtrar_2019');
+        
+        filtro2019Ativo = !filtro2019Ativo;
+        
+        rows.forEach(row => {
+            // O ano fica na primeira célula (td) da linha
+            const cellAno = row.querySelector('td:first-child');
+            if (cellAno) {
+                const textoAno = cellAno.innerText || cellAno.textContent;
+                
+                if (filtro2019Ativo) {
+                    // Se ativou o filtro, esconde o que NÃO tiver "2019"
+                    if (textoAno.includes('2019')) {
+                        row.classList.remove('d-none');
+                    } else {
+                        row.classList.add('d-none');
+                    }
+                } else {
+                    // Se desativou, mostra tudo novamente
+                    row.classList.remove('d-none');
+                }
+            }
+        });
+        
+        // Atualiza a cor e o texto do botão para dar feedback ao usuário
+        if (filtro2019Ativo) {
+            btn.innerHTML = '<i class="bi bi-funnel-fill"></i> Mostrar Todos os Anos';
+            btn.classList.replace('btn-outline-primary', 'btn-primary');
+        } else {
+            btn.innerHTML = '<i class="bi bi-funnel"></i> Filtrar Apenas 2019';
+            btn.classList.replace('btn-primary', 'btn-outline-primary');
+        }
+
+        // =================================================================
+        // NOVO: BUSCAR CARGO/LETRA NO BACKEND (2019 OU ATUAL)
+        // =================================================================
+        const vinculoId = document.getElementById('vinculo_interessado').value;
+        if (!vinculoId) return;
+
+        // Se o filtro ativou, manda a flag "FILTRO_2019". Se desativou, manda vazio (pega o atual)
+        const artigoPayload = filtro2019Ativo ? "FILTRO_2019" : "";
+
+        try {
+            const respFin = await fetch("{{ url_for('sistema_de_cadastro_de_processos.get_dados_vencimento_ch') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vinculo_id: vinculoId, artigo: artigoPayload }) 
+            });
+
+            if (!respFin.ok) throw new Error(`Erro HTTP: ${respFin.status}`);
+            
+            const dataFin = await respFin.json();
+            
+            if (dataFin.status === 'success') {
+                // Preenche os inputs do cabeçalho automaticamente!
+                if (typeof preencherDadosFinanceiros === 'function') {
+                    preencherDadosFinanceiros(dataFin);
+                }
+            } else {
+                console.error("Erro na API:", dataFin.message);
+            }
+        } catch (e) {
+            console.error("Erro ao buscar dados do cargo:", e);
+        }
     }
 
     // ============================================================================

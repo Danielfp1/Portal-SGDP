@@ -40,6 +40,7 @@ def buscar_empenhos(sequencial: str):
     # Inicia o driver do Chrome e realiza o login no SIOFI
     driver = iniciar_chrome()
     realizar_login(driver)
+    driver.maximize_window()
     click(driver, (By.XPATH, '//*[text()="Sistema de Programação e Execução Orçamentária e Financeira"]'))
     click(driver, (By.XPATH, '//*[text()="Ex.Orçamento"]'))
     click(driver, (By.XPATH, '//*[text()="Consulta Elemento SubElemento"]'))

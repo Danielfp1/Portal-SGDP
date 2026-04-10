@@ -1,0 +1,398 @@
+<script>
+    (function() {
+        const btnRelatorio = document.getElementById('btn-relatorio');
+        const selectVinculo = document.getElementById('select-vinculo');
+        const modalEl = document.getElementById('modal-ocorrencias');
+        const selecionarTodosEl = document.getElementById('ocorrencias-selecionar-todos');
+        const btnFazerRelatorioModal = document.getElementById('btn-fazer-relatorio-modal');
+
+        const emptyEl = document.getElementById('ocorrencias-empty');
+        const gruposContainer = document.getElementById('ocorrencias-grupos');
+        const countEl = document.getElementById('ocorrencias-selecionadas-count');
+
+        const grupos = {
+            com_remuneracao: {
+                container: document.querySelector('[data-grupo="com_remuneracao"]'),
+                tbody: document.getElementById('ocorrencias-com-remuneracao'),
+                master: document.getElementById('grupo-com-remuneracao'),
+            },
+            sem_remuneracao: {
+                container: document.querySelector('[data-grupo="sem_remuneracao"]'),
+                tbody: document.getElementById('ocorrencias-sem-remuneracao'),
+                master: document.getElementById('grupo-sem-remuneracao'),
+            },
+            averbacao: {
+                container: document.querySelector('[data-grupo="averbacao"]'),
+                tbody: document.getElementById('ocorrencias-averbacao'),
+                master: document.getElementById('grupo-averbacao'),
+            },
+        };
+
+        if (!btnRelatorio || !selectVinculo || !modalEl || !emptyEl || !gruposContainer || !countEl || !selecionarTodosEl) {
+            return;
+        }
+
+        function formatarDataIso(data) {
+            if (!data) return '';
+            const ano = data.getFullYear();
+            const mes = String(data.getMonth() + 1).padStart(2, '0');
+            const dia = String(data.getDate()).padStart(2, '0');
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        function formatarDataBr(iso) {
+            if (!iso || typeof iso !== 'string' || iso.length < 10) return '-';
+            const [ano, mes, dia] = iso.slice(0, 10).split('-');
+            if (!ano || !mes || !dia) return iso;
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function formatarTexto(valor) {
+            if (valor === null || valor === undefined) return '-';
+            const texto = String(valor).trim();
+            return texto ? texto : '-';
+        }
+
+        function limparGrupos() {
+            Object.values(grupos).forEach(function(grupo) {
+                if (grupo.tbody) grupo.tbody.innerHTML = '';
+                if (grupo.container) grupo.container.classList.add('d-none');
+                if (grupo.master) {
+                    grupo.master.checked = false;
+                    grupo.master.indeterminate = false;
+                }
+            });
+            selecionarTodosEl.checked = false;
+            selecionarTodosEl.indeterminate = false;
+            countEl.textContent = 'Selecionadas: 0';
+        }
+
+        function setEstadoMastersListaVazia(listaVazia) {
+            selecionarTodosEl.disabled = !!listaVazia;
+            Object.values(grupos).forEach(function(grupo) {
+                if (!grupo.master) return;
+                grupo.master.disabled = !!listaVazia;
+                if (listaVazia) {
+                    grupo.master.checked = false;
+                    grupo.master.indeterminate = false;
+                }
+            });
+            if (listaVazia) {
+                selecionarTodosEl.checked = false;
+                selecionarTodosEl.indeterminate = false;
+            }
+        }
+
+        function getCheckboxesGrupo(grupoKey) {
+            const grupo = grupos[grupoKey];
+            if (!grupo || !grupo.tbody) return [];
+            return Array.from(grupo.tbody.querySelectorAll('input[type="checkbox"][data-ocorrencia]'));
+        }
+
+        function getCheckboxesModal() {
+            return Array.from(modalEl.querySelectorAll('input[type="checkbox"][data-ocorrencia]'));
+        }
+
+        function getCheckboxesHabilitadas(checkboxes) {
+            return checkboxes.filter(cb => !cb.disabled);
+        }
+
+        function getOcorrenciasSelecionadas() {
+            return getCheckboxesModal()
+                .filter(cb => cb.checked)
+                .map(function(cb) {
+                    return {
+                        id: Number(cb.getAttribute('data-ocorrencia')),
+                        tipo_de_ocorrencia_grupo: cb.getAttribute('data-grupo') || ''
+                    };
+                })
+                .filter(function(item) {
+                    return Number.isFinite(item.id) && item.id > 0;
+                });
+        }
+
+        function sincronizarMasterGrupo(grupoKey) {
+            const grupo = grupos[grupoKey];
+            if (!grupo || !grupo.master) return;
+
+            const checkboxes = getCheckboxesHabilitadas(getCheckboxesGrupo(grupoKey));
+            const total = checkboxes.length;
+            const marcadas = checkboxes.filter(cb => cb.checked).length;
+
+            if (total === 0) {
+                grupo.master.checked = false;
+                grupo.master.indeterminate = false;
+                return;
+            }
+
+            grupo.master.checked = marcadas === total;
+            grupo.master.indeterminate = marcadas > 0 && marcadas < total;
+        }
+
+        function sincronizarMasterGlobal() {
+            const checkboxes = getCheckboxesHabilitadas(getCheckboxesModal());
+            const total = checkboxes.length;
+            const marcadas = checkboxes.filter(cb => cb.checked).length;
+
+            if (total === 0) {
+                selecionarTodosEl.checked = false;
+                selecionarTodosEl.indeterminate = false;
+                return;
+            }
+
+            selecionarTodosEl.checked = marcadas === total;
+            selecionarTodosEl.indeterminate = marcadas > 0 && marcadas < total;
+        }
+
+        function atualizarContadorSelecionadas() {
+            const selecionadas = getCheckboxesModal().filter(cb => cb.checked).length;
+            countEl.textContent = `Selecionadas: ${selecionadas}`;
+            Object.keys(grupos).forEach(sincronizarMasterGrupo);
+            sincronizarMasterGlobal();
+        }
+
+        function criarLinhaOcorrencia(ocorrencia, grupoKey) {
+            const tr = document.createElement('tr');
+            const id = ocorrencia?.id ?? '';
+            const identificador = formatarTexto(ocorrencia?.identificador);
+            const rubrica = formatarTexto(ocorrencia?.rubrica);
+            const tipo = formatarTexto(ocorrencia?.tipo_de_ocorrencia);
+            const grupoOcorrencia = formatarTexto(ocorrencia?.grupo_de_ocorrencia);
+            const dataTransacao = formatarDataBr(ocorrencia?.data_da_transacao);
+            const dataTermino = formatarDataBr(ocorrencia?.data_de_termino);
+            const dataInicio = formatarDataBr(ocorrencia?.data_de_inicio);
+            const dataInvalidacao = formatarDataBr(ocorrencia?.data_de_invalidacao);
+            const dadosInvalidacao = formatarTexto(ocorrencia?.dados_da_invalidacao);
+            const possuiInvalidacao = !!ocorrencia?.data_de_invalidacao;
+
+            if (possuiInvalidacao) {
+                tr.classList.add('text-decoration-line-through');
+                tr.classList.add('text-muted');
+            }
+
+            tr.innerHTML = `
+            <td>
+              <input
+                type="checkbox"
+                class="form-check-input"
+                data-ocorrencia="${id}"
+                data-grupo="${grupoKey}"
+              >
+            </td>
+            <td class="col-identificador">${identificador}</td>
+            <td class="col-rubrica">${rubrica}</td>
+            <td>${tipo}</td>
+            <td>${grupoOcorrencia}</td>
+            <td class="col-data">${dataTransacao}</td>
+            <td class="col-data">${dataTermino}</td>
+            <td class="col-data">${dataInicio}</td>
+            <td class="col-data">${dataInvalidacao}</td>
+            <td>${dadosInvalidacao}</td>
+          `;
+
+            const checkbox = tr.querySelector('input[type="checkbox"]');
+            if (checkbox) {
+                checkbox.addEventListener('change', atualizarContadorSelecionadas);
+            }
+
+            return tr;
+        }
+
+        function renderizarOcorrencias(lista) {
+            limparGrupos();
+
+            if (!Array.isArray(lista) || !lista.length) {
+                emptyEl.classList.remove('d-none');
+                gruposContainer.classList.add('d-none');
+                setEstadoMastersListaVazia(true);
+                return;
+            }
+
+            let possuiItensRenderizados = false;
+            emptyEl.classList.add('d-none');
+            gruposContainer.classList.remove('d-none');
+
+            lista.forEach(function(ocorrencia) {
+                const grupoKey = ocorrencia?.tipo_de_ocorrencia_grupo;
+                const grupo = grupos[grupoKey];
+                if (!grupo || !grupo.tbody || !grupo.container) return;
+
+                grupo.tbody.appendChild(criarLinhaOcorrencia(ocorrencia, grupoKey));
+                grupo.container.classList.remove('d-none');
+                possuiItensRenderizados = true;
+            });
+
+            if (!possuiItensRenderizados) {
+                emptyEl.classList.remove('d-none');
+                gruposContainer.classList.add('d-none');
+                setEstadoMastersListaVazia(true);
+                return;
+            }
+
+            setEstadoMastersListaVazia(false);
+            atualizarContadorSelecionadas();
+        }
+
+        function abrirModal() {
+            if (window.bootstrap && window.bootstrap.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        selecionarTodosEl.addEventListener('change', function() {
+            if (selecionarTodosEl.disabled) return;
+            const checked = selecionarTodosEl.checked;
+            getCheckboxesModal().forEach(function(cb) {
+                if (cb.disabled) return;
+                cb.checked = checked;
+            });
+            atualizarContadorSelecionadas();
+        });
+
+        Object.entries(grupos).forEach(function([grupoKey, grupo]) {
+            if (!grupo.master) return;
+
+            grupo.master.addEventListener('change', function() {
+                if (grupo.master.disabled) return;
+                const checked = grupo.master.checked;
+                getCheckboxesGrupo(grupoKey).forEach(function(cb) {
+                    if (cb.disabled) return;
+                    cb.checked = checked;
+                });
+                atualizarContadorSelecionadas();
+            });
+        });
+
+        if (btnFazerRelatorioModal) {
+            btnFazerRelatorioModal.addEventListener('click', async function() {
+                const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+                const vinculoId = selectedOption ? selectedOption.getAttribute('data-vinculo-id') : null;
+                if (!vinculoId) {
+                    alert('Selecione um vínculo válido.');
+                    return;
+                }
+
+                const validacao = window.relatorioOcorrenciasDatas?.validarDatas?.();
+                if (!validacao || !validacao.ok) {
+                    const msg = validacao?.mensagem || 'Informe um período válido.';
+                    alert(msg);
+                    return;
+                }
+
+                const ocorrenciasSelecionadas = getOcorrenciasSelecionadas();
+
+                const cpf = (document.getElementById('input-cpf')?.value || '').trim();
+                if (!cpf) {
+                    alert('Informe um CPF válido.');
+                    return;
+                }
+
+                const payload = {
+                    cpf,
+                    vinculo_id: Number(vinculoId),
+                    data_inicio: formatarDataIso(validacao.dataInicio),
+                    data_fim: formatarDataIso(validacao.dataFim),
+                    ocorrencias_selecionadas: ocorrenciasSelecionadas,
+                    total_ocorrencias_consulta: getCheckboxesModal().length,
+                };
+
+                const pdfUrl = '{{ url_for("relatorio_de_ocorrencias.gerar_pdf_ocorrencias") }}';
+                const prevDisabled = btnFazerRelatorioModal.disabled;
+                btnFazerRelatorioModal.disabled = true;
+                try {
+                    const response = await fetch(pdfUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        credentials: 'same-origin',
+                    });
+                    const ct = (response.headers.get('content-type') || '').toLowerCase();
+
+                    if (response.ok && ct.includes('application/pdf')) {
+                        const blob = await response.blob();
+                        const objectUrl = URL.createObjectURL(blob);
+                        const win = window.open(objectUrl, '_blank');
+                        if (!win) {
+                            alert('O navegador bloqueou o pop-up. Permita pop-ups para visualizar o PDF.');
+                        }
+                        setTimeout(function() {
+                            URL.revokeObjectURL(objectUrl);
+                        }, 60000);
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        const text = await response.text();
+                        let errMsg = 'Erro ao gerar o relatório.';
+                        try {
+                            const errJson = JSON.parse(text);
+                            if (errJson && errJson.message) errMsg = errJson.message;
+                        } catch (e) {
+                            if (text && text.trim()) errMsg = text.trim().slice(0, 500);
+                        }
+                        alert(errMsg);
+                        return;
+                    }
+
+                    await response.text();
+                    alert('Resposta inesperada do servidor ao gerar o relatório.');
+                } catch (e) {
+                    alert('Erro de rede ao gerar o relatório.');
+                } finally {
+                    btnFazerRelatorioModal.disabled = prevDisabled;
+                }
+            });
+        }
+
+        btnRelatorio.addEventListener('click', function() {
+            const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+            const vinculoId = selectedOption ? selectedOption.getAttribute('data-vinculo-id') : null;
+
+            if (!vinculoId) {
+                alert('Selecione um vínculo válido.');
+                return;
+            }
+
+            const validacao = window.relatorioOcorrenciasDatas?.validarDatas?.();
+            if (!validacao || !validacao.ok) {
+                const msg = validacao?.mensagem || 'Informe um período válido.';
+                alert(msg);
+                return;
+            }
+
+            const payload = {
+                vinculo_id: Number(vinculoId),
+                data_inicio: formatarDataIso(validacao.dataInicio),
+                data_fim: formatarDataIso(validacao.dataFim),
+            };
+
+            fetch('{{ url_for("relatorio_de_ocorrencias.buscar_ocorrencias") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                })
+                .then(response => response.json().then(data => ({
+                    ok: response.ok,
+                    data
+                })))
+                .then(({
+                    ok,
+                    data
+                }) => {
+                    if (!ok || data.status !== 'success') {
+                        const msg = data?.message || 'Erro ao buscar ocorrências.';
+                        alert(msg);
+                        return;
+                    }
+
+                    renderizarOcorrencias(data.data || []);
+                    abrirModal();
+                })
+                .catch(function() {
+                    alert('Erro ao buscar ocorrências.');
+                });
+        });
+    })();
+</script>

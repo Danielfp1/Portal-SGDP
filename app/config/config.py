@@ -52,6 +52,7 @@ from app.routes.sistema_de_aposentadoria.sistema_de_aposentadoria import sistema
 from app.routes.sistema_de_fcs.sistema_de_fcs import sistema_de_fcs_e_grat_blueprint
 from app.routes.sistema_de_contratos.sistema_de_contratos import sistema_de_contratos_blueprint
 from app.routes.sistema_de_consultas_de_pad.sistema_de_consultas_de_pad import sistema_de_consultas_de_pad_blueprint
+from app.routes.relatorio_de_ocorrencias.relatorio_de_ocorrencias import relatorio_de_ocorrencias_blueprint
 
 # =================================================================================================================================================================
 # Funções auxiliares
@@ -77,14 +78,14 @@ def configure_flask(app) -> None:
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.1'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.3'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Cadastro de Processos'] = '1.2.2'
+    app.config['Aposentadoria'] = '1.4.3'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.0'
@@ -95,8 +96,9 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gestão de Riscos'] = '2'
     app.config['Sistema de Empenhos'] = '1.0.1'
     app.config['Sistema de Referências'] = '0.0.1'
-    app.config['Sistema de Aposentadoria'] = '0.0.1'
+    app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
+    app.config['Relatório de Ocorrências'] = 'Beta 0.1.0'
 
 
 def configure_blueprints(app) -> None:
@@ -111,7 +113,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
-    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_cadastro_de_processos')
+    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/aposentadoria')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
@@ -127,11 +129,11 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(painel_sgdp_blueprint, url_prefix='/painel_sgdp')
     app.register_blueprint(sistema_de_gestao_de_riscos_blueprint, url_prefix='/sistema_de_gestao_de_riscos')
     app.register_blueprint(sistema_de_referencias_blueprint, url_prefix='/sistema_de_referencias')
-    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/sistema_de_aposentadoria')
+    app.register_blueprint(sistema_de_aposentadoria_blueprint, url_prefix='/desativado_sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
-    
+    app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/relatorio_de_ocorrencias')
 
 def configure_dotenv() -> dict:
     """
@@ -392,7 +394,8 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.TabelaDocumento import TabelaDocumento
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
-
+    from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
+    from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
 
 def configure_db(app) -> None:
     """

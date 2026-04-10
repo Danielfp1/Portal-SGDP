@@ -1,0 +1,178 @@
+<script>
+  (function() {
+      const inputDataInicio = document.getElementById('data_inicio');
+      const inputDataFim = document.getElementById('data_fim');
+
+      if (!inputDataInicio || !inputDataFim) {
+          return;
+      }
+
+      const regexData = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+      function setCampoInvalido(inputEl) {
+          inputEl.classList.add('is-invalid');
+      }
+
+      function limparCampoInvalido(inputEl) {
+          inputEl.classList.remove('is-invalid');
+      }
+
+      function parseDataBr(valor) {
+          const texto = (valor || '').trim();
+          const match = texto.match(regexData);
+          if (!match) return null;
+
+          const dia = Number(match[1]);
+          const mes = Number(match[2]);
+          const ano = Number(match[3]);
+
+          const data = new Date(ano, mes - 1, dia);
+          const dataValida =
+              data.getFullYear() === ano &&
+              data.getMonth() === (mes - 1) &&
+              data.getDate() === dia;
+
+          if (!dataValida) return null;
+          data.setHours(0, 0, 0, 0);
+          return data;
+      }
+
+      function hojeSemHorario() {
+          const hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+          return hoje;
+      }
+
+      function validarDatas() {
+          const dataInicioStr = (inputDataInicio.value || '').trim();
+          const dataFimStr = (inputDataFim.value || '').trim();
+
+          limparCampoInvalido(inputDataInicio);
+          limparCampoInvalido(inputDataFim);
+
+          if (!dataInicioStr || !dataFimStr) {
+              if (!dataInicioStr) setCampoInvalido(inputDataInicio);
+              if (!dataFimStr) setCampoInvalido(inputDataFim);
+              return { ok: false, mensagem: 'Informe Data Início e Data Fim.' };
+          }
+
+          const dataInicio = parseDataBr(dataInicioStr);
+          const dataFim = parseDataBr(dataFimStr);
+
+          if (!dataInicio) {
+              setCampoInvalido(inputDataInicio);
+              return { ok: false, mensagem: 'Data Início inválida. Use o formato DD/MM/AAAA.' };
+          }
+
+          if (!dataFim) {
+              setCampoInvalido(inputDataFim);
+              return { ok: false, mensagem: 'Data Fim inválida. Use o formato DD/MM/AAAA.' };
+          }
+
+          const hoje = hojeSemHorario();
+          if (dataInicio > hoje) {
+              setCampoInvalido(inputDataInicio);
+              return { ok: false, mensagem: 'Data Início não pode ser futura.' };
+          }
+
+          if (dataFim > hoje) {
+              setCampoInvalido(inputDataFim);
+              return { ok: false, mensagem: 'Data Fim não pode ser futura.' };
+          }
+
+          if (dataInicio > dataFim) {
+              setCampoInvalido(inputDataInicio);
+              setCampoInvalido(inputDataFim);
+              return { ok: false, mensagem: 'Data Início deve ser menor ou igual à Data Fim.' };
+          }
+
+          return { ok: true, dataInicio, dataFim };
+      }
+
+      function validarCampoDataNoBlur(inputEl, mensagemFormato) {
+          const valor = (inputEl.value || '').trim();
+          if (!valor) {
+              setCampoInvalido(inputEl);
+              return;
+          }
+
+          const data = parseDataBr(valor);
+          if (!data) {
+              setCampoInvalido(inputEl);
+              alert(mensagemFormato);
+              return;
+          }
+
+          if (data > hojeSemHorario()) {
+              setCampoInvalido(inputEl);
+              alert('Não é permitido informar data futura.');
+              return;
+          }
+
+          limparCampoInvalido(inputEl);
+      }
+
+      function formatarDataComMascara(valor) {
+          const digitos = (valor || '').replace(/\D/g, '').slice(0, 8);
+          if (digitos.length <= 2) return digitos;
+          if (digitos.length <= 4) return digitos.slice(0, 2) + '/' + digitos.slice(2);
+          return digitos.slice(0, 2) + '/' + digitos.slice(2, 4) + '/' + digitos.slice(4);
+      }
+
+      function formatarDataParaBr(data) {
+          const dia = String(data.getDate()).padStart(2, '0');
+          const mes = String(data.getMonth() + 1).padStart(2, '0');
+          const ano = String(data.getFullYear());
+          return `${dia}/${mes}/${ano}`;
+      }
+
+      function preencherDatas(dataInicioVinculo, dataFimValor) {
+          const dataInicioFormatada = formatarDataComMascara(dataInicioVinculo || '');
+          const dataFimFormatada = formatarDataComMascara(dataFimValor || '');
+
+          inputDataInicio.value = dataInicioFormatada;
+          inputDataFim.value = dataFimFormatada;
+
+          limparCampoInvalido(inputDataInicio);
+          limparCampoInvalido(inputDataFim);
+      }
+
+      function preencherDataFimComHoje() {
+          const hoje = new Date();
+          preencherDatas(inputDataInicio.value, formatarDataParaBr(hoje));
+      }
+
+      function limparValidacaoDatas() {
+          inputDataInicio.value = '';
+          inputDataFim.value = '';
+          limparCampoInvalido(inputDataInicio);
+          limparCampoInvalido(inputDataFim);
+      }
+
+      inputDataInicio.addEventListener('blur', function() {
+          validarCampoDataNoBlur(inputDataInicio, 'Data Início inválida. Use o formato DD/MM/AAAA.');
+      });
+
+      inputDataFim.addEventListener('blur', function() {
+          validarCampoDataNoBlur(inputDataFim, 'Data Fim inválida. Use o formato DD/MM/AAAA.');
+      });
+
+      inputDataInicio.addEventListener('input', function() {
+          inputDataInicio.value = formatarDataComMascara(inputDataInicio.value);
+          limparCampoInvalido(inputDataInicio);
+      });
+
+      inputDataFim.addEventListener('input', function() {
+          inputDataFim.value = formatarDataComMascara(inputDataFim.value);
+          limparCampoInvalido(inputDataFim);
+      });
+
+      window.relatorioOcorrenciasDatas = {
+          validarDatas,
+          limparValidacaoDatas,
+          preencherDatas,
+          preencherDataFimComHoje,
+          formatarDataParaBr,
+      };
+  })();
+</script>

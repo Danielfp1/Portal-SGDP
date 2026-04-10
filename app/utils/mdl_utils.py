@@ -68,6 +68,8 @@ def realizar_login(driver: webdriver, exception: bool = True, socket: bool = Tru
         if exception:
             raise Exception("Erro ao realizar login no sistema Expresso.")
         
+        driver.quit()
+        
         # Retorna False se o login falhou
         return False
     

@@ -61,6 +61,7 @@ def _obter_dados_banco() -> pd.DataFrame:
     
     # Formata as colunas numéricas
     df['ch'] = pd.to_numeric(df['ch'], errors='raise')
+    df['vencimento'] = df['vencimento'].replace('nan', pd.NA)
     df['vencimento'] = pd.to_numeric(df['vencimento'], errors='raise')
     
     # Adiciona a fonte dos dados

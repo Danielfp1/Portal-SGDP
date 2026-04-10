@@ -32,7 +32,7 @@ class EstruturaSalarial(db.Model):
     # Define as colunas da tabela
     id:                                 Mapped[int] = mapped_column(primary_key=True)
     cargo_id:                           Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_CARGOS.id'))
-    letra:                              Mapped[Optional[str]] = mapped_column(String(1))
+    letra:                              Mapped[Optional[str]] = mapped_column(String(5))
     vencimento:                         Mapped[Optional[float]] = mapped_column()
     referencia_id:                      Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # referência_id do vencimento.
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now)

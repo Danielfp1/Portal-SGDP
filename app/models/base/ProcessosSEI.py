@@ -55,6 +55,9 @@ class ProcessosSEI(db.Model):
     unidade_envio:              Mapped[Optional[str]] = mapped_column() # "UltimoAndamento": {..., "Sigla": "SEDUC/SGDP-15916", ...}
     situacao:                   Mapped[Optional[str]] = mapped_column() # "Situacao": "Excluído", "Concluído".   
 
+    # Coluna equivalente a data_envio que será preenchida caso a data_envio esteja inválida.
+    data_envio_preenchida:      Mapped[Optional[date]] = mapped_column() # Data de envio preenchida manualmente, caso a data_envio esteja ausente ou seja inválida.
+
     atualizado_em:              Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                  Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

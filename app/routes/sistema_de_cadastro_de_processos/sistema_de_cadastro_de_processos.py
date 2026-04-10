@@ -18,12 +18,14 @@ from app.services.sistema_de_cadastro_de_processos.criar_documento import inseri
 from app.services.sistema_de_cadastro_de_processos.consulta_sei import consultar_sei
 from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade import executar_atualizacao_sei_por_unidade_service
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
+from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes, ocorrencia_modulacoes_lote
+from app.services.sistema_de_cadastro_de_processos.suspe_sfr.suspe_sfr import inativar_servidor_bot, inativar_servidores_lote_bot
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def menu():
     """
     Menu Principal: Consulta API para saber quais cards mostrar.
@@ -33,7 +35,7 @@ def menu():
         servidor_id = session["servidor"]["id"]
 
         response = requests_session.post(
-            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
+            f"https://sgdp.educacao.go.gov.br/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
         )
         
         cartoes_permitidos = []
@@ -64,7 +66,7 @@ def menu():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/goiasprev", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def goiasprev_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -168,7 +170,7 @@ def goiasprev_buscar_servidor_proxy(cpf):
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/aposentadoria", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def aposentadoria_page():
     # 1. Capture Params
     query = request.args.get('query', default='', type=str)
@@ -179,14 +181,16 @@ def aposentadoria_page():
     filtro_mes = request.args.get('filtro_mes', default='', type=str)
     filtro_dia = request.args.get('filtro_dia', default='', type=str)
     filtro_novos = request.args.get('filtro_novos', default='', type=str)
+    filtro_unidade = request.args.get('filtro_unidade', default='', type=str)
+    filtro_sem_cpf = request.args.get('filtro_sem_cpf', default='', type=str)
 
     try:
         servidor_id = session["servidor"]["id"]
         ids_permitidos_corset = [36006, 30469, 13522, 35844, 29984, 32523, 42446, 39733, 24938, 514991, 22890]
         exibir_botao_corset = servidor_id in ids_permitidos_corset
-        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890]
+        ids_permitidos_editar_html = [36006, 13197, 42446, 39733, 22890, 36865]
         exibir_btn_edit_html = servidor_id in ids_permitidos_editar_html
-        ids_permitidos_processos = [36006, 42446, 39733, 22890]
+        ids_permitidos_processos = [36006, 42446, 39733, 22890, 24650, 36865]
         exibir_btn_atualizar_html = servidor_id in ids_permitidos_processos
         
         # 2. Call Service with Filters
@@ -198,7 +202,9 @@ def aposentadoria_page():
             filtro_ano=filtro_ano,
             filtro_mes=filtro_mes,
             filtro_dia=filtro_dia,
-            filtro_novos=filtro_novos
+            filtro_novos=filtro_novos,
+            filtro_unidade=filtro_unidade,
+            filtro_sem_cpf=filtro_sem_cpf
         )
 
         if resultado.get("status") == "error":
@@ -214,6 +220,7 @@ def aposentadoria_page():
         exibir_botao_corset = False
     
     filtros_disponiveis = processos_data.get("filtros_disponiveis", {})
+    unidades_disponiveis = processos_data.get("unidades_disponiveis", [])
 
     # 3. Pass filters back to template
     return render_template("sistema_de_cadastro_de_processos/home/home.html", 
@@ -229,19 +236,22 @@ def aposentadoria_page():
         exibir_btn_atualizar_html=exibir_btn_atualizar_html,
 
         # Passa explicitamente para o template
-        filtros_disponiveis=filtros_disponiveis, 
+        filtros_disponiveis=filtros_disponiveis,
+        unidades_disponiveis=unidades_disponiveis,
 
         # FILTERS
         filtro_ano=filtro_ano,
         filtro_mes=filtro_mes,
         filtro_dia=filtro_dia,
-        filtro_novos=filtro_novos
+        filtro_novos=filtro_novos,
+        filtro_unidade=filtro_unidade,
+        filtro_sem_cpf=filtro_sem_cpf
     )
 
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_unidades_modal():
     """
     Rota chamada pelo JavaScript do Modal para listar as unidades.
@@ -272,7 +282,7 @@ def portal_get_unidades_modal():
 # --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
 @sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def executar_atualizacao_sei():
     """
     Rota chamada quando o usuário clica em "Confirmar" no modal.
@@ -302,7 +312,7 @@ def executar_atualizacao_sei():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo():
     """
     Rota para criar um processo (Chama a API).
@@ -355,7 +365,7 @@ def home_page_criar_processo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_marcar_processo_como_excluido():
     """
     Rota para excluir um processo (Chama a API).
@@ -388,7 +398,7 @@ def home_page_marcar_processo_como_excluido():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo_buscar_vinculos():
     cpf = request.get_json().get("cpf")
     if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
@@ -410,7 +420,7 @@ def home_page_criar_processo_buscar_vinculos():
 
 @sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
     try:
         data = request.get_json()
@@ -428,7 +438,7 @@ def portal_get_ocorrencias_vinculo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
     # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
@@ -478,8 +488,6 @@ def home_page_criar_documento():
 
     elif tipo_documento == "planilha_carga_horaria":
         json_planilha = request.form.get("json_memoria_calculo_planilha")
-
-        # Captura os dados financeiros calculados pelo JS no front
         dados_financeiros_planilha = {
             "vencimento_base": request.form.get("fin_vencimento_base_200h"),
             "hora_aula": request.form.get("fin_valor_hora_aula"),
@@ -489,11 +497,22 @@ def home_page_criar_documento():
             "qq_valor": request.form.get("fin_qq_valor_anual"),
             "total_geral": request.form.get("fin_total_geral"),
             "valor_mensal_final": request.form.get("fin_valor_mensal"),
-            "total_horas": request.form.get("footer_total_horas_hidden"), # Adicione esse hidden no HTML se precisar
+            "total_horas": request.form.get("footer_total_horas_hidden"), 
             "media_final": request.form.get("media_carga_horaria"),
             "qq_quantidade": request.form.get("qq_quantidade_final"),
             "quadro_permanente": request.form.get("tbody_quadro_permanente"),
-            "quadro_transitorio": request.form.get("tbody_quadro_transitorio")
+            "quadro_transitorio": request.form.get("tbody_quadro_transitorio"),
+            
+            # NOVO: Captura o cargo e letra que vieram do JS (que já estão corrigidos para 2019 se for Art 3/6)
+            # "cargo_nome": request.form.get("fin_cargo_nome"), 
+            # "letra": request.form.get("fin_letra")
+
+            # NOVO: Captura os campos editáveis do cabeçalho
+            "cargo_editavel": request.form.get("cargo_editavel"),
+            "classe_editada": request.form.get("classe_editada"),
+            "tipo_nivel_ref": request.form.get("tipo_nivel_ref"),
+            "nivel_ref_editado": request.form.get("nivel_ref_editado")
+
         }
         json_tabela = request.form.get("tabela_carga_horaria_json")
         try: 
@@ -631,7 +650,12 @@ def home_page_criar_documento():
             cargo_id=cargo_id,
             artigo_termo_ciencia=artigo_termo_ciencia,
             cpf_raw=cpf_raw,
-            servidor_id_raw=servidor_id_raw
+            servidor_id_raw=servidor_id_raw,
+
+            cargo_editavel=request.form.get("cargo_editavel"),
+            classe_editada=request.form.get("classe_editada"),
+            tipo_nivel_ref=request.form.get("tipo_nivel_ref", "NÍVEL"),
+            nivel_ref_editado=request.form.get("nivel_ref_editado")
         )
 
         if resultado['status'] == 'success':
@@ -776,8 +800,9 @@ def get_processos_geral():
 @login_requerido()
 def atribuir_processo_sei():
     """
-    1. Chama API Externa para atribuir no SEI.
-    2. Se sucesso, chama API Local para atualizar o banco.
+    1. Se Vínculo preenchido: Consulta API do SEI para pegar Nome e Sigla do Interessado.
+    2. Se Servidor preenchido: Chama API Externa para atribuir no SEI.
+    3. Chama API Local para salvar tudo no banco de dados.
     """
     try:
         data = request.get_json()
@@ -785,53 +810,107 @@ def atribuir_processo_sei():
         id_usuario = data.get("id_usuario") 
         sigla = data.get("sigla")
         unidade_completa = data.get("unidade_id")
+        vinculo_id = data.get("vinculo_id")
+        tipo_aposentadoria = data.get("tipo_aposentadoria") 
 
-        if not processo or not id_usuario or not unidade_completa:
+        if not processo:
             return jsonify({"status": "error", "message": "Dados incompletos."}), 400
+        
+        if not unidade_completa:
+            return jsonify({"status": "error", "message": "Unidade não informada."}), 400
+
+        id_unidade_sei = unidade_completa.split("/")[-1].strip() if "-" in unidade_completa else unidade_completa
+
+        if not id_usuario and not vinculo_id:
+            return jsonify({"status": "error", "message": "Nenhuma ação selecionada (Atribuição ou Vínculo)."}), 400
 
         # Extrai ID da Unidade para o SEI (ex: "15916")
-        id_unidade_sei = ""
-        if "-" in unidade_completa:
-            id_unidade_sei = unidade_completa.split("-")[-1].strip()
-        else:
-            id_unidade_sei = unidade_completa 
-            
-        # 1. Chama API Externa (SEI)
-        payload_api = {
-            "IdUnidade": id_unidade_sei,
-            "ProtocoloProcedimento": processo,
-            "IdUsuario": id_usuario,
-        }
+        id_unidade_sei = unidade_completa.split("-")[-1].strip() if "-" in unidade_completa else unidade_completa 
         
-        resp = requests_session.post(
-            "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
-            json=payload_api,
-            timeout=10
-        )
+        nome_interessado_sei_api = None
+        sigla_interessado_sei_api = None
 
-        if resp.ok:
-            # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
+        # =====================================================================
+        # AÇÃO 1: SE VÍNCULO PREENCHIDO -> BUSCAR DADOS DO INTERESSADO NO SEI
+        # =====================================================================
+        if vinculo_id:
+            payload_consultar = {
+                "IdUnidade": id_unidade_sei,
+                "ProtocoloProcedimento": processo,
+                "SinRetornarAssuntos": "",
+                "SinRetornarInteressados": "S", # <--- Traz a lista de interessados
+                "SinRetornarObservacoes": "",
+                "SinRetornarAndamentoGeracao": "",
+                "SinRetornarAndamentoConclusao": "",
+                "SinRetornarUltimoAndamento": "",
+                "SinRetornarUnidadesProcedimentoAberto": "",
+                "SinRetornarProcedimentosRelacionados": "",
+                "SinRetornarProcedimentosAnexados": ""
+            }
             
-            try:
-                url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+            resp_consultar = requests_session.post(
+                "https://sgdp.educacao.go.gov.br/api/sei_api/consultar_procedimento",
+                json=payload_consultar,
+                timeout=10
+            )
+            
+            if resp_consultar.ok:
+                dados_api = resp_consultar.json().get("data", {})
+                interessados = dados_api.get("Interessados", [])
                 
-                payload_local = {
-                    "processo": processo,
-                    "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
-                    "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
-                }
-                
-                # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
-                requests_session.post(url_local, json=payload_local, timeout=5)
-                
-            except Exception as e:
-                print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
-                # Não retornamos erro aqui pois o principal (SEI) funcionou
+                # Pega o primeiro interessado da lista retornada pelo SEI
+                if interessados and len(interessados) > 0:
+                    primeiro_interessado = interessados[0]
+                    nome_interessado_sei_api = primeiro_interessado.get("Nome")
+                    sigla_interessado_sei_api = primeiro_interessado.get("Sigla")
 
-            return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
-        
-        else:
-            return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
+        # =====================================================================
+        # AÇÃO 2: SE SERVIDOR PREENCHIDO -> ATRIBUIR PROCESSO NO SEI
+        # =====================================================================
+        if id_usuario:
+            payload_atribuir = {
+                "IdUnidade": id_unidade_sei,
+                "ProtocoloProcedimento": processo,
+                "IdUsuario": id_usuario,
+            }
+            
+            resp_atribuir = requests_session.post(
+                "https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo",
+                json=payload_atribuir,
+                timeout=10
+            )
+
+            if not resp_atribuir.ok:
+                return jsonify({"status": "error", "message": f"Erro na API SEI (Atribuição): {resp_atribuir.text}"}), resp_atribuir.status_code
+
+        # =====================================================================
+        # AÇÃO 3: SALVAR TUDO NO BANCO DE DADOS LOCAL
+        # =====================================================================
+        try:
+            url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_atribuido"
+            
+            payload_local = {
+                "processo": processo,
+                "unidade": unidade_completa,
+                "atribuicao": sigla if id_usuario else None,
+                "vinculo_id": vinculo_id,
+                "tipo_aposentadoria": tipo_aposentadoria,
+                "nome_interessado_sei": nome_interessado_sei_api,   # Veio da API
+                "sigla_interessado_sei": sigla_interessado_sei_api  # Veio da API
+            }
+            
+            dados = requests_session.post(url_local, json=payload_local, timeout=5)
+
+            if dados.ok:
+                logging.info(f"Atualização local bem-sucedida para o processo {processo}.")
+
+            else:
+                logging.error(f"Erro ao atualizar localmente: {dados.status_code} - {dados.text}")
+            
+        except Exception as e:
+            print(f"Erro ao atualizar localmente: {e}")
+ 
+        return jsonify({"status": "success", "message": "Ação realizada com sucesso!"})
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -907,7 +986,6 @@ def listar_usuarios_unidade():
 # Histórico funcional:
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page")
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page():
     """
     Rota para a página de cálculo de carga horária do sistema de aposentadoria.
@@ -933,7 +1011,7 @@ def calcular_carga_horaria_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+# @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.
@@ -1054,6 +1132,7 @@ def get_dados_vencimento_ch():
     
     # 2. CORREÇÃO: Usar a chave correta enviada pelo JS ('vinculo_id')
     vinculo_id = data_input.get("vinculo_id")
+    artigo = data_input.get("artigo")
 
     if not vinculo_id:
         return jsonify({"status": "error", "message": "Vínculo não informado."}), 400
@@ -1062,7 +1141,7 @@ def get_dados_vencimento_ch():
         # Chama a API interna
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_dados_financeiros_planilha_ch",
-            json={"vinculo_id": vinculo_id} 
+            json={"vinculo_id": vinculo_id, "artigo": artigo}  
         )
         
         # Pega a resposta da API
@@ -1073,68 +1152,6 @@ def get_dados_vencimento_ch():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
-
-# @sistema_de_cadastro_de_processos_blueprint.route("/definir_marcador_sei", methods=["POST"])
-# @login_requerido()
-# def definir_marcador_sei():
-#     """
-#     1. Chama API Externa para atribuir no SEI.
-#     2. Se sucesso, chama API Local para atualizar o banco.
-#     """
-#     try:
-#         data = request.get_json()
-#         processo = data.get("processo")
-#         id_usuario = data.get("id_usuario") 
-#         sigla = data.get("sigla")
-#         unidade_completa = data.get("unidade_id")
-
-#         if not processo or not id_usuario or not unidade_completa:
-#             return jsonify({"status": "error", "message": "Dados incompletos."}), 400
-
-#         # Extrai ID da Unidade para o SEI (ex: "15916")
-#         id_unidade_sei = ""
-#         if "-" in unidade_completa:
-#             id_unidade_sei = unidade_completa.split("-")[-1].strip()
-#         else:
-#             id_unidade_sei = unidade_completa 
-            
-#         # 1. Chama API Externa (SEI)
-#         payload_api = {
-#             "IdUnidade": id_unidade_sei
-#         }
-        
-#         resp = requests_session.post(
-#             "https://sgdp.dev.educacao.go.gov.br/api/sei_api/listar_marcadores_unidade", # <<<<<< RETIRAR o .dev
-#             json=payload_api,
-#             timeout=10
-#         )
-
-#         if resp.ok:
-#             # SUCESSO NO SEI! AGORA ATUALIZA O LOCAL
-            
-#             try:
-#                 url_local = f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/definir_marcador"
-                
-#                 payload_local = {
-#                     "processo": processo,
-#                     "unidade": unidade_completa, # Usa a unidade completa (ex: SEDUC/SGDP-15916) para achar no banco
-#                     "atribuicao": sigla          # Salva a sigla (ex: "joao.silva")
-#                 }
-                
-#                 # Dispara atualização local (Fire and forget ou espera, aqui esperamos para garantir)
-#                 requests_session.post(url_local, json=payload_local, timeout=5)
-                
-#             except Exception as e:
-#                 print(f"Erro ao atualizar localmente (mas SEI foi ok): {e}")
-#                 # Não retornamos erro aqui pois o principal (SEI) funcionou
-
-#             return jsonify({"status": "success", "message": "Atribuição realizada com sucesso!"})
-        
-#         else:
-#             return jsonify({"status": "error", "message": f"Erro na API SEI: {resp.text}"}), resp.status_code
-
-#     except Exception as e:
-#         return jsonify({"status": "error", "message": str(e)}), 500
 
 @sistema_de_cadastro_de_processos_blueprint.route("/atualizar_ch", methods=["POST"])
 @login_requerido()
@@ -1193,7 +1210,7 @@ def atualizar_ch():
     
 @sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Cadastro de Processos", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_dados_mainframe():
     try:
         data = request.get_json()
@@ -1204,6 +1221,962 @@ def portal_get_dados_mainframe():
             json=data
         )
         
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# =================================================================================================================================================================
+# Alterar Data Envio (ProcessosSEI)
+# =================================================================================================================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/atualizar_data_envio", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+# @jwt_required() # Uncomment if your route requires authentication
+def atualizar_data_envio():
+    data = request.get_json()
+    
+    try:
+        # Chama a API
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_data_envio",
+            json=data
+        )
+        
+        # Retorna a resposta da API de volta para o JavaScript do frontend
+        return jsonify(response.json()), response.status_code
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro de comunicação com a API: {str(e)}"}), 500
+
+
+# ======================================================================
+# Página Folha
+# ======================================================================
+
+
+
+
+# ======================================================================
+# Página GEMOS
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gemos_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def gemos_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
+
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.get("status", default="todos", type=str) 
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 10,
+        "usuario_logado": usuario_logado
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gemos",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/gemos/gemos.html",
+        title="Módulo GEMOS",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
+    )
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inserir_ocorrencia_modulacoes():
+    """
+    Rota para inserir a ocorrência diretamente no site/sistema.
+    """
+    try:
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        vinculo = request.json.get("vinculo")
+        tipo_aposentadoria = request.json.get("tipo_aposentadoria")
+        data_publicacao = request.json.get("data_publicacao")
+        portaria = request.json.get("portaria")
+
+        # 1. Executa a automação e captura a string de resultado
+        resultado_automacao = ocorrencia_modulacoes(processo, cpf, vinculo, tipo_aposentadoria, data_publicacao, portaria)
+    
+        # 2. Verifica se a automação retornou sucesso ou já cadastrado
+        if resultado_automacao in ["sucesso", "ja_cadastrado"]:
+            
+            # Define qual status vai pro banco de dados
+            status_db = "ocorrencia_enviada" if resultado_automacao == "sucesso" else "ja_cadastrado"
+            
+            api_base_url = os.getenv("API_BASE_URL")
+            payload = {
+                "processo": processo,
+                "status": status_db # <--- ENVIANDO O STATUS PARA A API
+            }
+            
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_ocorrencia_mdl",
+                json=payload
+            )
+            
+            if response.status_code == 200:
+                # Mensagem dinâmica baseada no que aconteceu
+                msg = "Ocorrência inserida no MDL com sucesso!" if resultado_automacao == "sucesso" else "Aviso: Esta ocorrência já estava cadastrada no MDL."
+                return jsonify({"status": "success", "message": msg}), 200
+            else:
+                return jsonify({"status": "warning", "message": "Ocorrência processada no MDL, mas houve falha ao atualizar o sistema."}), 200
+                
+        else:
+            # 4. Se retornou "erro" ou False
+            return jsonify({"status": "error", "message": "A automação não conseguiu inserir a ocorrência no MDL."}), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencias_lote", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inserir_ocorrencias_lote():
+    """
+    Rota para inserir múltiplas ocorrências em lote no MDL, buscando todos os registros filtrados via API.
+    """
+    try:
+        # 1. Pega os filtros enviados pelo JavaScript
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
+        
+        # 2. Monta o payload para buscar TODOS os processos filtrados (ignorando paginação)
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 # Um número bem alto para pegar todos de uma vez
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # 3. Chama a API para buscar os processos filtrados
+        response_busca = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gemos",
+            json=payload_busca
+        )
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API para buscar os processos."}), 500
+            
+        dados_json = response_busca.json()
+        
+        if dados_json.get('status') != 'success':
+            return jsonify({"status": "error", "message": dados_json.get('message', 'Erro ao buscar processos na API.')}), 400
+            
+        lista_processos = dados_json.get('data', [])
+        
+        if not lista_processos:
+            return jsonify({"status": "error", "message": "Nenhum processo pendente encontrado com os filtros atuais."}), 400
+
+        # 4. Formata a lista exatamente como o Selenium espera
+        ocorrencias = []
+        for p in lista_processos:
+            # SAFETY LOCK: Only add to the bot's list if it is NOT already sent
+            if p.get("status") != "ocorrencia_enviada":
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "vinculo": p.get("vinculo"),
+                    "tipo_aposentadoria": p.get("classificacao") if p.get("classificacao") and p.get("classificacao") != 'A inserir' else '',
+                    "data_publicacao": p.get("data_publicacao"),
+                    "portaria": p.get("portaria")
+                })
+
+        # If the list is empty after filtering out the sent ones, stop the execution
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Todos os processos deste filtro já foram enviados!"}), 400
+
+        # 5. Executa o Selenium em lote (A função do robô)
+        resultados = ocorrencia_modulacoes_lote(ocorrencias)
+
+        # =====================================================================
+        # 6. Prepara os dados para a API (Verdadeiro Lote)
+        # =====================================================================
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
+
+        for res in resultados:
+            processo = res.get("processo")
+            
+            if res.get("sucesso") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ocorrencia_enviada"})
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ja_cadastrado"})
+                qtd_ja_cadastrado += 1
+
+        total_atualizados = qtd_sucesso + qtd_ja_cadastrado
+
+        # Se teve pelo menos 1 atualização, envia TUDO de uma vez para a API
+        if total_atualizados > 0:
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_ocorrencia_mdl_lote",
+                json=payload_api
+            )
+
+        # 7. Retorna o feedback final detalhado
+        if total_atualizados == len(ocorrencias):
+            return jsonify({
+                "status": "success", 
+                "message": f"Lote concluído! {qtd_sucesso} inseridas, {qtd_ja_cadastrado} já estavam cadastradas."
+            }), 200
+        elif total_atualizados > 0:
+            return jsonify({
+                "status": "warning", 
+                "message": f"Lote parcial: {total_atualizados} de {len(ocorrencias)} processadas. Verifique os erros."
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhuma ocorrência pôde ser processada no lote."
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
+    
+# ======================================================================
+# Página SUSPE
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/suspe_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def suspe_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.get("status", default="todos", type=str) 
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 10,
+        "usuario_logado": usuario_logado
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', response_data.get('processos_novos', []))
+                if processos_novos is None:
+                    processos_novos = []
+                tem_processo_novo = len(processos_novos) > 0
+
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+            
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/suspe/suspe.html",
+        title="Módulo SUSPE",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
+    )
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inativar_servidor_suspe():
+    """
+    Rota para inativar o servidor diretamente no site/sistema (SUSPE).
+    """
+    try:
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        data_publicacao = request.json.get("data_publicacao")
+
+        # 1. Execute your Selenium bot for SUSPE here
+        # Replace 'inativar_servidor_bot' with your actual bot function
+        resultado_automacao = inativar_servidor_bot(cpf, data_publicacao)
+    
+        # 2. Check if automation returned success or already registered
+        if resultado_automacao in ["sucesso", "ja_cadastrado"]:
+            
+            # Define which status goes to the database
+            status_db = "cadastrado" if resultado_automacao == "sucesso" else "ja_cadastrado"
+            
+            api_base_url = os.getenv("API_BASE_URL")
+            payload = {
+                "processo": processo,
+                "status": status_db 
+            }
+            
+            # Send to your API to update the database
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe", # Adjust this endpoint to your actual API route
+                json=payload
+            )
+            
+            if response.status_code == 200:
+                msg = "Servidor inativado com sucesso!" if resultado_automacao == "sucesso" else "Aviso: Este servidor já estava inativado."
+                return jsonify({"status": "success", "message": msg}), 200
+            else:
+                return jsonify({"status": "warning", "message": "Servidor inativado, mas houve falha ao atualizar o sistema."}), 200
+                
+        else:
+            return jsonify({"status": "error", "message": "A automação não conseguiu inativar o servidor."}), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+
+@sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidores_lote_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def inativar_servidores_lote_suspe():
+    """
+    Rota para inativar múltiplos servidores em lote no SUSPE.
+    """
+    try:
+        # 1. Get filters sent by JavaScript
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
+        
+        # 2. Build payload to fetch ALL filtered processes
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # 3. Call API to fetch filtered processes (Make sure to use your SUSPE listing endpoint)
+        response_busca = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe", # Adjust endpoint
+            json=payload_busca
+        )
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API para buscar os processos."}), 500
+            
+        dados_json = response_busca.json()
+        
+        if dados_json.get('status') != 'success':
+            return jsonify({"status": "error", "message": dados_json.get('message', 'Erro ao buscar processos na API.')}), 400
+            
+        lista_processos = dados_json.get('data', [])
+        
+        if not lista_processos:
+            return jsonify({"status": "error", "message": "Nenhum processo pendente encontrado com os filtros atuais."}), 400
+
+        # 4. Format list for Selenium
+        ocorrencias = []
+        for p in lista_processos:
+            # SAFETY LOCK: Só inativa em lote se o status for 'data_termino_preenchida'
+            if p.get("status") == "data_termino_preenchida":
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "data_publicacao": p.get("data_publicacao")
+                })
+
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Nenhum servidor pronto para inativar! Preencha as datas primeiro."}), 400
+
+        # 5. Execute Selenium batch bot
+        # Replace 'inativar_servidores_lote_bot' with your actual bot function
+        resultados = inativar_servidores_lote_bot(ocorrencias)
+
+        # 6. Prepare data for API
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
+
+        for res in resultados:
+            processo = res.get("processo")
+            
+            if res.get("sucesso") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "cadastrado"})
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                payload_api["atualizacoes"].append({"processo": processo, "status": "ja_cadastrado"})
+                qtd_ja_cadastrado += 1
+
+        total_atualizados = qtd_sucesso + qtd_ja_cadastrado
+
+        # If at least 1 update, send to API
+        if total_atualizados > 0:
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe_lote", # Adjust endpoint
+                json=payload_api
+            )
+
+        # 7. Return detailed feedback
+        if total_atualizados == len(ocorrencias):
+            return jsonify({
+                "status": "success", 
+                "message": f"Lote concluído! {qtd_sucesso} inativados, {qtd_ja_cadastrado} já estavam inativados."
+            }), 200
+        elif total_atualizados > 0:
+            return jsonify({
+                "status": "warning", 
+                "message": f"Lote parcial: {total_atualizados} de {len(ocorrencias)} processados. Verifique os erros."
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhum servidor pôde ser inativado no lote."
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução do lote: {str(e)}"}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def set_data_termino_suspe():
+    try:
+        processo = request.json.get("processo")
+        cpf = request.json.get("cpf")
+        data_publicacao = request.json.get("data_publicacao")
+
+        # Chama o bot passando a acao="data_termino"
+        resultado_automacao = inativar_servidor_bot(cpf, data_publicacao, acao="data_termino")
+    
+        if resultado_automacao == "sucesso" or resultado_automacao == "ja_cadastrado":
+            api_base_url = os.getenv("API_BASE_URL")
+            payload = {"processo": processo, "status": "data_termino_preenchida"}
+            
+            requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe", 
+                json=payload
+            )
+            return jsonify({"status": "success", "message": "Data de término preenchida com sucesso!"}), 200
+        else:
+            return jsonify({"status": "error", "message": "A automação não conseguiu preencher a data."}), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro durante a execução: {str(e)}"}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_lote_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def set_data_termino_lote_suspe():
+    try:
+        mes = request.json.get("mes")
+        ano = request.json.get("ano")
+        usuario = request.json.get("usuario")
+        query = request.json.get("query")
+        status = request.json.get("status", "todos")
+        
+        payload_busca = {
+            'mes': int(mes) if mes else None,
+            'ano': int(ano) if ano else None,
+            'usuario': int(usuario) if usuario else 0,
+            'query': query,
+            'status': status,
+            'page': 1,
+            'page_size': 10000 
+        }
+        
+        api_base_url = os.getenv("API_BASE_URL")
+        response_busca = requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suspe", json=payload_busca)
+        
+        if not response_busca.ok:
+            return jsonify({"status": "error", "message": "Erro ao buscar processos."}), 500
+            
+        lista_processos = response_busca.json().get('data', [])
+        
+        ocorrencias = []
+        for p in lista_processos:
+            # Só adiciona se não estiver inativado nem com a data preenchida
+            if p.get("status") not in ["cadastrado", "ja_cadastrado", "data_termino_preenchida"]:
+                ocorrencias.append({
+                    "processo": p.get("processo"),
+                    "cpf": p.get("servidor_cpf"),
+                    "data_publicacao": p.get("data_publicacao")
+                })
+
+        if not ocorrencias:
+            return jsonify({"status": "warning", "message": "Todos os servidores deste filtro já possuem data ou estão inativados!"}), 400
+
+        # Chama o bot de lote passando a acao="data_termino"
+        resultados = inativar_servidores_lote_bot(ocorrencias, acao="data_termino")
+
+        payload_api = {"atualizacoes": []}
+        qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
+
+        for res in resultados:
+            if res.get("sucesso") == True or res.get("ja_cadastrado") == True:
+                payload_api["atualizacoes"].append({"processo": res.get("processo"), "status": "data_termino_preenchida"})
+
+            if res.get("sucesso") == True:
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                qtd_ja_cadastrado += 1
+
+        if qtd_sucesso + qtd_ja_cadastrado > 0:
+            requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe_lote", json=payload_api)
+
+        total_processados = qtd_sucesso + qtd_ja_cadastrado
+        if total_processados == len(ocorrencias):
+            return jsonify({"status": "success", "message": f"Lote concluído! {total_processados} datas preenchidas ({qtd_sucesso} sucesso, {qtd_ja_cadastrado} já cadastradas)."}), 200
+        else:
+            return jsonify({"status": "warning", "message": f"Lote parcial: {total_processados} de {len(ocorrencias)} processados. ({qtd_sucesso} sucesso, {qtd_ja_cadastrado} já cadastradas)."}), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
+    
+# ======================================================================
+# Página GEFOP
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/gefop_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def gefop_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.getlist("status")
+    if not status:
+        status = ["todos"]
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 10,
+        "usuario_logado": usuario_logado
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+            
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/gefop/gefop.html",
+        title="Módulo GEFOP",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
+    )
+
+# ==============================================================================
+# GEFOP: Verificar Status da Tarefa
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/verificar_status_tarefa_gefop", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def verificar_status_tarefa_gefop():
+    """
+    Rota para verificar o status da tarefa no GEFOP através da API.
+    Recebe: processo, cpf, superintendente_id, tipo_status
+    tipo_status: 'calculado', 'lancado_rhnet', 'enviado_goiasprev'
+    """
+    data = request.get_json()
+    superintendente_id = data.get("superintendente_id")
+    tipo_status = data.get("tipo_status", "calculado")  # default: calculado
+
+    api_base_url = os.getenv("API_BASE_URL")
+
+    try:
+        # Faz a chamada à API para verificar/atualizar o status da tarefa
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+            json={
+                "superintendente_id": superintendente_id,
+                "tipo_status": tipo_status,
+            }
+        )
+
+        if response.ok:
+            api_data = response.json()
+            
+            if api_data.get("status") == "success":
+                return jsonify({
+                    "status": "success",
+                    "message": api_data.get("message", "Status da tarefa atualizado com sucesso."),
+                    "data": api_data.get("data")
+                })
+            else:
+                return jsonify({
+                    "status": api_data.get("status", "error"),
+                    "message": api_data.get("message", "Erro ao verificar o status.")
+                })
+        else:
+            return jsonify({
+                "status": "error",
+                "message": f"Erro na comunicação com a API: {response.status_code}"
+            }), 500
+
+    except Exception as e:
+        registrar_log(f"Erro ao verificar status da tarefa GEFOP: {str(e)}", "error")
+        return jsonify({
+            "status": "error",
+            "message": f"Erro ao processar requisição: {str(e)}"
+        }), 500
+
+# ==============================================================================
+# GERAL
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_processo_novo", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_processo_novo():
+    data = request.get_json()
+    sup_id = data.get("superintendente_id")
+    usuario_logado = session["servidor"]["id"]
+
+    if not sup_id:
+        return jsonify({"status": "error", "message": "ID do processo não fornecido."}), 400
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        
+        # CORREÇÃO: Chama a rota correta da API para ATUALIZAR o status
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_processo_novo",
+            json={"id": sup_id,
+                  "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        # Retorna a resposta exata que a API devolveu (success ou error)
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gemos", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_gemos():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_gemos",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_suspe", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_suspe():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_suspe",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gefop", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+def marcar_ciencia_todos_novos_gefop():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    try:
+        api_base_url = os.getenv("API_BASE_URL")
+        usuario_logado = session["servidor"]["id"]
+        
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/marcar_ciencia_todos_novos_gefop",
+            json={
+                "mes": mes,
+                "ano": ano,
+                "usuario_id": usuario_logado
+            }
+        )
+
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao comunicar com a API."}), 500
+            
         return jsonify(response.json()), response.status_code
 
     except Exception as e:

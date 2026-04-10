@@ -64,7 +64,13 @@ def inserir_documento_service(
         cargo_id=None,
         artigo_termo_ciencia=None,
         cpf_raw=None,
-        servidor_id_raw=None
+        servidor_id_raw=None,
+
+        cargo_editavel=None,
+        classe_editada=None,
+        tipo_nivel_ref=None,
+        nivel_ref_editado=None
+
     ):
 
     """
@@ -211,33 +217,33 @@ def inserir_documento_service(
             html_status = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_status)}</p>" if texto_status else ""
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
 
-            if servidor_id_raw == "24938":
+            if servidor_id_raw == 24938:
                 if tipo_certidao == 'aposentadoria':
-                    # corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
-                    if nome_analista == "ANA PAULA DE OLIVEIRA":
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
-                    else:
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
 
                 else:
-                    # corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
-                    if nome_analista == "ANA PAULA DE OLIVEIRA":
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
-                    else:
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
             else:
                 if tipo_certidao == 'aposentadoria':
-                    # corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
-                    if nome_analista == "ANA PAULA DE OLIVEIRA":
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
-                    else:
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
                 else:
-                    # corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
-                    if nome_analista == "ANA PAULA DE OLIVEIRA":
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
-                    else:
-                        corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
 
             payload = {
                 "IdUnidade": str(id_unidade_sei),
@@ -505,44 +511,37 @@ def inserir_documento_service(
                 id_unidade_sei = "06631"  # SUAP
                 payload = None
                 
-                # --- LOGIC TO SPLIT CARGO AND LEVEL ---
-                cargo = ""
-                classe_cargo = ""
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt; color: #000;'
 
-                if cargo_servidor and "-" in cargo_servidor:
-                    parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()
-                    classe_cargo = "-".join(parts[1:]).strip()
-                else:
-                    cargo = cargo_servidor if cargo_servidor else ""
-                    classe_cargo = nivel_progressao if nivel_progressao else ""
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
+                
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
 
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
+                    
                 # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
                 dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
                 
                 if not dados_final:
                     return {"status": "error", "message": "Tabela vazia."}
-                
-                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt;'
-
-                if cargo_id in [1, 2, 3, 4]: 
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    """
-                else:
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    """
 
                 # --- 2. CONVERT LIST TO HTML TABLE ---
                 html_table = (
@@ -764,39 +763,29 @@ def inserir_documento_service(
                         return val_str.replace(',', 'X').replace('.', ',').replace('X', '.')
                     except: return str(valor)
 
-                # 1. CABEÇALHO
-                cargo = ""
-                classe_cargo = ""
-                if cargo_servidor and "-" in cargo_servidor:
-                    parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()
-                    classe_cargo = "-".join(parts[1:]).strip()
-                else:
-                    cargo = cargo_servidor if cargo_servidor else ""
-                    classe_cargo = nivel_progressao if nivel_progressao else ""
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
                 
-                if str(cargo_id) in ['1', '2', '3', '4']: 
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                        <br>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>CLASSE:&nbsp;</strong>{classe_cargo} <strong>NÍVEL:&nbsp;</strong>{nivel_progressao}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
 
-                    </div>
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
                     <br>
-                    """
-                else:
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo} <strong>REFERÊNCIA:&nbsp;</strong>{nivel_progressao}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
-                        <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
-                    </div>
-                    <br>
-                    """
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
 
                 # 2. TABELA 1: MEMÓRIA DE CÁLCULO
                 html_memoria = f"""
@@ -965,9 +954,11 @@ def inserir_documento_service(
                 </table>
                 """
 
+                style_obs = 'font-family: Calibri, sans-serif; font-size: 7pt;'
+
                 # 6. OBSERVAÇÕES
                 html_obs = f"""
-                <div style="{style_calibri}">
+                <div style="{style_obs}">
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
@@ -990,10 +981,15 @@ def inserir_documento_service(
                     'IV': tabela_venc.get('4', {})
                 }
 
+                referencia_salarial = dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')
+
+                if referencia_salarial == "3/2026":
+                    referencia_salarial = "1/2026"
+
                 html_quadro_permanente = f"""
                 <div style="margin-top:30px; {style_calibri}">
                     <p class="Texto_Centralizado"><b>VALOR DA HORA AULA MAGISTÉRIO PARA 200H</b></p>
-                    <p class="Texto_Centralizado">Vigência: {dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')}</p>
+                    <p class="Texto_Centralizado">Vigência: {referencia_salarial}</p>
                     <br>
                     <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Permanente: Professor</strong></p>
                     <table border="1" style="{style_table} text-align:center;">
@@ -1047,7 +1043,7 @@ def inserir_documento_service(
                 html_quadro_transitorio += "</table></div>"
 
                 # MONTAGEM FINAL
-                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br><br><br>" + html_quadro_permanente + html_quadro_transitorio
+                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br>" + html_quadro_permanente + html_quadro_transitorio
                 corpo_texto = corpo_texto.replace('\n', '').strip()
 
                 payload = {
@@ -1073,63 +1069,80 @@ def inserir_documento_service(
 
                 data_resp = response.json()
 
-                if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
-                    # Force the long standard text
-                    artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
-                else:
-                    # Use the value exactly as it came from the HTML (e.g., "Art. 6º" or "Art. 3º")
-                    artigo = artigo_termo_ciencia
+                # =====================================================================
+                # NOVO: VERIFICAÇÃO PARA PULAR O TERMO DE CIÊNCIA (ART. 3 E ART. 6)
+                # =====================================================================
+                artigo_limpo = artigo_termo_ciencia.strip()
+                
+                if not (artigo_limpo.startswith("Art. 3") or artigo_limpo.startswith("Art. 6")):
+                    
+                    if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
+                        # Force the long standard text
+                        artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
+                    else:
+                        # Use the value exactly as it came from the HTML
+                        artigo = artigo_termo_ciencia
 
-                corpo_texto_termo = f"""
-                <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
-                </div>
-                <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
-                <br>
-                <div style="margin-top:20px; {style_calibri}">
-                <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
-                <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
-                </div>
-                <br>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
-                <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
-                <br>
-                """
+                    corpo_texto_termo = f"""
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
+                    <br>
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
+                    <br>
+                    """
 
-                data_termo = """
-                <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
-                <br>
-                """
+                    data_termo = """
+                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
+                    <br>
+                    """
 
-                rodape_termo = f"""
-                <br>
-                <br>
-                <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
-                <br>
-                <br>
-                """
+                    rodape_termo = f"""
+                    <br>
+                    <br>
+                    <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
+                    <br>
+                    <br>
+                    """
 
-                payload = {
-                    "IdUnidade": id_unidade_sei,
-                    "Documento": {
-                        "IdProcedimento": numero_processo,
-                        "Tipo": "G",
-                        "IdSerie": 785, 
-                        "Descricao": "",
-                        "NivelAcesso": "0",
-                        "ConteudoSecoes": [
-                            {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
-                            {"Nome": "Data", "Conteudo": data_termo},
-                            {"Nome": "Rodapé", "Conteudo": rodape_termo}
-                        ]
+                    payload_termo = {
+                        "IdUnidade": id_unidade_sei,
+                        "Documento": {
+                            "IdProcedimento": numero_processo,
+                            "Tipo": "G",
+                            "IdSerie": 785, 
+                            "Descricao": "",
+                            "NivelAcesso": "0",
+                            "ConteudoSecoes": [
+                                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
+                                {"Nome": "Data", "Conteudo": data_termo},
+                                {"Nome": "Rodapé", "Conteudo": rodape_termo}
+                            ]
+                        }
                     }
-                }
+                    
+                    # Executa a chamada para gerar o Termo de Ciência
+                    response_termo = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload_termo)
+                    
+                    if response_termo.status_code != 200:
+                        return {"status": "error", "message": f"Planilha gerada, mas erro ao gerar Termo de Ciência: {response_termo.text}"}
+
+                # Retorno de sucesso no final do bloco 'planilha_carga_horaria'
+                # Se pulou o IF acima, ele simplesmente retorna sucesso sem gerar o termo!
+                return {"status": "success", "message": "Documento(s) gerado(s) com sucesso no SEI!"}
 
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
@@ -1151,7 +1164,7 @@ def inserir_documento_service(
                 <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
                 <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
                 <br>
-                <p class='Texto_Centralizado'><b>Aparecida de Fátima Gavioli Soares Pereira</b></p>
+                <p class='Texto_Centralizado'><b>Helena da Costa Bezerra</b></p>
                 <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
                 <br>
                 <br>

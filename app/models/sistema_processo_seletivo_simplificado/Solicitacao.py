@@ -47,6 +47,8 @@ class Solicitacao(db.Model):
     ciranda:                        Mapped[bool] = mapped_column(server_default=db.false()) # Flag para diferenciar as solicitações do Ciranda da Arte
     carga_horaria:                  Mapped[Optional[int]] = mapped_column() # Carga horária em aulas semanais da solicitação.
     turno:                          Mapped[Optional[str]] = mapped_column(String(100)) # Turno da solicitação.
+    motivo:                         Mapped[Optional[str]] = mapped_column(String(100)) # Motivo da solicitação.
+    qtd_meses:                      Mapped[Optional[int]] = mapped_column() # Quantidade de meses que durará a licença informada.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
