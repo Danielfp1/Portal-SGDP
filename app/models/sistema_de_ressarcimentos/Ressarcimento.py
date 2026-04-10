@@ -46,8 +46,7 @@ class Ressarcimento(db.Model):
     # =================================================================================================================================================================
 
     valores: Mapped[List["RessarcimentoValores"]] = db.relationship("RessarcimentoValores",
-        back_populates="ressarcimento",
-        cascade="all, delete orphan"                                           
+        back_populates="ressarcimento",                                          
     )
     
     cessao: Mapped["DadosCessao"] = db.relationship("DadosCessao")
