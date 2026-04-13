@@ -17,6 +17,9 @@
                     {# Input para o ID da solicitação #}
                     <input type="hidden" name="solicitacao_id" value="">
 
+                    {# Input para o ID da do PSS #}
+                    <input type="hidden" name="pss_id" value="{{ processo.id }}">
+
                     {# Município da solicitação #}
                     <label for="municipio" class="form-label">Município</label>
                     <input type="text" class="form-control mb-4 " id="municipio" name="municipio" required readonly>

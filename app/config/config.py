@@ -78,7 +78,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Agendamentos'] = '1.0.0'
     app.config['Sistema de Declarações da SUPONTO'] = '2.2.3'
     app.config['Sistema de Registro de Admissão TCE'] = '0.3.0'
-    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.1'
+    app.config['Sistema do Processo Seletivo Simplificado'] = '1.5.4'
     app.config['Sistema de Contratos'] = '0.1.0'
     app.config['Sistema de Acessos'] = '1.1.1'
     app.config['Sistema de Frequência'] = '2'
@@ -98,6 +98,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
+    app.config['Relatório de Ocorrências'] = 'Beta 0.1.0'
 
 
 def configure_blueprints(app) -> None:
@@ -395,6 +396,8 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
+    from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
+    from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
 
 def configure_db(app) -> None:
     """

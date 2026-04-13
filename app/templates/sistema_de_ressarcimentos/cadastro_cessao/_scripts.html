@@ -1,0 +1,579 @@
+<script>
+// Função que recebe uma data no formato YYYY-MM-DD
+function formatarData(data) {
+
+    // Se não existir data, retorna vazio para evitar erro
+    if (!data) return "";
+
+    // Divide a data pelo traço (-)
+    const partes = data.split("-");
+
+    // Reorganiza para formato brasileiro
+    return partes[2] + "/" + partes[1] + "/" + partes[0];
+}
+// Essa função coleta os dados do formulário
+function gerarDocumento() {
+
+    // Captura os valores digitados no formulário
+    //CARD SERVIDOR
+    const nome = document.getElementById("inputNome")?.value || ""; 
+    const cpf = document.getElementById("inputCpf")?.value || "";
+
+    //Verificar os vinculos depois 
+    const selecioneVinculo = document.getElementById("selecioneVinculo") || "";
+    const vinculo = document.getElementById("inputVinculo")?.value || '';
+
+    const vinculoOrigem = document.getElementById("inputvinculoOrigem")?.value || "";  
+    const tipoCessao = document.getElementById("selectTipoCessao")?.value || "";   
+
+
+
+    // Modalidade de pagamento
+    const modalidade = document.getElementById("selectModalidadePagamento")?.value || "";
+    const numeroProcesso = document.getElementById("inputNumeroProcesso")?.value || "";  //adicionado hoje 27/03/2026 
+
+    const cessionario = document.getElementById("inputCessionario")?.value || ""; 
+    const cedente = document.getElementById("inputCedente")?.value || "";
+
+    const cargoCessao  = document.getElementById("inputCargoCessao")?.value || ""; //adicionado hoje 27/03
+    const lotacaoCessao = document.getElementById("inputLotacaoCessao")?.value || ""; //adicionado hoje
+
+
+    //Cargos e Lotação
+    const cargoOrigem = document.getElementById("inputCargoOrigem")?.value || "";  //Adicionado hoje 27/03
+    const lotacaoOrigem = document.getElementById("inputLotacaoOrigem")?.value || "";  //Adicionado hoje 27/03
+
+    //CARD Informações da Cessão
+    const origem = document.getElementById("inputCedente")?.value || ""; 
+    
+    //CARD Periodo    // Formata as datas antes de mostrar no documento
+    const dataInicio = formatarData(document.getElementById("inputDataInicio")?.value) || '';
+    const dataFim = formatarData(document.getElementById("inputDataFim")?.value) || ''; 
+    
+    //CARD Diploma legal    // Formata as datas antes de mostrar no documento
+    const tipoAto = document.getElementById("selectAto")?.value || "";
+    const numeroAto = document.getElementById("inputNumeroAto")?.value || ""; 
+    const dataAto = formatarData(document.getElementById("inputDataAto")?.value) || ""; 
+    
+    //CARD Diário Oficial    // Formata as datas antes de mostrar no documento
+    const inputNumeroDiario = document.getElementById("inputNumeroDiario")?.value || "";   
+    const inputDataDiario = formatarData(document.getElementById("inputDataDiario")?.value) || ""; 
+    
+    //CARD Casa Civil        // Formata as datas antes de mostrar no documento
+    const numCasaCivil = document.getElementById("inputNumCasaCivil")?.value || ""; 
+    const dataCasaCivil = formatarData(document.getElementById("inputDataCasaCivil")?.value) || "";  
+    
+    const observacao = document.getElementById("inputObservacao")?.value || "";
+    
+    
+    //CARD Retorno
+    // const tipoAto = document.getElementById("selectTipoAtoRetorno")?.value || '';
+    // const numeroAtoRetorno = document.getElementById("inputNumeroAtoRetorno")?.value || '';
+    // const dataAtoRetorno = formatarData(document.getElementById("inputDataAtoRetorno")?.value) || '';
+    // const processoRetorno = document.getElementById("inputProcessoRetorno")?.value || '';
+
+
+
+     
+
+    // ====== PREENCHER MODAL ======
+
+    // Tipo Cessão (header)
+    document.getElementById("previewTipoCessao").textContent = tipoCessao;
+
+    // Servidor
+    document.getElementById("previewNome").textContent = nome;
+    document.getElementById("previewCpf").textContent = cpf;
+    document.getElementById("previewVinculo").textContent = vinculo;
+    document.getElementById("previewNumeroProcesso").textContent = numeroProcesso; //ok
+
+    // Cargos
+    document.getElementById("previewCargoOrigem").textContent = cargoOrigem;
+    document.getElementById("previewLotacaoOrigem").textContent = lotacaoOrigem;
+
+    // Cessão
+    document.getElementById("previewModalidade").textContent = modalidade;
+    document.getElementById("previewCargoCessao").textContent = cargoCessao;
+    document.getElementById("previewLotacaoCessao").textContent = lotacaoCessao;
+
+    // Período
+    document.getElementById("previewDataInicio").textContent = dataInicio;
+    document.getElementById("previewDataFim").textContent = dataFim;
+
+    // Retorno
+    // document.getElementById("previewTipoAtoRetorno").textContent = tipoAtoRetorno;
+    // document.getElementById("previewNumeroAtoRetorno").textContent = numeroAtoRetorno;
+    // document.getElementById("previewDataAtoRetorno").textContent = dataAtoRetorno;
+    // document.getElementById("previewProcessoRetorno").textContent = processoRetorno;
+
+    // Diploma
+    document.getElementById("previewTipoAto").textContent = tipoAto;
+    document.getElementById("previewNumeroAto").textContent = numeroAto;
+    document.getElementById("previewDataAto").textContent = dataAto;
+
+    // Diário Oficial
+    document.getElementById("previewDiario").textContent = inputNumeroDiario;
+    document.getElementById("previewDataDiario").textContent = inputDataDiario;
+
+    // Casa Civil
+    document.getElementById("previewNumOficio").textContent = numCasaCivil;
+    document.getElementById("previewDataCasaCivil").textContent = dataCasaCivil;
+
+    // Observação
+    document.getElementById("previewObservacao").textContent = observacao;
+
+}
+function abrirPreview() {
+    gerarDocumento();
+    const modalEl = document.getElementById('modalDocumento');
+    const modal = new bootstrap.Modal(modalEl);
+
+    // Garante que o foco só será aplicado depois que o modal estiver aberto
+    modalEl.addEventListener('shown.bs.modal', function () {
+        // Foca no botão de fechar por exemplo
+        const btnFechar = modalEl.querySelector('.btn-close');
+        if(btnFechar) btnFechar.focus();
+    }, { once: true }); // "once: true" garante que só acontece uma vez
+
+    modal.show();
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // =========================
+    // ELEMENTOS PRINCIPAIS
+    // =========================
+    const tipoCessaoSelect = document.getElementById("selectTipoCessao");
+    const inputCpf = document.getElementById("inputCpf"); 
+    const inputNome = document.getElementById("inputNome"); 
+    const inputVinculo = document.getElementById("inputVinculo"); 
+    const selectVinculo = document.getElementById("selecioneVinculo");
+    const containerVinculos = document.getElementById("divVinculosContainer");
+
+    let vinculos = [];
+    let dados_vinculo = [];
+
+    const selectModalidadePagamento = document.getElementById("selectModalidadePagamento"); 
+    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem"); 
+
+    const inputCedente = document.getElementById("inputCedente");
+    const inputCargoOrigem = document.getElementById("inputCargoOrigem"); 
+    const inputLotacaoOrigem = document.getElementById("inputLotacaoOrigem"); 
+    
+    const inputNumeroProcesso = document.getElementById("inputNumeroProcesso");
+    const inputCargoCessao = document.getElementById("inputCargoCessao");
+    const inputLotacaoCessao = document.getElementById("inputLotacaoCessao"); 
+
+    const inputDataInicio = document.getElementById("inputDataInicio"); 
+    const inputDataFim = document.getElementById("inputDataFim"); 
+
+    const selectAto = document.getElementById("selectAto"); 
+
+    const inputNumeroAto = document.getElementById("inputNumeroAto"); 
+    const inputDataAto = document.getElementById("inputDataAto");
+
+    const inputNumeroDiario = document.getElementById("inputNumeroDiario");
+    const inputDataDiario = document.getElementById("inputDataDiario");
+
+    const inputNumCasaCivil = document.getElementById("inputNumCasaCivil");
+    const inputDataCasaCivil = document.getElementById("inputDataCasaCivil");
+
+    const inputObservacao = document.getElementById("inputObservacao");
+
+    const camposForm = Array.from(document.querySelectorAll("input, select, textarea"))
+        .filter(c => c.id !== "selectTipoCessao");
+
+
+        
+
+    // =========================
+    // BLOQUEAR CAMPOS
+    // =========================
+    function bloquearCampos() {
+        camposForm.forEach(campo => {
+            campo.disabled = true;
+            campo.readOnly = false;
+
+            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
+            if (campo.tagName === "SELECT") campo.selectedIndex = 0;
+        });
+
+        inputNome.value = "";
+        inputVinculo.value = "";
+        containerVinculos.innerHTML = "";
+
+        selectVinculo.innerHTML = '<option value="">Selecione um Vínculo</option>';
+        selectVinculo.hidden = true;
+        inputVinculo.hidden = false;
+    }
+
+
+
+
+    // =========================
+    // LIMPAR CAMPOS
+    // =========================
+    function limparCampos() {
+        camposForm.forEach(campo => {
+            if (campo.id === "inputCpf" || campo.id === "selectTipoCessao") return;
+
+            if (campo.tagName === "INPUT" || campo.tagName === "TEXTAREA") campo.value = "";
+            if (campo.tagName === "SELECT") campo.selectedIndex = 0;
+        });
+
+        containerVinculos.innerHTML = "";
+        inputNome.value = "";
+    }
+
+
+
+
+    // =========================
+    // DESBLOQUEAR CAMPOS
+    // =========================
+    function desbloquearCampos(tipoCessao) {
+
+        camposForm.forEach(campo => {
+            campo.disabled = false;
+            campo.readOnly = false;
+        });
+
+        const cessionario = document.getElementById("inputCessionario");
+        const origem = document.getElementById("inputCedente");
+
+        if (tipoCessao === "Entrada") {
+
+            cessionario.value = "Secretaria de Estado de Educação de Goiás";
+            cessionario.readOnly = true;
+
+            origem.value = "";
+            origem.readOnly = false;
+
+            selectVinculo.hidden = true;
+            inputVinculo.hidden = false;
+
+            selectModalidadePagamento = "Ressarcimento"
+
+        } else if (tipoCessao === "Saída") {
+
+            origem.value = "Secretaria de Estado de Educação de Goiás";
+            origem.readOnly = true;
+
+            cessionario.value = "";
+            cessionario.readOnly = false;
+
+            selectVinculo.hidden = false;
+            inputVinculo.hidden = true;
+
+            const selectModalidadePagamento = document.getElementById("selectModalidadePagamento");
+            selectModalidadePagamento.value = "Ressarcimento"
+            
+        }
+
+        document.getElementById("inputDataFim").value =
+            `${new Date().getFullYear()}-12-31`;
+    }
+
+    // =========================
+    // FORMATAR CPF
+    // =========================
+    function formatarCpf(cpf) {
+
+        let numeros = cpf.replace(/\D/g, "");
+
+        if (numeros.length > 11)
+            numeros = numeros.slice(0, 11);
+
+        return numeros.replace(
+            /(\d{3})(\d{3})(\d{3})(\d{2})/,
+            "$1.$2.$3-$4"
+        );
+    }
+
+    // =========================
+    // BLOQUEIA AO CARREGAR
+    // =========================
+    bloquearCampos();
+
+    // =========================
+    // MUDAR TIPO DE CESSÃO
+    // =========================
+    tipoCessaoSelect.addEventListener("change", function () {
+
+        const tipo = this.value;
+
+        limparCampos();
+
+        if (!tipo) {
+            bloquearCampos();
+            return;
+        }
+
+        desbloquearCampos(tipo);
+
+    });
+
+    // =========================
+    // BUSCAR SERVIDOR PELO CPF
+    // =========================
+    // Sempre que o usuário termina de digitar o CPF e sai do campo, a função é disparada.
+    inputCpf.addEventListener("blur", async function () {
+       
+        const cpfLimpo = inputCpf.value.replace(/\D/g, "");
+        inputCpf.value = formatarCpf(cpfLimpo);
+
+        // Só prossegue se o CPF tiver 11 dígitos e se o tipo de cessão estiver selecionado:
+        if (cpfLimpo.length !== 11) return;
+        const tipoCessao = tipoCessaoSelect.value;
+        if (!tipoCessao) return;
+
+        try {
+            // É feita uma requisição assíncrona para a API que retorna os dados do servidor.
+            const res = await fetch(
+                `/sistema_de_ressarcimentos/buscar_dados_servidor/${cpfLimpo}?tipoCessao=${tipoCessao}`
+            );
+
+            const data = await res.json();
+
+            if (data.status === "warning") {
+
+                const continuar = confirm(data.message);
+
+                if (!continuar) {
+                    inputCpf.value = "";
+                    inputNome.value = "";
+                    dados_vinculo = [];
+                    return; // interrompe fluxo
+                }
+
+                // Se clicou OK, apenas continua o fluxo normalmente
+            }
+
+            // Se for erro REAL (ex: servidor não encontrado bloqueante)
+            if (data.status === "error") {
+                alert(data.message);
+                return;
+            }
+
+            //  corrigido: você tinha "messagem"
+            if (data.status === "confirmacao") {
+                const continuar = confirm(data.message);
+
+                if (!continuar) {
+                    inputCpf.value = "";
+                    inputNome.value = "";
+                    return;
+                }
+            }
+
+            // Preenche todos os campos diretamente:
+            inputNome.value = data.nome || "";
+            dados_vinculo = data.vinculos || [];
+
+            // Nenhum vínculo:
+            if (dados_vinculo.length === 0) {
+
+                inputVinculo.hidden = false;
+                selectVinculo.hidden = true;
+                inputVinculo.value = "";
+
+            
+            } else if (dados_vinculo.length === 1) {
+
+                inputVinculo.hidden = false;
+                selectVinculo.hidden = true;
+
+                const vinculo = dados_vinculo[0];
+
+                inputVinculo.value = vinculo.vinculo || "";
+
+                // inputCedente.value = vinculo.orgao || "";
+                inputCargoOrigem.value = vinculo.cargo_origem || "";
+                inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
+
+                inputNumeroProcesso.value = vinculo.processo_cessao || "";
+                inputvinculoOrigem.value = vinculo.vinculo || "";
+                if (vinculo.origem) {
+                    inputCedente.value = vinculo.origem
+                }
+                inputCargoCessao.value = vinculo.cargo_cadastro || "";
+                inputLotacaoCessao.value = vinculo.lotacao_cadastro || "";
+
+                inputDataInicio.value = vinculo.data_inicio_cessao || "";
+                if (vinculo.data_fim_cessao) {
+                    inputDataFim.value = vinculo.data_fim_cessao;
+                }
+
+                selectAto.value = vinculo.ato || "";
+                selectModalidadePagamento.value = vinculo.onus || "";
+
+                inputNumeroAto.value = vinculo.ato_numero || "";
+                inputDataAto.value = vinculo.ato_data || "";
+
+                inputNumeroDiario.value = vinculo.numero_diario_oficial || "";
+                inputDataDiario.value = vinculo.data_diario_oficial || "";
+
+                inputNumCasaCivil.value = vinculo.numero_casa_civil || "";
+                inputDataCasaCivil.value = vinculo.data_casa_civil || "";
+
+                inputObservacao.value = vinculo.observacao_diario_oficial || "";
+
+            } else {
+
+                inputVinculo.hidden = true;
+                selectVinculo.hidden = false;
+
+                selectVinculo.innerHTML =
+                    '<option value="">Selecione um Vínculo</option>';
+
+                dados_vinculo.forEach(v => {
+
+                    const opt = document.createElement("option");
+
+                    opt.value = v.vinculo;
+                    opt.textContent = v.vinculo;
+
+                    selectVinculo.appendChild(opt);
+
+                });
+
+            }
+
+        } catch (error) {
+
+            console.error("Erro na requisição:", error);
+
+        }
+
+         buscandoCpf = false; //  libera novamente no final
+
+    });
+
+    // Atualiza todos os campos de acordo com o vínculo selecionado.
+    selectVinculo.addEventListener("change", function () {
+
+        const vinculoSelecionado = this.value;
+
+        const vinculo = dados_vinculo.find(v => v.vinculo === vinculoSelecionado);
+
+        if (vinculo) {
+
+            inputCargoOrigem.value = vinculo.cargo_origem || "";
+            inputLotacaoOrigem.value = vinculo.lotacao_origem || "";
+            // inputCedente.value = vinculo.orgao_origem || "";
+
+            inputNumeroProcesso.value = vinculo.processo_cessao || "";
+            // inputvinculoOrigem.value = vinculo.origem || "";
+            inputCargoOrigem.value = vinculo.cedente || "";    //Adicionado hoje 30/03
+            inputLotacaoCessao.value = vinculo.cessionario || "";
+            inputDataInicio.value = vinculo.data_inicio_cessao || "";
+            inputDataFim.value = vinculo.data_fim_cessao || "";
+
+            selectAto.value = vinculo.ato || "";
+
+            inputNumeroAto.value = vinculo.ato_numero || "";
+            inputDataAto.value = vinculo.ato_data || "";
+
+            inputNumeroDiario.value = vinculo.numero_diario_oficial || "";
+            inputDataDiario.value = vinculo.data_diario_oficial || "";
+
+            inputNumCasaCivil.value = vinculo.numero_casa_civil || "";
+            inputDataCasaCivil.value = vinculo.data_casa_civil || "";
+
+            inputObservacao.value = vinculo.observacao_diario_oficial || "";
+
+        }
+
+    });
+});
+
+function pegarVinculoFinal() {
+
+    const selecioneVinculo = document.getElementById("selecioneVinculo");
+    const inputVinculo = document.getElementById("inputVinculo");
+    const inputvinculoOrigem = document.getElementById("inputvinculoOrigem");
+
+    if (!selecioneVinculo.hidden && selecioneVinculo.value) {
+        return selecioneVinculo.value;
+    }
+
+    if (!inputVinculo.hidden && inputVinculo.value) {
+        return inputVinculo.value;
+    }
+
+    if (inputvinculoOrigem.value) {
+        return inputvinculoOrigem.value;
+    }
+
+    return "";
+}
+
+const form = document.getElementById("formCessao");
+
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const vinculoParaSalvar = pegarVinculoFinal();
+
+    const dadosParaEnviar = {
+        tipoCessao: document.getElementById("selectTipoCessao").value,
+        numeroProcesso: document.getElementById("inputNumeroProcesso").value,
+
+        cpf: document.getElementById("inputCpf").value,
+        nome: document.getElementById("inputNome").value,
+        vinculo: vinculoParaSalvar,
+        vinculoOrigem: document.getElementById("inputvinculoOrigem").value,
+
+        cargoOrigem: document.getElementById("inputCargoOrigem").value,
+        lotacaoOrigem: document.getElementById("inputLotacaoOrigem").value,
+
+        modalidadePagamento: document.getElementById("selectModalidadePagamento").value,
+
+        cessionario: document.getElementById("inputCessionario").value,
+        cedente: document.getElementById("inputCedente").value,
+
+        cargoCessao: document.getElementById("inputCargoCessao").value,
+        lotacaoCessao: document.getElementById("inputLotacaoCessao").value,
+
+        dataInicio: document.getElementById("inputDataInicio").value,
+        dataFim: document.getElementById("inputDataFim").value,
+
+        ato: document.getElementById("selectAto").value,
+        atoNumero: document.getElementById("inputNumeroAto").value,
+        atoData: document.getElementById("inputDataAto").value,
+
+        numeroDiarioOficial: document.getElementById("inputNumeroDiario").value,
+        dataDiarioOficial: document.getElementById("inputDataDiario").value,
+
+        observacao: document.getElementById("inputObservacao").value,
+
+        numCasaCivil: document.getElementById("inputNumCasaCivil").value,
+        dataCasaCivil: document.getElementById("inputDataCasaCivil").value,
+    };
+
+    try {
+        const response = await fetch("/sistema_de_ressarcimentos/cadastrar_cessao", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(dadosParaEnviar)
+        });
+
+        const data = await response.json();
+
+        if (data.status === "error") {
+            alert(data.message);
+            return;
+        }
+
+        console.log("Sucesso:", data);
+        alert("Cadastro realizado com sucesso!");
+
+    } catch (error) {
+        console.error("Erro:", error);
+        alert("Erro ao cadastrar.");
+    }
+});
+</script>

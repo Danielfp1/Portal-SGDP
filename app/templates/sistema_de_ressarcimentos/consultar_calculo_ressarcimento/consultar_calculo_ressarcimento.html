@@ -1,0 +1,189 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<style>.container {max-width: 95%;}</style>
+
+<!-- CABEÇALHO -->
+<div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
+    <div class="container">
+        <h2 class="fw-bold text-dark mb-1">Pesquisar Pessoas Calculadas</h2>
+        <small class="text-muted">Busque servidores que já possuem cálculos de ressarcimento</small>
+    </div>
+</div>
+
+<!-- BARRA DE PESQUISA -->
+<div class="container mb-4">
+    <div class="card shadow-sm rounded-4">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-5">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" id="pesquisaNome" placeholder="Nome">
+                        <label>Nome do Servidor</label>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" id="pesquisaCpf" placeholder="CPF">
+                        <label>CPF</label>
+                    </div>
+                </div>
+
+                <div class="col-md-3 d-flex align-items-center">
+                    <button class="btn btn-success w-100" onclick="buscarPessoas()">
+                        🔍 Buscar
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- RESULTADOS -->
+<div class="container">
+    <div class="card shadow-sm rounded-4">
+        <div class="card-header bg-custom-green-1 text-white fw-bold">
+            Pessoas Encontradas
+        </div>
+
+        <div class="card-body table-responsive">
+
+            <table class="table table-hover align-middle text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nome</th>
+                        <th>CPF</th>
+                        <th>Quantidade de Cálculos</th>
+                        <th>Último Cálculo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tabelaPessoas">
+                    <!-- preenchido via JS -->
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL HISTÓRICO -->
+<div class="modal fade" id="modalHistorico" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content rounded-4">
+
+      <div class="modal-header bg-custom-green-1 text-white">
+        <h5 class="modal-title">Histórico de Cálculos</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <table class="table table-striped text-center">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Período</th>
+                    <th>Valor Total</th>
+                    <th>Data Pagamento</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabelaHistorico">
+                <!-- carregado via JS -->
+            </tbody>
+        </table>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPT -->
+<script>
+
+function buscarPessoas() {
+    const nome = document.getElementById('pesquisaNome').value;
+    const cpf = document.getElementById('pesquisaCpf').value;
+
+    console.log("Buscando:", nome, cpf);
+
+    // EXEMPLO DE FETCH (AJUSTAR PARA SUA API)
+    /*
+    fetch(`/api/pessoas-calculadas?nome=${nome}&cpf=${cpf}`)
+        .then(res => res.json())
+        .then(data => {
+            montarTabelaPessoas(data);
+        });
+    */
+}
+
+function montarTabelaPessoas(lista) {
+    const tabela = document.getElementById('tabelaPessoas');
+    tabela.innerHTML = '';
+
+    lista.forEach(p => {
+        tabela.innerHTML += `
+            <tr>
+                <td>${p.nome}</td>
+                <td>${p.cpf}</td>
+                <td>${p.qtd_calculos}</td>
+                <td>${p.ultimo_calculo}</td>
+                <td>
+                    <button class="btn btn-sm btn-primary" onclick="verHistorico(${p.id})">
+                        Ver Histórico
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function verHistorico(idPessoa) {
+    console.log("Carregar histórico da pessoa:", idPessoa);
+
+    let modal = new bootstrap.Modal(document.getElementById('modalHistorico'));
+    modal.show();
+
+    // EXEMPLO:
+    /*
+    fetch(`/api/historico-calculos/${idPessoa}`)
+        .then(res => res.json())
+        .then(data => {
+            montarHistorico(data);
+        });
+    */
+}
+
+function montarHistorico(lista) {
+    const tabela = document.getElementById('tabelaHistorico');
+    tabela.innerHTML = '';
+
+    lista.forEach(c => {
+        tabela.innerHTML += `
+            <tr>
+                <td>${c.data}</td>
+                <td>${c.periodo}</td>
+                <td>${c.valor_total}</td>
+                <td>${c.data_pagamento}</td>
+                <td>
+                    <button class="btn btn-sm btn-success">
+                        Ver Detalhes
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+</script>
+
+{% endblock %}
