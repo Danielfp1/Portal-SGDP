@@ -844,26 +844,25 @@
                                 </table>
                             </div>
 
-                            <!-- PARTE 4: CÁLCULO ANUAL INTEGRAL -->
+                            <!-- TABELA 4: CÁLCULO ANUAL INTEGRAL -->
                             <div class="table-responsive bg-white border rounded mb-4">
                                 <table class="table table-sm table-bordered border-dark mb-0 align-middle small" style="table-layout: fixed; width: 100%; border-color: #000 !important;">
                                     <colgroup>
-                                        <col style="width: 70%;">
+                                        <col style="width: 65%;">
                                         <col style="width: 30%;">
+                                        <col style="width: 5%;"> <!-- Coluna da lixeira -->
                                     </colgroup>
                                     <thead>
-                                        <tr>
-                                            <th colspan="2" class="text-start bg-light border-dark fw-bold py-1 ps-3">
-                                                CÁLCULO ANUAL INTEGRAL
-                                            </th>
-                                        </tr>
+                                        <tr><th colspan="3" class="text-start bg-light border-dark fw-bold py-1 ps-3">CÁLCULO ANUAL INTEGRAL</th></tr>
                                     </thead>
-                                    <!-- ADICIONE O ID AQUI -->
                                     <tbody id="tbody_calculo_integral">
-                                        <!-- O conteúdo será gerado dinamicamente pelo JavaScript -->
+                                        <!-- Linha do Vencimento e Rubricas do Banco -->
+                                    </tbody>
+                                    <tbody id="tbody_calculo_integral_dinamico">
+                                        <!-- Linhas adicionadas pelo usuário -->
                                     </tbody>
                                 </table>
-                                
+
                                 <!-- MOVIDOS PARA FORA DA TABLE, MAS DENTRO DO CONTAINER -->
                                 <!-- ISSO GARANTE QUE ELES EXISTAM SEMPRE -->
                                 <input type="hidden" id="qq_is_editable" value="0">
