@@ -51,13 +51,27 @@
     /*
     * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.
     */
-    function setUpdateItem(solicitacao_id, municipio, disciplina, processo, carga_horaria, turno) {
+    function setUpdateItem(solicitacao_id, municipio, disciplina, processo, carga_horaria, turno, motivo, qtd_meses) {
         // Atualiza os campos do modal com os dados da solicitação selecionada
         document.querySelector('input[name="action"]').value = 'editar_solicitacao';
         document.querySelector('input[name="solicitacao_id"]').value = solicitacao_id;
         document.querySelector('select[name="disciplina"]').value = disciplina;
+        document.querySelector('input[name="carga_horaria"]').value = carga_horaria;
         document.querySelector('select[name="municipio"]').value = municipio;
         document.querySelector('input[name="processo"]').value = processo;
+        document.querySelector('select[name="motivo"]').value = motivo;
+        document.querySelector('input[name="qtd_meses"]').value = qtd_meses;
+        
+        if(motivo == "Déficit"){
+            document.querySelector('input[name="qtd_meses"]').hidden = true;
+            document.querySelector('input[name="qtd_meses"]').required = false;
+            document.getElementById("label_qtd_meses").hidden = true;
+        }else{
+            document.querySelector('input[name="qtd_meses"]').hidden = false;
+            document.querySelector('input[name="qtd_meses"]').required = true;
+            document.getElementById("label_qtd_meses").hidden = false;
+        }
+
         if (carga_horaria) {
             document.querySelector('input[name="carga_horaria"]').value = carga_horaria;
         } else {

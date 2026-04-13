@@ -54,6 +54,23 @@
                         <option value="Vespertino/Noturno">Vespertino/Noturno</option>
                         <option value="Matutino/Noturno">Matutino/Noturno</option>
                     </select>
+
+                    {# Motivo da solicitação #}
+                    <label for="motivo" class="form-label">Informe o motivo da solicitação</label>
+                    <select name="motivo" id="motivo" class="form-select mb-4" required>
+                        <option value="" selected>Selecione o motivo.</option>
+                        <option value="Licença Maternidade">Licença Maternidade</option>
+                        <option value="Licença Prêmio">Licença Prêmio</option>
+                        <option value="Licença Médica">Licença Médica</option>
+                        <option value="Licença Aprimoramento Profissional">Licença Aprimoramento Profissional</option>
+                        <option value="Licença por Interesse Particular">Licença por Interesse Particular</option>
+                        <option value="Licença para Atividade Política">Licença para Atividade Política</option>
+                        <option value="Déficit">Déficit</option>
+                    </select>
+
+                    {# Carga horária da solicitação #}
+                    <label for="qtd_meses" class="form-label" id="label_qtd_meses" name="label_qtd_meses" hidden>Informe a quantidade de meses.</label>
+                    <input type="number" class="form-control mb-4" id="qtd_meses" name="qtd_meses" hidden>
                 </div>
 
                 <div class="modal-footer">
