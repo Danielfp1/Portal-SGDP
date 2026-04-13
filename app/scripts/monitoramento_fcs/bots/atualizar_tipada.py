@@ -64,7 +64,11 @@ def buscar_fcs_grat() -> list:
     global NAO_UTILIZADAS
     global driver
 
-    if not driver:
+    if driver:
+        driver.quit()
+        driver = None
+        driver = iniciar_nav()
+    elif not driver:
         try:
             driver = iniciar_nav()
         except Exception as e:
@@ -93,7 +97,7 @@ def buscar_fcs_grat() -> list:
     return fcs_sem_var, fcs_com_var, fcs_inativas
 
  
-def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0) -> list:
+def detalhar_fcs_grats(fcs_sem_var: list, detalhar_com_var = False, index = 0) -> list:
     """
     Consulta os detalhes de cada FCs e GRATs passadas. Devem ser FCs e GRATs que não possuem variáveis, passadas uma lista de seus respectivos códigos. As FCs e GRATs que são diferenciadas por porte são consideradas como NÂO possuindo variação.
 
@@ -103,8 +107,11 @@ def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0)
         index (int): Index da tipologia. Por padrão sempre será "0", buscando o primeiro e único detalhes da FCs e GRATs — se não possuir variação. Caso passado uma FC e GRAT que possui variação especificar o index detalhará a FC e GRAT da tipologia correspondente ao index (a tipologia será sempre o index + 1 -> index 3 = tipologia 4).
 
     Returns:
-        list[dict]: Lista das FCs e GRATs detalhadas. Retorno com detalhar_com_var == False: [{"simbolo": simbolo, "cod_fc": fcs, "qtde_vagas": vagas, "valor_total": valor}, {...}]. Retorno com detalhar_com_var == True: [['', '2024/01', 'Tipologia: 01', '1.100,00', 'FCEGE - FIXO', 'FCEGE'], ..., ['str vazia', 'data', 'tipologia', 'valor', 'descricao', 'simbolo']], [['', 'SEDUC', 'T01', '0', '20', '1', '0', '21'], ... ['str vazia', 'orgão', 'nivel salarial', 'vagas extintas', 'vagas livres', 'vagas ocupadas', 'vagas bloqueadas', 'total']]
+        list[dict]: Lista das FCs e GRATs detalhadas.\n
+        Retorno com detalhar_com_var == True: [['', '2024/01', 'Tipologia: 01', '1.100,00', 'FCEGE - FIXO', 'FCEGE'], ..., ['str vazia', 'data', 'tipologia', 'valor', 'descricao', 'simbolo']], [['', 'SEDUC', 'T01', '0', '20', '1', '0', '21'], ... ['str vazia', 'orgão', 'nivel salarial', 'vagas extintas', 'vagas livres', 'vagas ocupadas', 'vagas bloqueadas', 'total']].\n
+        Retorno com detalhar_com_var == False: [{"descricao": descricao, "simbolo": simbolo, "cod_fc": cod_fc, "qtde_vagas": qtde_vagas, "valor_total": valor_total, "possui_variavel": True/False, "status_inativa": True/False}, ..., {...}].
     """
+
     # Lista de FCs e GRATs que possuem diferenciação por porte. Essas NÂO são consideradas como possuindo variação.
     global FCS_COM_PORTE
     global driver
@@ -114,7 +121,7 @@ def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0)
         try:
             driver = iniciar_nav()
         except Exception as e:
-            logging.error("Erro ao inicializar o driver de navegação. Erro: \"detalhar_fcs_sem_var\", {e}")
+            logging.error("Erro ao inicializar o driver de navegação. Erro: \"detalhar_fcs_grats\", {e}")
             raise
 
 
@@ -219,6 +226,9 @@ def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0)
                 descricao = get_input(driver, (By.NAME, "txtDescricao"))
                 simbolo = get_input(driver, (By.NAME, "txtSimbolo"))
 
+                # =============================================================================================
+                # FCs e GRATs que possuem diferenciação
+                # =============================================================================================
                 # Se for para detalhar FCs e GRATs com variações retorna a lista dos valores e das vagas de todas as tipologias
                 if detalhar_com_var:
                     click(driver, (By.XPATH, "/html/body/form/center/input[3]"))
@@ -226,25 +236,33 @@ def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0)
                         valor.append(descricao)
                         valor.append(simbolo)
                     return valor_table, vagas_table
+                # =============================================================================================
 
-                # Salva na lista de retorno
+                # Continua para a próxima linha de valores/vagas de possuírem diferenciação (por porte)
                 while index < len(valor_table):
                     valor = valor_table[index][3]
                     vagas = vagas_table[index][7]
+                    # Salva na lista de retorno
                     fcs_detalhadas.append({
                         "descricao": descricao,
                         "simbolo": simbolo,
                         "cod_fc": fcs,
                         "qtde_vagas": vagas,
                         "valor_total": valor,
-                        "possui_variavel": 0,
-                        "status_inativa": 0
+                        # Adiciona o campo observação se for alguma FCs e GRATs com diferenciação por porte
+                        # Todas sem diferenciações possuem obs Null no banco de dados
+                        "obs": simbolo+" "+valor_table[index][2].upper() if fcs in FCS_COM_PORTE else None,
+                        # Apenas FCs e GRATs com diferenciação por porte possuem variável, enquanto consideradas "sem variável"
+                        "possui_variavel": False if simbolo not in FCS_COM_PORTE else True,
+                        "status_inativa": False
                     })
                     # Continua o loop se for FCs que possuem diferenciações (fixas)
                     index = index + 1
-
                 # Botão "OK" — retorna a página de FCs e GRATs gerais
                 click(driver, (By.XPATH, "/html/body/form/center/input[3]"))
+                # Reseta o index para a próxima FCs e GRATs
+                index = 0
+                # Vai para a próxima FCs e GRATs caso todo o código rode sem erros
                 continuar = 5
             except Exception as e:
                 # Se o driver falhar reinicia a instância do webdriver; reinicia até 5 vezes, na mesma FC, antes de lançar um erro
@@ -254,9 +272,10 @@ def detalhar_fcs_sem_var(fcs_sem_var: list, detalhar_com_var = False, index = 0)
                 driver = None
                 driver = iniciar_nav()
                 if continuar == 5:
-                    logging.error(f"Erro na execução: detalhar_fcs_sem_var, {continuar} tentativas, {e}")
+                    logging.error(f"Erro na execução: detalhar_fcs_grats, {continuar} tentativas, {e}")
                     driver.quit()
                     raise
+    # Retorna a lista de FCs e GRATs passada detalhada
     return fcs_detalhadas
 
 
@@ -309,13 +328,13 @@ def detalhar_fcs_com_var(fcs_com_var: list) -> Generator[tuple, None, None]:
     # fixa = '326'; variaveis = [('327', 'GCEGE - VAR -1'), ..., ('cod', 'descrição')]
     for fixa, variaveis in fcs_com_var.items():
         tipada_variaveis = dict()
-        tipadas_valores, tipadas_vagas = detalhar_fcs_sem_var([fixa], True)
+        tipadas_valores, tipadas_vagas = detalhar_fcs_grats([fixa], True)
         zipped = zip(tipadas_valores, tipadas_vagas)
 
         # Busca todos os valores e vagas de cada variável e armazena em um dicionário com chave da descrição da variável
         # tipada_variaveis = {'FCEGE - VAR - 1': ([valores], [vagas]), ..., 'FCEGE - VAR - 3': ([...], [...])}
         for variavel in variaveis:
-            variaveis_valores, variaveis_vagas = detalhar_fcs_sem_var([variavel[0]], True)
+            variaveis_valores, variaveis_vagas = detalhar_fcs_grats([variavel[0]], True)
             tipada_variaveis[variavel[1]] = (variaveis_valores, variaveis_vagas)
             
         # Detalha todas as tipologias de todas as variáveis
@@ -354,8 +373,9 @@ def detalhar_fcs_com_var(fcs_com_var: list) -> Generator[tuple, None, None]:
                 "qtde_vagas": tipada_fixa[1][7],
                 "valor_total": valor_total,
                 "obs": f"{tipada_fixa[0][5]} - {tipologia+1}",
-                "possui_variavel": 1,
-                "status_inativa": 0
+                "possui_variavel": True,
+                "status_inativa": False,
+                "tipologia": tipologia+1
             }, todas_tipologias_variaveis[var_1][tipologia], todas_tipologias_variaveis[var_2][tipologia], todas_tipologias_variaveis[var_3][tipologia])
 
             tipologia = tipologia + 1
