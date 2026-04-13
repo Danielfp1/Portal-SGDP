@@ -54,7 +54,7 @@
                                     <option value="cadastrado" {{ 'selected' if status == 'cadastrado' }}>Inativados</option>
                                     <option value="ja_cadastrado" {{ 'selected' if status == 'ja_cadastrado' }}>Já Inativados</option>
                                 </select>
-
+                                
                                 <!-- NOVOS BOTÕES DE LOTE -->
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white" id="btnExecutarTodosData" title="Preencher Data Término em Lote" {% if status == 'data_termino_preenchida' or status == 'cadastrado' or status == 'ja_cadastrado' %}disabled{% endif %}>
                                     <i class="bi bi-calendar-date me-1"></i> Lote: Data
@@ -64,6 +64,7 @@
                                     <i class="bi bi-robot me-1"></i> Lote: Inativar
                                 </button>
 
+                                <!-- CORRIGIDO: Mostra apenas se realmente houver processo novo -->
                                 {% if tem_processo_novo %}
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
                                     <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
@@ -100,7 +101,7 @@
                         <tbody>
                             {% for p in processos %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
-                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo or p.status == 'novos' %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
@@ -141,7 +142,7 @@
                                     <div class="d-flex justify-content-center gap-1">
                                         
                                         <!-- BOTÃO DE CIÊNCIA (OLHO) -->
-                                        {% if p.is_novo %}
+                                        {% if p.is_novo or p.status == 'novos' %}
                                             <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
                                                 <i class="bi bi-eye-fill"></i>
                                             </button>
@@ -200,9 +201,10 @@
         </div>
     </div>
 
+    
     {# Paginação #}
     {% if pages == 0 %}
-        {% set pages = 1 %}
+    {% set pages = 1 %}
     {% endif %}
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
@@ -215,7 +217,14 @@
         </ul>
     </nav>
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
-
+    
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
 <!-- Passa os templates do banco para o JavaScript -->
 <script>
     const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
@@ -223,13 +232,4 @@
 
 {% include 'sistema_de_cadastro_de_processos/suspe/_scripts.html' ignore missing %}
 
-{% endblock %}
-
-{% block botao_voltar %}
-    <div class="position-relative mt-auto mb-3">
-        <a href="{{ url_for('sistema_de_cadastro_de_processos.home_page') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
-            <i class="bi bi-arrow-left mt-1"></i>
-            <span>Voltar</span>
-        </a>
-    </div>
 {% endblock %}

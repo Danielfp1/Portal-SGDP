@@ -88,8 +88,16 @@ def executar_acao_no_sistema(driver, dados: dict, acao: str) -> str:
                 qtd_cargos_ativos += 1
                 indice_linha_ativa = i
 
+        # If action is data_termino and no active rows (all data termino filled), return success
+        if acao == 'data_termino' and qtd_cargos_ativos == 0:
+            return "sucesso"
+
+        force_inativacao = dados.get('forcar_inativacao', False)
+        if isinstance(force_inativacao, str):
+            force_inativacao = force_inativacao.lower() in ['true', '1', 'sim', 's']
+
         pode_prosseguir = False
-        if cargos_disponiveis == 1 and ("Vinculo/Cargo inativado no RHNet" in cargo or cargo == ""):
+        if (cargos_disponiveis == 1 and ("Vinculo/Cargo inativado no RHNet" in cargo or cargo == "")) or force_inativacao:
             pode_prosseguir = True
         elif qtd_cargos_ativos >= 1:
             pode_prosseguir = True
@@ -97,7 +105,7 @@ def executar_acao_no_sistema(driver, dados: dict, acao: str) -> str:
         if pode_prosseguir:
             
             # 4. DISPENSA (APENAS SE FOR INATIVAR)
-            if acao == 'inativar':
+            if acao == 'data_termino':
                 try:
                     data_termino_dispensa = driver.find_element(By.XPATH, "//input[@title='Data do término da dispensa']").get_attribute("value")
                     if data_termino_dispensa == "Indefinido":
@@ -106,21 +114,34 @@ def executar_acao_no_sistema(driver, dados: dict, acao: str) -> str:
                         WebDriverWait(driver, 10).until(EC.frame_to_be_available_and_switch_to_it("principal"))
                         
                         clear(driver, (By.NAME, "formulario:cpf"))
-                        send_keys(driver, (By.NAME, "formulario:cpf"), cpf_puro)
+                        send_keys(driver, (By.NAME, "formulario:cpf"), cpf_formatado)  # Use formatted CPF like VBA
                         click(driver, (By.XPATH, "//input[@value='Consultar']"))
                         
-                        WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[5]/a/img"))).click()
+                        # Handle potential alert after consultar
+                        try:
+                            WebDriverWait(driver, 3).until(EC.alert_is_present())
+                            driver.switch_to.alert.accept()
+                            # If alert, skip the rest
+                            raise Exception("Servidor não localizado na dispensa")
+                        except TimeoutException:
+                            pass
+                        
+                        # Click the edit icon (no wait, like VBA)
+                        driver.find_element(By.XPATH, "/html/body/div[1]/form/div/center/table/tbody/tr/td/div[2]/table/tbody/tr/td[5]/a/img").click()
                         send_keys(driver, (By.NAME, "formulario:dataTermino"), data_publicacao)
                         
+                        # Handle alert like VBA: if present, accept; else scroll and click save, then accept
                         try:
+                            WebDriverWait(driver, 3).until(EC.alert_is_present())
                             driver.switch_to.alert.accept()
-                        except NoAlertPresentException:
+                        except TimeoutException:
                             driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
                             click(driver, (By.NAME, "formulario:j_id25"))
                             try:
                                 WebDriverWait(driver, 3).until(EC.alert_is_present())
                                 driver.switch_to.alert.accept()
-                            except: pass
+                            except TimeoutException:
+                                pass
 
                         driver.switch_to.parent_frame()
                         driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, "//*[text()='Dados do Servidor']"))
@@ -133,25 +154,65 @@ def executar_acao_no_sistema(driver, dados: dict, acao: str) -> str:
                         while not driver.find_element(By.NAME, "formulario:campoNomeServidor").get_attribute("value"):
                             time.sleep(0.5)
                         time.sleep(1)
-                except: pass
+                except Exception as e:
+                    logging.warning(f"Erro na dispensa para CPF {cpf_formatado}: {str(e)}")
+                    # If error, return to SFR page
+                    try:
+                        driver.switch_to.parent_frame()
+                        driver.execute_script("arguments[0].click();", driver.find_element(By.XPATH, "//*[text()='Dados do Servidor']"))
+                        WebDriverWait(driver, 10).until(EC.frame_to_be_available_and_switch_to_it("principal"))
+                        
+                        clear(driver, (By.ID, 'formulario:campoCpfServidor'))
+                        send_keys(driver, (By.ID, 'formulario:campoCpfServidor'), cpf_formatado)
+                        click(driver, (By.ID, 'formulario:botaoPesquisarServidor'))
+                        
+                        while not driver.find_element(By.NAME, "formulario:campoNomeServidor").get_attribute("value"):
+                            time.sleep(0.5)
+                        time.sleep(1)
+                    except Exception as nav_e:
+                        logging.error(f"Erro ao retornar para SFR após falha na dispensa: {str(nav_e)}")
+                    # Continue without dispensa
 
             # =================================================================
             # 5. ALTERAR DADOS (Separado por Ação)
             # =================================================================
-            try:
-                # Tenta pelo XPATH (Mais robusto)
-                xpath_btn = f"//*[@id='formulario:tabelaServidorUnidade:tbody_element']/tr[{indice_linha_ativa + 1}]//img[@alt='Alterar']/parent::a"
-                btn_alterar = driver.find_element(By.XPATH, xpath_btn)
-            except:
-                # Fallback para o ID fixo
-                id_botao_alterar = f"formulario:tabelaServidorUnidade:{indice_linha_ativa}:0:j_id76"
-                btn_alterar = driver.find_element(By.ID, id_botao_alterar)
-                
-            driver.execute_script("arguments[0].click();", btn_alterar)
             
-            timeout = time.time() + 10
-            while not driver.find_element(By.ID, "formulario:dataInicioUnidade").get_attribute("value") and time.time() < timeout:
-                time.sleep(0.5)
+            # try:
+            #     # Tenta pelo XPATH (Mais robusto)
+            #     xpath_btn = f"//*[@id='formulario:tabelaServidorUnidade:tbody_element']/tr[{indice_linha_ativa + 1}]//img[@alt='Alterar']/parent::a"
+            #     btn_alterar = driver.find_element(By.XPATH, xpath_btn)
+            # except:
+            #     # Fallback para o ID fixo
+            #     id_botao_alterar = f"formulario:tabelaServidorUnidade:{indice_linha_ativa}:0:j_id76"
+            #     btn_alterar = driver.find_element(By.ID, id_botao_alterar)
+                
+            # driver.execute_script("arguments[0].click();", btn_alterar)
+            
+            # Retry loop for clicking and waiting for load
+            max_retries = 6
+            for attempt in range(max_retries):
+                try:
+                    # Fallback para o ID fixo
+                    btn_alterar = driver.find_element(By.NAME, "formulario:tabelaServidorUnidade:0:0:j_id76")
+                    driver.execute_script("arguments[0].click();", btn_alterar)
+                    time.sleep(1)
+
+                    timeout = time.time() + 10
+                    while not driver.find_element(By.ID, "formulario:dataInicioUnidade").get_attribute("value") and time.time() < timeout:
+                        time.sleep(0.5)
+                    
+                    # Check if loaded
+                    if driver.find_element(By.ID, "formulario:dataInicioUnidade").get_attribute("value"):
+                        break  # Success
+                    else:
+                        if attempt < max_retries - 1:
+                            time.sleep(2)  # Wait before retry
+                        else:
+                            raise Exception("Falha ao carregar lotação após tentativas")
+                except Exception as e:
+                    if attempt == max_retries - 1:
+                        raise e
+                    time.sleep(2)  # Wait before retry
                 
             # SE A AÇÃO FOR 'data_termino': Preenche a data e clica em adicionar
             if acao == 'data_termino':

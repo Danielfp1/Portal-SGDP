@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+</head>
+
+<body style="font-family: Arial; font-size: 12px; margin: 20px;">
+
+    <h1 style="text-align: center;">
+        Relatório de cálculo de {{ tipo|capitalize }} para DARE
+    </h1>
+
+    <!-- DADOS DO SERVIDOR -->
+    <div style="margin-bottom: 15px;">
+        <table width="100%" cellpadding="2">
+            <tr>
+                <td><strong>Nome:</strong> {{ nome }}</td>
+                <td><strong>CPF:</strong> {{ cpf }}</td>
+                <td><strong>Vínculo:</strong> {{ vinculo }}</td>
+            </tr>
+            <tr>
+                <td><strong>Cargo:</strong> {{ cargo }}</td>
+                <td><strong>Lotação:</strong> {{ lotacao }}</td>
+                <td><strong>Data Admissão:</strong> {{ data_inicio }}</td>
+            </tr>
+            <tr>
+                <td><strong>Origem:</strong> {{ origem }}</td>
+                <td><strong>Cessionário:</strong> {{ cessionario }}</td>
+                <td><strong>Data de Término:</strong> {{ data_fim }}</td>
+            </tr>
+            <tr>
+                <td><strong>D.O Nº:</strong> {{ diario_oficial }}</td>
+                <td colspan="2"><strong>Tipo:</strong> {{ tipo }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ================= PROVENTOS ================= -->
+    {% if tipo == 'proventos' %}
+
+    <table width="100%" cellspacing="0" cellpadding="5" border="1">
+        <thead>
+            <tr>
+                <th align="center">Referência</th>
+                <th align="right">Bruto</th>
+                <th align="right">Férias</th>
+                <th align="right">13º</th>
+                <th align="right">Patronal</th>
+                <th align="right">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in valores %}
+            <tr>
+                <td align="center">{{ item.referencia }}</td>
+                <td align="right">{{ item.bruto }}</td>
+                <td align="right">{{ item.ferias }}</td>
+                <td align="right">{{ item.decimo }}</td>
+                <td align="right">{{ item.patronal }}</td>
+                <td align="right">{{ item.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- ================= DESCONTOS ================= -->
+    {% elif tipo == 'descontos' %}
+
+    <table width="100%" cellspacing="0" cellpadding="5" border="1">
+        <thead>
+            <tr>
+                <th align="center">Referência</th>
+                <th align="right">Desconto</th>
+                <th align="right">Descrição</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in valores %}
+            <tr>
+                <td align="center">{{ item.referencia }}</td>
+                <td align="right">{{ item.valor }}</td>
+                <td align="left">{{ item.descricao }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    <!-- TOTAL -->
+    <p style="text-align: right; margin-top: 10px;">
+        <strong>TOTAL GERAL: {{ total_geral }}</strong>
+    </p>
+
+</body>
+</html>

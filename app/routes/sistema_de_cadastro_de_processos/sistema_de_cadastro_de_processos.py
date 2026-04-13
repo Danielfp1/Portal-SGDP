@@ -1362,7 +1362,8 @@ def gemos_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
@@ -1596,7 +1597,9 @@ def suspe_page():
                 total_processos = response_data.get('total_processos', 0)
                 usuarios_lista = response_data.get('usuarios', [])
 
-                processos_novos = response_data.get('processos_novos_alert', [])
+                processos_novos = response_data.get('processos_novos_alert', response_data.get('processos_novos', []))
+                if processos_novos is None:
+                    processos_novos = []
                 tem_processo_novo = len(processos_novos) > 0
 
             else:
@@ -1633,7 +1636,8 @@ def suspe_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
@@ -1804,7 +1808,7 @@ def set_data_termino_suspe():
         # Chama o bot passando a acao="data_termino"
         resultado_automacao = inativar_servidor_bot(cpf, data_publicacao, acao="data_termino")
     
-        if resultado_automacao == "sucesso":
+        if resultado_automacao == "sucesso" or resultado_automacao == "ja_cadastrado":
             api_base_url = os.getenv("API_BASE_URL")
             payload = {"processo": processo, "status": "data_termino_preenchida"}
             
@@ -1866,19 +1870,25 @@ def set_data_termino_lote_suspe():
 
         payload_api = {"atualizacoes": []}
         qtd_sucesso = 0
+        qtd_ja_cadastrado = 0
 
         for res in resultados:
-            if res.get("sucesso") == True:
+            if res.get("sucesso") == True or res.get("ja_cadastrado") == True:
                 payload_api["atualizacoes"].append({"processo": res.get("processo"), "status": "data_termino_preenchida"})
-                qtd_sucesso += 1
 
-        if qtd_sucesso > 0:
+            if res.get("sucesso") == True:
+                qtd_sucesso += 1
+            elif res.get("ja_cadastrado") == True:
+                qtd_ja_cadastrado += 1
+
+        if qtd_sucesso + qtd_ja_cadastrado > 0:
             requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/registrar_inativacao_suspe_lote", json=payload_api)
 
-        if qtd_sucesso == len(ocorrencias):
-            return jsonify({"status": "success", "message": f"Lote concluído! {qtd_sucesso} datas preenchidas."}), 200
+        total_processados = qtd_sucesso + qtd_ja_cadastrado
+        if total_processados == len(ocorrencias):
+            return jsonify({"status": "success", "message": f"Lote concluído! {total_processados} datas preenchidas ({qtd_sucesso} sucesso, {qtd_ja_cadastrado} já cadastradas)."}), 200
         else:
-            return jsonify({"status": "warning", "message": f"Lote parcial: {qtd_sucesso} de {len(ocorrencias)} processados."}), 200
+            return jsonify({"status": "warning", "message": f"Lote parcial: {total_processados} de {len(ocorrencias)} processados. ({qtd_sucesso} sucesso, {qtd_ja_cadastrado} já cadastradas)."}), 200
 
     except Exception as e:
         return jsonify({"status": "error", "message": f"Erro no lote: {str(e)}"}), 500
@@ -1914,7 +1924,9 @@ def gefop_page():
     query = request.args.get("query", default=None, type=str)
     page = request.args.get("page", default=1, type=int)
     usuario = request.args.get("usuario", default=0, type=int)
-    status = request.args.get("status", default="todos", type=str) 
+    status = request.args.getlist("status")
+    if not status:
+        status = ["todos"]
 
     # Monta o payload para enviar para a API
     payload = {
@@ -1988,7 +2000,8 @@ def gefop_page():
         templates=templates_dict,
 
         processos_novos=processos_novos, 
-        tem_processo_novo=tem_processo_novo
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
     )
 
 # ==============================================================================

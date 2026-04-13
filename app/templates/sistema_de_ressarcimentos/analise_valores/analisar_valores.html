@@ -2,7 +2,7 @@
 
 {% block content %}
 
-<link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" />
+<!-- <link rel="stylesheet" href="{{ url_for('static', filename='sistema_de_ressarcimentos/analise_valores/customizacao.css') }}" /> -->
 
 <style>.container {max-width: 100%;}</style>
 
@@ -11,7 +11,7 @@
     <!-- Columna da esquerda - Dados Cessão -->
     <div class="col-md-4">
       <div class="card shadow-sm rounded-4 mb-4 h-100">
-        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
+        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão123</div>
         <div class="card-body">
           <!-- Linha SELECT Nome | CPF -->
           <div class="row g-3 mb-3">
@@ -68,19 +68,33 @@
             <div class="col-md-4">
               <div class="form-floating">
                 <input type="text" class="form-control" id="selectDataInicio" disabled>
-                <label for="visualizarNumProcesso">N° Processo Cessão</label>
+                <label for="visualizarNumProcesso">Data de Inicio</label>
               </div>
             </div>
             <div class="col-md-4">
               <div class="form-floating">
                 <input type="text" class="form-control" id="selectDataFim" disabled>
-                <label for="visualizarNumProcesso">N° Processo Cessão</label>
+                <label for="visualizarNumProcesso">Data de fim</label>
               </div>
             </div>
-            <div class="col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="visualizarNumProcesso" disabled>
-                <label for="visualizarNumProcesso">N° Processo Cessão</label>
+            <div>
+              <div class="col-md-4">
+                  <div class="form-floating">
+                    <select class="form-select" id=""selectNumProcesso>
+                      <option value="">Selecione o processo</option>
+                      {% for processo in processos %}
+                        <option
+                          value="{{ processo.id }}"
+                          data-data-inicio="{{ processo.data_inicio_cessao}}"
+                          data-data-fim="{{ processo.data_fim_cessao}}"
+                          data-origem=" {{ processo.numero_ressarcimento }}"
+                          >
+                          {{ processo.numero_ressarcimento}}
+                        </option>
+                      {% endfor %}
+                      ></option>
+                    </select>
+                  <label for="selectNumProcesso">N° Processo Cessao</label>
               </div>
             </div>
           </div>
@@ -142,68 +156,76 @@
     <!-- Coluna Valores -->
     <div class="col-md-8">
       <div class="card shadow-sm rounded-4 mb-4 h-100">
-        <div class="card-header bg-custom-green-1 text-white fw-bold">Valores</div>
+        <div class="card-header bg-custom-green-1 text-white fw-bold">Valores123</div>
         <div class="card-body">
           <div class="row g-3">
-            <div class="col-md-1">
+            <!-- <div class="col-md-1">
               <div class="form-floating">
                 <input type="text" class="form-control" id="valorButtonData" placeholder="Button Data">
                 <label for="ButtonData"></label>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorData" placeholder="Valor Data">
-                <label for="valorData">Data</label>
+            </div> -->
+            <div class="row g-2" id="containerValores">
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valorData" placeholder="Valor Data" value="{{ valorData }}">
+                  <label for="valorData">Data</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorBruto" placeholder="Valor Bruto">
-                <label for="valorBruto">Bruto</label>
+
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valorBruto" placeholder="Valor Bruto" value="{{ valorBruto }}">
+                  <label for="valorBruto">Bruto</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorFérias" placeholder="Valor Férias">
-                <label for="valorFérias">Férias</label>
+
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valorFerias" placeholder="Valor Férias" value="{{ valorFerias }}">
+                  <label for="valorFerias">Férias</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valor13" placeholder="Valor 13°">
-                <label for="valor13">13°</label>
+
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valor13" placeholder="Valor 13°" value="{{ valor13 }}">
+                  <label for="valor13">13°</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorPatronal" placeholder="Valor Patronal">
-                <label for="valorPatronal">Patronal</label>
+
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valorPatronal" placeholder="Valor Patronal" value="{{ valorPatronal }}">
+                  <label for="valorPatronal">Patronal</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-1">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorTotal" placeholder="Valor Total">
-                <label for="valorTotal">Total</label>
+
+              <div class="col-md-1">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="valorTotal" placeholder="Valor Total" value="{{ valorTotal }}">
+                  <label for="valorTotal">Total</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-3">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorTotal" placeholder="Valor Total">
-                <label for="valorTotal"></label>
+
+              <div class="col-md-3">
+                <div class="form-floating">
+                  <input type="text" class="form-control" id="observacao" placeholder="Observação" value="{{ observacao }}">
+                  <label for="observacao">Observação</label>
+                </div>
               </div>
-            </div>
-            <div class="col-md-2">
-              <div class="form-floating">
-                <input type="text" class="form-control" id="valorDataPagamento" placeholder="Data Pagamento">
-                <label for="valorDataPagamento">Data Pagamento</label>
+
+              <div class="col-md-2">
+                <div class="form-floating">
+                  <input type="data" class="form-control" id="valorDataPagamento" placeholder="Data Pagamento" value="{{ valorDataPagamento }}">
+                  <label for="valorDataPagamento">Data Pagamento</label>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </div><!-- Fim da coluna direita -->
       </div>
-    </div>  <!-- Fim da coluna direita -->
-    
+    </div>
   </div>  <!-- Fim da linha -->
 </div>  <!-- Fim do container -->
 

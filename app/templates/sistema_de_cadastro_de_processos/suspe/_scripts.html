@@ -23,7 +23,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const response = await fetch(rota, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify({
                     processo: processo,
                     cpf: cpf,
@@ -77,7 +79,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const response = await fetch(rota, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify({ mes, ano, query, status })
             });
 
@@ -132,6 +136,52 @@ document.addEventListener('DOMContentLoaded', function() {
             executarAcaoLote(btnExecutarTodosInativar, "{{ url_for('sistema_de_cadastro_de_processos.inativar_servidores_lote_suspe') }}", "Inativação");
         });
     }
+
+    // ==========================================
+    // SCRIPT PARA MARCAR CIÊNCIA EM TODOS OS NOVOS (SUSPE)
+    // Movido para dentro do DOMContentLoaded para garantir que o botão exista
+    // ==========================================
+    const btnCienciaTodos = document.getElementById('btnCienciaTodos');
+    if (btnCienciaTodos) {
+        btnCienciaTodos.addEventListener('click', async function() {
+            if (!confirm("Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?")) {
+                return;
+            }
+            
+            const mes = document.getElementById('selectMes').value;
+            const ano = document.getElementById('inputAno').value;
+            
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+            this.disabled = true;
+            
+            try {
+                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_suspe') }}", {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ mes: mes, ano: ano })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    alert(data.message);
+                    window.location.reload();
+                } else {
+                    alert("Erro ao registrar ciência: " + data.message);
+                    this.innerHTML = iconeOriginal;
+                    this.disabled = false;
+                }
+            } catch (error) {
+                console.error("Erro na requisição:", error);
+                alert("Erro de comunicação com o servidor.");
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        });
+    }
 });
 
 // ==========================================
@@ -176,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ==========================================
-// SCRIPT PARA MARCAR CIÊNCIA DO PROCESSO NOVO (GEMOS)
+// SCRIPT PARA MARCAR CIÊNCIA DO PROCESSO NOVO INDIVIDUAL
 // ==========================================
 async function marcarCienciaProcessoNovo(supId) {
     try {
@@ -185,7 +235,7 @@ async function marcarCienciaProcessoNovo(supId) {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ superintendente_id: supId }) // Enviando o ID da TabelaSuperintendente
+            body: JSON.stringify({ superintendente_id: supId })
         });
 
         const data = await response.json();
@@ -200,48 +250,4 @@ async function marcarCienciaProcessoNovo(supId) {
         alert("Erro de comunicação com o servidor.");
     }
 }
-
-// 
-// SCRIPT PARA MARCAR CIÊNCIA EM TODOS OS NOVOS (SUSPE)
-// 
-const btnCienciaTodos = document.getElementById('btnCienciaTodos');
-if (btnCienciaTodos) {
-    btnCienciaTodos.addEventListener('click', async function() {
-        if (!confirm("Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?")) {
-            return;
-        }
-        
-        const mes = document.getElementById('selectMes').value;
-        const ano = document.getElementById('inputAno').value;
-        
-        const iconeOriginal = this.innerHTML;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
-        this.disabled = true;
-        
-        try {
-            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_suspe') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mes: mes, ano: ano })
-            });
-            
-            const data = await response.json();
-            
-            if (data.status === 'success') {
-                alert(data.message);
-                window.location.reload();
-            } else {
-                alert("Erro ao registrar ciência: " + data.message);
-                this.innerHTML = iconeOriginal;
-                this.disabled = false;
-            }
-        } catch (error) {
-            console.error("Erro na requisição:", error);
-            alert("Erro de comunicação com o servidor.");
-            this.innerHTML = iconeOriginal;
-            this.disabled = false;
-        }
-    });
-}
-
 </script>
