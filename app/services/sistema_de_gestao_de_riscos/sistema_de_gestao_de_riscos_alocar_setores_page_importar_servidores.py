@@ -362,10 +362,13 @@ def diferenciar_cargos_sgg(setores_lookup: dict, mudancas: list, codigo_estabele
         if response["status"] != "success":
             raise Exception(response["message"]) 
         # Checa se, ao tentar incluir, o cargo já existia no sistema do SGG (Já cadastrado com o mesmo CBO, Função, Cargo).
-        if response["data"] == "D3006":
-            # Caso o cargo não passe pela diferenciação (não seja extra) fazer algo? Editar o cargo (diferenciacao) no setor correspondente? Ao invés de criar um no setor.
-                # Não é possível fazer a edição (ideal e correto), devido que a API não permite a edição de cargos sem o campo do código rhnet que é opcional tanto no website quanto na documentação. Caso envie o código rhnet do cargo irá duplicar o cargo, criando um novo, ao invés de editar o existente. Então deve ser decidido entre duplicar o cargo ou deixá-lo sem a descrição na aba de cargos no sistema do SGG, por hora a decisão foi de deixá-lo sem a descrição, para evitar a duplicação de cargos.
-            diferenciacoes_existentes[diferenciacao["id_cargo"]] = diferenciacao["descricao"]
+        # if response["data"] == "D3006":
+            # Caso o cargo não passe pela diferenciação editar o cargo (diferenciacao) no setor correspondente? Ao invés de criar um novo cargo no setor.
+
+            # Não é possível fazer a edição (ideal e correto), devido a API solicitar o código rhnet como mandatório para a edição de cargos; que é opcional tanto no website quanto na documentação. Caso envie o código rhnet irá duplicar o cargo, criando um novo, ao invés de editar o existente.
+            # Então deve ser decidido entre duplicar o cargo ou deixá-lo sem a descrição na aba de cargos no sistema do SGG. Por hora, a decisão foi de deixá-lo sem a descrição, para evitar a duplicação de cargos.
+
+            # diferenciacoes_existentes[diferenciacao["id_cargo"]] = diferenciacao["descricao"]
             # response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sgg_api/alterar_cargo_ByCargo',
                                         # json={
                                             # "jsonify": True,
@@ -469,8 +472,13 @@ def alocar_setores_service_sgg(codigo_estabelecimento: int, mudancas: list) -> d
         for setor in setores:
             for mudanca in mudancas:
                 if mudanca["setor_a_ser_alocado"] == setor["setor"]:
-                    mudanca["descricao_atividades"] = diferenciacoes[mudanca["id_cargo"]]
-                    if mudanca["cargo"] in cargos_setor[setor["setor"]]: mudanca["id_cargo"] = cargos_setor[setor["setor"]][mudanca["cargo"]]["id_cargo"]
+                    # Se o cargo existir no setor pega a descrição das atividades daquele cargo, daquele setor
+                    if mudanca["cargo"] in cargos_setor[setor["setor"]]:
+                        mudanca["id_cargo"] = cargos_setor[setor["setor"]][mudanca["cargo"]]["id_cargo"]
+                        mudanca["descricao_atividades"] = cargos_setor[mudanca["setor_a_ser_alocado"]][mudanca["cargo"]]["descricao_atividades"]
+                    # Se não existir pega a descrição das atividades pela diferenciação
+                    else:
+                        mudanca["descricao_atividades"] = diferenciacoes[mudanca["id_cargo"]]
                     mudanca["setor"] = setor["setor"]
                     mudanca["id_setor"] = setor["id_setor"]
                     mudanca["id_empresa"] = codigo_estabelecimento
