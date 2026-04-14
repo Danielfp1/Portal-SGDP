@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import os
+import logging
+import sys
 from io import BytesIO
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from pypdf import PdfReader, PdfWriter
+
+logger = logging.getLogger(__name__)
 
 pdfmetrics.registerFont(TTFont("ComicSans", r"C:\Windows\Fonts\comic.ttf"))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", r"C:\Windows\Fonts\comicbd.ttf"))
@@ -32,9 +35,35 @@ FONTE_NEGRITO = "Helvetica-Bold"
 
 
 def _logotipo_seduc_abs_path() -> str:
-    """Caminho absoluto para o JPG usado no login (funciona com PyInstaller e cwd variável)."""
-    app_dir = Path(__file__).resolve().parent.parent.parent
-    return str(app_dir / "static" / "base" / "login" / "LogoSeduc.jpg")
+    """Resolve o caminho absoluto da logo PNG no dev e no executavel PyInstaller."""
+    rel_path = Path("templates") / "relatorio_de_ocorrencias" / "imagens" / "seduc.png"
+    candidatos: list[Path] = []
+
+    if getattr(sys, "frozen", False):
+        meipass = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+        exe_dir = Path(sys.executable).resolve().parent
+        candidatos.extend(
+            [
+                meipass / "app" / rel_path,
+                meipass / rel_path,
+                exe_dir / "app" / rel_path,
+                exe_dir / rel_path,
+            ]
+        )
+    else:
+        app_dir = Path(__file__).resolve().parent.parent.parent
+        candidatos.extend(
+            [
+                app_dir / rel_path,
+                app_dir / "static" / "base" / "login" / "LogoSeduc.jpg",
+            ]
+        )
+
+    for caminho in candidatos:
+        if caminho.is_file():
+            return str(caminho)
+
+    return str(candidatos[0])
 
 
 styles = getSampleStyleSheet()
@@ -247,14 +276,13 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         canvas.drawString(doc.leftMargin, 9 * mm, "Portal SGDP")
         canvas.drawCentredString(doc.pagesize[0] / 2, 9 * mm, f"Relatório de Ocorrências - {cabecalho.get('gerado_em') or '-'}")
 
-        # --- Logo no canto inferior direito ---
-        # logo_path = r"app\templates\base\login\LogoSeduc.jpg" # Imagem jpg não funciona no modo desktop
+        # --- Logo no canto superior direito ---
         logo_path = _logotipo_seduc_abs_path()
         largura_logo = 28 * 2 * mm
         altura_logo = 12 * 2 * mm
         x = doc.pagesize[0] - doc.rightMargin - largura_logo
         y = doc.pagesize[1] - doc.topMargin + 2 * mm
-        if os.path.isfile(logo_path):
+        if Path(logo_path).is_file():
             canvas.drawImage(
                 logo_path,
                 x, y,
@@ -263,6 +291,8 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
                 preserveAspectRatio=True,
                 mask="auto",
             )
+        else:
+            logger.warning("Logo do PDF nao encontrada em: %s", logo_path)
         canvas.restoreState()
 
     doc.build(story,
