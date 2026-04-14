@@ -157,10 +157,11 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
 
     cabecalho_data = [
         ["Servidor:", _texto(cabecalho.get("nome_servidor")), "CPF:", _texto(cabecalho.get("cpf"))],
-        ["Sexo:", _texto(cabecalho.get("sexo")),"Vinculo:", _texto(cabecalho.get("numero_vinculo"))],
-        ["Cargo:", _texto(cabecalho.get("cargo")), "Data de inicio:", _texto(cabecalho.get("data_inicio"))], 
-        ["Função:", _texto(cabecalho.get("funcao")), "Idade:", _texto(cabecalho.get("idade"))],
-        ["Lotação:", _texto(cabecalho.get("lotacao")), "Tempo de serviço:", _texto(cabecalho.get("tempo_de_servico"))],
+        ["Cargo:", _texto(cabecalho.get("cargo")),"Sexo:", _texto(cabecalho.get("sexo"))],
+        ["Idade:", _texto(cabecalho.get("idade")), "Data de inicio:", _texto(cabecalho.get("data_inicio"))],
+        ["Lotação:", _texto(cabecalho.get("lotacao")), "Início da função:", _texto(cabecalho.get("data_inicio_funcao"))],
+        ["Vínculo:", _texto(cabecalho.get("numero_vinculo")), "Tempo de serviço:", _texto(cabecalho.get("tempo_de_servico")),],
+        ["Função:", _texto(cabecalho.get("funcao")),  "Tempo na função:", _texto(cabecalho.get("tempo_na_funcao"))],
     ]
 
     cabecalho_table = Table(cabecalho_data, colWidths=[15 * mm, 112 * mm, 28 * mm, 30 * mm])

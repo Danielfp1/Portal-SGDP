@@ -54,6 +54,22 @@ def _format_date_br(value):
     return data.strftime("%d/%m/%Y") if data else "-"
 
 
+def _anos_e_meses(data_inicio: date, data_referencia: date | None = None) -> str:
+    """Anos e meses entre duas datas; referência default = hoje."""
+    if not data_inicio:
+        return "-"
+    if data_referencia is None:
+        data_referencia = date.today()
+    anos = data_referencia.year - data_inicio.year
+    meses = data_referencia.month - data_inicio.month
+    if data_referencia.day < data_inicio.day:
+        meses -= 1
+    if meses < 0:
+        anos -= 1
+        meses += 12
+    return f"{anos} anos e {meses} meses"
+
+
 def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
     vinculos_data = dados_servidor or {}
 
@@ -106,17 +122,22 @@ def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
     if not data_inicio:
         raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.data_inicio' ausente.")
 
-    tempo_servico = vinculo_match.get("tempo_de_servico")
-    if not tempo_servico:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.tempo_de_servico' ausente.")
+    data_inicio_dt = _parse_date_flex(data_inicio)
+    if not data_inicio_dt:
+        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.data_inicio' inválido.")
+
+    tempo_servico = _anos_e_meses(data_inicio_dt)
+
+    data_inicio_funcao_raw = vinculo_match.get("data_inicio_funcao")
+    data_inicio_funcao_dt = _parse_date_flex(data_inicio_funcao_raw) if data_inicio_funcao_raw else None
+    data_inicio_funcao_br = _format_date_br(data_inicio_funcao_raw) if data_inicio_funcao_raw else "-"
+    tempo_na_funcao = _anos_e_meses(data_inicio_funcao_dt) if data_inicio_funcao_dt else "-"
 
     lotacao = vinculo_match.get("lotacao")
     if not lotacao:
         raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.lotacao' ausente.")
 
-    funcao = vinculo_match.get("funcao")
-    if not funcao:
-        raise ValueError("Resposta inválida da API de servidor: campo 'vinculos.funcao' ausente.")
+    funcao = vinculo_match.get("funcao") or "-"
 
     return {
         "nome_servidor": nome_servidor,
@@ -130,6 +151,8 @@ def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
         "gerado_em": f"Gerado em: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
         "lotacao": lotacao,
         "funcao": funcao,
+        "data_inicio_funcao": data_inicio_funcao_br,
+        "tempo_na_funcao": tempo_na_funcao,
     }
 
 
