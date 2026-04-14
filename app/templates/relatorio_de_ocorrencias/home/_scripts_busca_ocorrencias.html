@@ -32,6 +32,51 @@
             return;
         }
 
+        async function blobPareceSerPdf(blob) {
+            if (blob.type && blob.type.toLowerCase().includes('pdf')) return true;
+            if (!blob || blob.size < 4) return false;
+            const buf = await blob.slice(0, 5).arrayBuffer();
+            const a = new Uint8Array(buf);
+            return a[0] === 0x25 && a[1] === 0x50 && a[2] === 0x44 && a[3] === 0x46;
+        }
+
+        function extrairMensagensFlashDoHtml(htmlString) {
+            if (!htmlString || typeof htmlString !== 'string') return [];
+            try {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(htmlString, 'text/html');
+                var nodes = doc.querySelectorAll('.flash-modal-auto .modal-body');
+                var out = [];
+                for (var i = 0; i < nodes.length; i++) {
+                    var t = nodes[i].textContent ? nodes[i].textContent.trim() : '';
+                    if (t) out.push(t);
+                }
+                return out;
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function relatorioPdfAlertaParaCorpoHtml(text, responseMeta, fallbackMsg) {
+            var msgs = extrairMensagensFlashDoHtml(text);
+            if (msgs.length > 0) {
+                return 'O servidor informou:\n\n' + msgs.join('\n\n');
+            }
+            if (responseMeta && responseMeta.redirected && responseMeta.responseUrl
+                && String(responseMeta.responseUrl).indexOf('/home') !== -1) {
+                return 'A solicitação foi redirecionada para a página inicial. Verifique o acesso à pasta Z:\\SUPGDP, a rede corporativa e as permissões no sistema.';
+            }
+            return fallbackMsg;
+        }
+
+        function formatarDataYYYYMMDD(data) {
+            const d = data instanceof Date ? data : new Date();
+            const ano = d.getFullYear();
+            const mes = String(d.getMonth() + 1).padStart(2, '0');
+            const dia = String(d.getDate()).padStart(2, '0');
+            return `${ano}${mes}${dia}`;
+        }
+
         function formatarDataIso(data) {
             if (!data) return '';
             const ano = data.getFullYear();
@@ -306,20 +351,15 @@
                         body: JSON.stringify(payload),
                         credentials: 'same-origin',
                     });
-                    const ct = (response.headers.get('content-type') || '').toLowerCase();
 
-                    if (response.ok && ct.includes('application/pdf')) {
-                        const blob = await response.blob();
-                        const objectUrl = URL.createObjectURL(blob);
-                        const win = window.open(objectUrl, '_blank');
-                        if (!win) {
-                            alert('O navegador bloqueou o pop-up. Permita pop-ups para visualizar o PDF.');
-                        }
-                        setTimeout(function() {
-                            URL.revokeObjectURL(objectUrl);
-                        }, 60000);
-                        return;
-                    }
+                    const responseMeta = {
+                        responseUrl: response.url,
+                        redirected: response.redirected,
+                        status: response.status,
+                        ok: response.ok,
+                    };
+
+                    const ct = (response.headers.get('content-type') || '').toLowerCase();
 
                     if (!response.ok) {
                         const text = await response.text();
@@ -327,15 +367,26 @@
                         try {
                             const errJson = JSON.parse(text);
                             if (errJson && errJson.message) errMsg = errJson.message;
-                        } catch (e) {
-                            if (text && text.trim()) errMsg = text.trim().slice(0, 500);
+                        } catch (e2) {
+                            errMsg = relatorioPdfAlertaParaCorpoHtml(text, responseMeta, (text && text.trim()) ? text.trim().slice(0, 500) : errMsg);
                         }
                         alert(errMsg);
                         return;
                     }
 
-                    await response.text();
-                    alert('Resposta inesperada do servidor ao gerar o relatório.');
+                    const blob = await response.blob();
+                    const ehPdf = ct.includes('application/pdf')
+                        || (blob.type && blob.type.toLowerCase().includes('pdf'))
+                        || await blobPareceSerPdf(blob);
+                    if (ehPdf) {
+                        const vid = String(vinculoId || '').replace(/\D/g, '') || '0';
+                        const nomePdf = 'relatorio_' + vid + '_' + formatarDataYYYYMMDD(new Date()) + '.pdf';
+                        window.relatorioAbrirPdfNoModal(blob, nomePdf);
+                        return;
+                    }
+
+                    const textInesperado = await blob.text();
+                    alert(relatorioPdfAlertaParaCorpoHtml(textInesperado, responseMeta, 'Resposta inesperada do servidor ao gerar o relatório.'));
                 } catch (e) {
                     alert('Erro de rede ao gerar o relatório.');
                 } finally {
