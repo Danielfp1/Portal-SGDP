@@ -6,7 +6,7 @@
 import json
 from io import BytesIO
 
-from flask import Blueprint, jsonify, request, render_template, send_file
+from flask import Blueprint, Response, jsonify, request, render_template, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -25,6 +25,13 @@ from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import mock_pdf
 ################################################################################################################################################################################################
 
 relatorio_de_ocorrencias_blueprint = Blueprint("relatorio_de_ocorrencias", __name__)
+
+
+def _aplicar_headers_seguranca_pdf(response: Response) -> Response:
+    """Evita cache agressivo do PDF e reduz vazamento do URL em Referer."""
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 def _get_payload():
@@ -162,23 +169,29 @@ def gerar_pdf_ocorrencias():
         download_name=resultado.filename,
     )
     response.headers["Content-Disposition"] = f'inline; filename="{resultado.filename}"'
-    return response
+    return _aplicar_headers_seguranca_pdf(response)
 
-@relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local", methods=["GET"])
-@login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
-def preview_pdf_local():
-    tamanho = (request.args.get("t") or "m").strip().lower()
+
+def _preview_pdf_local_bytes(tamanho: str) -> bytes:
+    """Gera bytes do PDF de pré-visualização local (mock). ``tamanho``: p, m ou g."""
+    tamanho = (tamanho or "m").strip().lower()
     preview_data = mock_pdf.get(tamanho, mock_pdf["m"])
-
     cabecalho = preview_data["cabecalho"]
     periodo = preview_data["periodo"]
     ocorrencias_por_grupo = {
         key: list((preview_data["ocorrencias_por_grupo"] or {}).get(key) or [])
         for key in GRUPOS_ORDEM
     }
+    return build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo)
 
-    pdf_bytes = build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo)
+
+@relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+def preview_pdf_local_arquivo():
+    """Devolve o PDF de teste (mock) para uso com ``fetch`` na página de pré-visualização."""
+    tamanho = (request.args.get("t") or "m").strip().lower()
+    pdf_bytes = _preview_pdf_local_bytes(tamanho)
     response = send_file(
         BytesIO(pdf_bytes),
         mimetype="application/pdf",
@@ -186,4 +199,16 @@ def preview_pdf_local():
         download_name="preview_relatorio_ocorrencias.pdf",
     )
     response.headers["Content-Disposition"] = 'inline; filename="preview_relatorio_ocorrencias.pdf"'
-    return response
+    return _aplicar_headers_seguranca_pdf(response)
+
+
+@relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+def preview_pdf_local():
+    """Página HTML que abre o PDF de teste no modal (parâmetro ``t``: p, m ou g)."""
+    tamanho = (request.args.get("t") or "m").strip().lower()
+    return render_template(
+        "relatorio_de_ocorrencias/preview_pdf_local.html",
+        t=tamanho,
+    )
