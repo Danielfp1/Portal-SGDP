@@ -1,16 +1,21 @@
+"""Geração do relatório de ocorrências em PDF (ReportLab)."""
+
+from __future__ import annotations
+
+import os
 from io import BytesIO
+from pathlib import Path
 
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, portrait
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm, cm
-from reportlab.lib.enums import TA_CENTER
-from pypdf import PdfReader, PdfWriter
-from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, KeepTogether, CondPageBreak  
+from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from pypdf import PdfReader, PdfWriter
 
 pdfmetrics.registerFont(TTFont("ComicSans", r"C:\Windows\Fonts\comic.ttf"))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", r"C:\Windows\Fonts\comicbd.ttf"))
@@ -24,6 +29,13 @@ GRUPOS_LABEL = {
 
 FONTE = "Helvetica"
 FONTE_NEGRITO = "Helvetica-Bold"
+
+
+def _logotipo_seduc_abs_path() -> str:
+    """Caminho absoluto para o JPG usado no login (funciona com PyInstaller e cwd variável)."""
+    app_dir = Path(__file__).resolve().parent.parent.parent
+    return str(app_dir / "static" / "base" / "login" / "LogoSeduc.jpg")
+
 
 styles = getSampleStyleSheet()
     
@@ -236,19 +248,21 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         canvas.drawCentredString(doc.pagesize[0] / 2, 9 * mm, f"Relatório de Ocorrências - {cabecalho.get('gerado_em') or '-'}")
 
         # --- Logo no canto inferior direito ---
-        logo_path = r"app\templates\base\login\LogoSeduc.jpg"
+        # logo_path = r"app\templates\base\login\LogoSeduc.jpg" # Imagem jpg não funciona no modo desktop
+        logo_path = _logotipo_seduc_abs_path()
         largura_logo = 28 * 2 * mm
         altura_logo = 12 * 2 * mm
         x = doc.pagesize[0] - doc.rightMargin - largura_logo
         y = doc.pagesize[1] - doc.topMargin + 2 * mm
-        canvas.drawImage(
-            logo_path,
-            x, y,
-            width=largura_logo,
-            height=altura_logo,
-            preserveAspectRatio=True,
-            mask="auto",
-        )
+        if os.path.isfile(logo_path):
+            canvas.drawImage(
+                logo_path,
+                x, y,
+                width=largura_logo,
+                height=altura_logo,
+                preserveAspectRatio=True,
+                mask="auto",
+            )
         canvas.restoreState()
 
     doc.build(story,
