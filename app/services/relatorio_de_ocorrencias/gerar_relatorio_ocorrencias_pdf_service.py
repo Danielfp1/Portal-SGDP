@@ -153,6 +153,7 @@ def _montar_cabecalho_servidor(vinculo_id, dados_servidor=None):
         "funcao": funcao,
         "data_inicio_funcao": data_inicio_funcao_br,
         "tempo_na_funcao": tempo_na_funcao,
+        "tipo_grupo_cargo": vinculo_match.get("tipo_grupo_cargo"),
     }
 
 
