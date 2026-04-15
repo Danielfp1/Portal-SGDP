@@ -523,7 +523,8 @@ def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, l
             27: 36.0,
             28: 37.33,
             29: 38.67,
-            30: 40.0
+            30: 40.0,
+            40: 40.0
         }
 
         CURSOS_TECNICOS = ['Administração de Empresas', 'Marketing', 'Informática', 'Contabilidade', 'Agronomia', 'Veterinária']
