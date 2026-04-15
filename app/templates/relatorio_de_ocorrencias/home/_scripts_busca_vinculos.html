@@ -124,7 +124,12 @@
           return anosEMesesEntre(inicio, dataLocalHoje());
       }
 
+      function sincronizarRelatorioOcorrenciasVinculo() {
+          window.relatorioOcorrenciasVinculo = { tipo_grupo_cargo: null };
+      }
+
       function limparDetalhesServidor() {
+          sincronizarRelatorioOcorrenciasVinculo();
           if (blocoDetalhesServidor) {
               blocoDetalhesServidor.classList.add('d-none');
           }
@@ -178,6 +183,10 @@
           if (detalheFuncaoTempo) {
               detalheFuncaoTempo.textContent = tempoNaFuncaoAteHoje(vinculoSelecionado?.data_inicio_funcao);
           }
+
+          window.relatorioOcorrenciasVinculo = {
+              tipo_grupo_cargo: vinculoSelecionado?.tipo_grupo_cargo ?? null,
+          };
 
           blocoDetalhesServidor.classList.remove('d-none');
       }

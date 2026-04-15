@@ -8,6 +8,7 @@
 
         const emptyEl = document.getElementById('ocorrencias-empty');
         const gruposContainer = document.getElementById('ocorrencias-grupos');
+        const legendaInssEl = document.getElementById('ocorrencias-legenda-inss');
         const countEl = document.getElementById('ocorrencias-selecionadas-count');
 
         const grupos = {
@@ -25,6 +26,11 @@
                 container: document.querySelector('[data-grupo="averbacao"]'),
                 tbody: document.getElementById('ocorrencias-averbacao'),
                 master: document.getElementById('grupo-averbacao'),
+            },
+            outros: {
+                container: document.querySelector('[data-grupo="outros"]'),
+                tbody: document.getElementById('ocorrencias-outros'),
+                master: document.getElementById('grupo-outros'),
             },
         };
 
@@ -98,6 +104,53 @@
             return texto ? texto : '-';
         }
 
+        function parseDataIsoLocalOcorrencia(valor) {
+            const s = String(valor || '').trim().slice(0, 10);
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+            if (!m) return null;
+            const y = Number(m[1]);
+            const mo = Number(m[2]) - 1;
+            const d = Number(m[3]);
+            return new Date(y, mo, d);
+        }
+
+        function diasCorridosInclusivos(inicioIso, fimIso) {
+            const a = parseDataIsoLocalOcorrencia(inicioIso);
+            const b = parseDataIsoLocalOcorrencia(fimIso);
+            if (!a || !b || b < a) return null;
+            const ms = 86400000;
+            return Math.round((b.getTime() - a.getTime()) / ms) + 1;
+        }
+
+        function normalizarTipoGrupoCargo(str) {
+            if (!str) return '';
+            return String(str)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function tipoGrupoEhContratoOuComissao(tipoGrupoCargo) {
+            const t = normalizarTipoGrupoCargo(tipoGrupoCargo);
+            if (!t) return false;
+            if (t.indexOf('contrato temporario') !== -1) return true;
+            if (t.indexOf('cargo') !== -1 && t.indexOf('comissao') !== -1) return true;
+            return false;
+        }
+
+        const TIPO_OCORRENCIA_INSS = 'Licença para Tratamento de Saúde';
+
+        function tipoOcorrenciaEhLicencaTratamentoSaude(tipoOcorrencia) {
+            return normalizarTipoGrupoCargo(tipoOcorrencia) === normalizarTipoGrupoCargo(TIPO_OCORRENCIA_INSS);
+        }
+
+        function deveDestacarInss(tipoGrupoCargo, numDias, tipoOcorrencia) {
+            if (!tipoOcorrenciaEhLicencaTratamentoSaude(tipoOcorrencia)) return false;
+            if (numDias === null || numDias === undefined || !Number.isFinite(numDias)) return false;
+            return tipoGrupoEhContratoOuComissao(tipoGrupoCargo) && numDias > 15;
+        }
+
         function limparGrupos() {
             Object.values(grupos).forEach(function(grupo) {
                 if (grupo.tbody) grupo.tbody.innerHTML = '';
@@ -107,6 +160,7 @@
                     grupo.master.indeterminate = false;
                 }
             });
+            if (legendaInssEl) legendaInssEl.classList.add('d-none');
             selecionarTodosEl.checked = false;
             selecionarTodosEl.indeterminate = false;
             countEl.textContent = 'Selecionadas: 0';
@@ -202,13 +256,21 @@
             const identificador = formatarTexto(ocorrencia?.identificador);
             const rubrica = formatarTexto(ocorrencia?.rubrica);
             const tipo = formatarTexto(ocorrencia?.tipo_de_ocorrencia);
-            const grupoOcorrencia = formatarTexto(ocorrencia?.grupo_de_ocorrencia);
             const dataTransacao = formatarDataBr(ocorrencia?.data_da_transacao);
             const dataTermino = formatarDataBr(ocorrencia?.data_de_termino);
             const dataInicio = formatarDataBr(ocorrencia?.data_de_inicio);
             const dataInvalidacao = formatarDataBr(ocorrencia?.data_de_invalidacao);
             const dadosInvalidacao = formatarTexto(ocorrencia?.dados_da_invalidacao);
             const possuiInvalidacao = !!ocorrencia?.data_de_invalidacao;
+
+            const numDias = diasCorridosInclusivos(ocorrencia?.data_de_inicio, ocorrencia?.data_de_termino);
+            const textoDias = numDias === null ? '-' : String(numDias);
+            const tipoGrupoCargo =
+                (window.relatorioOcorrenciasVinculo && window.relatorioOcorrenciasVinculo.tipo_grupo_cargo) ||
+                '';
+            if (deveDestacarInss(tipoGrupoCargo, numDias, ocorrencia?.tipo_de_ocorrencia)) {
+                tr.classList.add('ocorrencia-inss-limite');
+            }
 
             if (possuiInvalidacao) {
                 tr.classList.add('text-decoration-line-through');
@@ -227,7 +289,7 @@
             <td class="col-identificador">${identificador}</td>
             <td class="col-rubrica">${rubrica}</td>
             <td>${tipo}</td>
-            <td>${grupoOcorrencia}</td>
+            <td class="col-dias">${textoDias}</td>
             <td class="col-data">${dataTransacao}</td>
             <td class="col-data">${dataTermino}</td>
             <td class="col-data">${dataInicio}</td>
@@ -249,6 +311,7 @@
             if (!Array.isArray(lista) || !lista.length) {
                 emptyEl.classList.remove('d-none');
                 gruposContainer.classList.add('d-none');
+                if (legendaInssEl) legendaInssEl.classList.add('d-none');
                 setEstadoMastersListaVazia(true);
                 return;
             }
@@ -270,8 +333,14 @@
             if (!possuiItensRenderizados) {
                 emptyEl.classList.remove('d-none');
                 gruposContainer.classList.add('d-none');
+                if (legendaInssEl) legendaInssEl.classList.add('d-none');
                 setEstadoMastersListaVazia(true);
                 return;
+            }
+
+            if (legendaInssEl) {
+                const possuiLinhaInss = !!gruposContainer.querySelector('tr.ocorrencia-inss-limite');
+                legendaInssEl.classList.toggle('d-none', !possuiLinhaInss);
             }
 
             setEstadoMastersListaVazia(false);
