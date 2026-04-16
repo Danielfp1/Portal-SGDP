@@ -53,7 +53,7 @@ def _get_payload():
 
 @relatorio_de_ocorrencias_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def home_page():
     """
     Rota para a página inicial do sistema de acessos.
@@ -68,7 +68,7 @@ def home_page():
 
 @relatorio_de_ocorrencias_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def buscar_dados_do_servidor():
     """
     Proxy do Portal-SGDP para a API sgdp.
@@ -138,7 +138,7 @@ def buscar_dados_do_servidor():
 
 @relatorio_de_ocorrencias_blueprint.route("/buscar_ocorrencias", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def buscar_ocorrencias():
     payload = request.get_json(silent=True) or {}
     vinculo_id = payload.get("vinculo_id")
@@ -159,7 +159,7 @@ def buscar_ocorrencias():
 
 @relatorio_de_ocorrencias_blueprint.route("/gerar_pdf_ocorrencias", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def gerar_pdf_ocorrencias():
     resultado = gerar_pdf_ocorrencias_service(_get_payload())
     if not resultado.ok:
@@ -189,7 +189,7 @@ def _preview_pdf_local_bytes(tamanho: str) -> bytes:
 
 @relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def preview_pdf_local_arquivo():
     """Devolve o PDF de teste (mock) para uso com ``fetch`` na página de pré-visualização."""
     tamanho = (request.args.get("t") or "m").strip().lower()
@@ -206,7 +206,7 @@ def preview_pdf_local_arquivo():
 
 @relatorio_de_ocorrencias_blueprint.route("/preview_pdf_local", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Relatório de Ocorrências", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def preview_pdf_local():
     """Página HTML que abre o PDF de teste no modal (parâmetro ``t``: p, m ou g)."""
     tamanho = (request.args.get("t") or "m").strip().lower()
