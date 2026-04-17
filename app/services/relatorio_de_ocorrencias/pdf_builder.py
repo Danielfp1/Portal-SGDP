@@ -26,10 +26,11 @@ logger = logging.getLogger(__name__)
 pdfmetrics.registerFont(TTFont("ComicSans", r"C:\Windows\Fonts\comic.ttf"))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", r"C:\Windows\Fonts\comicbd.ttf"))
 
-GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "outro"]
+GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "ferias", "outro"]
 GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
     "sem_remuneracao": "Licenças sem Remuneração",
+    "ferias": "Férias",
     "outro": "Outros",
 }
 
