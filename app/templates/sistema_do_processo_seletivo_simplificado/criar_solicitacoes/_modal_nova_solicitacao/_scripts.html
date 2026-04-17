@@ -47,6 +47,23 @@
         validarFormulario();
     });
 
+    document.getElementById("motivo").addEventListener("change", function(){
+        const qtd_meses = document.getElementById("qtd_meses");
+        const label_qtd_meses = document.getElementById("label_qtd_meses");
+
+        // Verifica se tem necessidade renderizar o input de qtd_meses
+        if(this.value == "Déficit"){
+            qtd_meses.value = 0;
+            qtd_meses.hidden = true;
+            qtd_meses.required = false;
+            label_qtd_meses.hidden = true;
+            return
+        }
+
+        qtd_meses.hidden = false;
+        qtd_meses.required = true;
+        label_qtd_meses.hidden = false;
+    });
 
     /*
     * Função para abrir o modal de nova solicitação com os dados da solicitação selecionada para edição.

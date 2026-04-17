@@ -98,7 +98,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Relatório de Ocorrências'] = 'Beta 0.1.0'
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.1.0'
 
 
 def configure_blueprints(app) -> None:
@@ -133,7 +133,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_fcs_e_grat_blueprint, url_prefix='/sistema_de_fcs_e_grat')
     app.register_blueprint(sistema_de_contratos_blueprint, url_prefix='/sistema_de_contratos')
     app.register_blueprint(sistema_de_consultas_de_pad_blueprint, url_prefix='/sistema_de_consultas_de_pad')
-    app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/relatorio_de_ocorrencias')
+    app.register_blueprint(relatorio_de_ocorrencias_blueprint, url_prefix='/sistema_de_relatorios_de_ocorrencias')
 
 def configure_dotenv() -> dict:
     """
