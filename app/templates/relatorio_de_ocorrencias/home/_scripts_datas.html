@@ -53,7 +53,7 @@
           if (!dataInicioStr || !dataFimStr) {
               if (!dataInicioStr) setCampoInvalido(inputDataInicio);
               if (!dataFimStr) setCampoInvalido(inputDataFim);
-              return { ok: false, mensagem: 'Informe Data Início e Data Fim.' };
+              return { ok: false, mensagem: 'Informe Data Início e Data Fim' };
           }
 
           const dataInicio = parseDataBr(dataInicioStr);
@@ -61,29 +61,29 @@
 
           if (!dataInicio) {
               setCampoInvalido(inputDataInicio);
-              return { ok: false, mensagem: 'Data Início inválida. Use o formato DD/MM/AAAA.' };
+              return { ok: false, mensagem: 'Data Início inválida. Use o formato DD/MM/AAAA' };
           }
 
           if (!dataFim) {
               setCampoInvalido(inputDataFim);
-              return { ok: false, mensagem: 'Data Fim inválida. Use o formato DD/MM/AAAA.' };
+              return { ok: false, mensagem: 'Data Fim inválida. Use o formato DD/MM/AAAA' };
           }
 
           const hoje = hojeSemHorario();
           if (dataInicio > hoje) {
               setCampoInvalido(inputDataInicio);
-              return { ok: false, mensagem: 'Data Início não pode ser futura.' };
+              return { ok: false, mensagem: 'Data Início não pode ser futura' };
           }
 
           if (dataFim > hoje) {
               setCampoInvalido(inputDataFim);
-              return { ok: false, mensagem: 'Data Fim não pode ser futura.' };
+              return { ok: false, mensagem: 'Data Fim não pode ser futura' };
           }
 
           if (dataInicio > dataFim) {
               setCampoInvalido(inputDataInicio);
               setCampoInvalido(inputDataFim);
-              return { ok: false, mensagem: 'Data Início deve ser menor ou igual à Data Fim.' };
+              return { ok: false, mensagem: 'Data Início deve ser menor ou igual à Data Fim' };
           }
 
           return { ok: true, dataInicio, dataFim };
