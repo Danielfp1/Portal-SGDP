@@ -11,21 +11,30 @@
         const legendaInssEl = document.getElementById('ocorrencias-legenda-inss');
         const countEl = document.getElementById('ocorrencias-selecionadas-count');
 
+        let ultimaListaOcorrencias = [];
+
         const grupos = {
             com_remuneracao: {
                 container: document.querySelector('[data-grupo="com_remuneracao"]'),
-                tbody: document.getElementById('ocorrencias-com-remuneracao'),
                 master: document.getElementById('grupo-com-remuneracao'),
+                tbodies: {
+                    licenca_premio: document.getElementById('ocorrencias-com-remuneracao-licenca-premio'),
+                    demais: document.getElementById('ocorrencias-com-remuneracao-demais'),
+                },
+                subsecoes: {
+                    licenca_premio: document.querySelector('[data-subsecao-remunerados="licenca-premio"]'),
+                    demais: document.querySelector('[data-subsecao-remunerados="demais"]'),
+                },
             },
             sem_remuneracao: {
                 container: document.querySelector('[data-grupo="sem_remuneracao"]'),
                 tbody: document.getElementById('ocorrencias-sem-remuneracao'),
                 master: document.getElementById('grupo-sem-remuneracao'),
             },
-            averbacao: {
-                container: document.querySelector('[data-grupo="averbacao"]'),
-                tbody: document.getElementById('ocorrencias-averbacao'),
-                master: document.getElementById('grupo-averbacao'),
+            ferias: {
+                container: document.querySelector('[data-grupo="ferias"]'),
+                tbody: document.getElementById('ocorrencias-ferias'),
+                master: document.getElementById('grupo-ferias'),
             },
             outros: {
                 container: document.querySelector('[data-grupo="outros"]'),
@@ -140,6 +149,12 @@
         }
 
         const TIPO_OCORRENCIA_INSS = 'Licença para Tratamento de Saúde';
+        const TIPO_LICENCA_PREMIO = 'Licença-Prêmio';
+
+        function ehLicencaPremio(ocorrencia) {
+            return normalizarTipoGrupoCargo(ocorrencia?.tipo_de_ocorrencia || '') ===
+                normalizarTipoGrupoCargo(TIPO_LICENCA_PREMIO);
+        }
 
         function tipoOcorrenciaEhLicencaTratamentoSaude(tipoOcorrencia) {
             return normalizarTipoGrupoCargo(tipoOcorrencia) === normalizarTipoGrupoCargo(TIPO_OCORRENCIA_INSS);
@@ -153,7 +168,18 @@
 
         function limparGrupos() {
             Object.values(grupos).forEach(function(grupo) {
-                if (grupo.tbody) grupo.tbody.innerHTML = '';
+                if (grupo.tbodies) {
+                    Object.values(grupo.tbodies).forEach(function(tb) {
+                        if (tb) tb.innerHTML = '';
+                    });
+                } else if (grupo.tbody) {
+                    grupo.tbody.innerHTML = '';
+                }
+                if (grupo.subsecoes) {
+                    Object.values(grupo.subsecoes).forEach(function(el) {
+                        if (el) el.classList.add('d-none');
+                    });
+                }
                 if (grupo.container) grupo.container.classList.add('d-none');
                 if (grupo.master) {
                     grupo.master.checked = false;
@@ -184,7 +210,16 @@
 
         function getCheckboxesGrupo(grupoKey) {
             const grupo = grupos[grupoKey];
-            if (!grupo || !grupo.tbody) return [];
+            if (!grupo) return [];
+            if (grupo.tbodies) {
+                const out = [];
+                Object.values(grupo.tbodies).forEach(function(tb) {
+                    if (!tb) return;
+                    out.push.apply(out, Array.from(tb.querySelectorAll('input[type="checkbox"][data-ocorrencia]')));
+                });
+                return out;
+            }
+            if (!grupo.tbody) return [];
             return Array.from(grupo.tbody.querySelectorAll('input[type="checkbox"][data-ocorrencia]'));
         }
 
@@ -291,8 +326,8 @@
             <td>${tipo}</td>
             <td class="col-dias">${textoDias}</td>
             <td class="col-data">${dataTransacao}</td>
-            <td class="col-data">${dataTermino}</td>
             <td class="col-data">${dataInicio}</td>
+            <td class="col-data">${dataTermino}</td>
             <td class="col-data">${dataInvalidacao}</td>
             <td>${dadosInvalidacao}</td>
           `;
@@ -309,6 +344,7 @@
             limparGrupos();
 
             if (!Array.isArray(lista) || !lista.length) {
+                ultimaListaOcorrencias = [];
                 emptyEl.classList.remove('d-none');
                 gruposContainer.classList.add('d-none');
                 if (legendaInssEl) legendaInssEl.classList.add('d-none');
@@ -316,16 +352,35 @@
                 return;
             }
 
+            ultimaListaOcorrencias = lista;
+
+            const mostrarInvalidadasEl = document.getElementById('ocorrencias-mostrar-invalidadas');
+            const mostrarInvalidadas = !!(mostrarInvalidadasEl && mostrarInvalidadasEl.checked);
+
             let possuiItensRenderizados = false;
             emptyEl.classList.add('d-none');
             gruposContainer.classList.remove('d-none');
 
             lista.forEach(function(ocorrencia) {
+                if (!mostrarInvalidadas && ocorrencia?.data_de_invalidacao) return;
+
                 const grupoKey = ocorrencia?.tipo_de_ocorrencia_grupo;
                 const grupo = grupos[grupoKey];
-                if (!grupo || !grupo.tbody || !grupo.container) return;
+                if (!grupo || !grupo.container) return;
 
-                grupo.tbody.appendChild(criarLinhaOcorrencia(ocorrencia, grupoKey));
+                let targetTbody = null;
+                if (grupo.tbodies) {
+                    targetTbody = ehLicencaPremio(ocorrencia) ? grupo.tbodies.licenca_premio : grupo.tbodies.demais;
+                } else {
+                    targetTbody = grupo.tbody;
+                }
+                if (!targetTbody) return;
+
+                targetTbody.appendChild(criarLinhaOcorrencia(ocorrencia, grupoKey));
+                if (grupo.subsecoes) {
+                    const sk = ehLicencaPremio(ocorrencia) ? 'licenca_premio' : 'demais';
+                    if (grupo.subsecoes[sk]) grupo.subsecoes[sk].classList.remove('d-none');
+                }
                 grupo.container.classList.remove('d-none');
                 possuiItensRenderizados = true;
             });
@@ -351,6 +406,15 @@
             if (window.bootstrap && window.bootstrap.Modal) {
                 window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
+        }
+
+        const mostrarInvalidadasEl = document.getElementById('ocorrencias-mostrar-invalidadas');
+        if (mostrarInvalidadasEl) {
+            mostrarInvalidadasEl.addEventListener('change', function() {
+                if (ultimaListaOcorrencias.length) {
+                    renderizarOcorrencias(ultimaListaOcorrencias);
+                }
+            });
         }
 
         selecionarTodosEl.addEventListener('change', function() {
