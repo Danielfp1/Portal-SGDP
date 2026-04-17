@@ -6,6 +6,7 @@
 import os
 import logging
 import traceback
+from urllib import response
 
 # Imports de terceiros
 from flask import flash, redirect, request, url_for, render_template, session, jsonify
@@ -17,7 +18,7 @@ from app.config.requests import requests_session
 # Services
 ################################################################################################################################################################################################
 
-def buscar_ferias_coletivas(page, query, status, id, tipo):
+def buscar_ferias_coletivas(page, query, status, id, ano, tipo):
     """
     Busca as férias coletivas de acordo com o usuário do sistema
     """
@@ -31,6 +32,7 @@ def buscar_ferias_coletivas(page, query, status, id, tipo):
             "query": query,
             "status": status,
             "id": id,
+            "ano": ano,
             "tipo": tipo
         }
 
@@ -55,14 +57,15 @@ def buscar_ferias_coletivas(page, query, status, id, tipo):
             "error": str(e)
         }
 
-def buscar_afastamentos_por_vinculo_id(vinculo_id):
+def buscar_afastamentos_por_vinculo_id(vinculo_id, ano):
     """
     Busca as ocorrências das férias coletivas por id do vinculo
     """
     try:
         response = requests_session.get(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_afastamento/{vinculo_id}",
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json"},
+            params={"ano": ano}
         )
     
         # Armazena os dados da resposta
@@ -75,7 +78,7 @@ def buscar_afastamentos_por_vinculo_id(vinculo_id):
         logging.error(f"Erro ao buscar ocorrências por vínculo: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar dados do modal."}, 500
     
-def buscar_dados_por_vinculo_id(vinculo_id, escola_id = None):
+def buscar_dados_por_vinculo_id(vinculo_id, ano, escola_id = None):
     """
     Busca as férias coletivas de acordo com o ID do vínculo
     """
@@ -83,7 +86,7 @@ def buscar_dados_por_vinculo_id(vinculo_id, escola_id = None):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas_por_vinculo_id/{vinculo_id}",
-            json={"escola_id": escola_id if escola_id else None},
+            json={"ano": ano, "escola_id": escola_id if escola_id else None},
             headers={"Content-Type": "application/json"}
         )
 
@@ -99,7 +102,7 @@ def buscar_dados_por_vinculo_id(vinculo_id, escola_id = None):
         logging.error('Erro ao buscar os dados do vínculo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
 
-def buscar_dados_sem_mdl_por_vinculo_id(vinculo_id):
+def buscar_dados_sem_mdl_por_vinculo_id(vinculo_id, ano):
     """
     Busca as férias coletivas de acordo com o ID do vínculo
     """
@@ -107,7 +110,8 @@ def buscar_dados_sem_mdl_por_vinculo_id(vinculo_id):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/buscar_ferias_coletivas_sem_mdl_por_vinculo_id/{vinculo_id}",
-            headers={"Content-Type": "application/json"}
+            headers={"Content-Type": "application/json"},
+            json={"ano": ano}
         )
 
         # Armazena a resposta 
@@ -121,8 +125,8 @@ def buscar_dados_sem_mdl_por_vinculo_id(vinculo_id):
         flash("Erro ao buscar dados do vínculo.", "error")
         logging.error('Erro ao buscar os dados do vínculo: ' + str(e) + '\n' + traceback.format_exc())
         return redirect(url_for("sistema_de_ferias_coletivas.consultar_ferias_page", **request.args))
-    
-def validar_ferias(vinculo_id, resposta, ferias_id: int, usuario_id: int, analisado_por: int, justificativa: str = None):
+
+def validar_ferias(vinculo_id, ano: str, resposta, ferias_id: int, usuario_id: int, analisado_por: int, justificativa: str = None):
     """
     Valida as férias coletivas de acordo com o ID do vínculo
     """
@@ -131,7 +135,7 @@ def validar_ferias(vinculo_id, resposta, ferias_id: int, usuario_id: int, analis
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/validar_ferias_coletivas/{vinculo_id}",
-            json={"resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi aprovado na análise."},
+            json={"ano": ano, "resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi aprovado na análise."},
             headers={"Content-Type": "application/json"}
         )
 
@@ -238,7 +242,7 @@ def buscar_vinculos_por_cpf(cpf):
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
     
-def retornar_ferias(vinculo_id, usuario_id):
+def retornar_ferias(vinculo_id, ano, usuario_id):
     """
     Usado para retornar uma análise de férias para a regional
     """
@@ -246,7 +250,7 @@ def retornar_ferias(vinculo_id, usuario_id):
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/retornar_ferias",
-            json={"vinculo_id": vinculo_id, "usuario_id": usuario_id},
+            json={"vinculo_id": vinculo_id, "ano": ano, "usuario_id": usuario_id},
             headers={"Content-Type": "application/json"}
         )
 
@@ -260,7 +264,7 @@ def retornar_ferias(vinculo_id, usuario_id):
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
 
-def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, page: int, tipo: str):
+def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, page: int, ano: str, tipo: str):
     """
     Busca os servidores que não possuem modulação de acordo com a regional do usuário
     """
@@ -272,6 +276,7 @@ def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, p
                   "query": query, 
                   "status": status, 
                   "page": page,
+                  "ano": ano,
                   "tipo": tipo
                 },
             headers={"Content-Type": "application/json"}

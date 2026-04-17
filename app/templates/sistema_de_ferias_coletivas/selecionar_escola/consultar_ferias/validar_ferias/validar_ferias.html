@@ -8,6 +8,8 @@
             <input type="hidden" name="municipio_id" value="{{ municipio_id }}">
             <input type="hidden" name="municipio" value="{{ municipio }}">
             <input type="hidden" name="escola" value="{{ escola }}">
+            <input type="hidden" name="ano" value="{{ ano }}">
+            <input type="hidden" name="voltar_href" value="{{ funcao }}">
             <div class="d-flex justify-content-center">
                 <h1 class="fs-3 fw-bold mb-4">Validar Solicitação de Férias</h1>
             </div>
@@ -110,9 +112,9 @@
                         <div class="col-md-12">
                             <label class="form-label mb-1"><b>Pré Análise: </b></label>
                             {% if dados.vinculo.pre_analise == True %}
-                                <span class="badge bg-success fw-semibold">Tem direito. Motivo - {{ dados.vinculo.justificativa }}</span>
+                                <span class="badge bg-success fw-semibold">Tem direito a Férias Coletivas </span>
                             {% else %}
-                                <span class="badge bg-danger fw-semibold">Não tem direito. Motivo - {{ dados.vinculo.justificativa }}</span>
+                                <span class="badge bg-danger fw-semibold">Não tem direito a Férias Coletivas</span>
                             {% endif %}
                             {% if dados.vinculo.gozo_antecipado == True %}
                                 <span class="badge bg-primary fw-semibold">Gozo sem recebimento.</span>

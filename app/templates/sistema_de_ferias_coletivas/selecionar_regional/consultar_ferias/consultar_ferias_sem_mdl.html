@@ -5,6 +5,7 @@
 
     {# Título da coordenação regional #}
     <h2 class="text-center fw-bold my-3">{{ regional }}</h2>
+    <input type="hidden" name="ano" value="{{ ano }}">
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_reanalise_page') }}" method="GET">
@@ -66,7 +67,7 @@
                         {% endif %}
                     </td>
                     <td class="align-middle text-center py-0">
-                        <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page-1, query=query) }}'">
+                        <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page, query=query) }}'">
                             <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                         </button>
                     </td>
