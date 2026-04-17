@@ -291,8 +291,8 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
             "Tipo de ocorrência",
             "Dias",
             "Data transação",
-            "Data termino",
             "Data início",
+            "Data termino",
             "Data invalidação",
             "Dados invalidação",
         ]
@@ -310,8 +310,8 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
                     _texto(item.get("tipo_de_ocorrencia"), riscado=invalidada),
                     _texto(dias_txt, "center", invalidada),
                     _texto(_formatar_data_iso(item.get("data_da_transacao")), "center", invalidada),
-                    _texto(_formatar_data_iso(item.get("data_de_termino")), "center", invalidada),
                     _texto(_formatar_data_iso(item.get("data_de_inicio")), "center", invalidada),
+                    _texto(_formatar_data_iso(item.get("data_de_termino")), "center", invalidada),
                     _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center", invalidada),
                     _texto(item.get("dados_da_invalidacao"), "center", invalidada),
                 ]
