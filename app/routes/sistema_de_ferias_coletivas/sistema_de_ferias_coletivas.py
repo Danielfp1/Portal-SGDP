@@ -9,7 +9,7 @@ from datetime import date
 import datetime
 import calendar
 # Imports de terceiros
-from flask import Blueprint, flash, jsonify, redirect, request, url_for, render_template, session
+from flask import Blueprint, flash, jsonify, make_response, redirect, request, url_for, render_template, session
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -19,6 +19,7 @@ from app.services.sistema_de_ferias_coletivas.sistema_de_ferias_coletivas import
     buscar_ferias_coletivas,
     buscar_dados_por_vinculo_id,
     buscar_afastamentos_por_vinculo_id,
+    gerar_txt_ferias_coletivas,
     validar_ferias,
     buscar_municipios_service,
     buscar_escolas_por_municipio,
@@ -1009,10 +1010,16 @@ def relatorios_page():
     """
     Rota para acessar a página de relatórios do sistema de férias coletivas.
     """
+
+    def formatar_milhar(valor):
+        # Expõe os quantitativos formatados sem perder os valores numéricos originais.
+        return f"{valor:,}".replace(",", ".")
+    
     anos = [2025, 2026]
+    ano_selecionado = request.args.get("ano", default=2026, type=int)
 
     # Busca os dados na API
-    dados = buscar_quantitativos_por_regional_service(2025)
+    dados = buscar_quantitativos_por_regional_service(ano_selecionado)
 
     # Verifica se a requisição foi bem sucedida
     if( dados["status"] == "error"):
@@ -1022,5 +1029,52 @@ def relatorios_page():
     
     # Armazena os dados na variavel
     dados_grafico_1 = dados.get("data", [])
+    linhas_relatorio = []
 
-    return render_template("sistema_de_ferias_coletivas/relatorios/selecionar_relatorios.html", dados_grafico_1=dados_grafico_1, anos=anos, ano_selecionado=2025, voltar_href=url_for('sistema_de_ferias_coletivas.home_page'))
+    regionais = dados_grafico_1.get("regionais", [])
+    analisado = dados_grafico_1.get("analisado", [])
+    reanalisado = dados_grafico_1.get("reanalisado", [])
+    pendente_cre = dados_grafico_1.get("pendente_cre", [])
+    total = dados_grafico_1.get("total", [])
+
+    for i, regional in enumerate(regionais):
+        linhas_relatorio.append({
+            "regional": regional,
+            "analisado": formatar_milhar(analisado[i]) if int(i) < len(analisado) else 0,
+            "reanalisado": formatar_milhar(reanalisado[i]) if int(i) < len(reanalisado) else 0,
+            "pendente_cre": formatar_milhar(pendente_cre[i]) if int(i) < len(pendente_cre) else 0,
+            "total": formatar_milhar(total[i]) if int(i) < len(total) else 0,
+        })
+
+    resumo = {
+        "total": formatar_milhar(sum(total)),
+        "analisado": formatar_milhar(sum(analisado)),
+        "reanalisado": formatar_milhar(sum(reanalisado)),
+        "pendente_cre": formatar_milhar(sum(pendente_cre)),
+    }
+
+    return render_template(
+        "sistema_de_ferias_coletivas/relatorios/selecionar_relatorios.html",
+        dados_grafico_1=dados_grafico_1,
+        linhas_relatorio=linhas_relatorio,
+        resumo=resumo,
+        anos=anos,
+        ano_selecionado=ano_selecionado,
+        voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
+    )
+
+@sistema_de_ferias_coletivas_blueprint.route('/relatorios/gerar_txt', methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Analista")
+def gerar_relatorio_txt_page():
+    """
+    Gera um arquivo TXT com o resumo do relatório por coordenação regional.
+    """
+    ano_selecionado = request.args.get("ano", default=2026, type=int)
+
+    relatorio = gerar_txt_ferias_coletivas("52026", ano_selecionado)
+    
+    resposta = make_response("".join(relatorio))
+    resposta.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resposta.headers["Content-Disposition"] = f'attachment; filename="relatorio_ferias_coletivas_{ano_selecionado}.txt"'
+    return resposta

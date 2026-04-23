@@ -3,6 +3,7 @@
 # =================================================================================================================================================================
 
 # Imports padrões
+from datetime import datetime
 import os
 import logging
 import traceback
@@ -13,6 +14,8 @@ from flask import flash, redirect, request, url_for, render_template, session, j
 
 # Imports locais
 from app.config.requests import requests_session
+from app.models.base.Vinculo import Vinculo
+from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
 
 ################################################################################################################################################################################################
 # Services
@@ -135,7 +138,7 @@ def validar_ferias(vinculo_id, ano: str, resposta, ferias_id: int, usuario_id: i
         # Chama a API
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/validar_ferias_coletivas/{vinculo_id}",
-            json={"ano": ano, "resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi aprovado na análise."},
+            json={"ano": ano, "resposta": resposta, "ferias_id": int(ferias_id), "usuario_id": usuario_id, "analisado_por": analisado_por, "justificativa": justificativa if resposta=="rejeitar" else "O servidor foi analisado."},
             headers={"Content-Type": "application/json"}
         )
 
@@ -316,3 +319,40 @@ def buscar_quantitativos_por_regional_service(ano):
     except Exception as e:
         logging.error(f"Erro ao buscar quantitativos por regional: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar quantitativos por regional."}
+
+def gerar_txt_ferias_coletivas(folha_ref, ano):
+    """
+    Busca os dados e monta o txt com os servidores que foram aprovados para as férias coletivas
+    """
+
+    # Busca os dados na API
+    # response = requests_session.get(
+    #         f"{os.getenv('API_BASE_URL')}/api/sistema_de_ferias_coletivas/relatorio_por_regional",
+    #         headers={"Content-Type": "application/json"}
+    #     )
+    
+    # if response['status'] == 'error':
+    #     return
+    
+    vinculos = VinculosFeriasColetivas.query\
+        .join(Vinculo, Vinculo.id == VinculosFeriasColetivas.vinculo_id)\
+        .filter(
+            VinculosFeriasColetivas.status == "ANALISADO",
+            VinculosFeriasColetivas.analise_final == 1,
+            VinculosFeriasColetivas.ano == ano
+        ).all()
+
+    cont = 1
+    linhas = []
+
+    for vinculo in vinculos:
+        if cont == 1:
+            linha = f"{cont};000000006;{folha_ref};{datetime.now().date().strftime('%d/%m/%Y')}\n"
+        else:
+            linha  = f"2;{vinculo.vinculo.vinculo:08d};S\n"
+        
+        linhas.append(linha)
+        cont += 1
+
+    linhas.append(f"9;{cont:09}")
+    return linhas

@@ -1,55 +1,309 @@
 {% extends 'base/template/template.html' %}
 
-{# Script do Head #}
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<style>
+    .report-shell {
+        padding: 2rem 0 3rem;
+    }
+
+    .report-hero {
+        background: linear-gradient(135deg, #0d4f3c 0%, #1f7a5d 100%);
+        color: #fff;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 18px 40px rgba(13, 79, 60, 0.18);
+    }
+
+    .report-hero p {
+        max-width: 70ch;
+        color: rgba(255, 255, 255, 0.84);
+        margin-bottom: 0;
+    }
+
+    .report-filter-card,
+    .report-chart-card,
+    .report-table-card,
+    .report-summary-card {
+        border: 1px solid #d9e5df;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(31, 56, 46, 0.06);
+    }
+
+    .report-filter-card,
+    .report-chart-card,
+    .report-table-card {
+        padding: 1.5rem;
+    }
+
+    .report-filter-card {
+        padding: 1.25rem 1.5rem;
+    }
+
+    .report-filter-layout {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .report-filter-intro {
+        flex: 1 1 320px;
+    }
+
+    .report-filter-eyebrow {
+        display: inline-block;
+        margin-bottom: 0.35rem;
+        color: #1f7a5d;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .report-filter-title {
+        margin-bottom: 0.35rem;
+        color: #163d32;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .report-filter-text {
+        margin: 0;
+        max-width: 56ch;
+        color: #60756d;
+    }
+
+    .report-filter-controls {
+        flex: 1 1 100%;
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .report-filter-panel {
+        padding: 1rem;
+        border: 1px solid #d9e5df;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fbfdfc 0%, #f4faf7 100%);
+        width: 100%;
+    }
+
+    .report-filter-actions {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) auto auto;
+        gap: 0.85rem;
+        align-items: end;
+        width: 100%;
+    }
+
+    .report-filter-field .form-label {
+        margin-bottom: 0.35rem;
+        color: #36564b;
+    }
+
+    .report-filter-field .form-select {
+        min-height: 54px;
+        min-width: 0;
+        border-color: #c9d9d1;
+        border-radius: 14px;
+    }
+
+    .report-filter-btn {
+        min-height: 54px;
+        padding-inline: 1.25rem;
+        border-radius: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .report-summary-card {
+        padding: 1.25rem;
+        height: 100%;
+    }
+
+    .report-summary-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #60756d;
+    }
+
+    .report-summary-value {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #163d32;
+        margin-top: 0.25rem;
+    }
+
+    .report-summary-accent-green {
+        border-top: 5px solid #1c9b65;
+    }
+
+    .report-summary-accent-yellow {
+        border-top: 5px solid #d6a700;
+    }
+
+    .report-summary-accent-red {
+        border-top: 5px solid #d9534f;
+    }
+
+    .report-summary-accent-dark {
+        border-top: 5px solid #17493a;
+    }
+
+    .report-section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #163d32;
+        margin-bottom: 1rem;
+    }
+
+    .report-chart-wrap {
+        position: relative;
+        min-height: 420px;
+    }
+
+    .report-table thead th {
+        background: #eff7f3;
+        color: #163d32;
+        border-bottom-width: 1px;
+    }
+
+    .report-table tbody tr:hover {
+        background: #f7fbf9;
+    }
+
+    @media (max-width: 991.98px) {
+        .report-filter-actions {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .report-filter-field {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .report-filter-card,
+        .report-chart-card,
+        .report-table-card {
+            padding: 1rem;
+        }
+
+        .report-filter-panel {
+            padding: 0.9rem;
+        }
+
+        .report-filter-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
 {% endblock %}
 
-{# Conteúdo da página #}
 {% block content %}
 
+<div class="report-shell">
+    <section class="report-filter-card mb-4">
+        <form class="report-filter-layout" method="GET" action="{{ url_for('sistema_de_ferias_coletivas.relatorios_page') }}" id="formRelatorioRegional">
+            <div class="report-filter-controls">
+                <div class="report-filter-panel">
+                    <div class="report-filter-actions">
+                        <div class="report-filter-field">
+                            <label class="form-label fw-semibold">Ano do relatório</label>
+                            <select class="form-select form-select-lg" name="ano" id="anoRelatorio">
+                                {% for a in anos %}
+                                    <option value="{{ a }}" {% if a == ano_selecionado %}selected{% endif %}>{{ a }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary bg-custom-green-1 border-0 report-filter-btn">Atualizar</button>
+                        <button type="button" id="btnGerarTxt" class="btn btn-outline-secondary report-filter-btn" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.gerar_relatorio_txt_page') }}?ano=' + {{ ano_selecionado }}">Gerar TXT</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </section>
 
-<div class="container py-4">
-    <form class="row g-1">
-        <div class="col-10">
-            <h2 class="mb-4">Relatórios</h2>
+    <section class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="report-summary-card report-summary-accent-dark">
+                <div class="report-summary-label">Total</div>
+                <div class="report-summary-value">{{ resumo.total }}</div>
+            </div>
         </div>
-        
-        <div class="col-1">
-            <select class="form-select form-select-lg mb-3">
-                {% for a in anos %}
-                    <option value="{{ a }}" {% if a == ano_selecionado %}selected{% endif %}>{{ a }}</option>
-                {% endfor %}
-            </select>
+        <div class="col-md-3">
+            <div class="report-summary-card report-summary-accent-green">
+                <div class="report-summary-label">Analisados</div>
+                <div class="report-summary-value">{{ resumo.analisado }}</div>
+            </div>
         </div>
-        
-        <div class="col-1">
-            <button type="submit" class="btn btn-primary btn-lg mb-3" style="height: 45px;">
-                <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/relatorios/buscar.svg') }}" alt="Buscar" style="height: 20px;">
-            </button>
+        <div class="col-md-3">
+            <div class="report-summary-card report-summary-accent-yellow">
+                <div class="report-summary-label">Reanalisando</div>
+                <div class="report-summary-value">{{ resumo.reanalisado }}</div>
+            </div>
         </div>
-    </form>
+        <div class="col-md-3">
+            <div class="report-summary-card report-summary-accent-red">
+                <div class="report-summary-label">Pendentes</div>
+                <div class="report-summary-value">{{ resumo.pendente_cre }}</div>
+            </div>
+        </div>
+    </section>
 
-    <!-- Tabs -->
-    <ul class="nav nav-tabs" id="tabRelatorios" role="tablist">
-        <li class="nav-item">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#relatorio1">Coordenações</button>
-        </li>
-    </ul>
+    <section class="report-chart-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <div class="report-section-title mb-1">Panorama por Coordenação</div>
+            </div>
+        </div>
 
-    <!-- Tab Content -->
-    <div class="tab-content mt-3">
-        <div class="tab-pane fade show active" id="relatorio1">
+        <div class="report-chart-wrap">
             <canvas id="grafico1"></canvas>
         </div>
-        <div class="tab-pane fade" id="relatorio2">
-            <canvas id="grafico2"></canvas>
+    </section>
+
+    <section class="report-table-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <div class="report-section-title mb-1">Tabela Analítica</div>
+            </div>
         </div>
-    </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle report-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Regional</th>
+                        <th class="text-center">Analisados</th>
+                        <th class="text-center">Reanalisando</th>
+                        <th class="text-center">Pendentes</th>
+                        <th class="text-center">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas_relatorio %}
+                    <tr>
+                        <td class="fw-semibold">{{ linha.regional }}</td>
+                        <td class="text-center">{{ linha.analisado }}</td>
+                        <td class="text-center">{{ linha.reanalisado }}</td>
+                        <td class="text-center">{{ linha.pendente_cre }}</td>
+                        <td class="text-center fw-semibold">{{ linha.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
-<!-- Dados JSON inseridos via Jinja -->
 <script id="dados-grafico-1" type="application/json">
     {{ dados_grafico_1 | tojson }}
 </script>

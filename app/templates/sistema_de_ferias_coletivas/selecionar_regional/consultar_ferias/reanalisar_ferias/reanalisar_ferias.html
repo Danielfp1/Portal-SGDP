@@ -117,7 +117,7 @@
                             {% else %}
                                 <span class="badge bg-danger fw-semibold">Não tem direito</span>
                             {% endif %}
-                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{% if dados.vinculo.pre_analise == False  %}{{ dados.vinculo.justificativa }}{% else %}O servidor foi aprovado na pré análise.{% endif %}</textarea>
+                            <textarea class="form-control mb-3" id="justificativa" name="justificativa" placeholder="Justificativa" rows="2" readonly>{% if dados.vinculo.pre_analise == False  %}{{ dados.vinculo.justificativa }}{% else %}O servidor foi analisado na pré-análise.{% endif %}</textarea>
                         </div>
                         
                         <div class="col-md-6">
