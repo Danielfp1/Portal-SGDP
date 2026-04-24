@@ -154,7 +154,7 @@
               </div>
             </div>
             <div class="d-flex justify-content-end mt-2">
-             <button type="button" id="btnAtualizar" class="btn btn-sm" style="background-color:#0d6efd; color:white; transition:0.2s;"
+             <button type="button" id="btnAtualizarNumProcesso" class="btn btn-sm" style="background-color:#0d6efd; color:white; transition:0.2s;"
                 
                 onmouseover="this.style.transform='scale(1.08)'"
                 onmouseout="this.style.transform='scale(1)'"
@@ -183,15 +183,16 @@
             <!-- Cabeçalho (opcional, mas recomendado) -->
             <div class="d-flex fw-medium mb-2 border-bottom pb-1">
 
-              <div style="width: 80px;" class="text-center">Referencia</div>
-              <div style="width: 150px;" class="text-end">Bruto</div>
-              <div style="width: 150px;" class="text-end">Férias</div>
-              <div style="width: 120px;" class="text-end">13°</div>
-              <div style="width: 120px;" class="text-end">Patronal</div>
-              <div style="width: 120px;" class="text-end">Total</div>
-              <div style="width: 150px;" class="text-center">Observação</div>
-              <div style="width: 150px;" class="text-center">Data pagamento</div>
-              <div style="width: 110px;" class="text-center">Ver</div>
+              <div style="width: 60px;" class="text-center">Ref.</div>
+              <div style="width: 150px;" class="text-center">Bruto</div>
+              <div style="width: 70px;" class="text-center">Férias</div>
+              <div style="width: 110px;" class="text-center">13°</div>
+              <div style="width: 100px;" class="text-center">Patronal</div>
+              <div style="width: 140px;" class="text-center">Total</div>
+              <div style="width: 70px;" class="text-center">status</div>
+              <div style="width: 220px;" class="text-center">Data pagamento</div>
+              <div style="width: 120px;" class="text-center">Observação</div>
+              <div style="width: 140px;" class="text-center">Ver</div>
 
             </div>
 
@@ -218,12 +219,22 @@
               </div>
 
               <!-- Lado direito -->
-              <button type="button" id="btnCalcular" class="btn btn-sm btn-primary"
-                style="transition:0.2s"
-                onmouseover="this.style.transform='scale(1.05)'"
-                onmouseout="this.style.transform='scale(1)'">
-                Calcular Valores
-              </button>
+              <div class="d-flex justify-content-end gap-2 mt-2">
+                <button type="button" id="btnCalcular" class="btn btn-sm btn-primary"
+                  style="transition:0.2s"
+                  onmouseover="this.style.transform='scale(1.05)'"
+                  onmouseout="this.style.transform='scale(1)'">
+                  Calcular Valores
+                </button>
+
+                <button type="button" id="btnAtualizarDados" class="btn btn-sm"
+                  style="background-color:#6c757d; color:white; transition:0.2s;"
+                  onmouseover="this.style.transform='scale(1.08)'"
+                  onmouseout="this.style.transform='scale(1)'">
+                  Atualizar Dados
+                </button>
+
+              </div>
             </div>
             <div class="modal fade" id="modalPdf" tabindex="-1">
               <div class="modal-dialog modal-xl modal-dialog-centered">
@@ -234,11 +245,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                   </div>
 
-                  <!-- <div class="modal-body p-0" style="height:80vh;">
-                    <iframe id="pdfFrame"
-                            style="width:100%; height:100%; border:none;">
-                    </iframe>
-                  </div> -->
+                  <div class="modal-body p-0" style="height:80vh;">
+                    <iframe id="pdfFrame" style="width:100%; height:100%; border:none;"></iframe>
+                  </div>
 
                 </div>
               </div>
