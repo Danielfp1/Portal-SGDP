@@ -7,9 +7,9 @@
     <style>
         @page {
             size: A4;
-            margin: 0;
+            margin: 14mm 10mm 15mm 15mm;
         }
-
+        
         html,
         body {
             -webkit-print-color-adjust: exact;
@@ -17,7 +17,7 @@
             margin: 0;
             padding: 0;
         }
-
+        
         body {
             font-family: Arial, Helvetica, sans-serif;
             font-size: 11pt;
@@ -26,14 +26,14 @@
 
         /* ── Página genérica ── */
         .page {
-            width: 210mm;
-            min-height: 297mm;
-            padding: 14mm 7.5mm 10mm 15mm;
+            width: auto;
+            min-height: auto;
+            padding: 0;
             box-sizing: border-box;
             position: relative;
             page-break-after: always;
         }
-
+        
         .page:last-child {
             page-break-after: avoid;
         }
@@ -53,18 +53,18 @@
             align-items: baseline;
             margin-bottom: 8mm;
         }
-
+        
         .campo {
             display: flex;
             align-items: baseline;
             white-space: nowrap;
         }
-
+        
         .campo .rotulo {
             font-weight: bold;
             padding-right: 3pt;
         }
-
+        
         .campo .valor {
             font-weight: normal;
         }
@@ -73,39 +73,39 @@
         .col-100 {
             flex: 0 0 100%;
         }
-
+        
         .col-50 {
             flex: 0 0 50%;
         }
-
+        
         .col-34 {
             flex: 0 0 34%;
         }
-
+        
         .col-33 {
             flex: 0 0 33%;
         }
-
+        
         .col-66 {
             flex: 0 0 66%;
         }
-
+        
         .col-30 {
             flex: 0 0 30%;
         }
-
+        
         .col-35 {
             flex: 0 0 35%;
         }
-
+        
         .col-15 {
             flex: 0 0 15%;
         }
-
+        
         .col-20 {
             flex: 0 0 20%;
         }
-
+        
         .col-25 {
             flex: 0 0 25%;
         }
@@ -119,14 +119,25 @@
             font-size: 11pt;
             margin-bottom: 8mm;
         }
-
+        
         table.afast thead tr,
         table.quinq thead tr {
             background: #E9FBEE;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
-
+        
+        table.afast thead,
+        table.quinq thead {
+            display: table-header-group;
+        }
+        
+        table.afast tr,
+        table.quinq tr {
+            break-inside: avoid-page;
+            page-break-inside: avoid;
+        }
+        
         table.afast th,
         table.afast td,
         table.quinq td {
@@ -136,7 +147,7 @@
             vertical-align: middle;
             padding-bottom: 3.5mm;
         }
-
+        
         table.quinq th {
             padding: 3pt 5pt;
             text-align: center;
@@ -144,16 +155,16 @@
             vertical-align: middle;
             padding-bottom: 3.5mm;
         }
-
+        
         table.afast th {
             font-weight: bold;
             text-align: center;
         }
-
+        
         table.quinq th {
             font-weight: bold;
         }
-
+        
         table.afast td.c,
         table.quinq td.c {
             text-align: center;
@@ -176,7 +187,7 @@
             margin: 0 0 4pt;
             margin-bottom: 8mm;
         }
-
+        
         .bloco-motivacao {
             margin: 8pt 0 4pt;
             margin-bottom: 16mm;
@@ -187,7 +198,7 @@
             margin: 8pt 0 4pt;
             margin-bottom: 8mm;
         }
-
+        
         .bloco p {
             margin: 3pt 0;
             margin-bottom: 8mm;
@@ -200,12 +211,12 @@
             gap: 10pt;
             margin: 6pt 0;
         }
-
+        
         .afastamento-linha .rotulo {
             font-weight: bold;
             padding-right: 6pt;
         }
-
+        
         .opcao-grande {
             display: flex;
             align-items: center;
@@ -213,7 +224,7 @@
             font-weight: bold;
             font-size: 15pt;
         }
-
+        
         .cb-grande {
             display: inline-block;
             width: 18pt;
@@ -222,49 +233,48 @@
             background: #fff;
             flex-shrink: 0;
         }
-
+        
         /* ── Coluna GEVAN / Secretária (lado a lado) ── */
         .manifesta-container {
             display: flex;
             margin-top: 10pt;
             position: relative;
         }
-
+        
         .manifesta-col {
             flex: 0 0 50%;
             padding-right: 8pt;
         }
-
+        
         .manifesta-col+.manifesta-col {
             padding-left: 12pt;
             padding-right: 0;
             border-left: 2pt solid #000;
         }
-
+        
         .manifesta-titulo {
             font-weight: bold;
             font-size: 11pt;
             margin: 0 0 4pt;
             margin-bottom: 8mm;
         }
-
+        
         .manifesta-titulo span.nome {
             font-size: 15pt;
             margin-bottom: 8mm;
         }
-
         /* checkboxes de favorável/desfavorável */
         .check-opcoes {
             margin: 4pt 0;
         }
-
+        
         .check-linha {
             display: flex;
             align-items: center;
             gap: 6pt;
             margin: 6pt 0;
         }
-
+        
         .cb-gray {
             display: inline-block;
             width: 18pt;
@@ -279,14 +289,14 @@
             font-weight: bold;
             font-size: 11pt;
         }
-
+        
         .assinatura .linha-assin {
             display: inline-block;
             min-width: 120pt;
             border-bottom: 1pt solid #000;
             margin: 0 2pt;
         }
-
+        
         .assinatura .linha-data {
             display: inline-block;
             min-width: 90pt;
@@ -296,15 +306,12 @@
 
         /* analista no rodapé */
         .analista-rodape {
-            position: absolute;
-            bottom: 10mm;
-            left: 0;
-            right: 0;
+            margin-top: 10mm;
             text-align: right;
             font-weight: bold;
             font-size: 11pt;
         }
-
+        
         .analista-rodape .cargo {
             font-size: 11pt;
         }
@@ -452,7 +459,6 @@
         </table>
     </div>
 
-    {# ═══════════════════════════════════════════════════════ PÁGINA 2 ═══════════════════════════════════════════════════════ #}
     <div class="page">
         <div class="p2-titulo">Situação das Licenças Prêmio</div>
 
