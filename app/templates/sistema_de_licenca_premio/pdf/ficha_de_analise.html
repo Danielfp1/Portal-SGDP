@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8" />
+    <title>Ficha de análise — Licença Prêmio</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        html,
+        body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11pt;
+            color: #000;
+        }
+
+        /* ── Página genérica ── */
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 14mm 7.5mm 10mm 15mm;
+            box-sizing: border-box;
+            position: relative;
+            page-break-after: always;
+        }
+
+        .page:last-child {
+            page-break-after: avoid;
+        }
+
+        /* ── Título ── */
+        .titulo {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11pt;
+            margin: 0 0 14pt;
+            margin-bottom: 8mm;
+        }
+
+        /* ── Linhas de campos (sem bordas de tabela) ── */
+        .linha {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 8mm;
+        }
+
+        .campo {
+            display: flex;
+            align-items: baseline;
+            white-space: nowrap;
+        }
+
+        .campo .rotulo {
+            font-weight: bold;
+            padding-right: 3pt;
+        }
+
+        .campo .valor {
+            font-weight: normal;
+        }
+
+        /* larguras de coluna para linhas com 2-3-4 colunas */
+        .col-100 {
+            flex: 0 0 100%;
+        }
+
+        .col-50 {
+            flex: 0 0 50%;
+        }
+
+        .col-34 {
+            flex: 0 0 34%;
+        }
+
+        .col-33 {
+            flex: 0 0 33%;
+        }
+
+        .col-66 {
+            flex: 0 0 66%;
+        }
+
+        .col-30 {
+            flex: 0 0 30%;
+        }
+
+        .col-35 {
+            flex: 0 0 35%;
+        }
+
+        .col-15 {
+            flex: 0 0 15%;
+        }
+
+        .col-20 {
+            flex: 0 0 20%;
+        }
+
+        .col-25 {
+            flex: 0 0 25%;
+        }
+
+        /* ── Tabela de afastamentos / quinquênios ── */
+        table.afast,
+        table.quinq {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8pt;
+            font-size: 11pt;
+            margin-bottom: 8mm;
+        }
+
+        table.afast thead tr,
+        table.quinq thead tr {
+            background: #E9FBEE;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        table.afast th,
+        table.afast td,
+        table.quinq td {
+            padding: 3pt 5pt;
+            text-align: left;
+            border: none;
+            vertical-align: middle;
+            padding-bottom: 3.5mm;
+        }
+
+        table.quinq th {
+            padding: 3pt 5pt;
+            text-align: center;
+            border: none;
+            vertical-align: middle;
+            padding-bottom: 3.5mm;
+        }
+
+        table.afast th {
+            font-weight: bold;
+            text-align: center;
+        }
+
+        table.quinq th {
+            font-weight: bold;
+        }
+
+        table.afast td.c,
+        table.quinq td.c {
+            text-align: center;
+        }
+
+        /* pequeno checkbox quadrado (coluna Usufruída) */
+        .cb-quinq {
+            display: inline-block;
+            width: 6pt;
+            height: 6pt;
+            border: 0.4pt solid #000;
+            vertical-align: middle;
+        }
+
+        /* ── Página 2 ── */
+        .p2-titulo {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11pt;
+            margin: 0 0 4pt;
+            margin-bottom: 8mm;
+        }
+
+        .bloco-motivacao {
+            margin: 8pt 0 4pt;
+            margin-bottom: 16mm;
+        }
+
+        /* bloco de texto simples */
+        .bloco {
+            margin: 8pt 0 4pt;
+            margin-bottom: 8mm;
+        }
+
+        .bloco p {
+            margin: 3pt 0;
+            margin-bottom: 8mm;
+        }
+
+        /* checkboxes grandes (NÃO GERA / GERA CONTRATO) */
+        .afastamento-linha {
+            display: flex;
+            align-items: center;
+            gap: 10pt;
+            margin: 6pt 0;
+        }
+
+        .afastamento-linha .rotulo {
+            font-weight: bold;
+            padding-right: 6pt;
+        }
+
+        .opcao-grande {
+            display: flex;
+            align-items: center;
+            gap: 4pt;
+            font-weight: bold;
+            font-size: 15pt;
+        }
+
+        .cb-grande {
+            display: inline-block;
+            width: 18pt;
+            height: 18pt;
+            border: 1pt solid #A6A6A6;
+            background: #fff;
+            flex-shrink: 0;
+        }
+
+        /* ── Coluna GEVAN / Secretária (lado a lado) ── */
+        .manifesta-container {
+            display: flex;
+            margin-top: 10pt;
+            position: relative;
+        }
+
+        .manifesta-col {
+            flex: 0 0 50%;
+            padding-right: 8pt;
+        }
+
+        .manifesta-col+.manifesta-col {
+            padding-left: 12pt;
+            padding-right: 0;
+            border-left: 2pt solid #000;
+        }
+
+        .manifesta-titulo {
+            font-weight: bold;
+            font-size: 11pt;
+            margin: 0 0 4pt;
+            margin-bottom: 8mm;
+        }
+
+        .manifesta-titulo span.nome {
+            font-size: 15pt;
+            margin-bottom: 8mm;
+        }
+
+        /* checkboxes de favorável/desfavorável */
+        .check-opcoes {
+            margin: 4pt 0;
+        }
+
+        .check-linha {
+            display: flex;
+            align-items: center;
+            gap: 6pt;
+            margin: 6pt 0;
+        }
+
+        .cb-gray {
+            display: inline-block;
+            width: 18pt;
+            height: 18pt;
+            background: #A6A6A6;
+            flex-shrink: 0;
+        }
+
+        /* assinatura */
+        .assinatura {
+            margin-top: 12pt;
+            font-weight: bold;
+            font-size: 11pt;
+        }
+
+        .assinatura .linha-assin {
+            display: inline-block;
+            min-width: 120pt;
+            border-bottom: 1pt solid #000;
+            margin: 0 2pt;
+        }
+
+        .assinatura .linha-data {
+            display: inline-block;
+            min-width: 90pt;
+            border-bottom: 1pt solid #000;
+            margin: 0 2pt;
+        }
+
+        /* analista no rodapé */
+        .analista-rodape {
+            position: absolute;
+            bottom: 10mm;
+            left: 0;
+            right: 0;
+            text-align: right;
+            font-weight: bold;
+            font-size: 11pt;
+        }
+
+        .analista-rodape .cargo {
+            font-size: 11pt;
+        }
+    </style>
+</head>
+
+<body>
+
+    {# ═══════════════════════════════════════════════════════ PÁGINA 1 ═══════════════════════════════════════════════════════ #}
+    <div class="page">
+        <div class="titulo">FICHA DE ANÁLISE DE LICENÇA PRÊMIO - DATA {{ dados.data_referencia | default('', true) }}</div>
+
+        <div class="linha">
+            <div class="campo col-50">
+                <span class="rotulo">Nº Processo:</span>
+                <span class="valor">{{ dados.numero_processo | default('', true) }}</span>
+            </div>
+            <div class="campo col-50">
+                <span class="rotulo">Vínculo:</span>
+                <span class="valor">{{ dados.vinculo | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-100">
+                <span class="rotulo">Nome:</span>
+                <span class="valor">{{ dados.nome | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-34">
+                <span class="rotulo">Data de Nascimento:</span>
+                <span class="valor">{{ dados.data_nascimento | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">Idade:</span>
+                <span class="valor">{{ dados.idade | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">CPF:</span>
+                <span class="valor">{{ dados.cpf | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-34">
+                <span class="rotulo">Contrata:</span>
+                <span class="valor">{{ dados.contrata | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">Rescinde:</span>
+                <span class="valor">{{ dados.rescinde | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">Nomeia:</span>
+                <span class="valor">{{ dados.nomeia | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-34">
+                <span class="rotulo">Exonera:</span>
+                <span class="valor">{{ dados.exonera | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">Opção:</span>
+                <span class="valor">{{ dados.opcao | default('', true) }}</span>
+            </div>
+            <div class="campo col-33">
+                <span class="rotulo">Enquadra:</span>
+                <span class="valor">{{ dados.enquadra | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-50">
+                <span class="rotulo">Cargo Atual:</span>
+                <span class="valor">{{ dados.cargo_atual | default('', true) }}</span>
+            </div>
+            <div class="campo col-50">
+                <span class="rotulo">Cancela Opção:</span>
+                <span class="valor">{{ dados.cancela_opcao | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-50">
+                <span class="rotulo">Averbação:</span>
+                <span class="valor">{{ dados.averbacao | default('', true) }}</span>
+            </div>
+            <div class="campo col-50">
+                <span class="rotulo">Afastamento:</span>
+                <span class="valor">{{ dados.afastamento_soma | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-100">
+                <span class="rotulo">Total:</span>
+                <span class="valor">{{ dados.tempo_total | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-66">
+                <span class="rotulo">Lotação:</span>
+                <span class="valor">{{ dados.lotacao | default('', true) }}</span>
+            </div>
+            <div class="campo col-34">
+                <span class="rotulo">CRE:</span>
+                <span class="valor">{{ dados.cre | default('', true) }}</span>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="campo col-100">
+                <span class="rotulo">Habilitação:</span>
+                <span class="valor">{{ dados.habilitacao | default('', true) }}</span>
+            </div>
+        </div>
+
+        <table class="afast">
+            <thead>
+                <tr>
+                    <th style="text-align: left;">
+                        Afastamento</th>
+                    <th>Data Início</th>
+                    <th>Data Fim</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in dados.afastamentos %}
+                <tr>
+                    <td>{{ a.tipo | default('', true) }}</td>
+                    <td class="c">{{ a.data_inicio | default('', true) }}</td>
+                    <td class="c">{{ a.data_fim | default('', true) }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" style="text-align:center">Nenhum registro.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# ═══════════════════════════════════════════════════════ PÁGINA 2 ═══════════════════════════════════════════════════════ #}
+    <div class="page">
+        <div class="p2-titulo">Situação das Licenças Prêmio</div>
+
+        <table class="quinq">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Início</th>
+                    <th>Fim</th>
+                    <th>Status</th>
+                    <th>Usufruída</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for q in dados.quinquenios %}
+                <tr>
+                    <td>{{ loop.index }}º</td>
+                    <td class="c">{{ q.inicio | default('', true) }}</td>
+                    <td class="c">{{ q.fim | default('', true) }}</td>
+                    <td>{{ q.status | default('', true) }}</td>
+                    <td class="c"><span class="cb-quinq"></span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center">Nenhum registro.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="bloco-motivacao">
+            <p><strong>Motivação:</strong> {{ dados.motivacao | default('', true) }}</p>
+        </div>
+
+        <div class="bloco">
+            <p><strong>Processo de aposentadoria nº:</strong> {{ dados.processo_aposentadoria | default('', true) }}</p>
+        </div>
+
+        <div class="bloco">
+            <p><strong>Total de Quinquênios Usufruídos:</strong> {{ dados.quinquenios_usufruidos | default('0', true) }}</p>
+            <p><strong>Total de Quinquênios NÃO Usufruídos:</strong> {{ dados.quinquenios_nao_usufruidos | default('0', true) }}</p>
+        </div>
+
+        <div class="afastamento-linha">
+            <span class="rotulo">O Afastamento:</span>
+            <div class="opcao-grande">
+                {% if not dados.afastamento_gera_contrato %}<span class="cb-grande" style="background:#A6A6A6"></span>{% else %}<span class="cb-grande"></span>{% endif %}
+                NÃO GERA CONTRATO
+            </div>
+            <div class="opcao-grande" style="margin-left: 20pt;">
+                {% if dados.afastamento_gera_contrato %}<span class="cb-grande" style="background:#A6A6A6"></span>{% else %}<span class="cb-grande"></span>{% endif %}
+                GERA CONTRATO
+            </div>
+        </div>
+
+        <div class="manifesta-container">
+            <div class="manifesta-col">
+                <p class="manifesta-titulo">Manifestação da <span class="nome">GEVAN</span></p>
+                <div class="check-opcoes">
+                    <div class="check-linha">
+                        <span class="cb-gray"></span>
+                        <strong>FAVORÁVEL</strong>
+                    </div>
+                    <div class="check-linha">
+                        <span class="cb-gray"></span>
+                        <strong>DESFAVORÁVEL</strong>
+                    </div>
+                </div>
+                <div class="assinatura">
+                    Assinatura: <span class="linha-assin"></span><br>
+                    Data: <span class="linha-data"></span>
+                </div>
+            </div>
+            <div class="manifesta-col">
+                <p class="manifesta-titulo">Manifestação da <span class="nome">Secretária</span></p>
+                <div class="check-opcoes">
+                    <div class="check-linha">
+                        <span class="cb-gray"></span>
+                        <strong>FAVORÁVEL</strong>
+                    </div>
+                    <div class="check-linha">
+                        <span class="cb-gray"></span>
+                        <strong>DESFAVORÁVEL</strong>
+                    </div>
+                </div>
+                <div class="assinatura">
+                    Assinatura: <span class="linha-assin"></span><br>
+                    Data: <span class="linha-data"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="analista-rodape">
+            <div class="cargo">{{ dados.analista_cargo | default('Analista', true) }}:</div>
+            <div>{{ dados.analista_nome | default('', true) }}</div>
+        </div>
+    </div>
+
+</body>
+
+</html>

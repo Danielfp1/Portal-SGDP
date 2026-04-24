@@ -19,11 +19,20 @@ from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException, NoSuchElementException
 
 # Imports locais
+from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
+from app.services.sistema_de_licenca_premio.pdf_builder import build_ficha_de_analise_pdf
 
 
 ################################################################################################################################################################################################
 # Serviços
 ################################################################################################################################################################################################
+
+
+def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
+    """Gera bytes do PDF de pré-visualização local (mock). ``tamanho``: p, m ou g."""
+    tamanho = (tamanho or "m").strip().lower()
+    preview_data = mock.get(tamanho, mock["m"])
+    return build_ficha_de_analise_pdf(preview_data)
 
 
 
