@@ -1,4 +1,5 @@
 <script>
+// Aguarda o carregamento completo do DOM antes de executar o script
 document.addEventListener("DOMContentLoaded", function () {
 
     const selectNome = document.getElementById("selectNome");
@@ -20,12 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectAto = document.getElementById("visualizarDiplomaLegal");
     const inputObservacao = document.getElementById("visualizarObservacao");
 
-    // habilitar os campos
+    // habilitar os campos // CONFIGURAÇÃO INICIAL DOS CAMPOS (estado inicial do formulário)
     selectAno.disabled = false;
     selectNome.disabled = true;
     selectVinculo.disabled = true;
     inputCpf.disabled = true;
 
+    // ARMAZENAMENTO LOCAL (dados vindos da API)
     let nomesAnos = [];
 
 
@@ -37,6 +39,8 @@ document.addEventListener("DOMContentLoaded", function () {
             nomesAnos = data;
             preencherSelectAno(); // mostra todos os anos disponíveis
         });
+
+
 
     function limparCampos() {
         inputCpf.value = "";
@@ -53,6 +57,7 @@ document.addEventListener("DOMContentLoaded", function () {
         resetarVinculo();
     }
 
+
     function normalizarAto(valor) {
         if (!valor) return "";
 
@@ -63,10 +68,12 @@ document.addEventListener("DOMContentLoaded", function () {
             .trim();
     }
 
+
     function resetarVinculo() {
         selectVinculo.innerHTML = '<option value="">Selecione o vínculo</option>';
         selectVinculo.disabled = true;
     }
+
 
     // preencher anos
     function preencherSelectAno() {
@@ -80,6 +87,8 @@ document.addEventListener("DOMContentLoaded", function () {
             selectAno.appendChild(option);
         });
     }
+    
+    
     // preencher nomes filtrando pelo ano
     function preencherSelectNome(filtroAno) {
         selectNome.innerHTML = '<option value="">Selecione o nome</option>';
@@ -105,6 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
         
     }
 
+
     // quando escolhe o ano
     selectAno.addEventListener("change", function () {
         const ano = this.value;
@@ -126,6 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectNome.disabled = false;
     });
 
+
     // quando muda o nome
     selectNome.addEventListener("change", function () {
         const nome = this.value;
@@ -140,6 +151,7 @@ document.addEventListener("DOMContentLoaded", function () {
         preencherVinculos(nome, ano);
     });
 
+
     // filtrar por CPF, pode digitar o cpf se achar mais rapido, ja vai formatando o cpf a medida que digita
     inputCpf.addEventListener("input", function(){
         const cpf = formatarCPF(this.value);
@@ -153,6 +165,7 @@ document.addEventListener("DOMContentLoaded", function () {
             preencherVinculos(resultado.nome, selectAno.value);
         }
     });
+
 
     function preencherVinculos(nome, ano) {
         resetarVinculo();
@@ -194,6 +207,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectVinculo.disabled = false;
     }
 
+
     selectVinculo.addEventListener("change", function () {
     if (!this.value) return;
 
@@ -215,6 +229,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // preenche tela
     preencherCampos(v);
 });
+
 
     function preencherCampos(vinculo){
         // desbloquear todos os campos
@@ -246,8 +261,9 @@ document.addEventListener("DOMContentLoaded", function () {
         inputCessionario.value = vinculo.cessionario || "";
         inputPortaria.value = vinculo.portaria || "";
         selectAto.value = normalizarAto(vinculo.ato);
-        inputObservacao.value = vinculo.observacao || "";
+        inputObservacao.value = vinculo.status || "";
     }
+
 
     function formatarCPF(valor) {
         if(!valor) return "";
@@ -258,10 +274,13 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor;
     }
 
-    const btnAtualizar = document.getElementById("btnAtualizar");
 
-    btnAtualizar.addEventListener("click", function () {
+    const btnAtualizarNumProcesso = document.getElementById("btnAtualizarNumProcesso");
 
+
+    btnAtualizarNumProcesso.addEventListener("click", function () {
+
+        const selectVinculo = document.getElementById("selectVinculo");
         const vinculoSelecionado = selectVinculo.value;
 
         if (!vinculoSelecionado) {
@@ -302,6 +321,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
+
     // formartar_modeda
     function formatarMoeda(valor) {
         return Number(valor).toLocaleString("pt-BR", {
@@ -310,8 +330,10 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Carregar as rubricas para cálculo
+
+      // Carregar as rubricas para cálculo
     btnCalcular.addEventListener("click", carregarRubricas);
+
 
     async function carregarRubricas() {
         try {
@@ -320,20 +342,27 @@ document.addEventListener("DOMContentLoaded", function () {
             const vinculoValue = document.getElementById("selectVinculo").value;
 
             // let vinculoServidor = null;
-            let vinculoId = null;
+            let vinculo = null;
 
             try {
-                 vinculoId = vinculoValue ? JSON.parse(vinculoValue)?.vinculo_id : null;
+                const obj = vinculoValue ? JSON.parse(vinculoValue) : null;
+
+                // escolha correta 
+                vinculo = obj?.vinculo || obj?.vinculo_id || null;
+
             } catch (e) {
                 console.error("Erro ao ler vínculo:", e);
             }
 
+            // Traz as rubricas
             const response = await fetch("/sistema_de_ressarcimentos/calcular_ressarcimentos_rubricas", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     cpf: document.getElementById("inputCpf").value,
-                    vinculo_id: vinculoId,
+                    vinculo: vinculo,
+                    data_inicio: document.getElementById("selectDataInicio").value,
+                    data_fim: document.getElementById("selectDataFim").value,
                     ano_buscado: document.getElementById("selectAno").value
                 })
             });
@@ -349,6 +378,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const resposta_api = await response.json();
 
             console.log("RESPOSTA API:", resposta_api);
+            
+            // GUARDA OS DADOS PARA O PDF
+            window.dadosServidor = resposta_api.dados;
 
             // ALERTAS DO BACKEND (opcional)
             if (resposta_api.alerta?.length > 0) {
@@ -367,51 +399,81 @@ document.addEventListener("DOMContentLoaded", function () {
 
             let html = "";
 
-            resposta_api.dados.forEach(item => {
+            const dadosFiltrados = resposta_api.dados.filter(item => (item.total || 0) > 0);
 
-                const brutoTotal = item.valor || 0;
+            dadosFiltrados.forEach(item => {
+
+                console.log("ITEM:", item);
+
+                const brutoTotal = item.bruto || 0;
                 const ferias = item.ferias || 0;
                 const decimo = item.decimo_terceiro || 0;
                 const patronal = item.patronal || 0;
                 const total = item.total || 0;
 
                 html += `
-                    <div class="d-flex align-items-center mb-2 border-bottom pb-1">
+                    <div class="linha-ressarcimento d-flex align-items-center mb-2 border-bottom pb-1 gap-3"
+                        data-id="${item.id}"
+                        data-bruto="${brutoTotal}"
+                        data-ferias="${ferias}"
+                        data-decimo="${decimo}"
+                        data-patronal="${patronal}"
+                        data-total="${total}">
 
-                        <div style="width: 80px;" class="text-center">
-                            ${item.mes}/${item.ano}
-                        </div>
+                        <div style="width: 80px;" class="text-center">${item.mes}/${item.ano}</div>
+                        <div style="width: 120px;" class="text-center">${formatarMoeda(brutoTotal)}</div>
+                        <div style="width: 100px;" class="text-center">${formatarMoeda(ferias)}</div>
+                        <div style="width: 100px;" class="text-center">${formatarMoeda(decimo)}</div>
+                        <div style="width: 120px;" class="text-center">${formatarMoeda(patronal)}</div>
+                        <div style="width: 120px;" class="text-center fw-bold">${formatarMoeda(total)}</div>
+                        <div style="width: 140px;" class="text-center">
+                            <select class="form-select form-select-sm status 
+                                ${
+                                    item.status === 'Ressarcido'
+                                        ? 'border-success text-success': (item.valor > 0 && !item.status)
+                                            ? 'border-danger text-danger': item.status === 'pendente'
+                                                ? 'border-danger text-danger': 'border-secondary text-secondary'
+                                }"
+                                data-id="${item.id}"
+                            >
+                                <option value="">Selecione</option>
 
-                        <div style="width: 150px;" class="text-end">
-                            ${formatarMoeda(brutoTotal)}
-                        </div>
+                                <option value="pendente" ${item.status === 'pendente' || (item.valor > 0 && !item.status)? 'selected': ''}>
+                                    Pendente
+                                </option>
 
-                        <div style="width: 150px;" class="text-end">
-                            ${formatarMoeda(ferias)}
-                        </div>
-
-                        <div style="width: 120px;" class="text-end">
-                            ${formatarMoeda(decimo)}
-                        </div>
-
-                        <div style="width: 120px;" class="text-end">
-                            ${formatarMoeda(patronal)}
-                        </div>
-
-                        <div style="width: 150px;" class="text-end fw-bold">
-                            ${formatarMoeda(total)}
+                                <option value="Ressarcido" ${
+                                    item.status === 'Ressarcido' ? 'selected' : ''
+                                }>
+                                    Ressarcido
+                                </option>
+                            </select>
                         </div>
 
                         <div style="width: 150px;" class="text-center">
-                            ${total > 0 ? "Calculado" : ""}
+                            <input type="date"class="form-control form-control-sm data_pagamento"
+                                data-id="${item.id}"
+                                value="${item.data_pagamento || ""}">
                         </div>
 
-                        <div style="width: 150px;" class="text-center">
-                            ${item.data_pagamento || ""}
+                        <!-- OBSERVAÇÃO -->
+                        <div style="width: 220px;" class="text-center">
+                            <textarea
+                                class="form-control form-control-sm observacao"
+                                data-id="${item.id}"
+                                rows="1"
+                                placeholder="Observação..."
+                            >${item.observacao || ""}</textarea>
                         </div>
 
-                        <div style="width: 110px;" class="text-center">
-                            Ver
+                        <div style="width: 120px;" class="text-align: left">
+                            <button 
+                                type="button"
+                                class="btn btn-sm btn-primary btn-ver"
+                                data-id="${item.id}"
+                            >
+                                Ver
+                            </button>
                         </div>
 
                     </div>
@@ -425,68 +487,337 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Erro inesperado ao carregar rubricas");
         }
     }
-});
-
-// document.addEventListener("DOMContentLoaded", function () {
-
-//     document.getElementById("btnRelatorioProventos")
-//         .addEventListener("click", () => abrirRelatorio("proventos"));
-
-//     document.getElementById("btnRelatorioDescontos")
-//         .addEventListener("click", () => abrirRelatorio("descontos"));
-
-//     function abrirRelatorio(tipo) {
-//         const url = `/relatorios/${tipo}.pdf`;
-
-//         window.open(url, "_blank");
-//     }
-
-// });
-</script>
 
 
-<script>
-// Para criar o PDF de proventos e descontos
-document.getElementById("btnRelatorioProventos")
-    .addEventListener("click", () => gerarPDF("proventos"));
+    function mostrarProventos(dados) {
 
-document.getElementById("btnRelatorioDescontos")
-    .addEventListener("click", () => gerarPDF("descontos"));
+        const tabela = document.getElementById("tabela");
+
+        tabela.innerHTML = "";
+
+        dados.forEach(item => {
+
+            tabela.innerHTML += `
+                <tr>
+                    <td>${item.referencia}</td>
+                    <td>${item.remuneracao}</td>
+                    <td>${item.ferias}</td>
+                    <td>${item.decimo_bruto}</td>
+                    <td>${item.patronal}</td>
+                    <td>${item.patronal_decimo_terceiro}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function mostrarDescontos(dados) {
+
+        const tabela = document.getElementById("tabela");
+        tabela.innerHTML = "";
+
+        dados.forEach(item => {
+
+            const civilPrevTotal = (item.patronal || 0) + (item.patronal_decimo_terceiro || 0);
+
+            const irrfTotal = (item.irrf || 0) + (item.decimo_terceiro || 0);
+
+            const outrosTotal =
+                (item.ipasgo || 0) +
+                (item.sintego || 0) +
+                (item.emprestimo || 0) +
+                (item.seguro || 0);
+
+            const totalGeral =
+                (item.descontos || 0) +
+                civilPrevTotal +
+                irrfTotal +
+                outrosTotal;
+
+            tabela.innerHTML += `
+            <tr>
+
+                <!-- 1° COLUNA -->
+                <td>${item.referencia}</td>
+                <td>${item.liquido}</td>
+                <td>${item.ferias}</td>
+                <td>${item.decimo_terceiro}</td>
+                <td>${item.total_encargos}</td>
+
+                <!-- 2° CIVIL PREV -->
+                <td>${item.patronal}</td>
+                <td>${item.patronal_decimo_terceiro}</td>
+                <td>${civilPrevTotal}</td>
+
+                <!-- 3° IRRF -->
+                <td>${item.irrf || 0}</td>
+                <td>${item.decimo_terceiro}</td>
+                <td>${irrfTotal}</td>
+
+                <!-- 4° OUTROS -->
+                <td>${item.ipasgo || 0}</td>
+                <td>${item.sintego || 0}</td>
+                <td>${item.emprestimo || 0}</td>
+                <td>${item.seguro || 0}</td>
+                <td>${outrosTotal}</td>
+
+                <!-- 5° TOTAL FINAL -->
+                <td><b>${totalGeral}</b></td>
+
+            </tr>
+            `;
+        });
+    }
 
 
-async function gerarPDF(tipo) {
-    try {
+    //Quando o usuario clicar em ver vai abrir um modal de detalhes
+    document.addEventListener("click", function (e) {
+        if (e.target.classList.contains("btn-ver")) {
+            const id = e.target.dataset.id;
+            console.log("Ver item:", id);
 
-        alert("Gerando PDF...");
+            // aqui você pode abrir modal, buscar detalhes, etc
+        }
+    });
 
-        const vinculoValue = document.getElementById("selectVinculo").value;
 
-        if (!vinculoValue) {
-            alert("Selecione um vínculo primeiro.");
-            return;
+    // Controle visual do select "status"
+    // Aplica cores automaticamente conforme o status selecionado:"Ressarcido" = verde, "pendente" = vermelho 
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('status')) {
+            const select = e.target;
+
+            select.classList.remove(
+                'border-danger', 'text-danger',
+                'border-success', 'text-success',
+                'border-secondary', 'text-secondary'
+            );
+
+            if (select.value === 'Ressarcido') {
+                select.classList.add('border-success', 'text-success');
+            } else if (select.value === 'pendente') {
+                select.classList.add('border-danger', 'text-danger');
+            } else {
+                select.classList.add('border-secondary', 'text-secondary');
+            }
+        }
+    });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    async function gerarPdf(tipo) {
+        try {
+
+            if (!window.dadosServidor || !window.dadosServidor.length) {
+                alert("Calcule primeiro os valores");
+                return;
+            }
+
+            const payload = montarPayload(tipo);
+
+            const response = await fetch("/sistema_de_ressarcimentos/gerar_pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const erro = await response.text();
+                console.error("Erro:", erro);
+                alert("Erro ao gerar relatório");
+                return;
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+
+            document.getElementById("pdfFrame").src = url;
+
+            const modal = new bootstrap.Modal(document.getElementById("modalPdf"));
+            modal.show();
+
+        } catch (err) {
+            console.error(err);
+            alert("Erro inesperado");
+        }
+    }
+
+    function montarPayload(tipo) {
+
+        const nome = document.getElementById("selectNome").value;
+        const cpf = document.getElementById("inputCpf").value;
+        const vinculo = document.getElementById("selectVinculo").value;
+        const cargo = document.getElementById("visualizarCargoInternoCadastro").value;
+        const lotacao = ""; // se tiver no sistema
+        const origem = document.getElementById("visualizarOrigem").value;
+        const cessionario = document.getElementById("visualizarCessionario").value;
+        const data_inicio = document.getElementById("selectDataInicio").value;
+        const data_fim = document.getElementById("selectDataFim").value;
+        const diario_oficial = document.getElementById("visualizarNumProcesso").value;
+
+        let valores = [];
+        let total_geral = 0;
+
+        if (tipo === "proventos") {
+
+            valores = dadosServidor.map(item => ({
+                referencia: item.referencia,
+                bruto: item.remuneracao,
+                ferias: item.ferias,
+                decimo: item.decimo_terceiro,
+                patronal: item.patronal,
+                total: item.total_encargos
+            }));
+
+            total_geral = dadosServidor.reduce((acc, item) =>
+                acc + (item.total_encargos || 0), 0
+            );
         }
 
-        const vinculo = JSON.parse(vinculoValue);
+        if (tipo === "descontos") {
 
-        const response = await fetch("/gerar_pdf", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                vinculo_id: vinculo.vinculo_id,
-                tipo: tipo
-            })
-        });
+            valores = dadosServidor.map(item => {
 
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
+                const civilPrev = (item.patronal || 0) + (item.patronal_decimo_terceiro || 0);
 
-        window.open(url, "_blank");
+                const irrf = (item.irrf || 0) + (item.decimo_terceiro || 0);
 
-    } catch (error) {
-        console.error("Erro:", error);
-        alert("Erro ao gerar relatório.");
+                const outros =
+                    (item.ipasgo || 0) +
+                    (item.sintego || 0) +
+                    (item.emprestimo || 0) +
+                    (item.seguro || 0);
+
+                const total = (item.descontos || 0) + civilPrev + irrf + outros;
+
+                total_geral += total;
+
+                return {
+                    referencia: item.referencia,
+                    valor: item.liquido,
+                    descricao: "Descontos diversos",
+                    total
+                };
+            });
+        }
+
+        return {
+            tipo,
+            nome,
+            cpf,
+            vinculo,
+            cargo,
+            lotacao,
+            origem,
+            cessionario,
+            data_inicio,
+            data_fim,
+            diario_oficial,
+            valores,
+            total_geral
+        };
     }
-}
+
+    document.getElementById("btnRelatorioProventos").addEventListener("click", () => {
+        gerarPdf("proventos");
+    });
+
+    document.getElementById("btnRelatorioDescontos").addEventListener("click", () => {
+        gerarPdf("descontos");
+    });
+
+    document.getElementById("btnAtualizarDados").addEventListener("click", async function () {
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerText = "Atualizando...";
+
+        try {
+
+            // pega data_inicio aqui
+            const data_inicio = document.getElementById("selectDataInicio").value;
+
+            if (!data_inicio) {
+                alert("Data início não informada!");
+                btn.disabled = false;
+                btn.innerText = "Atualizar Dados";
+                return;
+            }
+
+            // pega apenas linhas marcadas
+            const checkboxes = document.querySelectorAll('input[name="selecao"]:checked');
+
+            if (checkboxes.length === 0) {
+                alert("Selecione pelo menos uma linha!");
+                btn.disabled = false;
+                btn.innerText = "Atualizar Dados";
+                return;
+            }
+
+            const itens = Array.from(checkboxes).map(cb => {
+
+                const row = cb.closest(".linha-ressarcimento");
+
+                const id = row.dataset.id;
+
+                const selectObs = row.querySelector("select.status");
+                const inputData = row.querySelector("input.data_pagamento");
+
+                return {
+                    id: id,
+                    status: selectObs?.value || null,
+                    data_pagamento: inputData?.value || null,
+
+                    bruto: parseFloat(row.dataset.bruto || 0),
+                    ferias: parseFloat(row.dataset.ferias || 0),
+                    decimo_terceiro: parseFloat(row.dataset.decimo || 0),
+                    patronal: parseFloat(row.dataset.patronal || 0),
+                    total: parseFloat(row.dataset.total || 0)
+                };
+            });
+
+            const payload = {
+                data_inicio,
+                itens
+            };
+
+            const response = await fetch("/sistema_de_ressarcimentos/atualizar_dados_ressarcimento", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)});
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.erro || "Erro ao atualizar");
+            }
+
+            alert("Atualizado com sucesso!");
+
+        } catch (error) {
+            console.error(error);
+            alert(error.message);
+
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Atualizar Dados";
+        }
+    });
+
+});
+
 </script>
+
+
