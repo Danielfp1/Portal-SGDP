@@ -398,6 +398,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
+    from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
 
 def configure_db(app) -> None:
     """
