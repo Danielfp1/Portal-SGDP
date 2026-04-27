@@ -363,7 +363,10 @@ def inserir_documento_service(
                         elif "Laudo médico especificando o Grau da deficiência" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o Grau da deficiência", LINK_LAUDO_MEDICO)
                         elif "Laudo médico especificando o CID e data da incapacidade" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o CID e data da incapacidade", LINK_LAUDO_CID_DATA)
                         
-                        html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
+                        if "frequências coletivas legíveis" in texto_item: 
+                            html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_item}</p>"
+                        else:
+                            html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
             else:
                 html_declaracoes = "<p class='Texto_Justificado_Recuo_Primeira_Linha'>Nenhuma declaração adicional solicitada.</p>"
 
@@ -897,7 +900,7 @@ def inserir_documento_service(
                         <th colspan="2" style="text-align:left;">CÁLCULO ANUAL INTEGRAL</th>
                     </tr>
                     <tr>
-                        <td style="padding-left:10px; {style_td} width: 50%;"><strong>VENCIMENTO</strong> (anual)</td>
+                        <td style="padding-left:10px; {style_td} width: 50%;"><strong>VENCIMENTO</strong> ({media_final_val}h)</td>
                         <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td} width: 50%;">{val_venc_anual}</td>
                     </tr>
                 """ 

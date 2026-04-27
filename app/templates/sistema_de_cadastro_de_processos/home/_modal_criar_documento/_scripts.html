@@ -2077,6 +2077,22 @@
         container.insertAdjacentHTML('beforeend', html);
     }
 
+    // Detects when a user changes the "Tipo de Requisição" dropdown
+    document.addEventListener('change', function(event) {
+        if (event.target && event.target.name === 'tipo_declaracao[]') {
+            atualizarLogicaAposentadoria();
+        }
+    });
+
+    // Detects when a user clicks the "Remover" button on a dynamic row
+    document.addEventListener('click', function(event) {
+        const btnRemover = event.target.closest('button[onclick^="removerLinhaDeclaracao"]');
+        if (btnRemover) {
+            // Waits 100ms for the row to be deleted from the HTML, then recalculates
+            setTimeout(atualizarLogicaAposentadoria, 100);
+        }
+    });
+
     // DILIGÊNCIA - APOSENTADORIA VOLUNTÁRIA (NORMAL)
     function atualizarLogicaAposentadoria() {
         const selectTipo = document.getElementById('tipo_aposentadoria');
@@ -2125,10 +2141,43 @@
             camposLicenca.classList.add('d-none'); 
         }
 
-        // Seleção do Template
+        // =================================================================
+        // NOVO: VERIFICA SE "FREQUÊNCIA COLETIVA" ESTÁ SELECIONADA
+        // =================================================================
+        let temFrequenciaColetiva = false;
+        const selectsRequisicao = document.querySelectorAll('select[name="tipo_declaracao[]"]');
+        selectsRequisicao.forEach(sel => {
+            if (sel.value === 'diligencia_frequencia_coletiva') {
+                temFrequenciaColetiva = true;
+            }
+        });
+
+        // Seleção do Template Base
         let chaveTemplate = tipoValor;
         if (tipoValor === 'texto_aposentadoria_voluntaria' && radioSim && radioSim.checked) {
             chaveTemplate = 'texto_aposentadoria_voluntaria_lp';
+        }
+
+        // =================================================================
+        // NOVO: SUBSTITUI O TEMPLATE SE TIVER FREQUÊNCIA COLETIVA
+        // =================================================================
+        if (temFrequenciaColetiva) {
+            if (tipoValor === 'texto_aposentadoria_voluntaria') {
+                // Se for LP, tenta carregar a versão LP_freq, senão carrega a freq normal
+                chaveTemplate = (radioSim && radioSim.checked) ? 'texto_aposentadoria_voluntaria_lp_freq' : 'texto_aposentadoria_voluntaria_freq';
+                
+                // Fallback de segurança caso você não tenha criado o template "_lp_freq" no backend
+                if (!GLOBAL_TEMPLATES[chaveTemplate]) {
+                    chaveTemplate = 'texto_aposentadoria_voluntaria_freq';
+                }
+            } else if (tipoValor === 'texto_aposentadoria_invalidez') {
+                chaveTemplate = 'texto_aposentadoria_invalidez_freq';
+            } else if (tipoValor === 'texto_aposentadoria_incapacidade') {
+                // Conforme sua regra, incapacidade carrega o template pcd_freq
+                chaveTemplate = 'texto_aposentadoria_incapacidade_freq'; 
+            } else if (tipoValor === 'texto_aposentadoria_pcd') {
+                chaveTemplate = 'texto_aposentadoria_pcd_freq';
+            }
         }
         
         CURRENT_INTRO_KEY = chaveTemplate;
@@ -2303,6 +2352,14 @@
             if (valorSelecionado === 'outros') {
                 document.getElementById(`div_detalhe_${idUnico}`).innerText = ""; 
             }
+        }
+
+        // =================================================================
+        // NOVO: Dispara a atualização do texto introdutório!
+        // Se o usuário selecionou ou tirou a "Frequência Coletiva", o texto muda.
+        // =================================================================
+        if (typeof atualizarLogicaAposentadoria === 'function') {
+            atualizarLogicaAposentadoria();
         }
     }
 
@@ -2567,6 +2624,12 @@
         // Limpeza de espaços duplos
         textoFinal = textoFinal.replace(/\s{2,}/g, ' ');
 
+        // =================================================================
+        // FAZ A LEITURA DA CHAVE {COORDENACAO_REGIONAL}
+        // =================================================================
+        textoFinal = textoFinal.replace(/{COORDENACAO_REGIONAL}/g, DADOS_CACHE.cre || "CRE");
+
+
         setRichText(`detalhe_${idUnico}`, textoFinal);
     }
 
@@ -2762,8 +2825,6 @@
         }
     }
 
-
-
     // EVENTO DE MUDANÇA DO VÍNCULO DO INTERESSADO
     const vinculoSelect = document.getElementById('vinculo_interessado');
     if (vinculoSelect) {
@@ -2803,7 +2864,16 @@
                     // 1. Update Global Cache
                     DADOS_CACHE.nome = data.nome_servidor || "{NOME}";
                     DADOS_CACHE.cre = data.nome_cre || "{COORDENACAO_REGIONAL}";
-                    DADOS_CACHE.cargo = data.cargo || "{CARGO}";
+                    
+                    // --- FIX: FORMAT CARGO FOR PROFESSORS ---
+                    let cargoFormatado = data.cargo || "{CARGO}";
+                    if (cargoFormatado.toUpperCase().includes('PROFESSOR') && cargoFormatado.includes('-')) {
+                        // Replaces the dash (and any spaces around it) with ", Classe "
+                        cargoFormatado = cargoFormatado.replace(/\s*-\s*/, ', Classe ');
+                    }
+                    DADOS_CACHE.cargo = cargoFormatado;
+                    // ----------------------------------------
+                    
                     DADOS_CACHE.lotacao = data.lotacao || "{LOTACAO}";
 
                     DADOS_CACHE.idade = data.idade || "{idade}";
@@ -5704,17 +5774,6 @@
     }
 
     function calcularTudoFinanceiro() {
-        // --- 0. RESETAR CONFIRMAÇÃO ---
-        // Se estamos recalculando, significa que algo mudou ou carregou agora.
-        // Se o usuário acabou de confirmar (clicou no botão), isQQConfirmed é true.
-        // Se o usuário editou o input, atualizarQQInline chamou calcularTudoFinanceiro.
-        // Precisamos garantir que se foi uma EDIÇÃO, o status volte a falso.
-        
-        // Lógica: Se o botão já estava confirmado e nada mudou, ok. 
-        // Mas se redesenhamos, assumimos pendente a menos que a flag diga o contrário.
-        // Porém, a função atualizarQQInline deve ser a responsável por setar false.
-        // Vamos forçar a verificação do botão Gerar no final desta função.
-
         // --- 1. LEITURA SEGURA ---
         const getVal = (id) => {
             const el = document.getElementById(id);
@@ -5735,15 +5794,24 @@
 
         // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
-        if (base200h > 0) horaAula = base200h / 200;
+        if (base200h > 0) {
+            horaAula = base200h / 200;
+            // Keep Hora-Aula rounded to 4 decimal places
+            horaAula = Math.round((horaAula + Number.EPSILON) * 10000) / 10000;
+        }
         
-        const vencimentoMensal = horaAula * mediaGlobal;
-        const vencimentoAnual = vencimentoMensal * 12;
+        // RAW monthly value (e.g., 6464.038125) - USED FOR MATH
+        let vencimentoMensalRaw = horaAula * mediaGlobal;
+        
+        // Rounded monthly value (e.g., 6464.04) - USED FOR DISPLAY ONLY
+        let vencimentoMensal = Math.round((vencimentoMensalRaw + Number.EPSILON) * 100) / 100; 
+        
+        // Annual uses the RAW value * 12! (6464.038125 * 12 = 77568.4575 -> rounds to 77568.46)
+        const vencimentoAnual = vencimentoMensalRaw * 12;
 
         // --- 3. GERAÇÃO DINÂMICA DA TABELA ---
         const tbodyIntegral = document.getElementById('tbody_calculo_integral');
         
-        // PROTEÇÃO CONTRA O ERRO "NULL"
         if (!tbodyIntegral) {
             console.error("ERRO: Elemento 'tbody_calculo_integral' não encontrado no HTML.");
             return; 
@@ -5785,34 +5853,29 @@
                 // =================================================================
                 if (nomeRubrica.includes("GRATIFICAÇÃO ADICIONAL")) {
                     
-                    // Inicialização única (pega o valor que veio do banco na primeira vez)
                     if (!qqInitialized) {
                         const valorFloat = parseFloat(valorCheio);
                         let percentualInicial = 0;
                         if (vencimentoLiquido > 0) percentualInicial = Math.round((valorFloat / vencimentoLiquido) * 100);
                         
-                        // Assume formato simples "A" inicialmente (divide por 5)
                         const qtdInicial = Math.floor(percentualInicial / 5);
                         currentQQFormat = qtdInicial.toString();
                         currentQQPercentage = percentualInicial;
                         qqInitialized = true;
-                        // Nota: isQQConfirmed começa false globalmente
                     }
 
-                    // Calcula o valor monetário baseado na porcentagem atual
-                    const valorAnualRubrica = vencimentoAnual * (currentQQPercentage / 100);
+                    // Use RAW monthly value for QQ math
+                    let valorMensalQQRaw = vencimentoMensalRaw * (currentQQPercentage / 100);
+                    const valorAnualRubrica = valorMensalQQRaw * 12;
 
-                    // --- DEFINE O ESTADO DO BOTÃO (AMARELO OU VERDE) ---
                     let btnHtml = '';
                     if (isQQConfirmed) {
-                        // Estado Confirmado (Verde)
                         btnHtml = `
                             <button type="button" id="btn_acao_qq" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled>
                                 <i class="bi bi-check-circle-fill me-1"></i> Confirmado
                             </button>
                         `;
                     } else {
-                        // Estado Pendente (Amarelo)
                         btnHtml = `
                             <button type="button" id="btn_acao_qq" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorQQ()">
                                 <i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar
@@ -5820,16 +5883,12 @@
                         `;
                     }
 
-                    // --- LAYOUT DA LINHA: ESQUERDA | CENTRO (BOTÃO) | DIREITA ---
                     const rowRubrica = `
                         <tr>
                             <td class="border-dark ps-3 py-1 align-middle">
                                 <div class="d-flex justify-content-between align-items-center w-100">
-                                    
-                                    <!-- 1. LADO ESQUERDO: Label + Input -->
                                     <div class="d-flex align-items-center" style="min-width: 180px;">
                                         <span class="fw-bold me-2">GRATIFICAÇÃO ADICIONAL</span> 
-                                        
                                         <input type="text" 
                                                class="form-control form-control-sm text-center fw-bold border-secondary p-0 bg-light" 
                                                style="width: 40px; height: 22px; font-size: 0.85rem;"
@@ -5837,14 +5896,9 @@
                                                onchange="resetarConfirmacaoQQ(); atualizarQQInline(this);" 
                                                onkeyup="if(event.key === 'Enter') { resetarConfirmacaoQQ(); atualizarQQInline(this); }"
                                                title="Editar valor">
-                                        
                                         <span class="small text-muted ms-1 fw-bold">QQ</span>
                                     </div>
-
-                                    <!-- 2. CENTRO: Botão de Confirmação -->
                                     ${btnHtml}
-
-                                    <!-- 3. LADO DIREITO: Porcentagem -->
                                     <span class="fw-bold text-primary" style="min-width: 50px; text-align: right;">( ${currentQQPercentage}% )</span>
                                 </div>
                             </td>
@@ -5856,7 +5910,6 @@
                     tbodyIntegral.innerHTML += rowRubrica;
                     totalGeralAnual += valorAnualRubrica;
 
-                    // Atualiza inputs hidden para envio ao backend
                     const elQtd = document.getElementById('qq_quantidade_final');
                     if(elQtd) elQtd.value = currentQQFormat;
                     
@@ -5871,17 +5924,16 @@
                     });
 
                 // =================================================================
-                // NOVO: 2. LÓGICA ESPECIAL PARA INCENTIVO FUNCIONAL (Editável, mas valor fixo)
+                // 2. LÓGICA ESPECIAL PARA INCENTIVO FUNCIONAL
                 // =================================================================
                 } else if (nomeRubrica === 'GRATIFICAÇÃO DE INCENTIVO FUNCIONAL') {
                     
-                    // A LÓGICA DE VALOR FINANCEIRO CONTINUA A MESMA (FIXA)
                     const valorFloat = parseFloat(valorCheio);
-                    const valorHoraRubrica = valorFloat / 200;
-                    const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
-                    const valorAnualRubricaFixed = valorMensalRubrica * 12;
+                    let valorHoraRubrica = valorFloat / 200;
+                    valorHoraRubrica = Math.round((valorHoraRubrica + Number.EPSILON) * 10000) / 10000;
+                    let valorMensalRubricaRaw = valorHoraRubrica * mediaGlobal;
+                    const valorAnualRubricaFixed = valorMensalRubricaRaw * 12;
 
-                    // Inicializa a porcentagem apenas na primeira vez
                     if (!incentivoInitialized) {
                         let percentualInicial = 0;
                         if (vencimentoLiquido > 0) percentualInicial = Math.round((valorFloat / vencimentoLiquido) * 100);
@@ -5889,31 +5941,16 @@
                         incentivoInitialized = true;
                     }
 
-                    // Define o botão de confirmação
-                    let btnHtml = '';
-                    if (isIncentivoConfirmed) {
-                        btnHtml = `
-                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled>
-                                <i class="bi bi-check-circle-fill me-1"></i> Confirmado
-                            </button>
-                        `;
-                    } else {
-                        btnHtml = `
-                            <button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorIncentivo()">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar
-                            </button>
-                        `;
-                    }
+                    let btnHtml = isIncentivoConfirmed 
+                        ? `<button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-success shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" disabled><i class="bi bi-check-circle-fill me-1"></i> Confirmado</button>`
+                        : `<button type="button" id="btn_acao_incentivo" class="btn btn-sm btn-warning shadow-sm mx-auto py-0" style="font-size: 0.75rem; height: 24px;" onclick="confirmarValorIncentivo()"><i class="bi bi-exclamation-triangle-fill me-1"></i> Confirmar</button>`;
 
                     const rowRubrica = `
                         <tr>
                             <td class="border-dark ps-3 py-1 align-middle">
                                 <div class="d-flex justify-content-between align-items-center w-100">
-                                    
                                     <span class="fw-bold text-uppercase" style="min-width: 180px;">${nomeRubrica}</span>
-                                    
                                     ${btnHtml}
-
                                     <div class="d-flex align-items-center justify-content-end" style="min-width: 80px;">
                                         <span class="fw-bold text-primary me-1">(</span>
                                         <input type="text" 
@@ -5924,9 +5961,12 @@
                                                onkeyup="if(event.key === 'Enter') { resetarConfirmacaoIncentivo(); atualizarIncentivoInline(this); }"
                                                title="Editar porcentagem">
                                         <span class="fw-bold text-primary ms-1">%)</span>
+                                        
+                                        <!-- NOVO: Botão de Excluir -->
+                                        <button type="button" class="btn btn-sm btn-outline-danger border-0 ms-2" onclick="removerRubricaDoBanco('${nomeRubrica}')" title="Excluir Rubrica">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                     </div>
-                                    
-                                    <!-- Flag oculta para validação no submit -->
                                     <input type="hidden" id="incentivo_confirmed_flag" value="${isIncentivoConfirmed ? '1' : '0'}">
                                 </div>
                             </td>
@@ -5947,20 +5987,34 @@
 
                 } else {
                     // =================================================================
-                    // 3. LÓGICA PADRÃO (OUTRAS RUBRICAS) - MANTIDA IGUAL
+                    // 3. LÓGICA PADRÃO (OUTRAS RUBRICAS - Inclui Formação Avançada)
                     // =================================================================
                     const valorFloat = parseFloat(valorCheio);
-                    const valorHoraRubrica = valorFloat / 200;
-                    const valorMensalRubrica = valorHoraRubrica * mediaGlobal;
-                    const valorAnualRubrica = valorMensalRubrica * 12;
+                    let valorHoraRubrica = valorFloat / 200;
+                    valorHoraRubrica = Math.round((valorHoraRubrica + Number.EPSILON) * 10000) / 10000;
+                    let valorMensalRubricaRaw = valorHoraRubrica * mediaGlobal;
+                    const valorAnualRubrica = valorMensalRubricaRaw * 12;
 
                     let percentual = 0;
                     if (base200h > 0) percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
 
+                    // NOVO: Verifica se é FORMAÇÃO AVANÇADA para adicionar o botão de excluir
+                    let btnExcluirHtml = "";
+                    if (nomeRubrica === 'GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA') {
+                        btnExcluirHtml = `
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 ms-2" onclick="removerRubricaDoBanco('${nomeRubrica}')" title="Excluir Rubrica">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        `;
+                    }
+
                     const descExtra = `
                         <div class="d-flex justify-content-between align-items-center w-100">
                             <span class="fw-bold text-uppercase">${nomeRubrica}</span>
-                            <span class="fw-bold text-primary">( ${percentual}% )</span>
+                            <div class="d-flex align-items-center">
+                                <span class="fw-bold text-primary">( ${percentual}% )</span>
+                                ${btnExcluirHtml}
+                            </div>
                         </div>
                     `;
 
@@ -6004,8 +6058,11 @@
             `;
         }
         setTxt('cell_valor_hora_aula', fmtHoraAula(horaAula));
+        
+        // Display uses the rounded `vencimentoMensal` (6464.04)
         setTxt('cell_vencimento_mensal', fmtPadrao(vencimentoMensal));
         setTxt('cell_vencimento_mensal_repete', fmtPadrao(vencimentoMensal));
+        
         setTxt('cell_salario_minimo', fmtPadrao(salMin));
         setTxt('cell_total_geral', fmtPadrao(totalGeralAnual));
         setTxt('cell_valor_mensal_final', fmtPadrao(mensalFinal));
@@ -6025,9 +6082,15 @@
             } catch (e) { console.error(e); }
         }
 
-        // --- VALIDAÇÃO FINAL ---
-        // Verifica se pode liberar o botão "Gerar Documento"
         verificarLiberacaoBotaoGerar();
+    }
+
+    // Função para excluir uma rubrica que veio do banco de dados
+    function removerRubricaDoBanco(nomeRubrica) {
+        if (cacheRubricas && cacheRubricas[nomeRubrica]) {
+            delete cacheRubricas[nomeRubrica]; // Remove do objeto
+            calcularTudoFinanceiro(); // Recalcula a tabela inteira sem a rubrica
+        }
     }
 
     // --- HELPERS ---

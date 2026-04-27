@@ -1,29 +1,76 @@
+"""Geração do relatório de ocorrências em PDF (ReportLab)."""
+
+from __future__ import annotations
+
+import logging
+import unicodedata
+from datetime import date, datetime
+from xml.sax.saxutils import escape
+import sys
 from io import BytesIO
+from pathlib import Path
 
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, portrait
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm, cm
-from reportlab.lib.enums import TA_CENTER
-from pypdf import PdfReader, PdfWriter
-from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from pypdf import PdfReader, PdfWriter
 
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, KeepTogether, CondPageBreak  
+logger = logging.getLogger(__name__)
 
 pdfmetrics.registerFont(TTFont("ComicSans", r"C:\Windows\Fonts\comic.ttf"))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", r"C:\Windows\Fonts\comicbd.ttf"))
 
-GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "outro"]
+GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "ferias", "outro"]
 GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
     "sem_remuneracao": "Licenças sem Remuneração",
+    "ferias": "Férias",
     "outro": "Outros",
 }
 
 FONTE = "Helvetica"
 FONTE_NEGRITO = "Helvetica-Bold"
+
+COLOR_FUNDO_INSS = colors.HexColor("#FFE0B2")
+
+
+def _logotipo_seduc_abs_path() -> str:
+    """Resolve o caminho absoluto da logo PNG no dev e no executavel PyInstaller."""
+    rel_path = Path("templates") / "relatorio_de_ocorrencias" / "imagens" / "seduc.png"
+    candidatos: list[Path] = []
+
+    if getattr(sys, "frozen", False):
+        meipass = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+        exe_dir = Path(sys.executable).resolve().parent
+        candidatos.extend(
+            [
+                meipass / "app" / rel_path,
+                meipass / rel_path,
+                exe_dir / "app" / rel_path,
+                exe_dir / rel_path,
+            ]
+        )
+    else:
+        app_dir = Path(__file__).resolve().parent.parent.parent
+        candidatos.extend(
+            [
+                app_dir / rel_path,
+                app_dir / "static" / "base" / "login" / "LogoSeduc.jpg",
+            ]
+        )
+
+    for caminho in candidatos:
+        if caminho.is_file():
+            return str(caminho)
+
+    return str(candidatos[0])
+
 
 styles = getSampleStyleSheet()
     
@@ -75,7 +122,7 @@ sub_style = ParagraphStyle(
         keepWithNext = True
     )
 
-def _texto(valor, justify="left"):
+def _texto(valor, justify="left", riscado=False):
     if valor is None:
         texto = "-"
     else:
@@ -87,7 +134,18 @@ def _texto(valor, justify="left"):
     else:
         style = celula_style
 
+    if riscado:
+        return Paragraph(f"<strike>{escape(texto)}</strike>", style)
     return Paragraph(texto, style)
+
+
+def _ocorrencia_invalidada(item: dict) -> bool:
+    v = item.get("data_de_invalidacao")
+    if v is None:
+        return False
+    if isinstance(v, str) and not str(v).strip():
+        return False
+    return True
 
 def _formatar_data_iso(data_iso):
     if not data_iso or not isinstance(data_iso, str):
@@ -96,6 +154,144 @@ def _formatar_data_iso(data_iso):
         ano, mes, dia = data_iso[:10].split("-")
         return f"{dia}/{mes}/{ano}"
     return data_iso
+
+
+def _parse_data_ocorrencia_bruta(valor) -> date | None:
+    if not valor:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor).strip()
+    if len(texto) >= 10 and texto[4] == "-" and texto[7] == "-":
+        try:
+            return date(int(texto[:4]), int(texto[5:7]), int(texto[8:10]))
+        except ValueError:
+            pass
+    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(texto[:19], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _normalizar_tipo_grupo_cargo(s: str | None) -> str:
+    if not s:
+        return ""
+    nfd = unicodedata.normalize("NFD", str(s).strip())
+    return "".join(c for c in nfd if unicodedata.category(c) != "Mn").lower()
+
+
+def _tipo_grupo_contrato_ou_comissao(tipo: str | None) -> bool:
+    t = _normalizar_tipo_grupo_cargo(tipo)
+    if not t:
+        return False
+    if "contrato temporario" in t:
+        return True
+    return "cargo" in t and "comissao" in t
+
+
+TIPO_OCORRENCIA_INSS = "Licença para Tratamento de Saúde"
+
+
+def _tipo_ocorrencia_eh_licenca_tratamento_saude(item: dict) -> bool:
+    raw = item.get("tipo_de_ocorrencia")
+    if raw is None:
+        return False
+    return _normalizar_tipo_grupo_cargo(str(raw)) == _normalizar_tipo_grupo_cargo(TIPO_OCORRENCIA_INSS)
+
+
+def _dias_corridos_inclusivos_ocorrencia(item: dict) -> int | None:
+    di = _parse_data_ocorrencia_bruta(item.get("data_de_inicio"))
+    df = _parse_data_ocorrencia_bruta(item.get("data_de_termino"))
+    if not di or not df or df < di:
+        return None
+    return (df - di).days + 1
+
+
+TIPO_LICENCA_PREMIO = "Licença-Prêmio"
+
+
+def _eh_licenca_premio(item: dict) -> bool:
+    raw = item.get("tipo_de_ocorrencia")
+    if raw is None:
+        return False
+    return _normalizar_tipo_grupo_cargo(str(raw)) == _normalizar_tipo_grupo_cargo(TIPO_LICENCA_PREMIO)
+
+
+def _particionar_com_remuneracao(itens: list) -> tuple[list, list]:
+    lp = [x for x in itens if _eh_licenca_premio(x)]
+    demais = [x for x in itens if not _eh_licenca_premio(x)]
+    return lp, demais
+
+
+def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: list) -> tuple[Table | None, bool]:
+    """Monta a tabela ReportLab de ocorrências. Retorna (tabela ou None, houve linha INSS)."""
+    if not itens:
+        return None, False
+
+    header_cells = [
+        "Tipo de ocorrência",
+        "Dias",
+        "Data transação",
+        "Data início",
+        "Data termino",
+        "Data invalidação",
+        "Dados invalidação",
+    ]
+    table_data = [header_cells]
+    linhas_destaque: list[int] = []
+    possui_linha_inss_local = False
+    for item in itens:
+        dias_val = _dias_corridos_inclusivos_ocorrencia(item)
+        dias_txt = "-" if dias_val is None else str(dias_val)
+        invalidada = _ocorrencia_invalidada(item)
+        if _linha_destaca_inss(cabecalho, item):
+            possui_linha_inss_local = True
+            linhas_destaque.append(len(table_data))
+        table_data.append(
+            [
+                _texto(item.get("tipo_de_ocorrencia"), riscado=invalidada),
+                _texto(dias_txt, "center", invalidada),
+                _texto(_formatar_data_iso(item.get("data_da_transacao")), "center", invalidada),
+                _texto(_formatar_data_iso(item.get("data_de_inicio")), "center", invalidada),
+                _texto(_formatar_data_iso(item.get("data_de_termino")), "center", invalidada),
+                _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center", invalidada),
+                _texto(item.get("dados_da_invalidacao"), "center", invalidada),
+            ]
+        )
+
+    table_cmds = [
+        ("ALIGN", (1, 0), (5, 0), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.gray),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightblue),
+        ("FONTNAME", (0, 0), (-1, 0), FONTE_NEGRITO),
+        ("FONTSIZE", (0, 0), (-1, 0), 7),
+        ("FONTNAME", (0, 1), (-1, -1), FONTE),
+        ("FONTSIZE", (0, 1), (-1, -1), 7),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]
+    for r in linhas_destaque:
+        table_cmds.append(("BACKGROUND", (0, r), (-1, r), COLOR_FUNDO_INSS))
+
+    table = Table(table_data, repeatRows=1, colWidths=col_widths)
+    table.setStyle(TableStyle(table_cmds))
+    return table, possui_linha_inss_local
+
+
+def _linha_destaca_inss(cabecalho: dict, item: dict) -> bool:
+    if not _tipo_ocorrencia_eh_licenca_tratamento_saude(item):
+        return False
+    dias = _dias_corridos_inclusivos_ocorrencia(item)
+    if dias is None or dias <= 15:
+        return False
+    return _tipo_grupo_contrato_ou_comissao(cabecalho.get("tipo_grupo_cargo"))
 
 
 def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, mensagem_ocorrencias=None):
@@ -116,10 +312,11 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
 
     cabecalho_data = [
         ["Servidor:", _texto(cabecalho.get("nome_servidor")), "CPF:", _texto(cabecalho.get("cpf"))],
-        ["Sexo:", _texto(cabecalho.get("sexo")),"Vinculo:", _texto(cabecalho.get("numero_vinculo"))],
-        ["Cargo:", _texto(cabecalho.get("cargo")), "Data de inicio:", _texto(cabecalho.get("data_inicio"))], 
-        ["Função:", _texto(cabecalho.get("funcao")), "Idade:", _texto(cabecalho.get("idade"))],
-        ["Lotação:", _texto(cabecalho.get("lotacao")), "Tempo de serviço:", _texto(cabecalho.get("tempo_de_servico"))],
+        ["Cargo:", _texto(cabecalho.get("cargo")),"Sexo:", _texto(cabecalho.get("sexo"))],
+        ["Idade:", _texto(cabecalho.get("idade")), "Data de inicio:", _texto(cabecalho.get("data_inicio"))],
+        ["Lotação:", _texto(cabecalho.get("lotacao")), "Início da função:", _texto(cabecalho.get("data_inicio_funcao"))],
+        ["Vínculo:", _texto(cabecalho.get("numero_vinculo")), "Tempo de serviço:", _texto(cabecalho.get("tempo_de_servico")),],
+        ["Função:", _texto(cabecalho.get("funcao")),  "Tempo na função:", _texto(cabecalho.get("tempo_na_funcao"))],
     ]
 
     cabecalho_table = Table(cabecalho_data, colWidths=[15 * mm, 112 * mm, 28 * mm, 30 * mm])
@@ -156,71 +353,57 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         story.append(Spacer(1, 3 * mm))
         story.append(_texto(mensagem_ocorrencias, "center"))
 
-    headers = [
-        "Tipo de ocorrência",
-        "Data transação",
-        "Data termino",
-        "Data início",
-        "Data invalidação",
-        "Dados invalidação",
-    ]
+    col_widths = [ 82 * mm, 8 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
 
-    col_widths = [ 80 * mm, 20 * mm, 18 * mm, 18 * mm, 24 * mm, 24 * mm]
+    possui_linha_inss = False
 
     for grupo in GRUPOS_ORDEM:
         itens = ocorrencias_por_grupo.get(grupo) or []
         if not itens:
             continue
 
-        # story.append(Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style))
-        # story.append(Spacer(1, 2 * mm))
-
-        table_data = [headers]
-        for item in itens:
-            table_data.append(
-                [
-                    _texto(item.get("tipo_de_ocorrencia")),
-                    _texto(_formatar_data_iso(item.get("data_da_transacao")), "center"),
-                    _texto(_formatar_data_iso(item.get("data_de_termino")), "center"),
-                    _texto(_formatar_data_iso(item.get("data_de_inicio")), "center"),
-                    _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center"),
-                    _texto(item.get("dados_da_invalidacao"), "center"),
-                ]
-            )
-
-        table = Table(table_data, repeatRows=1, colWidths=col_widths)
-        table.setStyle(
-            TableStyle(
-                [
-                    # cabeçalhos específicos centralizados (linha 0)
-                    ("ALIGN", (1, 0), (4, 0), "CENTER"),
-                    ("GRID", (0, 0), (-1, -1), 0.25, colors.gray),
-                    ("BACKGROUND", (0, 0), (-1, 0),  colors.lightblue),
-                    ("FONTNAME", (0, 0), (-1, 0), FONTE_NEGRITO),
-                    ("FONTSIZE", (0, 0), (-1, 0), 7),
-                    ("FONTNAME", (0, 1), (-1, -1), FONTE),
-                    ("FONTSIZE", (0, 1), (-1, -1), 7),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 2),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                    ("TOPPADDING", (0, 0), (-1, -1), 2),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-                    
-                ]
-            )
-        )
-
-        bloco_secao = [
-            Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style),
-            # Spacer(1, 2 * mm),
-            table
-        ]
-
         story.append(CondPageBreak(15 * mm))
 
-        # story.append(KeepTogether(bloco_secao))  # Para o titulo ficar junto com a tabela (from reportlab.platypus)
+        if grupo == "com_remuneracao":
+            lp, demais = _particionar_com_remuneracao(itens)
+            story.append(Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style))
+            for subtitle, subitens in (
+                (None, demais),
+                ("Licença-Prêmio", lp),
+            ):
+                if not subitens:
+                    continue
+                table, pinss = _montar_tabela_ocorrencias_grupo(cabecalho, subitens, col_widths)
+                if table is None:
+                    continue
+                possui_linha_inss = possui_linha_inss or pinss
+                if subtitle:
+                    story.append(Paragraph(subtitle, sub_style))
+                story.append(table)
+                story.append(Spacer(1, 4 * mm))
+            continue
+
+        table, pinss = _montar_tabela_ocorrencias_grupo(cabecalho, itens, col_widths)
+        if table is None:
+            continue
+        possui_linha_inss = possui_linha_inss or pinss
+        bloco_secao = [
+            Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style),
+            table,
+        ]
         story.extend(bloco_secao)
         story.append(Spacer(1, 4 * mm))
+
+    if possui_linha_inss:
+        story.append(
+            Paragraph(
+                "Legenda: Tratamentos de Saúde, em vínculos de "
+                "contrato temporário ou cargo em comissão, com mais de 15 dias (a partir do 16.º dia)"
+                "a partir do 16.º dia o pagamento é feito pelo INSS.",
+                celula_style,
+            )
+        )
+        story.append(Spacer(1, 3 * mm))
 
     def desenhar_rodape_e_logo(canvas, doc):
         canvas.saveState()
@@ -235,20 +418,23 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         canvas.drawString(doc.leftMargin, 9 * mm, "Portal SGDP")
         canvas.drawCentredString(doc.pagesize[0] / 2, 9 * mm, f"Relatório de Ocorrências - {cabecalho.get('gerado_em') or '-'}")
 
-        # --- Logo no canto inferior direito ---
-        logo_path = r"app\templates\base\login\LogoSeduc.jpg"
+        # --- Logo no canto superior direito ---
+        logo_path = _logotipo_seduc_abs_path()
         largura_logo = 28 * 2 * mm
         altura_logo = 12 * 2 * mm
         x = doc.pagesize[0] - doc.rightMargin - largura_logo
         y = doc.pagesize[1] - doc.topMargin + 2 * mm
-        canvas.drawImage(
-            logo_path,
-            x, y,
-            width=largura_logo,
-            height=altura_logo,
-            preserveAspectRatio=True,
-            mask="auto",
-        )
+        if Path(logo_path).is_file():
+            canvas.drawImage(
+                logo_path,
+                x, y,
+                width=largura_logo,
+                height=altura_logo,
+                preserveAspectRatio=True,
+                mask="auto",
+            )
+        else:
+            logger.warning("Logo do PDF nao encontrada em: %s", logo_path)
         canvas.restoreState()
 
     doc.build(story,

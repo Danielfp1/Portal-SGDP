@@ -523,8 +523,13 @@ def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, l
             27: 36.0,
             28: 37.33,
             29: 38.67,
-            30: 40.0
+            30: 40.0,
+            40: 40.0
         }
+
+        CURSOS_TECNICOS = ['Administração de Empresas', 'Marketing', 'Informática', 'Contabilidade', 'Agronomia', 'Veterinária']
+
+        TRADUTORES = ['Tradutor de Língua Estrangeira – Francês', 'Tradutor de Língua Estrangeira – Espanhol']
 
         # Busca as datas que vão compor o corpo do texto
         publicacao = datetime.now().date().strftime("%d/%m/%Y")
@@ -619,13 +624,101 @@ def publica_convocacao_emergencial_especifico(disciplina: str, municipio: str, l
         # Busca o arquivo HTML do Corpo do texto da convocação dos aptos/inaptos
         with open(r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\templates-wordpress\COMUNICADO_EMERGENCIAL.html", "r", encoding="utf-8") as f:
             html_content = f.read()
+        
+        # Faz a montagem do modelo de acordo com a disciplina
+        if disciplina in CURSOS_TECNICOS:
+            primeiro_paragrafo = '''<p style="text-align: justify">
+                O Governo do Estado de Goiás, através da Secretaria de Estado da Educação, 
+                diante da inexistência de Processo Seletivo Simplificado vigente no âmbito 
+                desta Pasta e considerando a existência de déficits de professores nas unidades 
+                escolares pertencentes ao <strong>município de @municipio@</strong>, jurisdicionado à Coordenação
+                Regional de Educação de <strong>@regional@</strong>, informa que está recebendo currículos, 
+                para seleção e contratação temporária com natureza emergencial para atender aos 
+                interesses da Administração: <strong>01 (um) professor com formação em @disciplina@ 
+                para cumprir jornada de trabalho semanal de @carga_horaria_aulas@ aulas no(s) turno(s) @turno@ no @lotacao@</strong>
+                visando afastar eventuais prejuízos educacionais e/ou pedagógicos aos estudantes da Rede Estadual 
+                de Educação de Goiás.
+                </p>
+            '''
+
+            segundo_paragrafo = '''
+                <p style="text-align: justify">
+                A presente convocação justifica-se devido a @motivo@ pelo período de, aproximadamente, <strong>@qtd_meses@ meses</strong>.
+                </p>
+            '''
+        elif disciplina in TRADUTORES:
+            primeiro_paragrafo = '''<p style="text-align: justify">O Governo do Estado de Goiás, através da Secretaria de Estado da Educação, 
+                diante da inexistência de Processo Seletivo Simplificado vigente no âmbito 
+                desta Pasta e considerando a existência de déficits de professores nas unidades 
+                escolares pertencentes ao <strong>município de @municipio@</strong>, jurisdicionado à Coordenação
+                Regional de Educação de <strong>@regional@</strong>, informa que está recebendo currículos, 
+                para seleção e contratação temporária com natureza emergencial para atender aos 
+                interesses da Administração: <strong>01 (um) professor @disciplina@, preferencialmente graduado na área, 
+                para cumprir jornada de trabalho semanal de @carga_horaria@ horas no(s) turno(s) @turno@ no @lotacao@</strong>
+                visando afastar eventuais prejuízos educacionais e/ou pedagógicos aos estudantes da Rede Estadual 
+                de Educação de Goiás.
+                </p>
+            '''
+
+            segundo_paragrafo = '''
+                <p style="text-align: justify">
+                A presente convocação justifica-se por déficit causado pela efetivação de matrícula de estudante estrangeiro na unidade escolar.
+                </p>
+            '''
+
+        elif disciplina == 'Intérprete de Libras':
+            primeiro_paragrafo = '''<p style="text-align: justify">
+                O Governo do Estado de Goiás, através da Secretaria de Estado da Educação, 
+                diante da inexistência de Processo Seletivo Simplificado vigente no âmbito 
+                desta Pasta e considerando a existência de déficits de professores nas unidades 
+                escolares pertencentes ao <strong>município de @municipio@</strong>, jurisdicionado à Coordenação
+                Regional de Educação de <strong>@regional@</strong>, informa que está recebendo currículos, 
+                para seleção e contratação temporária com natureza emergencial para atender aos 
+                interesses da Administração: 01 (um) professor, portador de Diploma de Graduação Bacharel em Libras; 
+                ou Letras: Tradução e interpretação em Libras/Português; ou em Cursos Específicos na área, ministrados por 
+                instituições reconhecidas pelo MEC, com aprovação no Exame de Proficiência para o Ensino de LIBRAS do MEC 
+                (PROLIBRAS) ou avaliação do CAS/Goiânia, ou credenciadas por uma Secretaria de Educação, 
+                <strong>para exercer a função 099 (Intérprete de Língua Brasileira de Sinais - LIBRAS)</strong> 
+                e cumprir jornada de trabalho semanal de @carga_horaria@ horas semanais, no(s) turno(s) @turno@ no @lotacao@
+                visando afastar eventuais prejuízos educacionais e/ou pedagógicos aos estudantes da Rede Estadual 
+                de Educação de Goiás.
+                </p>
+            '''
+
+            segundo_paragrafo = '''<p style="text-align: justify">
+                A presente convocação justifica-se por déficit causado pela efetivação de matrícula na unidade escolar de estudante com deficiência auditiva.
+                </p>
+            '''
+        else:
+            primeiro_paragrafo = '''<p style="text-align: justify">
+                O Governo do Estado de Goiás, através da Secretaria de Estado da Educação, 
+                diante da inexistência de Processo Seletivo Simplificado vigente no âmbito 
+                desta Pasta e considerando a existência de déficits de professores nas unidades 
+                escolares pertencentes ao <strong>município de @municipio@</strong>, jurisdicionado à Coordenação
+                Regional de Educação de <strong>@regional@</strong>, informa que está recebendo currículos, 
+                para seleção e contratação temporária com natureza emergencial para atender aos 
+                interesses da Administração: <strong>01 (um) professor para ministrar @carga_horaria_aulas@ 
+                aulas (@carga_horaria@ horas) semanais de @disciplina@ e disciplinas afins, no(s) turno(s) @turno@ no @lotacao@</strong>
+                visando afastar eventuais prejuízos educacionais e/ou pedagógicos aos estudantes da Rede Estadual 
+                de Educação de Goiás.
+                </p>
+            '''
+
+            segundo_paragrafo = '''
+                <p style="text-align: justify">
+                A presente convocação justifica-se devido a @motivo@ pelo período de, aproximadamente, <strong>@qtd_meses@ meses</strong>.
+                </p>
+            '''
+
+        html_content = html_content.replace("PRIMEIRO PARAGRAFO", primeiro_paragrafo)
+        html_content = html_content.replace("SEGUNDO PARAGRAFO", segundo_paragrafo)
         html_content = html_content.replace("@carga_horaria_aulas@", str(carga_horaria))
         html_content = html_content.replace("@carga_horaria@", str(ch_dict[int(carga_horaria)]))
         html_content = html_content.replace("@turno@", turno)
         
         # Caso seja déficit remove a frase contendo o tempo
-        if motivo == "Déficit": 
-            html_content = html_content.replace(" pelo período de, aproximadamente, @qtd_meses@ meses", "")
+        if motivo == "Déficit":
+            html_content = html_content.replace(" pelo período de, aproximadamente, <strong>@qtd_meses@ meses</strong>", "")
 
         # Faz a troca dos placeholders
         html_content = html_content.replace("@motivo@", motivo)

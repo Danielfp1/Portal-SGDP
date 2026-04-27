@@ -39,9 +39,10 @@ def buscar_dados_do_servidor_api(cpf) :
                     "data_fim": null,
                     "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
                     "cre": "CENTRALIZADA",
-                    "funcao": "SUPERINTENDENTE",
                     "nome_cargo": "Professor - IV",
-                    "tempo_de_servico": "22 anos e 1 meses"
+                    "tipo_grupo_cargo": "Cargo Efetivo",
+                    "data_inicio_funcao": "2018-03-01",
+                    "funcao": "SUPERINTENDENTE",
                 }
             ]
         }

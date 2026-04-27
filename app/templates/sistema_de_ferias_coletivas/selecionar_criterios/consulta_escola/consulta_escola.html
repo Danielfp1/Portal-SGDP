@@ -1,5 +1,6 @@
 {% extends 'base/template/template.html' %}
 {% set status_list=['PENDENTE CRE','REANÁLISE','ANALISADO'] %}
+{% set anos=['2025','2026'] %}
 
 {% block content %}
 
@@ -12,6 +13,11 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page') }}" method="GET">
+        <select class="btn border text-start" style="width: 80px;" name="ano">
+            {% for s in anos %}
+                <option {% if ano == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
         <select class="btn border text-start" style="width: 200px;" name="status">
             {% for s in status_list %}
                 <option {% if status == s %}selected{% endif %}>{{ s }}</option>
@@ -58,7 +64,7 @@
                     </td>
                     <td class="align-middle text-center py-0 ">{{ item.status }}</td>
                     <td class="align-middle text-center py-0 ">
-                        {% if not item.status == "ANALISADO" %}
+                        {% if not item.status == "ANALISADO"%}
                             <span class="badge bg-primary">PENDENTE</span>
                         {% else %}
                             {% if item.analise_final == True %}
@@ -69,16 +75,13 @@
                         {% endif %}
                     </td>
                     <td class="align-middle text-center py-0">
-                        <button class="text-decoration-none btn btn-primary px-3 py-0" style="height: 28px;" title="Visualizar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_vinculo_page', vinculo_id=item.vinculo_id, page=page, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}'">
-                            <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/olho.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
-                        </button>
-                        {% if item.status == "ANALISADO" %}
-                            <button class="text-decoration-none btn btn-warning px-3 py-0" style="height: 28px;" title="Retornar" data-bs-toggle="modal" data-bs-target="#modalRetornarFerias" onclick="abrirModalRetornarFerias('{{ item.vinculo_id }}', '{{ item.nome }}')">
-                                <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/arrow.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
+                        {% if item.status == "PENDENTE CRE" %}
+                            <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=item.vinculo_id, page=page-1, query=query, ano=ano, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio, voltar_href='consulta_ferias_escola_page') }}'">
+                                <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                             </button>
                         {% else %}
-                            <button class="text-decoration-none btn btn-secondary px-3 py-0" style="height: 28px;" disabled>
-                                <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_criterios/consulta_escola/arrow.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
+                            <button class="text-decoration-none btn btn-secondary px-3 py-0" style="height: 28px;" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_page', vinculo_id=item.vinculo_id, ano=ano, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}'" disabled>
+                                <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                             </button>
                         {% endif %}
                     </td>
@@ -99,10 +102,10 @@
     <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
             <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page', status=status, page=page-1, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page', status=status, page=page-1, ano=ano, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
             </li>
             <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page', status=status, page=page+1, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}">Próxima página &raquo;</a>
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.consulta_ferias_escola_page', status=status, page=page+1, ano=ano, query=query, escola_id=escola_id, municipio_id=municipio_id, escola=escola, municipio=municipio) }}">Próxima página &raquo;</a>
             </li>
         </ul>
     </nav>

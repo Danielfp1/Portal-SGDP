@@ -8,28 +8,88 @@
 
         const emptyEl = document.getElementById('ocorrencias-empty');
         const gruposContainer = document.getElementById('ocorrencias-grupos');
+        const legendaInssEl = document.getElementById('ocorrencias-legenda-inss');
         const countEl = document.getElementById('ocorrencias-selecionadas-count');
+
+        let ultimaListaOcorrencias = [];
 
         const grupos = {
             com_remuneracao: {
                 container: document.querySelector('[data-grupo="com_remuneracao"]'),
-                tbody: document.getElementById('ocorrencias-com-remuneracao'),
                 master: document.getElementById('grupo-com-remuneracao'),
+                tbodies: {
+                    licenca_premio: document.getElementById('ocorrencias-com-remuneracao-licenca-premio'),
+                    demais: document.getElementById('ocorrencias-com-remuneracao-demais'),
+                },
+                subsecoes: {
+                    licenca_premio: document.querySelector('[data-subsecao-remunerados="licenca-premio"]'),
+                    demais: document.querySelector('[data-subsecao-remunerados="demais"]'),
+                },
             },
             sem_remuneracao: {
                 container: document.querySelector('[data-grupo="sem_remuneracao"]'),
                 tbody: document.getElementById('ocorrencias-sem-remuneracao'),
                 master: document.getElementById('grupo-sem-remuneracao'),
             },
-            averbacao: {
-                container: document.querySelector('[data-grupo="averbacao"]'),
-                tbody: document.getElementById('ocorrencias-averbacao'),
-                master: document.getElementById('grupo-averbacao'),
+            ferias: {
+                container: document.querySelector('[data-grupo="ferias"]'),
+                tbody: document.getElementById('ocorrencias-ferias'),
+                master: document.getElementById('grupo-ferias'),
+            },
+            outros: {
+                container: document.querySelector('[data-grupo="outros"]'),
+                tbody: document.getElementById('ocorrencias-outros'),
+                master: document.getElementById('grupo-outros'),
             },
         };
 
         if (!btnRelatorio || !selectVinculo || !modalEl || !emptyEl || !gruposContainer || !countEl || !selecionarTodosEl) {
             return;
+        }
+
+        async function blobPareceSerPdf(blob) {
+            if (blob.type && blob.type.toLowerCase().includes('pdf')) return true;
+            if (!blob || blob.size < 4) return false;
+            const buf = await blob.slice(0, 5).arrayBuffer();
+            const a = new Uint8Array(buf);
+            return a[0] === 0x25 && a[1] === 0x50 && a[2] === 0x44 && a[3] === 0x46;
+        }
+
+        function extrairMensagensFlashDoHtml(htmlString) {
+            if (!htmlString || typeof htmlString !== 'string') return [];
+            try {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(htmlString, 'text/html');
+                var nodes = doc.querySelectorAll('.flash-modal-auto .modal-body');
+                var out = [];
+                for (var i = 0; i < nodes.length; i++) {
+                    var t = nodes[i].textContent ? nodes[i].textContent.trim() : '';
+                    if (t) out.push(t);
+                }
+                return out;
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function relatorioPdfAlertaParaCorpoHtml(text, responseMeta, fallbackMsg) {
+            var msgs = extrairMensagensFlashDoHtml(text);
+            if (msgs.length > 0) {
+                return 'O servidor informou:\n\n' + msgs.join('\n\n');
+            }
+            if (responseMeta && responseMeta.redirected && responseMeta.responseUrl
+                && String(responseMeta.responseUrl).indexOf('/home') !== -1) {
+                return 'A solicitação foi redirecionada para a página inicial. Verifique o acesso à pasta Z:\\SUPGDP, a rede corporativa e as permissões no sistema.';
+            }
+            return fallbackMsg;
+        }
+
+        function formatarDataYYYYMMDD(data) {
+            const d = data instanceof Date ? data : new Date();
+            const ano = d.getFullYear();
+            const mes = String(d.getMonth() + 1).padStart(2, '0');
+            const dia = String(d.getDate()).padStart(2, '0');
+            return `${ano}${mes}${dia}`;
         }
 
         function formatarDataIso(data) {
@@ -53,15 +113,80 @@
             return texto ? texto : '-';
         }
 
+        function parseDataIsoLocalOcorrencia(valor) {
+            const s = String(valor || '').trim().slice(0, 10);
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+            if (!m) return null;
+            const y = Number(m[1]);
+            const mo = Number(m[2]) - 1;
+            const d = Number(m[3]);
+            return new Date(y, mo, d);
+        }
+
+        function diasCorridosInclusivos(inicioIso, fimIso) {
+            const a = parseDataIsoLocalOcorrencia(inicioIso);
+            const b = parseDataIsoLocalOcorrencia(fimIso);
+            if (!a || !b || b < a) return null;
+            const ms = 86400000;
+            return Math.round((b.getTime() - a.getTime()) / ms) + 1;
+        }
+
+        function normalizarTipoGrupoCargo(str) {
+            if (!str) return '';
+            return String(str)
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function tipoGrupoEhContratoOuComissao(tipoGrupoCargo) {
+            const t = normalizarTipoGrupoCargo(tipoGrupoCargo);
+            if (!t) return false;
+            if (t.indexOf('contrato temporario') !== -1) return true;
+            if (t.indexOf('cargo') !== -1 && t.indexOf('comissao') !== -1) return true;
+            return false;
+        }
+
+        const TIPO_OCORRENCIA_INSS = 'Licença para Tratamento de Saúde';
+        const TIPO_LICENCA_PREMIO = 'Licença-Prêmio';
+
+        function ehLicencaPremio(ocorrencia) {
+            return normalizarTipoGrupoCargo(ocorrencia?.tipo_de_ocorrencia || '') ===
+                normalizarTipoGrupoCargo(TIPO_LICENCA_PREMIO);
+        }
+
+        function tipoOcorrenciaEhLicencaTratamentoSaude(tipoOcorrencia) {
+            return normalizarTipoGrupoCargo(tipoOcorrencia) === normalizarTipoGrupoCargo(TIPO_OCORRENCIA_INSS);
+        }
+
+        function deveDestacarInss(tipoGrupoCargo, numDias, tipoOcorrencia) {
+            if (!tipoOcorrenciaEhLicencaTratamentoSaude(tipoOcorrencia)) return false;
+            if (numDias === null || numDias === undefined || !Number.isFinite(numDias)) return false;
+            return tipoGrupoEhContratoOuComissao(tipoGrupoCargo) && numDias > 15;
+        }
+
         function limparGrupos() {
             Object.values(grupos).forEach(function(grupo) {
-                if (grupo.tbody) grupo.tbody.innerHTML = '';
+                if (grupo.tbodies) {
+                    Object.values(grupo.tbodies).forEach(function(tb) {
+                        if (tb) tb.innerHTML = '';
+                    });
+                } else if (grupo.tbody) {
+                    grupo.tbody.innerHTML = '';
+                }
+                if (grupo.subsecoes) {
+                    Object.values(grupo.subsecoes).forEach(function(el) {
+                        if (el) el.classList.add('d-none');
+                    });
+                }
                 if (grupo.container) grupo.container.classList.add('d-none');
                 if (grupo.master) {
                     grupo.master.checked = false;
                     grupo.master.indeterminate = false;
                 }
             });
+            if (legendaInssEl) legendaInssEl.classList.add('d-none');
             selecionarTodosEl.checked = false;
             selecionarTodosEl.indeterminate = false;
             countEl.textContent = 'Selecionadas: 0';
@@ -85,7 +210,16 @@
 
         function getCheckboxesGrupo(grupoKey) {
             const grupo = grupos[grupoKey];
-            if (!grupo || !grupo.tbody) return [];
+            if (!grupo) return [];
+            if (grupo.tbodies) {
+                const out = [];
+                Object.values(grupo.tbodies).forEach(function(tb) {
+                    if (!tb) return;
+                    out.push.apply(out, Array.from(tb.querySelectorAll('input[type="checkbox"][data-ocorrencia]')));
+                });
+                return out;
+            }
+            if (!grupo.tbody) return [];
             return Array.from(grupo.tbody.querySelectorAll('input[type="checkbox"][data-ocorrencia]'));
         }
 
@@ -157,13 +291,21 @@
             const identificador = formatarTexto(ocorrencia?.identificador);
             const rubrica = formatarTexto(ocorrencia?.rubrica);
             const tipo = formatarTexto(ocorrencia?.tipo_de_ocorrencia);
-            const grupoOcorrencia = formatarTexto(ocorrencia?.grupo_de_ocorrencia);
             const dataTransacao = formatarDataBr(ocorrencia?.data_da_transacao);
             const dataTermino = formatarDataBr(ocorrencia?.data_de_termino);
             const dataInicio = formatarDataBr(ocorrencia?.data_de_inicio);
             const dataInvalidacao = formatarDataBr(ocorrencia?.data_de_invalidacao);
             const dadosInvalidacao = formatarTexto(ocorrencia?.dados_da_invalidacao);
             const possuiInvalidacao = !!ocorrencia?.data_de_invalidacao;
+
+            const numDias = diasCorridosInclusivos(ocorrencia?.data_de_inicio, ocorrencia?.data_de_termino);
+            const textoDias = numDias === null ? '-' : String(numDias);
+            const tipoGrupoCargo =
+                (window.relatorioOcorrenciasVinculo && window.relatorioOcorrenciasVinculo.tipo_grupo_cargo) ||
+                '';
+            if (deveDestacarInss(tipoGrupoCargo, numDias, ocorrencia?.tipo_de_ocorrencia)) {
+                tr.classList.add('ocorrencia-inss-limite');
+            }
 
             if (possuiInvalidacao) {
                 tr.classList.add('text-decoration-line-through');
@@ -182,10 +324,10 @@
             <td class="col-identificador">${identificador}</td>
             <td class="col-rubrica">${rubrica}</td>
             <td>${tipo}</td>
-            <td>${grupoOcorrencia}</td>
+            <td class="col-dias">${textoDias}</td>
             <td class="col-data">${dataTransacao}</td>
-            <td class="col-data">${dataTermino}</td>
             <td class="col-data">${dataInicio}</td>
+            <td class="col-data">${dataTermino}</td>
             <td class="col-data">${dataInvalidacao}</td>
             <td>${dadosInvalidacao}</td>
           `;
@@ -202,22 +344,43 @@
             limparGrupos();
 
             if (!Array.isArray(lista) || !lista.length) {
+                ultimaListaOcorrencias = [];
                 emptyEl.classList.remove('d-none');
                 gruposContainer.classList.add('d-none');
+                if (legendaInssEl) legendaInssEl.classList.add('d-none');
                 setEstadoMastersListaVazia(true);
                 return;
             }
+
+            ultimaListaOcorrencias = lista;
+
+            const mostrarInvalidadasEl = document.getElementById('ocorrencias-mostrar-invalidadas');
+            const mostrarInvalidadas = !!(mostrarInvalidadasEl && mostrarInvalidadasEl.checked);
 
             let possuiItensRenderizados = false;
             emptyEl.classList.add('d-none');
             gruposContainer.classList.remove('d-none');
 
             lista.forEach(function(ocorrencia) {
+                if (!mostrarInvalidadas && ocorrencia?.data_de_invalidacao) return;
+
                 const grupoKey = ocorrencia?.tipo_de_ocorrencia_grupo;
                 const grupo = grupos[grupoKey];
-                if (!grupo || !grupo.tbody || !grupo.container) return;
+                if (!grupo || !grupo.container) return;
 
-                grupo.tbody.appendChild(criarLinhaOcorrencia(ocorrencia, grupoKey));
+                let targetTbody = null;
+                if (grupo.tbodies) {
+                    targetTbody = ehLicencaPremio(ocorrencia) ? grupo.tbodies.licenca_premio : grupo.tbodies.demais;
+                } else {
+                    targetTbody = grupo.tbody;
+                }
+                if (!targetTbody) return;
+
+                targetTbody.appendChild(criarLinhaOcorrencia(ocorrencia, grupoKey));
+                if (grupo.subsecoes) {
+                    const sk = ehLicencaPremio(ocorrencia) ? 'licenca_premio' : 'demais';
+                    if (grupo.subsecoes[sk]) grupo.subsecoes[sk].classList.remove('d-none');
+                }
                 grupo.container.classList.remove('d-none');
                 possuiItensRenderizados = true;
             });
@@ -225,8 +388,14 @@
             if (!possuiItensRenderizados) {
                 emptyEl.classList.remove('d-none');
                 gruposContainer.classList.add('d-none');
+                if (legendaInssEl) legendaInssEl.classList.add('d-none');
                 setEstadoMastersListaVazia(true);
                 return;
+            }
+
+            if (legendaInssEl) {
+                const possuiLinhaInss = !!gruposContainer.querySelector('tr.ocorrencia-inss-limite');
+                legendaInssEl.classList.toggle('d-none', !possuiLinhaInss);
             }
 
             setEstadoMastersListaVazia(false);
@@ -237,6 +406,15 @@
             if (window.bootstrap && window.bootstrap.Modal) {
                 window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
+        }
+
+        const mostrarInvalidadasEl = document.getElementById('ocorrencias-mostrar-invalidadas');
+        if (mostrarInvalidadasEl) {
+            mostrarInvalidadasEl.addEventListener('change', function() {
+                if (ultimaListaOcorrencias.length) {
+                    renderizarOcorrencias(ultimaListaOcorrencias);
+                }
+            });
         }
 
         selecionarTodosEl.addEventListener('change', function() {
@@ -306,20 +484,15 @@
                         body: JSON.stringify(payload),
                         credentials: 'same-origin',
                     });
-                    const ct = (response.headers.get('content-type') || '').toLowerCase();
 
-                    if (response.ok && ct.includes('application/pdf')) {
-                        const blob = await response.blob();
-                        const objectUrl = URL.createObjectURL(blob);
-                        const win = window.open(objectUrl, '_blank');
-                        if (!win) {
-                            alert('O navegador bloqueou o pop-up. Permita pop-ups para visualizar o PDF.');
-                        }
-                        setTimeout(function() {
-                            URL.revokeObjectURL(objectUrl);
-                        }, 60000);
-                        return;
-                    }
+                    const responseMeta = {
+                        responseUrl: response.url,
+                        redirected: response.redirected,
+                        status: response.status,
+                        ok: response.ok,
+                    };
+
+                    const ct = (response.headers.get('content-type') || '').toLowerCase();
 
                     if (!response.ok) {
                         const text = await response.text();
@@ -327,15 +500,26 @@
                         try {
                             const errJson = JSON.parse(text);
                             if (errJson && errJson.message) errMsg = errJson.message;
-                        } catch (e) {
-                            if (text && text.trim()) errMsg = text.trim().slice(0, 500);
+                        } catch (e2) {
+                            errMsg = relatorioPdfAlertaParaCorpoHtml(text, responseMeta, (text && text.trim()) ? text.trim().slice(0, 500) : errMsg);
                         }
                         alert(errMsg);
                         return;
                     }
 
-                    await response.text();
-                    alert('Resposta inesperada do servidor ao gerar o relatório.');
+                    const blob = await response.blob();
+                    const ehPdf = ct.includes('application/pdf')
+                        || (blob.type && blob.type.toLowerCase().includes('pdf'))
+                        || await blobPareceSerPdf(blob);
+                    if (ehPdf) {
+                        const vid = String(vinculoId || '').replace(/\D/g, '') || '0';
+                        const nomePdf = 'relatorio_' + vid + '_' + formatarDataYYYYMMDD(new Date()) + '.pdf';
+                        window.relatorioAbrirPdfNoModal(blob, nomePdf);
+                        return;
+                    }
+
+                    const textInesperado = await blob.text();
+                    alert(relatorioPdfAlertaParaCorpoHtml(textInesperado, responseMeta, 'Resposta inesperada do servidor ao gerar o relatório.'));
                 } catch (e) {
                     alert('Erro de rede ao gerar o relatório.');
                 } finally {

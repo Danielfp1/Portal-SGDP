@@ -1434,7 +1434,6 @@ def inserir_ocorrencias_lote():
         payload_busca = {
             'mes': int(mes) if mes else None,
             'ano': int(ano) if ano else None,
-            'usuario': int(usuario) if usuario else 0,
             'query': query,
             'status': status,
             'page': 1,
