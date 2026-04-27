@@ -13,6 +13,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
+
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -30,7 +32,6 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
-    from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
 
 # =================================================================================================================================================================
 # Model de Usuario
