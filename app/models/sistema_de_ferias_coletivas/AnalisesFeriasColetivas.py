@@ -35,8 +35,8 @@ class AnalisesFeriasColetivas(db.Model):
     ferias_id:                          Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_FERIAS_COLETIVAS_VINCULOS_FERIAS_COLETIVAS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     usuario_id:                         Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     analisado_por:                      Mapped[str] = mapped_column(String(50)) # Indica se de onde veio essa análise.
-    analise:                            Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo foi aprovado para a participação na Férias Coletivas na primeira análise pela CENTRALIZADA.
-    justificativa:                      Mapped[Optional[str]] = mapped_column(String(255)) # Justificativa para a não aprovação do vínculo para a participação na Férias Coletivas (CENTRALIZADA).
+    analise:                            Mapped[bool] = mapped_column(server_default=db.false()) # Indica se o vínculo foi analisado positivamente para a participação na Férias Coletivas na primeira análise pela CENTRALIZADA.
+    justificativa:                      Mapped[Optional[str]] = mapped_column(String(255)) # Justificativa para a não análise positiva do vínculo para a participação na Férias Coletivas (CENTRALIZADA).
     atualizado_em:                      Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                          Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
    

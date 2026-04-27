@@ -13,6 +13,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
+
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -61,6 +63,7 @@ class Usuario(db.Model, UserMixin):
     automacoes:         Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
     acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='usuario')
     processo_goiasprev: Mapped[List["ProcessosGoiasprev"]] = db.relationship('ProcessosGoiasprev', back_populates='usuario')
+    processo_log:       Mapped[List["LogDocumentosSEI"]] = db.relationship('LogDocumentosSEI', back_populates='usuario')
 
 # =================================================================================================================================================================
 # Métodos da classe

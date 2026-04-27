@@ -68,21 +68,31 @@
                 servidorData = data;
                 
                 document.getElementById("inputNome").value = data['servidor']['nome'];
-                
-                // Pega o select de vinculos
+
+                // Pega o select de vinculos e ano
                 let selectVinculo = document.getElementById("selectVinculo");
+                let selectAno = document.getElementById("selectAno");
+
+                anoAtual = new Date().getFullYear();
 
                 if(data['vinculos'].length > 1){
-                    // Tem mais de um vinculo então preenche o select
+
                     data['vinculos'].forEach(vinculo => {
                         selectVinculo.innerHTML += `<option value="${vinculo['id']}">${vinculo['vinculo']}</option>`;
                     });
+                    
                 }else {
                     // Tem só um vinculo então seleciona o vinculo e preenche os campos
                     selectVinculo.innerHTML = `<option value="${data['vinculos'][0]['id']}" selected>${data['vinculos'][0]['vinculo']}</option>`;
                     document.getElementById("inputCargo").value = data['vinculos'][0]['cargo'];
                     document.getElementById("inputDataInicio").value = data['vinculos'][0]['data_inicio'];
                     document.getElementById("inputUnidade").value = data['vinculos'][0]['lotacao'];
+                    data['vinculos'][0]['anos'].forEach(ano => {
+                        selectAno.innerHTML += `<option value="${ano}">${ano}</option>`;
+                        if(ano == anoAtual) {
+                            selectAno.value = ano;
+                        }
+                    });
                 }
             } else {
                 alert(data['message']);
@@ -98,6 +108,7 @@
 
     function limpaCampos(){
         document.getElementById("selectVinculo").innerHTML = `<option value="" disabled selected>Selecione um vínculo</option>`;
+        document.getElementById("selectAno").innerHTML = `<option value="" disabled selected>Selecione um ano</option>`;
         document.getElementById("inputNome").value = "";
         document.getElementById("inputCargo").value = "";
         document.getElementById("inputDataInicio").value = "";
@@ -110,24 +121,17 @@
         
         // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
         servidorData['vinculos'].forEach(vinculo => {
-            if(vinculo['id'] == vinculoId){
+            if(vinculo['id'] == vinculoId){//verifica se o id do vinculo é igual ao selecionado
                 document.getElementById("inputCargo").value = vinculo['cargo'];
                 document.getElementById("inputDataInicio").value = vinculo['data_inicio'];
-                document.getElementById("inputUnidade").value = vinculo['lotacao'];
-            }
-        });
-    });
-
-    document.getElementById('selectVinculo').addEventListener('change', function() {
-        // Pega o vinculo selecionado pelo usuário
-        let vinculoId = document.getElementById('selectVinculo').value;
-        
-        // Percorre os vinculos salvos buscando o selecionado (caso mais de uma seleção retorna os dados do primeiro)
-        servidorData['data']['vinculos'].forEach(vinculo => {
-            if(vinculo['id'] == vinculoId){
-                document.getElementById("inputCargo").value = vinculo['cargo'];
-                document.getElementById("inputFuncao").value = vinculo['funcao'];
-                document.getElementById("inputLotacao").value = vinculo['unidade'];
+                document.getElementById("inputUnidade").value = vinculo['lotacao'];           
+                document.getElementById("selectAno").innerHTML = `<option value="" disabled selected>Selecione um ano</option>`;//Limpa a lista de anos
+                vinculo['anos'].forEach(ano => {
+                    selectAno.innerHTML += `<option value="${ano}">${ano}</option>`;
+                    if(ano == anoAtual) {
+                        selectAno.value = ano;
+                    }
+                });
             }
         });
     });

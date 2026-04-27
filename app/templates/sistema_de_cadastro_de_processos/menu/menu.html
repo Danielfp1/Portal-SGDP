@@ -66,5 +66,14 @@
         ) }}
     {% endif %}
 
+    {# CARD 5: SUAP #}
+    {# Usa os padrões (bg_color='white') #}
+    {% if 'suap' in cartoes_permitidos %}
+        {{ option(
+            "SUAP", 
+            url_for('sistema_de_cadastro_de_processos.suap_page')
+        ) }}
+    {% endif %}
+
 </div>
 {% endblock %}
