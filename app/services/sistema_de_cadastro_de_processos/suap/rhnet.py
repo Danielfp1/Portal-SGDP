@@ -17,7 +17,10 @@ from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_d
 from app.utils.expresso_utils import realizar_login as realizar_login_expresso
 from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.selenium_utils import click_on_invisible_element
+from PyPDF2 import PdfMerger
+import glob
 
+temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
 
 def navigate_to_consultar_ficha_financeira(driver):
     """Navigate to the 'Consultar Ficha Financeira' page"""
@@ -28,7 +31,7 @@ def navigate_to_consultar_ficha_financeira(driver):
         # # Wait for it to be clickable
         # rhnet_link = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, rhnet_xpath)))
         # rhnet_link.click()
-        # time.sleep(2)
+        time.sleep(2)
         driver.switch_to.frame("menu")
         processamento_button = WebDriverWait(driver, 30).until(EC.visibility_of_element_located((By.XPATH, '/html/body/div[2]/div[3]')))
         action = ActionChains(driver)
@@ -117,7 +120,7 @@ def extract_person_info(driver):
         logging.error(f"Person's name not found in the field to the right of the CPF textbox: {e}")
         return None
 
-def extract_vinculo_year_cargo(driver):
+def extract_vinculo_year_cargo(driver, vinculo):
     """Extract vinculo number, year, and cargo from the selected option text"""
     try:
         second_dropdown_menu = WebDriverWait(driver, 30).until(
@@ -169,6 +172,8 @@ def save_document_pages(driver, download_dir):
             file_name = f'ficha_financeira_{page_number}.pdf'
             file_path = os.path.join(download_dir, file_name)
             
+            os.makedirs(download_dir, exist_ok=True)
+
             with open(file_path, 'wb') as f:
                 f.write(pdf_data)
             
@@ -194,7 +199,7 @@ def save_document_pages(driver, download_dir):
     
     return True 
 
-def automate_RHnet(cpf_number):
+def automate_RHnet(cpf_number, vinculo):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
 
     rhnet_driver = None
@@ -202,6 +207,7 @@ def automate_RHnet(cpf_number):
     
     try:
         temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
+
         rhnet_driver = start_new_driver_session()
         
         if not realizar_login_expresso(rhnet_driver):
@@ -209,7 +215,6 @@ def automate_RHnet(cpf_number):
             return None, None, None, None, None
         
         click_on_invisible_element(rhnet_driver, (By.XPATH, '//*[text()="RHNet"]'))
-
         
         if not navigate_to_consultar_ficha_financeira(rhnet_driver):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
@@ -228,7 +233,7 @@ def automate_RHnet(cpf_number):
             logging.error("Failed to extract person's name.")
             return None, None, None, None, None
             
-        vinculo_number, year, cargo = extract_vinculo_year_cargo(rhnet_driver)
+        vinculo_number, year, cargo = extract_vinculo_year_cargo(rhnet_driver, vinculo)
         if not vinculo_number or not year or not cargo:
             logging.error("Failed to extract vinculo number, year, or cargo.")
             return None, None, None, None, None
@@ -282,3 +287,53 @@ def click_detalhar_button(driver):
         time.sleep(2)
     except Exception as e:
         logging.error(f"Error clicking 'Detalhar' button: {e}")
+
+# Ficha Financeira
+def ensure_file_saved(filepath, timeout=10):
+    """Ensure the file is saved and not empty"""
+    elapsed_time = 0
+    while elapsed_time < timeout:
+        if os.path.exists(filepath) and os.path.getsize(filepath) > 0:
+            return True
+        time.sleep(1)
+        elapsed_time += 1
+    return False
+
+def merge_pdfs():
+    """
+    Merges PDFs found in a temp directory and saves the result there.
+    Returns the path to the combined PDF.
+    """
+    temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
+
+    pdf_files = glob.glob(os.path.join(temp_dir_path, "ficha_financeira_*.pdf"))
+    
+    if not pdf_files:
+        logging.error(f"No Ficha Financeira PDF files found in {temp_dir_path}")
+        return None
+    
+    pdf_files.sort()
+    
+    combined_pdf_path = os.path.join(temp_dir_path, "ficha_financeira_combined.pdf")
+
+    merger = PdfMerger()
+    try:
+        for pdf in pdf_files:
+            if ensure_file_saved(pdf):
+                merger.append(pdf)
+            else:
+                logging.warning(f"Could not validate file, skipping: {pdf}")
+        
+        if len(merger.pages) > 0:
+            merger.write(combined_pdf_path)
+            logging.info("Ficha Financeira salva.")
+            return combined_pdf_path
+        else:
+            logging.error("No valid pages were merged.")
+            return None
+
+    except Exception as e:
+        logging.error(f"PDF merge failed: {str(e)}")
+        return None
+    finally:
+        merger.close()

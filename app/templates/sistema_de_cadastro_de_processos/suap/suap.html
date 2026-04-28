@@ -10,12 +10,13 @@
         table-layout: fixed;
     }
     .table-standard th:nth-child(1), .table-standard td:nth-child(1) { width: 6%; } /* Processo */
-    .table-standard th:nth-child(2), .table-standard td:nth-child(2) { width: 5%; } /* CPF */
-    .table-standard th:nth-child(3), .table-standard td:nth-child(3) { width: 20%; } /* Vínculo */
-    .table-standard th:nth-child(4), .table-standard td:nth-child(4) { width: 7%; } /* Tipo de Aposentadoria */
-    .table-standard th:nth-child(5), .table-standard td:nth-child(5) { width: 15%; } /* Assinatura */
-    .table-standard th:nth-child(6), .table-standard td:nth-child(6) { width: 4%; } /* Status */
-    .table-standard th:nth-child(7), .table-standard td:nth-child(7) { width: 10%; } /* Ações */
+    .table-standard th:nth-child(2), .table-standard td:nth-child(2) { width: 6%; } /* CPF */
+    .table-standard th:nth-child(3), .table-standard td:nth-child(2) { width: 20%; } /* NOME */
+    .table-standard th:nth-child(4), .table-standard td:nth-child(3) { width: 20%; } /* Vínculo */
+    .table-standard th:nth-child(5), .table-standard td:nth-child(4) { width: 10%; } /* Tipo de Aposentadoria */
+    .table-standard th:nth-child(6), .table-standard td:nth-child(5) { width: 8%; } /* Assinatura */
+    .table-standard th:nth-child(7), .table-standard td:nth-child(6) { width: 4%; } /* Status */
+    .table-standard th:nth-child(8), .table-standard td:nth-child(7) { width: 10%; } /* Ações */
 </style>
 
     <h1 class="text-center fw-bold my-3">MÓDULO SUAP</h1>
@@ -37,8 +38,8 @@
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
 
-                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo" autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
-
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+                                
                                 <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
                                     <i class="bi bi-search"></i>
                                 </button>
@@ -75,6 +76,7 @@
                             <tr>
                                 <th>Processo</th>
                                 <th class="text-center">CPF</th>
+                                <th class="text-center">Nome</th>
                                 <th class="text-center">Vínculo</th>
                                 <th class="text-center">Tipo de Aposentadoria</th>
                                 <th class="text-center">Assinatura</th>
@@ -90,11 +92,16 @@
                                 <td class="text-center">
                                     <input type="text" class="form-control form-control-sm cpf-input" value="{{ p.cpf or '' }}" data-processo="{{ p.processo }}" maxlength="14">
                                 </td>
-                                <td class="text-center vinculo-cell" data-processo="{{ p.processo }}">
+
+                                <td class="nome-cell fw-bold text-primary" data-processo="{{ p.processo }}">
+                                    {{ p.nome_servidor or '-' }}
+                                </td>
+                                
+                                <td class="vinculo-cell" data-processo="{{ p.processo }}">
                                     {{ p.vinculo if p.vinculo else '-' }}
                                 </td>
                                 <td class="text-center aposentadoria-cell" data-processo="{{ p.processo }}">
-                                    {{ p.tipo_aposentadoria }}</td>
+                                    {{ p.tipo_aposentadoria or '-'}}</td>
                                 <td class="text-center">
                                     <span class="badge bg-info">{{ p.assinatura }}</span>
                                 </td>
@@ -118,27 +125,29 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0" 
                                                 title="Gerar Edital CAPA"
                                                 onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Edital CAPA')"
-                                                data-processo="{{ p.processo }}">
+                                                data-processo="{{ p.processo }}"
+                                                data-cpf="{{ p.cpf or '' }}"
+                                                data-vinculo="{{ p.vinculo or '' }}">
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </button>
 
                                         <!-- 2. Edital LISTA (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 disable" title="Edital LISTA" disabled>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Edital LISTA" disabled>
                                             <i class="bi bi-list-check"></i>
                                         </button>
 
                                         <!-- 3. Ficha Financeira (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 disable" title="Ficha Financeira" disabled>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Ficha Financeira" disabled>
                                             <i class="bi bi-currency-dollar"></i>
                                         </button>
 
                                         <!-- 4. Apostila (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 disable" title="Apostila" disabled>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Apostila" disabled>
                                             <i class="bi bi-journal-text"></i>
                                         </button>
 
                                         <!-- 5. Despacho (Desabilitado por enquanto) -->
-                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 disable" title="Despacho" disabled>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Despacho" disabled>
                                             <i class="bi bi-send"></i>
                                         </button>
                                     </div>
@@ -188,5 +197,7 @@
 </script>
 
 {% include 'sistema_de_cadastro_de_processos/suap/_scripts.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_duplo.html' ignore missing %}
 
 {% endblock %}

@@ -2299,12 +2299,13 @@ def suap_page():
 @login_requerido()
 def automacao_edital_capa():
     data = request.get_json()
-    cpf = request.json.get("cpf")
     processo = data.get('processo') # Apenas o número do processo é necessário agora
+    cpf = request.json.get("cpf")
+    vinculo = request.json.get("vinculo")
     
     try:
         # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
-        resultado = automate_edital_capa(process_number=processo, cpf=cpf)
+        resultado = automate_edital_capa(process_number=processo, cpf=cpf, vinculo=vinculo)
         
         return jsonify(resultado), 200 if resultado['success'] else 400
         
@@ -2324,9 +2325,6 @@ def get_vinculos_by_cpf_suap():
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_vinculos_by_cpf_suap",
             json={"cpf": cpf}
         )
-        # Note: You might need to update the API endpoint 'get_vinculos_by_cpf' to also return 'nome_servidor_local'
-        # or use the 'get_dados_servidor_cre' endpoint I created.
-        # Assuming the existing API endpoint returns what is needed or you update it.
         return jsonify(response.json()), response.status_code
 
     except Exception as e:
