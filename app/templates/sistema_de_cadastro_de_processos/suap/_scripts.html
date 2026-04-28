@@ -1,49 +1,5 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    
-    // Função genérica para chamadas individuais
-    async function executarAcaoIndividual(botao, rota, acaoNome) {
-        const processo = botao.getAttribute('numero-processo');
-        const cpf = botao.getAttribute('data-cpf');
-        const dataPublicacao = botao.getAttribute('data-publicacao');
-        
-        const iconeOriginal = botao.innerHTML;
-
-        try {
-            travarPagina();
-            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
-            botao.disabled = true;
-
-            if (!await getCredentials('Expresso')) {
-                destravarPagina();
-                botao.innerHTML = iconeOriginal;
-                botao.disabled = false;
-                return;
-            }
-
-            const data = await response.json();
-
-            if (data.status === 'success') {
-                modalAviso('success', 'Sucesso', data.message);
-                botao.classList.replace('btn-primary', 'btn-success');
-                botao.classList.replace('btn-info', 'btn-success');
-                botao.innerHTML = '<i class="bi bi-check-lg"></i>';
-                setTimeout(() => window.location.reload(), 1500);
-            } else {
-                modalAviso(data.status, 'Aviso', data.message);
-                botao.innerHTML = iconeOriginal;
-                botao.disabled = false;
-            }
-        } catch (error) {
-            console.error(error);
-            modalAviso('error', 'Erro', `Erro de comunicação ao ${acaoNome}.`);
-            botao.innerHTML = iconeOriginal;
-            botao.disabled = false;
-        } finally {
-            destravarPagina();
-        }
-    }
-
     // CPF mask function
     function applyCpfMask(input) {
         let value = input.value.replace(/\D/g, '');
@@ -54,29 +10,6 @@ document.addEventListener('DOMContentLoaded', function() {
             input.value = value;
         }
     }
-
-    function formatCpfMask(value) {
-        value = value.replace(/\D/g, '').slice(0, 11);
-        value = value.replace(/(\d{3})(\d)/, '$1.$2');
-        value = value.replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3');
-        value = value.replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
-        return value;
-    }
-
-    window.abrirModalAdicionarCPF = function(processo) {
-        const input = document.querySelector(`.cpf-input[data-processo="${processo}"]`);
-        const currentCpf = input ? input.value.replace(/\D/g, '') : '';
-        const raw = prompt('Digite o CPF para o processo ' + processo + ':', currentCpf);
-        if (!raw) return;
-
-        const cpf = formatCpfMask(raw);
-        if (input) {
-            input.value = cpf;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        } else {
-            fetchVinculos(cpf, processo);
-        }
-    };
 
     // Event listener for CPF inputs
     document.querySelectorAll('.cpf-input').forEach(input => {
@@ -91,29 +24,36 @@ document.addEventListener('DOMContentLoaded', function() {
     function fetchVinculos(cpf, processo) {
         const vinculoCell = document.querySelector(`.vinculo-cell[data-processo="${processo}"]`);
         const aposentadoriaCell = document.querySelector(`.aposentadoria-cell[data-processo="${processo}"]`);
+        const nomeCell = document.querySelector(`.nome-cell[data-processo="${processo}"]`); // Localiza a célula de nome
         
-        // IDs únicos baseados no número do processo
         const idSufixo = processo.replace(/\D/g,'');
         const selectVinculoId = `sel_vinc_${idSufixo}`;
         const btnConfirmarId = `btn_conf_${idSufixo}`;
 
+        // Feedback visual de carregamento
         vinculoCell.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
         aposentadoriaCell.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
+        if (nomeCell) nomeCell.innerHTML = '<span class="spinner-border spinner-border-sm text-primary"></span>';
 
         fetch('{{ url_for("sistema_de_cadastro_de_processos.get_vinculos_by_cpf_suap") }}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cpf: cpf, processo: processo })
+            body: JSON.stringify({ cpf: cpf, processo: processo }) // Removido o erro nome:nome
         })
         .then(response => response.json())
         .then(data => {
             if (data.status === 'success') {
+                
+                // 1. ATUALIZA O NOME NA COLUNA "NOME"
+                if (nomeCell) {
+                    nomeCell.textContent = data.nome_servidor_local || "NÃO ENCONTRADO";
+                }
+
                 const vinculos = data.vinculos;
                 let vinculoHtml = '';
                 let isButtonDisabled = false;
 
                 if (vinculos.length > 1) {
-                    // MÚLTIPLOS: Select começa com a opção desabilitada e o botão também
                     isButtonDisabled = true;
                     vinculoHtml = `<select class="form-select form-select-sm" id="${selectVinculoId}" onchange="toggleConfirmButton('${processo}')">`;
                     vinculoHtml += `<option value="" selected disabled>Escolher Vínculo</option>`;
@@ -122,7 +62,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                     vinculoHtml += `</select>`;
                 } else if (vinculos.length === 1) {
-                    // ÚNICO: Já vem habilitado
                     const v = vinculos[0];
                     const desc = `${v.data_inicio} - ${v.cargo.descricao} [${v.vinculo}]`;
                     vinculoHtml = `<span title="${desc}" class="text-truncate d-block">${desc}</span>`;
@@ -130,10 +69,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else {
                     vinculoCell.innerHTML = '<span class="text-danger small">CPF não cadastrado</span>';
                     aposentadoriaCell.innerHTML = '';
+                    if (nomeCell) nomeCell.textContent = "NOME NÃO ENCONTRADO";
                     return;
                 }
 
-                // Injeta o HTML da Aposentadoria com o ID no botão e o estado disabled condicional
                 const aposentadoriaHtml = `
                     <div class="input-group input-group-sm">
                         <select class="form-select form-select-sm" id="sel_apos_${idSufixo}">
@@ -142,7 +81,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             <option value="Incapacidade">Incapacidade</option>
                             <option value="Compulsória">Compulsória</option>
                         </select>
-                        <button class="btn btn-success btn-sm" id="${btnConfirmarId}" ${isButtonDisabled ? 'disabled' : ''} 
+                        <button class="btn btn-success btn-sm btn-confirmar-vinculo" 
+                                id="${btnConfirmarId}" 
+                                ${isButtonDisabled ? 'disabled' : ''} 
                                 onclick="confirmarVinculoAposentadoria('${processo}')">
                             <i class="bi bi-check-lg"></i>
                         </button>
@@ -151,10 +92,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 vinculoCell.innerHTML = vinculoHtml;
                 aposentadoriaCell.innerHTML = aposentadoriaHtml;
             }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            if (nomeCell) nomeCell.textContent = "ERRO";
+            vinculoCell.innerHTML = '<span class="text-danger small">Erro na busca</span>';
         });
     }
 
-    // NOVA FUNÇÃO: Habilita o botão apenas quando o select tem valor
+    // Habilita o botão apenas quando o select tem valor
     window.toggleConfirmButton = function(processo) {
         const idSufixo = processo.replace(/\D/g,'');
         const selectVinculo = document.getElementById(`sel_vinc_${idSufixo}`);
@@ -173,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.confirmarVinculoAposentadoria(processo, vinculoId);
     };
 
-    // Nova função que captura vínculo (se houver select) e aposentadoria
+    // Função que captura vínculo (se houver select) e aposentadoria
     window.confirmarVinculoAposentadoria = function(processo, vinculoIdParam) {
         let vinculoId = vinculoIdParam;
         
@@ -243,17 +189,72 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 });
 
-// Função que o botão da tabela chama
+/**
+ * Abre o modal duplo e retorna uma Promise
+ */
+function abrirModalDuplo() {
+    return new Promise((resolve) => {
+        const modalElement = document.getElementById('modalLoginDuplo');
+        const meuModal = new bootstrap.Modal(modalElement);
+        meuModal.show();
+
+        // Se fechar o modal (X ou Cancelar)
+        modalElement.addEventListener('hidden.bs.modal', () => {
+            resolve(false);
+        }, { once: true });
+
+        // Função que o botão "ACESSAR SISTEMAS" chama
+        window.salvarCredenciaisDuplas = async () => {
+            const seiUser = document.getElementById('duploSEIUsuario').value;
+            const seiPass = document.getElementById('duploSEISenha').value;
+            const expUser = document.getElementById('duploExpressoUsuario').value;
+            const expPass = document.getElementById('duploExpressoSenha').value;
+
+            if (!seiUser || !seiPass || !expUser || !expPass) {
+                alert("Preencha as credenciais de ambos os sistemas para continuar.");
+                return;
+            }
+
+            try {
+                // Salva na sessão via Python
+                const respSei = await fetch('/set_login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sistema: 'SEI', usuario: seiUser, senha: seiPass })
+                });
+
+                const respExp = await fetch('/set_login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sistema: 'Expresso', usuario: expUser, senha: expPass })
+                });
+
+                if (respSei.ok && respExp.ok) {
+                    meuModal.hide();
+                    resolve(true);
+                } else {
+                    alert("Erro ao salvar credenciais no servidor.");
+                }
+            } catch (e) {
+                alert("Falha na comunicação com o servidor.");
+            }
+        };
+    });
+}
+
+// FUNÇÃO DE AUTOMAÇÃO ATUALIZADA PARA O MODAL DA BASE
 async function executarAutomacao(botao, rota, nomeAutomacao) {
     const processo = botao.getAttribute('data-processo');
+    const cpf = botao.dataset.cpf;
+    const vinculo = botao.dataset.vinculo;
     const iconeOriginal = botao.innerHTML;
 
     try {
-        // Abrir o modal duplo e esperar a promessa resolver
-        const credenciaisOk = await abrirModalDuplo();
-        
-        if (!credenciaisOk) return;
+        // 1. Abre o modal duplo e espera o usuário preencher
+        const ok = await abrirModalDuplo();
+        if (!ok) return; // Se cancelou, para aqui.
 
+        // 2. Inicia a automação
         travarPagina();
         botao.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
         botao.disabled = true;
@@ -261,23 +262,31 @@ async function executarAutomacao(botao, rota, nomeAutomacao) {
         const response = await fetch(rota, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ processo: processo })
+            body: JSON.stringify({ processo: processo, cpf: cpf, vinculo: vinculo })
         });
 
         const data = await response.json();
-        // ... resto da sua lógica de sucesso/erro ...
-
+        if (data.status === 'success') {
+            botao.classList.replace('btn-outline-primary', 'btn-success');
+            botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+            modalAviso('success', 'Sucesso', `${nomeAutomacao} concluído!`);
+        } else {
+            modalAviso('error', 'Falha', data.message);
+            restaurarBotao(botao, iconeOriginal);
+        }
     } catch (error) {
-        modalAviso('error', 'Erro', 'Falha na comunicação.');
+        modalAviso('error', 'Erro', 'Erro de comunicação.');
+        restaurarBotao(botao, iconeOriginal);
     } finally {
         destravarPagina();
     }
 }
 
-// Função auxiliar para limpar o estado do botão
+/**
+ * Restaura o estado visual do botão em caso de erro
+ */
 function restaurarBotao(botao, iconeOriginal) {
     botao.innerHTML = iconeOriginal;
     botao.disabled = false;
-    destravarPagina();
 }
 </script>
