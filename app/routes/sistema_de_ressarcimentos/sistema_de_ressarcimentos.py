@@ -8,10 +8,13 @@ import os
 import re
 import traceback
 import unicodedata
+import base64
 from datetime import datetime
+from playwright.sync_api import sync_playwright
+from collections import defaultdict
 
 # Imports de terceiros
-from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response
+from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
 # from weasyprint import HTML
 # from playwright.sync_api import sync_playwright
 
@@ -26,6 +29,7 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     consultar_cessao_service,
     consultar_cessao_ById_service
 )
+
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -379,77 +383,296 @@ def calcular_ressarcimentos_rubricas():
                     headers={"Content-Type": "application/json"},
                     json=data)
         
-        if not response:
+        # Validar o valida HTTP
+        if not response.ok:
             return jsonify({
-                "erro": "Nao foi possivel encontrar os dados do Servidor",
+                "erro": "Erro na API externa",
                 "status": response.status_code,
                 "resposta": response.text
-            }),500
+            }), 500
         
+        # validar o JSON
         try:
-            return jsonify(response.json()),200
+            data_json = response.json()
         except Exception:
             return jsonify({
-                "erro": "Resposta não veio em formato JSON",
+                "erro": "Resposta da API não é JSON válido"
             }), 500
-            
+
+        return jsonify(data_json), 200
+
     except Exception as e:
         return jsonify({"erro": str(e)}), 500
-    
-    
-# @sistema_de_ressarcimentos_blueprint.route("/gerar_pdf", methods=["POST"])
+
+
+
+
+
+# Atualizar dados ressarcimento - olhar depois com mais cuidado depois de montar o relatorio
+# @sistema_de_ressarcimentos_blueprint.route("/atualizar_dados_ressarcimento", methods=["POST"])
 # @login_requerido()
 # @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def gerar_pdf():
-    
-#     try:
-#         data = request.get_json()
-        
-#         vinculo_id = data.get("vinculo_id")
-#         tipo = data.get("tipo")
-        
-#         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calculo_relatorio',
-#                     headers={"Content-Type": "application/json"},
-#                     json={
-#                         "vinculo_id": vinculo_id,
-#                         "tipo": tipo
-#                     }
-#                 )
-        
-#         if response.status_code != 200:
-#             return {"erro": "Erro ao buscar dados"}, 500
-        
-#         dados = response.json()
-        
-#         data_hoje = datetime.now().strtime("%d/%m/%Y")
-        
-#         html_relatorio = render_template ("sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
-#                                             nome=dados.get("nome"),
-#                                             cpf=dados.get("cpf"),
-#                                             vinculo=dados.get("vinculo"),
-#                                             cargo=dados.get("cargo"),
-#                                             lotacao=dados.get("lotacao"),
-#                                             origem=dados.get("origem"),
-#                                             cessionario=dados.get("cessionario"),
-#                                             data_inicio=dados.get("data_inicio"),
-#                                             data_fim=dados.get("data_fim"),
-#                                             diario_oficial=dados.get("diario_oficial"),
-#                                             tipo=tipo,
-#                                             valores=dados.get("valores"),
-#                                             total_geral=dados.get("total_geral"),
-#                                             data_hoje=data_hoje
-#                                         )
-        
-#         # gera PDF
-#         pdf = HTML(string=html_relatorio).write_pdf()
-        
-#         response = make_response(pdf)
-#         response.headers["Content-Type"] = "application/pdf"
-#         response.headers["Content-Disposition"] = "inline; filename=relatorio.pdf"
+# def atualizar_dados_ressarcimento():
 
-#         return response
-        
-        
+#     data = request.get_json() 
+
+#     try:
+#         response = requests_session.post(
+#             f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
+#             headers={"Content-Type": "application/json"},
+#             json=data
+#         )
+
+#         return response.json(), response.status_code
+
 #     except Exception as e:
-#         print("Erro:", e)
-#         return {"erro": "Erro ao gerar PDF"}, 500
+#         return {
+#             "sucesso": False,
+#             "erro": str(e)
+#         }, 500
+    
+@sistema_de_ressarcimentos_blueprint.route("/gerar_pdf", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def gerar_pdf():
+    try:
+        data = request.get_json()
+
+        vinculo_id = data.get("vinculo_id")
+        tipo = data.get("tipo")
+
+        # dados do servidor vêm do FRONT
+        servidor = {
+            "nome": data.get("nome"),
+            "cpf": data.get("cpf"),
+            "vinculo": data.get("vinculo"),
+            "cargo": data.get("cargo"),
+            "lotacao": data.get("lotacao"),
+            "origem": data.get("origem"),
+            "cessionario": data.get("cessionario"),
+            "data_inicio": data.get("data_inicio"),
+            "data_fim": data.get("data_fim"),
+            "diario_oficial": data.get("diario_oficial"),
+        }
+
+        # cálculo no SGDP
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
+            headers={"Content-Type": "application/json"},
+            json={
+                "vinculo": data.get("vinculo"),
+                "data_inicio": data.get("data_inicio"),
+                "data_fim": data.get("data_fim"),
+                "ano_buscado": data.get("ano_buscado")
+            }
+        )
+
+        if not response.ok:
+            return {
+                "erro": "Erro ao calcular no SGDP",
+                "status": response.status_code,
+                "detalhe": response.text
+            }, 500
+
+        dados_raw = response.json()
+
+        # pega a lista correta
+        if isinstance(dados_raw, dict):
+            dados_calculo = dados_raw.get("dados", [])
+        else:
+            dados_calculo = dados_raw
+            
+        dados_limpos = []
+        data_hoje = datetime.now().strftime("%d/%m/%Y")
+        
+        for item in dados_calculo:
+            dados_limpos.append({
+                "referencia": item.get("referencia", {}),
+
+                "proventos": item.get("proventos", {}),
+                "descontos": item.get("descontos", {}),
+                
+                "total_mes": item.get("total_mes", 0),
+                "total_geral": item.get("total_geral", 0),
+                "id": item.get("id")
+            })
+        
+        
+        # ================= LOGO =================
+        logo_path = os.path.join(current_app.root_path, "app", "static", "logos", "images.png")
+
+        with open(logo_path, "rb") as img:
+            logo_base64 = base64.b64encode(img.read()).decode("utf-8")
+
+        total_geral = sum(item.get("total_mes", 0) for item in dados_limpos)
+
+        html_relatorio = render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
+
+            # dados do servidor (CORRETO AGORA)
+            nome=servidor.get("nome"),
+            cpf=servidor.get("cpf"),
+            vinculo=servidor.get("vinculo"),
+            cargo=servidor.get("cargo"),
+            lotacao=servidor.get("lotacao"),
+            origem=servidor.get("origem"),
+            cessionario=servidor.get("cessionario"),
+            
+            data_inicio=(datetime.strptime(servidor.get("data_inicio"), "%Y-%m-%d").strftime("%d/%m/%Y")
+                if servidor.get("data_inicio") else ""),
+
+            data_fim=(datetime.strptime(servidor.get("data_fim"), "%Y-%m-%d").strftime("%d/%m/%Y")
+                if servidor.get("data_fim") else ""),
+            
+            diario_oficial=servidor.get("diario_oficial"),
+
+            tipo=tipo,
+
+            # cálculo
+            valores=dados_limpos or [],
+            total_geral=total_geral,
+
+            data_hoje=data_hoje,
+            
+            logo=logo_base64
+        )
+
+        # PDF
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-dev-shm-usage"]
+            )
+
+            page = browser.new_page()
+
+            page.set_content(html_relatorio)
+
+            page.wait_for_timeout(1000)  # deixa renderizar
+
+            pdf = page.pdf(
+                format="A4",
+                landscape=True,
+                print_background=True
+            )
+
+            browser.close()
+
+        response = make_response(pdf)
+        response.headers["Content-Type"] = "application/pdf"
+        response.headers["Content-Disposition"] = "inline; filename=relatorio.pdf"
+
+        return response
+
+    except Exception as e:
+        import traceback
+
+        print("ERRO COMPLETO GERAR PDF:")
+        print(traceback.format_exc())
+
+        return {"erro": "Erro ao gerar PDF"}, 500
+    
+    
+    
+@sistema_de_ressarcimentos_blueprint.route("/relatorio_cessoes", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def relatorio_cessoes_excel_page():
+
+    # 🔹 EXEMPLO TEMPORÁRIO (mock só pra testar o HTML)
+    dados = [
+        {
+            "nome": "João Silva",
+            "cpf": "123",
+            "cargo": "Professor",
+            "orgao": "SEDUC",
+            "tipo_ato": "Portaria",
+            "numero": "123",
+            "data_inicio": "2024-01-01",
+            "data_fim": "2026-01-10"
+        },
+        {
+            "nome": "Maria Souza",
+            "cpf": "456",
+            "cargo": "Coordenador",
+            "orgao": "SEDUC",
+            "tipo_ato": "Decreto",
+            "numero": "456",
+            "data_inicio": "2023-05-01",
+            "data_fim": "2026-02-15"
+        }
+    ]
+
+    # ================= AGRUPAR POR ÓRGÃO =================
+    grupos_orgao = defaultdict(list)
+
+    for d in dados:
+        grupos_orgao[d["orgao"]].append(d)
+
+    # ================= AGRUPAR RETORNO =================
+    grupos_retorno = defaultdict(list)
+
+    meses = {
+        "01": "JANEIRO", "02": "FEVEREIRO", "03": "MARÇO",
+        "04": "ABRIL", "05": "MAIO", "06": "JUNHO",
+        "07": "JULHO", "08": "AGOSTO", "09": "SETEMBRO",
+        "10": "OUTUBRO", "11": "NOVEMBRO", "12": "DEZEMBRO"
+    }
+
+    for d in dados:
+        if d["data_fim"]:
+            mes = d["data_fim"][5:7]
+            ano = d["data_fim"][0:4]
+
+            chave = f"{meses[mes]}/{ano}"
+            grupos_retorno[chave].append(d)
+
+    # 🔹 mandar pro HTML
+    return render_template(
+        "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+        grupos=grupos_orgao,
+        retornos=grupos_retorno
+    )
+    
+    
+@sistema_de_ressarcimentos_blueprint.route("/preview_relatorio", methods=["POST"])
+def preview_relatorio():
+    dados = request.json
+
+    grupos = {
+        dados.get("orgao", "Órgão"): [
+            {
+                "nome": dados.get("nome"),
+                "cpf": dados.get("cpf"),
+                "cargo": dados.get("cargo"),
+                "tipo_ato": dados.get("tipo_ato"),
+                "numero": dados.get("numero"),
+                "data_inicio": dados.get("data_inicio"),
+                "data_fim": dados.get("data_fim"),
+            }
+        ]
+    }
+
+    retornos = {}
+
+    return render_template(
+        "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+        grupos=grupos,
+        retornos=retornos
+    )
+# @sistema_de_ressarcimentos_blueprint.route("/relatorio_cessoes", methods=['GET'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def relatorio_cessoes_excel_page():
+
+#     # 🔹 Buscar dados
+#     dados = buscar_relatorio()
+
+#     # 🔹 Agrupar
+#     grupos_orgao = agrupar_por_orgao(dados)
+#     grupos_retorno = agrupar_retorno_por_mes(dados)
+
+#     # 🔹 Enviar pro HTML
+#     return render_template(
+#         "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+#         grupos=grupos_orgao,
+#         retornos=grupos_retorno
+#     )
