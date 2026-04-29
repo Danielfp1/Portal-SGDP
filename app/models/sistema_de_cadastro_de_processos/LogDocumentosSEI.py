@@ -33,14 +33,16 @@ class LogDocumentosSEI(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_ACESSOS_USUARIOS.id')) # Id referente ao servidor provido da tabela SGDP_SERVIDORES.
     processo:                       Mapped[Optional[int]] = mapped_column(String(255)) # Número do processo SEI
-    evento:                         Mapped[Optional[str]] = mapped_column(String(255)) # Evento(s) do(s) documento(s) gerado(s)
+    evento:                         Mapped[Optional[int]] = mapped_column(String(25)) # Evento(s) do(s) documento(s) gerado(s)
     unidade:                        Mapped[Optional[str]] = mapped_column(String(255)) # Unidade responsável pelo processo SEI
     documento_gerado:               Mapped[Optional[str]] = mapped_column(String(255)) # Tipo do documento SEI (Apostila, Cálculo CH, Portaria)
     conteudo_documento:             Mapped[Optional[dict]] = mapped_column(db.JSON) # Conteúdo do(s) documento(s) gerado(s)
-    bloco:                          Mapped[Optional[str]] = mapped_column(String(255)) # Bloco que o documento foi enviado
+    bloco_interno:                  Mapped[Optional[int]] = mapped_column(String(25)) # Bloco que o processo foi enviado
     status:                         Mapped[Optional[str]] = mapped_column(String(255)) # Status do processo (último documento gerado)
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
+    link_acesso:                    Mapped[Optional[str]] = mapped_column(String(255)) # Link de acesso ao documento gerado
+    bloco_assinatura:               Mapped[Optional[int]] = mapped_column(String(25)) # Bloco onde o documento foi assinado (caso seja necessário assinatura)
 
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
