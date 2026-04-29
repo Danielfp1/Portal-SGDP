@@ -11,7 +11,6 @@ body {
     color: #000;
 }
 
-/* ================= CABEÇALHO INSTITUCIONAL ================= */
 .header {
     display: flex;
     align-items: center;
@@ -31,19 +30,12 @@ body {
     color: #1b4f72;
 }
 
-.header-text p {
-    margin: 2px 0;
-    font-size: 12px;
-}
-
-/* ================= TÍTULO ================= */
 h1 {
     text-align: center;
     font-size: 15px;
     margin: 20px 0;
 }
 
-/* ================= CARD ================= */
 .card {
     border: 1px solid #ccc;
     padding: 10px;
@@ -51,7 +43,6 @@ h1 {
     border-radius: 4px;
 }
 
-/* ================= DADOS SERVIDOR ================= */
 .grid-info {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -59,7 +50,6 @@ h1 {
     font-size: 12.5px;
 }
 
-/* ================= TABELAS ================= */
 table {
     width: 100%;
     border-collapse: collapse;
@@ -85,18 +75,11 @@ td:first-child, th:first-child {
     text-align: center;
 }
 
-/* ================= DESCONTOS LAYOUT ================= */
 .tables-container {
     display: flex;
     gap: 10px;
-    align-items: flex-start;
 }
 
-.tables-container > div {
-    flex: 1;
-}
-
-/* ================= TOTAL ================= */
 .total-geral {
     text-align: right;
     margin-top: 15px;
@@ -109,191 +92,198 @@ td:first-child, th:first-child {
 
 <body>
 
-<!-- ================= CABEÇALHO OFICIAL ================= -->
+<!-- MACRO DE MOEDA -->
+{% macro moeda(v) -%}
+{{ "{:,.2f}".format(v or 0).replace(",", "X").replace(".", ",").replace("X", ".") }}
+{%- endmacro %}
+
+<!-- CABEÇALHO -->
 <div class="header">
     <img src="data:image/png;base64,{{ logo }}" alt="SEDUC-GO">
 
     <div class="header-text">
         <h2>SECRETARIA DE ESTADO DA EDUCAÇÃO DE GOIÁS</h2>
-        <p>Sistema de Controle de Ressarcimento de Cessão de Servidores</p>
-        <p>Relatório Oficial de Débitos e Créditos por Servidor</p>
+        <p>Sistema de Controle de Ressarcimento</p>
     </div>
 </div>
 
-<!-- ================= TÍTULO ================= -->
 <h1>RELATÓRIO DE CÁLCULO - {{ tipo|upper }}</h1>
 
-<!-- ================= DADOS SERVIDOR ================= -->
+<!-- DADOS SERVIDOR -->
 <div class="card">
-
     <div class="grid-info">
+        <div><b>Nome:</b> {{ nome }}</div>
+        <div><b>CPF:</b> {{ cpf }}</div>
+        <div><b>Vínculo:</b> {{ vinculo }}</div>
 
-        <div><strong>Nome:</strong> {{ nome }}</div>
-        <div><strong>CPF:</strong> {{ cpf }}</div>
-        <div><strong>Vínculo:</strong> {{ vinculo }}</div>
+        <div><b>Cargo:</b> {{ cargo }}</div>
+        <div><b>Lotação:</b> {{ lotacao }}</div>
+        <div><b>Admissão:</b> {{ data_inicio }}</div>
 
-        <div><strong>Cargo:</strong> {{ cargo }}</div>
-        <div><strong>Lotação:</strong> {{ lotacao }}</div>
-        <div><strong>Admissão:</strong> {{ data_inicio }}</div>
-
-        <div><strong>Origem:</strong> {{ origem }}</div>
-        <div><strong>Cessionário:</strong> {{ cessionario }}</div>
-        <div><strong>Término:</strong> {{ data_fim }}</div>
-
-        <div><strong>D.O Nº:</strong> {{ diario_oficial }}</div>
-        <div><strong>Tipo:</strong> {{ tipo }}</div>
-
+        <div><b>Origem:</b> {{ origem }}</div>
+        <div><b>Cessionário:</b> {{ cessionario }}</div>
+        <div><b>Término:</b> {{ data_fim }}</div>
     </div>
-
 </div>
 
 <!-- ================= PROVENTOS ================= -->
 {% if tipo == 'proventos' %}
 
 <div class="card">
+<table>
+    <thead>
+        <tr>
+            <th>Mês/Ano</th>
+            <th>Bruto</th>
+            <th>Férias</th>
+            <th>13º</th>
+            <th>Patronal</th>
+            <th>Pat. 13°</th>
+            <th>Total</th>
+        </tr>
+    </thead>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Mês/Ano</th>
-                <th>Bruto</th>
-                <th>Férias</th>
-                <th>13º</th>
-                <th>Patronal</th>
-                <th>Total</th>
-            </tr>
-        </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td>{{ item.referencia.mes }}/{{ item.referencia.ano }}</td>
+            <td>{{ moeda(item.proventos.valor) }}</td>
+            <td>{{ moeda(item.proventos.ferias) }}</td>
+            <td>{{ moeda(item.proventos.decimo_bruto) }}</td>
+            <td>{{ moeda(item.proventos.patronal) }}</td>
+            <td>{{ moeda(item.proventos.patronal_13) }}</td>
+            <td><b>{{ moeda(item.proventos.total) }}</b></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-        <tbody>
-            {% for item in valores %}
-            <tr>
-                <td>{{ item.mes }}/{{ item.ano }}</td>
-                <td>{{ item.valor }}</td>
-                <td>{{ item.ferias }}</td>
-                <td>{{ item.decimo_terceiro }}</td>
-                <td>{{ item.patronal }}</td>
-                <td><strong>{{ item.total }}</strong></td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
 
-</div>
-
-<!-- ================= DESCONTOS ================= -->
 {% elif tipo == 'descontos' %}
 
 <div class="card">
+<div class="tables-container">
 
-    <div class="tables-container">
 
-        <!-- ESQUERDA -->
-        <div>
+<table>
+    <thead>
+        <tr><th colspan="5">PROVENTOS</th></tr>
+        <tr>
+            <th>Mês/Ano</th>
+            <th>Líquido</th>
+            <th>Férias</th>
+            <th>13°</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td>{{ item.referencia.mes }}/{{ item.referencia.ano }}</td>
+            <td>{{ moeda(item.descontos.liquido) }}</td>
+            <td>{{ moeda(item.descontos.ferias) }}</td>
+            <td>{{ moeda(item.descontos.decimo_liquido) }}</td>
+            <td>{{ moeda(item.descontos.total_liquido) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-            <table>
-                <thead>
-                    <tr><th colspan="4">PROVENTOS</th></tr>
-                    <tr>
-                        <th>Líquido</th>
-                        <th>Férias</th>
-                        <th>13°</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in valores %}
-                    <tr>
-                        <td>{{ item.valor }}</td>
-                        <td>{{ item.ferias }}</td>
-                        <td>{{ item.total_liquido }}</td>
-                        <td>{{ item.total_proventos }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<table>
+    <thead>
+        <tr><th colspan="5">PREVIDÊNCIA</th></tr>
+        <tr>
+            <th>Prev</th>
+            <th>13°</th>
+            <th>Patronal</th>
+            <th>13°</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td>{{ moeda(item.descontos.civil_prev) }}</td>
+            <td>{{ moeda(item.descontos.civil_prev_13) }}</td>
+            <td>{{ moeda(item.descontos.patronal) }}</td>
+            <td>{{ moeda(item.descontos.patronal_13) }}</td>
+            <td>{{ moeda(item.descontos.total_previdencia) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<table>
+    <thead>
+        <tr><th colspan="3">IRRF</th></tr>
+        <tr>
+            <th>IRRF</th>
+            <th>13°</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td>{{ moeda(item.descontos.irrf) }}</td>
+            <td>{{ moeda(item.descontos.irrf_13) }}</td>
+            <td>{{ moeda(item.descontos.total_irrf) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-            <table>
-                <thead>
-                    <tr><th colspan="4">PREVIDÊNCIA</th></tr>
-                    <tr>
-                        <th>Prev</th>
-                        <th>13°</th>
-                        <th>Patronal</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in valores %}
-                    <tr>
-                        <td>{{ item.civil_prev }}</td>
-                        <td>{{ item.civil_prev_13 }}</td>
-                        <td>{{ item.patronal_13 }}</td>
-                        <td>{{ item.total_prev }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<table>
+    <thead>
+        <tr><th colspan="5">DESCONTOS DIVERSOS</th></tr>
+        <tr>
+            <th>Ipasgo</th>
+            <th>Sintego</th>
+            <th>Emp.</th>
+            <th>Seguro</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td>{{ moeda(item.descontos.ipasgo.total) }}</td>
+            <td>{{ moeda(item.descontos.sintego) }}</td>
+            <td>{{ moeda(item.descontos.emprestimo) }}</td>
+            <td>{{ moeda(item.descontos.seguro) }}</td>
+            <td><b>{{ moeda(item.descontos.total_diversos) }}</b></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-        </div>
 
-        <!-- DIREITA -->
-        <div>
+<table>
+    <thead>
+        <tr><th>TOTAIS</th></tr>
+        <tr><th>Total Mês</th></tr>
+    </thead>
+    <tbody>
+        {% for item in valores %}
+        <tr>
+            <td><b>{{ moeda(item.total_mes) }}</b></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 
-            <table>
-                <thead>
-                    <tr><th colspan="3">IRRF</th></tr>
-                    <tr>
-                        <th>IRRF</th>
-                        <th>13°</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in valores %}
-                    <tr>
-                        <td>{{ item.irrf }}</td>
-                        <td>{{ item.irrf_13 }}</td>
-                        <td>{{ item.total_irrf }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
 
-            <table>
-                <thead>
-                    <tr><th colspan="5">DESCONTOS DIVERSOS</th></tr>
-                    <tr>
-                        <th>Ipasgo</th>
-                        <th>Sintego</th>
-                        <th>Emp.</th>
-                        <th>Seguro</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in valores %}
-                    <tr>
-                        <td>{{ item.ipasgo }}</td>
-                        <td>{{ item.sintego }}</td>
-                        <td>{{ item.emprestimo }}</td>
-                        <td>{{ item.seguro }}</td>
-                        <td><strong>{{ item.total_geral }}</strong></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
 
-        </div>
 
-    </div>
+</div>
 
+</div>
 </div>
 
 {% endif %}
 
-<!-- ================= TOTAL ================= -->
+<!-- TOTAL GERAL -->
 <div class="total-geral">
-    TOTAL GERAL: {{ total_geral }}
+    TOTAL GERAL: {{ moeda(total_geral) }}
 </div>
 
 </body>

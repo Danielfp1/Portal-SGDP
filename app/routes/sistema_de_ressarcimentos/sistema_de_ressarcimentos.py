@@ -11,6 +11,7 @@ import unicodedata
 import base64
 from datetime import datetime
 from playwright.sync_api import sync_playwright
+from collections import defaultdict
 
 # Imports de terceiros
 from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
@@ -457,7 +458,12 @@ def gerar_pdf():
         # cálculo no SGDP
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
             headers={"Content-Type": "application/json"},
-            json=data
+            json={
+                "vinculo": data.get("vinculo"),
+                "data_inicio": data.get("data_inicio"),
+                "data_fim": data.get("data_fim"),
+                "ano_buscado": data.get("ano_buscado")
+            }
         )
 
         if not response.ok:
@@ -474,8 +480,21 @@ def gerar_pdf():
             dados_calculo = dados_raw.get("dados", [])
         else:
             dados_calculo = dados_raw
-
+            
+        dados_limpos = []
         data_hoje = datetime.now().strftime("%d/%m/%Y")
+        
+        for item in dados_calculo:
+            dados_limpos.append({
+                "referencia": item.get("referencia", {}),
+
+                "proventos": item.get("proventos", {}),
+                "descontos": item.get("descontos", {}),
+                
+                "total_mes": item.get("total_mes", 0),
+                "total_geral": item.get("total_geral", 0),
+                "id": item.get("id")
+            })
         
         
         # ================= LOGO =================
@@ -484,7 +503,7 @@ def gerar_pdf():
         with open(logo_path, "rb") as img:
             logo_base64 = base64.b64encode(img.read()).decode("utf-8")
 
-        total_geral = sum(item.get("total", 0) for item in dados_calculo if isinstance(item, dict))
+        total_geral = sum(item.get("total_mes", 0) for item in dados_limpos)
 
         html_relatorio = render_template("sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
 
@@ -496,14 +515,19 @@ def gerar_pdf():
             lotacao=servidor.get("lotacao"),
             origem=servidor.get("origem"),
             cessionario=servidor.get("cessionario"),
-            data_inicio=servidor.get("data_inicio"),
-            data_fim=servidor.get("data_fim"),
+            
+            data_inicio=(datetime.strptime(servidor.get("data_inicio"), "%Y-%m-%d").strftime("%d/%m/%Y")
+                if servidor.get("data_inicio") else ""),
+
+            data_fim=(datetime.strptime(servidor.get("data_fim"), "%Y-%m-%d").strftime("%d/%m/%Y")
+                if servidor.get("data_fim") else ""),
+            
             diario_oficial=servidor.get("diario_oficial"),
 
             tipo=tipo,
 
             # cálculo
-            valores=dados_calculo or [],
+            valores=dados_limpos or [],
             total_geral=total_geral,
 
             data_hoje=data_hoje,
@@ -545,3 +569,110 @@ def gerar_pdf():
         print(traceback.format_exc())
 
         return {"erro": "Erro ao gerar PDF"}, 500
+    
+    
+    
+@sistema_de_ressarcimentos_blueprint.route("/relatorio_cessoes", methods=['GET'])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def relatorio_cessoes_excel_page():
+
+    # 🔹 EXEMPLO TEMPORÁRIO (mock só pra testar o HTML)
+    dados = [
+        {
+            "nome": "João Silva",
+            "cpf": "123",
+            "cargo": "Professor",
+            "orgao": "SEDUC",
+            "tipo_ato": "Portaria",
+            "numero": "123",
+            "data_inicio": "2024-01-01",
+            "data_fim": "2026-01-10"
+        },
+        {
+            "nome": "Maria Souza",
+            "cpf": "456",
+            "cargo": "Coordenador",
+            "orgao": "SEDUC",
+            "tipo_ato": "Decreto",
+            "numero": "456",
+            "data_inicio": "2023-05-01",
+            "data_fim": "2026-02-15"
+        }
+    ]
+
+    # ================= AGRUPAR POR ÓRGÃO =================
+    grupos_orgao = defaultdict(list)
+
+    for d in dados:
+        grupos_orgao[d["orgao"]].append(d)
+
+    # ================= AGRUPAR RETORNO =================
+    grupos_retorno = defaultdict(list)
+
+    meses = {
+        "01": "JANEIRO", "02": "FEVEREIRO", "03": "MARÇO",
+        "04": "ABRIL", "05": "MAIO", "06": "JUNHO",
+        "07": "JULHO", "08": "AGOSTO", "09": "SETEMBRO",
+        "10": "OUTUBRO", "11": "NOVEMBRO", "12": "DEZEMBRO"
+    }
+
+    for d in dados:
+        if d["data_fim"]:
+            mes = d["data_fim"][5:7]
+            ano = d["data_fim"][0:4]
+
+            chave = f"{meses[mes]}/{ano}"
+            grupos_retorno[chave].append(d)
+
+    # 🔹 mandar pro HTML
+    return render_template(
+        "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+        grupos=grupos_orgao,
+        retornos=grupos_retorno
+    )
+    
+    
+@sistema_de_ressarcimentos_blueprint.route("/preview_relatorio", methods=["POST"])
+def preview_relatorio():
+    dados = request.json
+
+    grupos = {
+        dados.get("orgao", "Órgão"): [
+            {
+                "nome": dados.get("nome"),
+                "cpf": dados.get("cpf"),
+                "cargo": dados.get("cargo"),
+                "tipo_ato": dados.get("tipo_ato"),
+                "numero": dados.get("numero"),
+                "data_inicio": dados.get("data_inicio"),
+                "data_fim": dados.get("data_fim"),
+            }
+        ]
+    }
+
+    retornos = {}
+
+    return render_template(
+        "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+        grupos=grupos,
+        retornos=retornos
+    )
+# @sistema_de_ressarcimentos_blueprint.route("/relatorio_cessoes", methods=['GET'])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def relatorio_cessoes_excel_page():
+
+#     # 🔹 Buscar dados
+#     dados = buscar_relatorio()
+
+#     # 🔹 Agrupar
+#     grupos_orgao = agrupar_por_orgao(dados)
+#     grupos_retorno = agrupar_retorno_por_mes(dados)
+
+#     # 🔹 Enviar pro HTML
+#     return render_template(
+#         "sistema_de_ressarcimentos/relatorio_cessoes/relatorio_cessoes.html",
+#         grupos=grupos_orgao,
+#         retornos=grupos_retorno
+#     )

@@ -35,6 +35,7 @@ class Ressarcimento(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     cessao_id: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_RESSARCIMENTOS_DADOS_CESSAO.id"), nullable=False)
     referencia_id: Mapped[int] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"),nullable=False)
+    # usuario_id: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id"),nullable=False) # Verificar se deu certo, depois
     observacao: Mapped[str] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(30))
     data_pagamento: Mapped[date] = mapped_column(nullable=True)
