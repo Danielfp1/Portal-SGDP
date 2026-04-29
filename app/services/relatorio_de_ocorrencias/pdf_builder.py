@@ -26,11 +26,20 @@ logger = logging.getLogger(__name__)
 pdfmetrics.registerFont(TTFont("ComicSans", r"C:\Windows\Fonts\comic.ttf"))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", r"C:\Windows\Fonts\comicbd.ttf"))
 
-GRUPOS_ORDEM = ["com_remuneracao", "sem_remuneracao", "ferias", "outro"]
+GRUPOS_ORDEM = [
+    "com_remuneracao",
+    "sem_remuneracao",
+    "ferias",
+    "funcao_comissionada",
+    "gratificacao",
+    "outro",
+]
 GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
     "sem_remuneracao": "Licenças sem Remuneração",
     "ferias": "Férias",
+    "funcao_comissionada": "Funções Comissionadas",
+    "gratificacao": "Gratificações",
     "outro": "Outros",
 }
 
@@ -258,8 +267,8 @@ def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: l
                 _texto(_formatar_data_iso(item.get("data_da_transacao")), "center", invalidada),
                 _texto(_formatar_data_iso(item.get("data_de_inicio")), "center", invalidada),
                 _texto(_formatar_data_iso(item.get("data_de_termino")), "center", invalidada),
-                _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center", invalidada),
-                _texto(item.get("dados_da_invalidacao"), "center", invalidada),
+                _texto(_formatar_data_iso(item.get("data_de_invalidacao")), "center"),
+                _texto(item.get("dados_da_invalidacao"), "center"),
             ]
         )
 
