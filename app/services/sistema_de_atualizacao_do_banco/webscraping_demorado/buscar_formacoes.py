@@ -18,34 +18,21 @@ from flask import has_app_context
 
 from selenium.webdriver.common.by import By
 
-# Imports locais
-try:
-    from app.config.db import db
-    from app.models.base.Formacao import Formacao
-    from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
-    from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-    from app.utils.multiprocessing_utils import split_ordered_data
-    from app.utils.db_utils import set_ultima_atualizacao
-except ImportError:
-    sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..')) # Altera o path para importar módulos locais
-    from app.utils.selenium_utils import click, click_on_invisible_element, send_keys, get_table_data, switch_to_frame
-    from app.config.config import create_context
-    from app.config.db import db
-    from app.models.base.Formacao import Formacao
-    from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
-    from app.utils.selenium_utils import iniciar_chrome
-    from app.utils.expresso_utils import realizar_login_portal_antigo
-    from app.utils.rhnet_utils import acessar_rhnet, buscar_ocorrencias_por_valor
-    from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
-    from app.utils.db_utils import set_ultima_atualizacao
+sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+from app.config.db import db
+from app.models.base.Formacao import Formacao
+from app.utils.db_utils import set_ultima_atualizacao
+from app.utils.selenium_utils import click, click_on_invisible_element, send_keys, get_table_data, switch_to_frame, iniciar_chrome
+from app.config.config import create_context
+from app.utils.expresso_utils import realizar_login_portal_antigo
+from app.utils.rhnet_utils import acessar_rhnet
+from app.utils.multiprocessing_utils import split_ordered_data, kill_process_tree
 
 # ==================================================================================================================================================================
 # Variáveis globais
 # ==================================================================================================================================================================
 
-num_processos = 1
+num_processos = 8
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -63,7 +50,8 @@ def buscar_registros_db():
 
         # Traz os dados do banco
         rows = db.session.execute(text("""
-                SELECT  
+                SELECT
+                    servidores.id,  
                     servidores.cpf, 
                     MAX(formacao.atualizado_em) AS atualizado_em
                 FROM 
@@ -77,6 +65,7 @@ def buscar_registros_db():
                     AND (vinculo.data_fim IS NULL OR vinculo.data_fim > GETDATE())
                     AND vinculo.cargo_id IN (3677)
                 GROUP BY 
+                    servidores.id,
                     servidores.cpf
                 HAVING 
                     MAX(formacao.atualizado_em) IS NULL 
@@ -89,7 +78,7 @@ def buscar_registros_db():
         # Transforma em uma estrutura de dados que pode ser enviada entre processos
         list = []
         for row in rows:
-            list.append({"cpf": row.cpf, "atualizado_em": row.atualizado_em})
+            list.append({"servidor_id": row.id, "cpf": row.cpf, "atualizado_em": row.atualizado_em})
 
         # Retorna a lista de dados dividida
         return split_ordered_data(list, num_processos)
@@ -143,6 +132,10 @@ def finalizar_driver():
     return driver
 
 def buscar_cursos_rhnet(driver, cpf):
+    # Muda para o frame desejado
+    driver.switch_to.default_content()
+    switch_to_frame(driver, (By.NAME, "principal"))
+
     # Clica em Unidades Administrativa 
     click_on_invisible_element(driver, (By.XPATH, '//*[text()="Servidor / Pensionista Previdenciário"]'))
     
@@ -155,8 +148,8 @@ def buscar_cursos_rhnet(driver, cpf):
     # Seleciona o servidor
     click(driver, (By.NAME, "selRegistro"))
     
-    # Clica no botão de Alterar
-    click(driver, (By.NAME, "Alterar"))
+    # Clica no botão de Consultar
+    click(driver, (By.NAME, "Consultar"))
     
     # Clica no botão Manter Formação Escolar
     click(driver, (By.XPATH, "/html/body/center[2]/form/table[8]/tbody/tr[1]/td[2]/a"))
@@ -165,16 +158,14 @@ def buscar_cursos_rhnet(driver, cpf):
     driver.switch_to.window(driver.window_handles[-1])
 
     # Busca as formações da tabela
-    get_table_data(driver, (By.CLASS_NAME, "gridRh"))
+    tabela = get_table_data(driver, (By.CLASS_NAME, "dataTables_scrollBody"))
 
     # Fecha a janela e volta para a anterior
     driver.close()
     driver.switch_to.window(driver.window_handles[0])
     
-    # Muda para o frame desejado
-    driver.switch_to.default_content()
-    switch_to_frame(driver, (By.NAME, "principal"))
-    
+    return tabela
+
 def buscar_formacoes(rows: list, result_queue) -> None:
     """
     Função para buscar as formações no sistema do RHNet
@@ -195,9 +186,12 @@ def buscar_formacoes(rows: list, result_queue) -> None:
                 if not driver:
                     driver = iniciar_driver()
 
+                time.sleep(2)
+
                 # Busca os afastamentos do servidor e envia para o banco de dados
                 formacoes_rhnet = buscar_cursos_rhnet(driver, row.get("cpf"))
-                result_queue.put({"cpf": row.get("cpf"), "formacoes_rhnet": formacoes_rhnet})
+                result_queue.put({"servidor_id": row['servidor_id'], "formacoes_rhnet": formacoes_rhnet})
+
                 break
 
             except Exception as e:
@@ -223,57 +217,53 @@ def atualizar_db(result):
     Atualiza os registros no banco de dados.
     """
 
-    cpf = result.get("cpf")
+    servidor_id = result.get("servidor_id")
     formacoes_rhnet = result.get("formacoes_rhnet")
 
     # Verifica se encontrou algum registro
     if not formacoes_rhnet:
         return
 
-    # Busca os registros relacionados ao vínculo no banco
-    formacoes_db = Formacao.query.filter(Ocorrencia.vinculo_id == vinculo_id).all()
-
-    # Transforma os registros do banco em um dicionário para acesso direto
-    ocorrencias_db_dict = {ocorrencia.identificador: ocorrencia for ocorrencia in ocorrencias_db}
-
-    # Atualiza os registros encontrados
-    for ocorrencia_rhnet in ocorrencias_rhnet:
-
-        # Atualiza o registro no banco se já existir
-        if ocorrencia_rhnet["Identificador"] in ocorrencias_db_dict:
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].vinculo_id = vinculo_id
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].rubrica = ocorrencia_rhnet["Rubrica"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].tipo_de_ocorrencia = ocorrencia_rhnet["Tipo_de_Ocorrencia"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].grupo_de_ocorrencia = ocorrencia_rhnet["Grupo_de_Ocorrencia"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_da_transacao = datetime.strptime(ocorrencia_rhnet["Data_da_Transacao"], "%d/%m/%Y")
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_inicio = datetime.strptime(ocorrencia_rhnet["Data_de_Inicio"], "%d/%m/%Y")
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_termino = datetime.strptime(ocorrencia_rhnet["Data_de_Termino"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Termino"] != "-" else None
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].data_de_invalidacao = datetime.strptime(ocorrencia_rhnet["Data_de_Invalidacao"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Invalidacao"] != "-" else None
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].dados_da_invalidacao = ocorrencia_rhnet["Dados_da_Invalidacao"]
-            ocorrencias_db_dict[ocorrencia_rhnet["Identificador"]].atualizado_em = datetime.now()
+    app = create_context()
+    with app.app_context():
         
-        # Cria um novo registro se não existir
-        else:
-            db.session.add(Ocorrencia(vinculo_id=vinculo_id,
-                identificador=int(ocorrencia_rhnet["Identificador"]),
-                rubrica=ocorrencia_rhnet["Rubrica"],
-                tipo_de_ocorrencia=ocorrencia_rhnet["Tipo_de_Ocorrencia"],
-                grupo_de_ocorrencia=ocorrencia_rhnet["Grupo_de_Ocorrencia"],
-                data_da_transacao=datetime.strptime(ocorrencia_rhnet["Data_da_Transacao"], "%d/%m/%Y"),
-                data_de_inicio=datetime.strptime(ocorrencia_rhnet["Data_de_Inicio"], "%d/%m/%Y"),
-                data_de_termino=datetime.strptime(ocorrencia_rhnet["Data_de_Termino"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Termino"] != "-" else None,
-                data_de_invalidacao=datetime.strptime(ocorrencia_rhnet["Data_de_Invalidacao"], "%d/%m/%Y") if ocorrencia_rhnet["Data_de_Invalidacao"] != "-" else None,
-                dados_da_invalidacao=ocorrencia_rhnet["Dados_da_Invalidacao"]))
+        # Busca os registros relacionados ao vínculo no banco
+        formacoes_db = Formacao.query.filter(Formacao.servidor_id == servidor_id).all()
 
-        # Remove do dicionário para posterior verificação
-        ocorrencias_db_dict.pop(ocorrencia_rhnet["Identificador"], None)
+        # Transforma os registros do banco em um dicionário para acesso direto
+        formacaoes_db_dict = {formacao.curso: formacao for formacao in formacoes_db}
 
-    # Remove os registros que por algum motivo sumiram do RHNet
-    for identificador in ocorrencias_db_dict:
-        db.session.delete(ocorrencias_db_dict[identificador])
+        # Atualiza os registros encontrados
+        for formacao_rhnet in formacoes_rhnet:
+            
+            if formacao_rhnet == []:
+                continue
 
-    # Adiciona as ocorrências ao banco de dados
-    db.session.commit()
+            # Atualiza o registro no banco se já existir
+            if formacao_rhnet[1] in formacaoes_db_dict: # Verifica se o curso já existe no banco
+                formacaoes_db_dict[formacao_rhnet[1]].instituicao = formacao_rhnet[2]
+                formacaoes_db_dict[formacao_rhnet[1]].data_inicio = datetime.strptime(formacao_rhnet[3], "%d/%m/%Y") if formacao_rhnet[3] != "-" else None
+                formacaoes_db_dict[formacao_rhnet[1]].data_conclusao = datetime.strptime(formacao_rhnet[4], "%d/%m/%Y")
+                formacaoes_db_dict[formacao_rhnet[1]].atualizado_em = datetime.now()
+            
+            # Cria um novo registro se não existir
+            else:
+                db.session.add(Formacao(servidor_id=servidor_id,
+                    curso=formacao_rhnet[1],
+                    instituicao=formacao_rhnet[2],
+                    data_inicio=datetime.strptime(formacao_rhnet[3], "%d/%m/%Y") if formacao_rhnet[3] != "-" else None,
+                    data_conclusao=datetime.strptime(formacao_rhnet[4], "%d/%m/%Y"),
+                ))
+
+            # Remove do dicionário para posterior verificação
+            formacaoes_db_dict.pop(formacao_rhnet[1], None)
+
+        # Remove os registros que por algum motivo sumiram do RHNet
+        for curso in formacaoes_db_dict:
+            db.session.delete(formacaoes_db_dict[curso])
+
+        # Adiciona as ocorrências ao banco de dados
+        db.session.commit()
 
              
 def result_writer(result_queue):
@@ -316,7 +306,7 @@ def buscar_ocorrencias():
         # Inicia os processos para buscar as formações
         processes = []
         for chunk in chunks:
-            buscar_formacoes(chunk, result_queue)
+            
             p = Process(target=buscar_formacoes, args=(chunk, result_queue))
             processes.append(p)
             p.start()
@@ -332,9 +322,9 @@ def buscar_ocorrencias():
                 not_finished = True
                 kill_process_tree(p.pid)
         
-    logging.info("Atualização de ocorrências finalizada.")
+    logging.info("Atualização de formações finalizada.")
     writer_process.join()
-    set_ultima_atualizacao("SGDP_OCORRENCIAS")
+    set_ultima_atualizacao("SGDP_FORMACAO_SERVIDORES")
     return {"message": "Verificação concluída com sucesso.", "ultima_atualizacao": datetime.now().strftime('%d/%m/%Y %H:%M:%S')}
 
 

@@ -178,12 +178,12 @@ def buscar_naturalidade(driver: webdriver, municipio: str):
 
         if uf:
             for r in rows:
-                if cidade in r.text and uf in r.text:
+                if cidade.lower() in r.text.lower() and uf in r.text.lower():
                     r.click()
                     return
         
         for r in rows:
-            if cidade in r.text:
+            if cidade.lower() in r.text.lower():
                 r.click()
                 return
 
@@ -218,6 +218,8 @@ def selecionar_documento_nomeacao(driver: webdriver, turma: str):
         if elemento:
             # Abre a div com a lista de opções
             click(driver, (By.XPATH, "//*[contains(@id, 'dpDocumentoNomeacao_Button')]"))
+            time.sleep(1)
+            
             # Seleciona o DOE
             elemento.click()
             time.sleep(2)
@@ -264,7 +266,7 @@ if __name__ == "__main__":
 
         # Define o caminho do arquivo que será percorrido e inicia um df
         arquivo = r"C:\Users\06343161171\Desktop\CONTROLE_CADASTRO_POSSE.xlsx"
-        df_servidores = pd.read_excel(arquivo, "Planilha2")
+        df_servidores = pd.read_excel(arquivo, "SEGUNDA REMESSA")
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
         df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (~df_servidores['STATUS ANEXO'].str.contains('sucesso', case=False, na=False)) & (~df_servidores['STATUS CADASTRO'].str.contains('sucesso', case=False, na=False))]
