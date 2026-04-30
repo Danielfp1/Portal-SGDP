@@ -5,11 +5,15 @@
 # Imports de terceiros
 from io import BytesIO
 
-from flask import Blueprint, Response, render_template, request, send_file
+from flask import Blueprint, Response, jsonify, render_template, request, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import gerar_preview_pdf_local_bytes
+from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
+    buscar_dados_do_servidor_service,
+    gerar_ficha_de_analise_pdf_bytes,
+    gerar_preview_pdf_local_bytes,
+)
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -41,7 +45,21 @@ def home_page():
 @acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
 def ficha_de_analise_page():
     """Página dedicada à pré-visualização da ficha de análise (PDF mock)."""
-    return render_template("sistema_de_licenca_premio/home/pagina_ficha_de_analise.html")
+    vinculo = (request.args.get("vinculo") or "").strip()
+    vinculo_id = (request.args.get("vinculo_id") or "").strip()
+    return render_template(
+        "sistema_de_licenca_premio/home/pagina_ficha_de_analise.html",
+        vinculo=vinculo,
+        vinculo_id=vinculo_id,
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route("/calculo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def calculo():
+    """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
+    return render_template("sistema_de_licenca_premio/home/calculo.html")
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])
@@ -58,4 +76,43 @@ def preview_pdf_local_arquivo():
         download_name="preview_ficha_de_analise.pdf",
     )
     response.headers["Content-Disposition"] = 'inline; filename="preview_ficha_de_analise.pdf"'
+    return response
+
+
+@sistema_de_licenca_premio_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def buscar_dados_do_servidor():
+    """Encaminha a chamada para a API SGDP (BFF) e retorna os dados do servidor pelo vinculo_id."""
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = payload.get("vinculo_id")
+
+    try:
+        return jsonify(buscar_dados_do_servidor_service(vinculo_id)), 200
+    except ValueError as error:
+        return jsonify({"status": "error", "message": str(error)}), 400
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+
+@sistema_de_licenca_premio_blueprint.route("/emitir_ficha_de_analise", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def emitir_ficha_de_analise():
+    """Gera o PDF da ficha de análise consultando os afastamentos via API."""
+    payload = request.get_json(silent=True) or {}
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+
+    try:
+        pdf_bytes = gerar_ficha_de_analise_pdf_bytes(payload, vinculo_id)
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
+
+    response = send_file(
+        BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name="ficha_de_analise.pdf",
+    )
+    response.headers["Content-Disposition"] = 'inline; filename="ficha_de_analise.pdf"'
     return response

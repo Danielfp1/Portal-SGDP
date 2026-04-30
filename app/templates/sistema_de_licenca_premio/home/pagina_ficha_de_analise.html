@@ -24,9 +24,10 @@
                 <div class="row g-2 align-items-center mb-2">
                     <label for="vinculo" class="col-sm-4 col-form-label fw-semibold text-sm-end">Vínculo:</label>
                     <div class="col-sm-8">
-                        <input id="vinculo" name="vinculo" type="text" class="form-control form-control-sm">
+                        <input id="vinculo" name="vinculo" type="text" class="form-control form-control-sm" value="{{ vinculo or '' }}">
                     </div>
                 </div>
+                <input id="vinculo_id" name="vinculo_id" type="hidden" value="{{ vinculo_id or '' }}">
                 <div class="row g-2 align-items-center mb-2">
                     <label for="habilitacao" class="col-sm-4 col-form-label fw-semibold text-sm-end">Habilitação:</label>
                     <div class="col-sm-8">
@@ -162,6 +163,7 @@
     data-pdf-url-p="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='p') | e }}"
     data-pdf-url-m="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='m') | e }}"
     data-pdf-url-g="{{ url_for('sistema_de_licenca_premio.preview_pdf_local_arquivo', t='g') | e }}"
+    data-emitir-url="{{ url_for('sistema_de_licenca_premio.emitir_ficha_de_analise') | e }}"
     hidden
 ></div>
 <script>
@@ -229,6 +231,71 @@
                         setDisabledTodos(false);
                     });
             });
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        var btn = document.getElementById('btn-emitir-ficha-de-analise');
+        var form = document.getElementById('form-ficha-de-analise');
+        var boot = document.getElementById('lp-preview-pdf-mock-boot');
+        var url = boot ? (boot.getAttribute('data-emitir-url') || '') : '';
+        if (!btn || !form || !url) return;
+
+        function coletarPayload() {
+            var fd = new FormData(form);
+            var payload = {};
+            fd.forEach(function (value, key) { payload[key] = value; });
+            var vinculoIdEl = document.getElementById('vinculo_id');
+            payload.vinculo_id = vinculoIdEl ? (vinculoIdEl.value || '') : '';
+            var geraContratoEl = document.getElementById('gera_contrato');
+            payload.gera_contrato = !!(geraContratoEl && geraContratoEl.checked);
+            var testeEl = document.getElementById('teste');
+            payload.teste = !!(testeEl && testeEl.checked);
+            return payload;
+        }
+
+        btn.addEventListener('click', function () {
+            var payload = coletarPayload();
+            if (!payload.vinculo_id) {
+                alert('vinculo_id ausente. Acesse esta página pela tela de Cálculo.');
+                return;
+            }
+            btn.disabled = true;
+            fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            })
+                .then(function (res) {
+                    if (!res.ok) {
+                        return res.text().then(function (txt) {
+                            var msg = 'Não foi possível gerar o PDF.';
+                            try {
+                                var j = JSON.parse(txt);
+                                if (j && j.message) msg = j.message;
+                            } catch (e) {
+                                if (txt && txt.trim()) msg = txt.trim().slice(0, 500);
+                            }
+                            throw new Error(msg);
+                        });
+                    }
+                    return res.blob();
+                })
+                .then(function (blob) {
+                    if (typeof window.licencaPremioAbrirPdfNoModal !== 'function') {
+                        throw new Error('Não foi possível exibir o PDF. Atualize a página e tente novamente.');
+                    }
+                    window.licencaPremioAbrirPdfNoModal(blob, 'ficha_de_analise.pdf');
+                })
+                .catch(function (err) {
+                    alert(err && err.message ? err.message : 'Erro ao emitir a ficha.');
+                })
+                .finally(function () {
+                    btn.disabled = false;
+                });
         });
     })();
 </script>
