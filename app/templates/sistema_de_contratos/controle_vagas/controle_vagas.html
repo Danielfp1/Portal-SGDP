@@ -1,0 +1,112 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<h1 class="mb-3">Controle de Vagas por Cargo</h1>
+
+<form class="row g-2 align-items-end mb-4"
+      action="{{ url_for('sistema_de_contratos.controle_vagas_page') }}"
+      method="GET">
+
+  <div class="col-md-6">
+    <label class="form-label fw-semibold small mb-1">Cargo</label>
+    <select name="cargo_id" class="form-select form-select-sm" required>
+      <option value="">Selecione um cargo...</option>
+      {% for cargo in cargos %}
+        <option value="{{ cargo.id }}" {% if cargo_id == cargo.id %}selected{% endif %}>
+          {{ cargo.id }} - {{ cargo.descricao }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-md-2">
+    <button class="btn btn-sm bg-custom-green-1 text-white w-100" type="submit">
+      Consultar vagas
+    </button>
+  </div>
+</form>
+
+{% if cargo_id %}
+  <h5>Vagas do cargo selecionado</h5>
+
+  <div class="table-responsive my-3">
+    <table class="table table-striped table-bordered table-hover">
+      <thead>
+        <tr>
+          <th class="text-center">Vaga ID</th>
+          <th class="text-center">Regional</th>
+          <th class="text-center">Unidade</th>
+          <th class="text-center">Status</th>
+          <th class="text-center">Contrato atual</th>
+          <th class="text-center">Início</th>
+          <th class="text-center">Fim</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if vagas|length == 0 %}
+          <tr>
+            <td colspan="7" class="text-center">Nenhuma vaga encontrada para este cargo.</td>
+          </tr>
+        {% else %}
+          {% for vaga in vagas %}
+            <tr>
+              <td class="text-center">{{ vaga.id }}</td>
+              <td class="text-center">
+                {{ vaga.coordenacao.sigla if vaga.coordenacao else '-' }}
+              </td>
+              <td>
+                {{ vaga.unidade.nome_analitico if vaga.unidade else '-' }}
+              </td>
+              <td class="text-center text-uppercase">{{ vaga.status }}</td>
+              <td class="text-center">
+                {% if vaga.ocupacao_atual %}
+                  {{ vaga.ocupacao_atual.contrato_id }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if vaga.ocupacao_atual and vaga.ocupacao_atual.data_inicio %}
+                  {{ vaga.ocupacao_atual.data_inicio.strftime('%d/%m/%Y') }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if vaga.ocupacao_atual and vaga.ocupacao_atual.data_fim %}
+                  {{ vaga.ocupacao_atual.data_fim.strftime('%d/%m/%Y') }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {# Paginação simples #}
+  {% if pages and pages > 1 %}
+    <nav aria-label="Page navigation example">
+      <ul class="pagination justify-content-center m-0">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+          <a class="page-link text-custom-green-3"
+             href="{{ url_for('sistema_de_contratos.controle_vagas_page', cargo_id=cargo_id, page=page-1) }}">
+            « Anterior
+          </a>
+        </li>
+        <li class="page-item {% if page == pages %}disabled{% endif %}">
+          <a class="page-link text-custom-green-3"
+             href="{{ url_for('sistema_de_contratos.controle_vagas_page', cargo_id=cargo_id, page=page+1) }}">
+            Próxima »
+          </a>
+        </li>
+      </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+  {% endif %}
+{% endif %}
+
+{% endblock %}
