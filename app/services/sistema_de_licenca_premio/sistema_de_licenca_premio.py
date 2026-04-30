@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import logging
 import os
 import time
-from typing import List
+from typing import Any, Dict, List
 
 # Imports de terceiros
 from flask import session
@@ -19,6 +19,7 @@ from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import StaleElementReferenceException, ElementClickInterceptedException, UnexpectedAlertPresentException, NoSuchElementException
 
 # Imports locais
+from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.pdf_builder import build_ficha_de_analise_pdf
 
@@ -34,6 +35,97 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
 
+def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
+    """
+    Encaminha a chamada para a API SGDP (BFF) e retorna os dados do servidor
+    associados ao vinculo_id (nome, CPF, data de nascimento, lotação,
+    habilitação, CRE e cargo atual).
+    """
+    if vinculo_id in (None, "", 0):
+        raise ValueError("vinculo_id não informado")
+
+    try:
+        vinculo_id_int = int(vinculo_id)
+    except (TypeError, ValueError) as error:
+        raise ValueError("vinculo_id deve ser numérico") from error
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_dados_do_servidor",
+        json={"vinculo_id": vinculo_id_int},
+        timeout=60,
+    )
+    response.raise_for_status()
+    resposta = response.json() or {}
+
+    if resposta.get("status") != "success":
+        raise RuntimeError(resposta.get("message") or "Falha ao buscar dados do servidor.")
+
+    return resposta
+
+
+def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int | str) -> bytes:
+    """
+    Gera os bytes do PDF da ficha de análise consultando os afastamentos via API.
+    
+    """
+    resposta_servidor = buscar_dados_do_servidor_service(vinculo_id)
+    servidor_data = resposta_servidor.get("data")
+    if not servidor_data:
+        raise RuntimeError("Falha ao compor a ficha: dados do servidor não encontrados para o vínculo informado.")
+
+    campos_obrigatorios = [
+        "nome",
+        "data_nascimento",
+        "cpf",
+        "lotacao",
+        "habilitacao",
+        "cre",
+        "cargo_atual",
+    ]
+    campos_faltantes = [campo for campo in campos_obrigatorios if not servidor_data.get(campo)]
+    if campos_faltantes:
+        raise RuntimeError(
+            "Falha ao compor a ficha: dados obrigatórios do servidor ausentes: "
+            + ", ".join(campos_faltantes)
+        )
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_afastamentos_lp_novo",
+        json={"vinculo_id": int(vinculo_id)},
+        timeout=60,
+    )
+    response.raise_for_status()
+    resposta = response.json() or {}
+    if resposta.get("status") != "success":
+        raise RuntimeError(resposta.get("message") or "Falha ao buscar afastamentos.")
+
+    afastamentos = resposta.get("data") or []
+
+    dados: Dict[str, Any] = {
+        "data_referencia": datetime.now().strftime("%d/%m/%Y"),
+        "numero_processo": form_data.get("numero_processo"),
+        "vinculo": form_data.get("vinculo"),
+        "nome": servidor_data["nome"],
+        "data_nascimento": servidor_data["data_nascimento"],
+        "cpf": servidor_data["cpf"],
+        "lotacao": servidor_data["lotacao"],
+        "habilitacao": servidor_data["habilitacao"],
+        "cre": servidor_data["cre"],
+        "cargo_atual": servidor_data["cargo_atual"],
+        "motivacao": form_data.get("motivacao"),
+        "processo_aposentadoria": form_data.get("processo_aposentadoria"),
+        "contrata": form_data.get("contrata"),
+        "exonera": form_data.get("exonera"),
+        "rescinde": form_data.get("rescinde"),
+        "enquadra": form_data.get("enquadra"),
+        "opcao": form_data.get("opcao"),
+        "cancela_opcao": form_data.get("cancela_opcao"),
+        "afastamento_gera_contrato": bool(form_data.get("gera_contrato")),
+        "afastamentos": afastamentos,
+        "quinquenios": [],
+    }
+
+    return build_ficha_de_analise_pdf(dados)
 
 
 ################################################################################################################################################################################################
