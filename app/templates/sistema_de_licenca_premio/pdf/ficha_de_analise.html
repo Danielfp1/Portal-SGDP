@@ -319,9 +319,8 @@
 </head>
 
 <body>
-
     <div class="page">
-        <div class="titulo">FICHA DE ANÁLISE DE LICENÇA PRÊMIO - DATA {{ dados.data_referencia | default('', true) }}</div>
+        <div class="titulo">FICHA DE ANÁLISE DE LICENÇA PRÊMIO - DATA {{ formatar_data_br(dados.data_referencia) }}</div>
 
         <div class="linha">
             <div class="campo col-50">
@@ -344,7 +343,7 @@
         <div class="linha">
             <div class="campo col-34">
                 <span class="rotulo">Data de Nascimento:</span>
-                <span class="valor">{{ dados.data_nascimento | default('', true) }}</span>
+                <span class="valor">{{ formatar_data_br(dados.data_nascimento) }}</span>
             </div>
             <div class="campo col-33">
                 <span class="rotulo">Idade:</span>
@@ -445,9 +444,9 @@
             <tbody>
                 {% for a in dados.afastamentos %}
                 <tr>
-                    <td>{{ a.tipo | default('', true) }}</td>
-                    <td class="c">{{ a.data_inicio | default('', true) }}</td>
-                    <td class="c">{{ a.data_fim | default('', true) }}</td>
+                    <td>{{ a.tipo_de_ocorrencia | default('', true) }}</td>
+                    <td class="c">{{ formatar_data_br(a.data_de_inicio) }}</td>
+                    <td class="c">{{ formatar_data_br(a.data_de_termino) }}</td>
                 </tr>
                 {% else %}
                 <tr>
@@ -475,8 +474,8 @@
                 {% for q in dados.quinquenios %}
                 <tr>
                     <td>{{ loop.index }}º</td>
-                    <td class="c">{{ q.inicio | default('', true) }}</td>
-                    <td class="c">{{ q.fim | default('', true) }}</td>
+                    <td class="c">{{ formatar_data_br(q.inicio) }}</td>
+                    <td class="c">{{ formatar_data_br(q.fim) }}</td>
                     <td>{{ q.status | default('', true) }}</td>
                     <td class="c"><span class="cb-quinq"></span></td>
                 </tr>

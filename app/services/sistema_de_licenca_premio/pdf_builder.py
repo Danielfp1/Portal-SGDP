@@ -8,6 +8,8 @@ from typing import Any
 from flask import render_template
 from playwright.sync_api import Playwright, sync_playwright
 
+from app.services.sistema_de_licenca_premio.utils import formatar_data_br
+
 
 def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
     """
@@ -23,6 +25,7 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
     html = render_template(
         "sistema_de_licenca_premio/pdf/ficha_de_analise.html",
         dados=payload,
+        formatar_data_br=formatar_data_br,
     )
 
     try:
