@@ -3,13 +3,22 @@
 # =================================================================================================================================================================
 
 # Imports de terceiros
-import os
+import json
+from io import BytesIO
 
 from flask import Blueprint, Response, jsonify, request, render_template, send_file
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.config.requests import requests_session
+from app.services.relatorio_de_ocorrencias.gerar_relatorio_ocorrencias_pdf_service import (
+    gerar_pdf_ocorrencias as gerar_pdf_ocorrencias_service,
+)
+from app.services.relatorio_de_ocorrencias.relatorio_de_ocorrencias import (
+    buscar_dados_do_servidor_api,
+    buscar_ocorrencias_api
+)
+from app.services.relatorio_de_ocorrencias.pdf_builder import GRUPOS_ORDEM, build_relatorio_ocorrencias_pdf
+from app.routes.relatorio_de_ocorrencias.mocks.preview_pdf_local import mock_pdf
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -54,21 +63,10 @@ def home_page():
     Returns:
         render_template: Template HTML da página inicial do sistema de acessos.
     """
-
-    # # Busca os parâmetros da URL
-    # query = request.args.get('query', default='', type=str)
-    # page = request.args.get("page", 1, type=int)
-
-    # # Busca os dados da página
-    # sistemas = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/crud/Sistema').json()["records"]
-    # niveis_acesso = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/crud/NivelAcesso').json()["records"]
-
     return render_template("relatorio_de_ocorrencias/home/home.html")
 
 
-@relatorio_de_ocorrencias_blueprint.route(
-    "/get_vinculos_by_cpf", methods=["POST"]
-)
+@relatorio_de_ocorrencias_blueprint.route("/buscar_dados_do_servidor", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Relatórios de Ocorrências", descricao_nivel_minimo="Usuário")
 def buscar_dados_do_servidor():
