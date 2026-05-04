@@ -105,7 +105,7 @@
                             {% if dados.vinculo.pre_analise == True %}
                                 <span class="badge bg-success fw-semibold">Tem direito a Férias Coletivas </span>
                             {% else %}
-                                <span class="badge bg-danger fw-semibold">Não tem direito a Férias Coletivas</span>
+                                <span class="badge bg-danger fw-semibold">Não tem direito a Férias Coletivas. Motivo - {{ dados.vinculo.justificativa }}</span>
                             {% endif %}
                             {% if dados.vinculo.gozo_antecipado == True %}
                                 <span class="badge bg-primary fw-semibold">Gozo sem recebimento.</span>
