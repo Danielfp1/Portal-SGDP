@@ -177,7 +177,9 @@ def build_ficha_de_analise_pdf(dados: dict[str, Any] | None) -> bytes:
     Returns:
         bytes: Conteudo binario do PDF gerado.
     """
-    payload = dados or {}
+    payload = dict(dados or {})
+    _aplicar_calculos_de_tempo(payload)
+
     html = render_template(
         "sistema_de_licenca_premio/pdf/ficha_de_analise.html",
         dados=payload,
