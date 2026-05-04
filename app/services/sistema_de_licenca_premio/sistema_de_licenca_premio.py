@@ -101,6 +101,18 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
 
     afastamentos = resposta.get("data") or []
 
+    response_averb = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/buscar_lp_averbacoes",
+        json={"vinculo_id": int(vinculo_id)},
+        timeout=60,
+    )
+    response_averb.raise_for_status()
+    resposta_averb = response_averb.json() or {}
+    if resposta_averb.get("status") != "success":
+        raise RuntimeError(resposta_averb.get("message") or "Falha ao buscar averbações.")
+
+    averbacoes = resposta_averb.get("data") or []
+
     dados: Dict[str, Any] = {
         "data_referencia": datetime.now().strftime("%d/%m/%Y"),
         "numero_processo": form_data.get("numero_processo"),
@@ -112,6 +124,7 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "habilitacao": servidor_data["habilitacao"],
         "cre": servidor_data["cre"],
         "cargo_atual": servidor_data["cargo_atual"],
+        "data_inicio_vinculo": servidor_data.get("data_inicio_vinculo"),
         "motivacao": form_data.get("motivacao"),
         "processo_aposentadoria": form_data.get("processo_aposentadoria"),
         "contrata": form_data.get("contrata"),
@@ -122,6 +135,7 @@ def gerar_ficha_de_analise_pdf_bytes(form_data: Dict[str, Any], vinculo_id: int 
         "cancela_opcao": form_data.get("cancela_opcao"),
         "afastamento_gera_contrato": bool(form_data.get("gera_contrato")),
         "afastamentos": afastamentos,
+        "averbacoes": averbacoes,
         "quinquenios": [],
     }
 
