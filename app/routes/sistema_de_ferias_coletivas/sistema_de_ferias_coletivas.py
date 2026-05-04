@@ -93,6 +93,7 @@ def selecionar_escola_page():
             return render_template(
                 "sistema_de_ferias_coletivas/selecionar_escola/selecionar_escola.html",
                 municipios=municipios,
+                regional_id=session['modulacao']['unidade']['coordenacao_regional_id'],
                 voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
             )
         
@@ -857,7 +858,7 @@ def validar_ferias_sem_mdl_page(vinculo_id):
                 "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/validar_ferias/validar_ferias_sem_mdl.html",
                 dados=dados,
                 afastamentos=afastamentos,
-                voltar_href='sem_modulacao_page',
+                voltar_href=url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **filtros_persistentes),
                 retorno_href=filtros_persistentes['voltar_href'],
                 **contexto_template # Passa os filtros individualmente para o template
             )
