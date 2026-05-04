@@ -140,9 +140,6 @@
         // Pega o valor do select regional
         let regional = document.getElementById("regionais").value;
 
-        // Atualiza o campo regional
-        document.getElementById("regional").value = regional;
-
         const data = await fetch(`/sistema_de_ferias_coletivas/buscar_municipios`, {
             method: 'POST',
             headers: {
@@ -185,6 +182,7 @@
         municipio_id = document.getElementById("municipio_id");
         municipio.value = this.options[this.selectedIndex].text;
         municipio_id.value = this.value;
+        regional_id = document.getElementById("regionais").value;
 
         // Faz a requisição para a api
         let response = await fetch(`/sistema_de_ferias_coletivas/buscar_escolas`,{
@@ -192,7 +190,7 @@
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ municipio_id: municipioId })
+            body: JSON.stringify({regional_id: regional_id, municipio_id: municipioId })
         });
 
         // Verifica se a requisição foi bem sucedida            
