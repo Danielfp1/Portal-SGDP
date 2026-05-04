@@ -41,6 +41,16 @@
                 tbody: document.getElementById('ocorrencias-outros'),
                 master: document.getElementById('grupo-outros'),
             },
+            funcao_comissionada: {
+                container: document.querySelector('[data-grupo="funcao_comissionada"]'),
+                tbody: document.getElementById('ocorrencias-funcao-comissionada'),
+                master: document.getElementById('grupo-funcao-comissionada'),
+            },
+            gratificacao: {
+                container: document.querySelector('[data-grupo="gratificacao"]'),
+                tbody: document.getElementById('ocorrencias-gratificacao'),
+                master: document.getElementById('grupo-gratificacao'),
+            },
         };
 
         if (!btnRelatorio || !selectVinculo || !modalEl || !emptyEl || !gruposContainer || !countEl || !selecionarTodosEl) {
@@ -307,10 +317,7 @@
                 tr.classList.add('ocorrencia-inss-limite');
             }
 
-            if (possuiInvalidacao) {
-                tr.classList.add('text-decoration-line-through');
-                tr.classList.add('text-muted');
-            }
+            const classeTextoInvalido = possuiInvalidacao ? 'text-decoration-line-through text-muted' : '';
 
             tr.innerHTML = `
             <td>
@@ -321,13 +328,13 @@
                 data-grupo="${grupoKey}"
               >
             </td>
-            <td class="col-identificador">${identificador}</td>
-            <td class="col-rubrica">${rubrica}</td>
-            <td>${tipo}</td>
-            <td class="col-dias">${textoDias}</td>
-            <td class="col-data">${dataTransacao}</td>
-            <td class="col-data">${dataInicio}</td>
-            <td class="col-data">${dataTermino}</td>
+            <td class="col-identificador ${classeTextoInvalido}">${identificador}</td>
+            <td class="col-rubrica ${classeTextoInvalido}">${rubrica}</td>
+            <td class="${classeTextoInvalido}">${tipo}</td>
+            <td class="col-dias ${classeTextoInvalido}">${textoDias}</td>
+            <td class="col-data ${classeTextoInvalido}">${dataTransacao}</td>
+            <td class="col-data ${classeTextoInvalido}">${dataInicio}</td>
+            <td class="col-data ${classeTextoInvalido}">${dataTermino}</td>
             <td class="col-data">${dataInvalidacao}</td>
             <td>${dadosInvalidacao}</td>
           `;
@@ -513,7 +520,7 @@
                         || await blobPareceSerPdf(blob);
                     if (ehPdf) {
                         const vid = String(vinculoId || '').replace(/\D/g, '') || '0';
-                        const nomePdf = 'relatorio_' + vid + '_' + formatarDataYYYYMMDD(new Date()) + '.pdf';
+                        const nomePdf = 'relatorios_de_ocorrencias' + vid + '_' + formatarDataYYYYMMDD(new Date()) + '.pdf';
                         window.relatorioAbrirPdfNoModal(blob, nomePdf);
                         return;
                     }

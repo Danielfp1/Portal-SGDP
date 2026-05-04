@@ -5,7 +5,7 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, validators, SelectField
 # ===================================================================================================================================================
 # ===================================================================================================================================================
-_LISTA_MESES = {1: "Todos os meses", 2: "Janeiro", 3: "Fevereiro", 4: "Março", 5: "Maio", 6: "Junho", 7: "Julho", 8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro"}
+_LISTA_MESES = {0: "Todos os meses", 1: "Janeiro", 2: "Fevereiro", 3: "Março", 4:"Abril", 5:"Maio", 6: "Junho", 7: "Julho", 8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro"}
 _LISTA_ANOS = {0: "Todos os anos"}
 _LISTA_ANOS.update({
     ano: str(ano)
@@ -21,11 +21,12 @@ class Query_filters(FlaskForm):
         raise validators.ValidationError(rf"O dado de busca digitado é inválido. Dado digitado: {_data}")
 
     opcao_meses = SelectField(
-        choices=[_LISTA_MESES[i] for i in range(1, 13)],
+        choices=[(str(k), v) for k, v in _LISTA_MESES.items()],
         validators=[validators.DataRequired()]
     )
+
     opcao_anos = SelectField(
-        choices=[_LISTA_ANOS[ano] for ano in _LISTA_ANOS],
+        choices=[(str(k), v) for k, v in _LISTA_ANOS.items()],
         validators=[validators.DataRequired()]
     )
     query = StringField(

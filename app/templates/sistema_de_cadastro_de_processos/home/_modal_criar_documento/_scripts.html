@@ -746,14 +746,11 @@
      */
     function resetarAposentadoria() {
         const elTipo = document.getElementById('tipo_aposentadoria');
-        const areaLicenca = document.getElementById('area_licenca_premio');
         const camposLicenca = document.getElementById('campos_licenca_premio');
         const radioNao = document.getElementById('lp_nao');
 
         if(elTipo) elTipo.value = "";
         
-        // Esconde a área da pergunta e os campos extras
-        if(areaLicenca) areaLicenca.classList.add('d-none');
         if(camposLicenca) camposLicenca.classList.add('d-none');
         
         // Reseta o rádio para "Não"
@@ -897,7 +894,7 @@
         
         // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
         let secretario = getVal('nome_secretario_casa_civil');
-        if (!secretario) secretario = "Bruno Moraes Faria Monteiro";
+        if (!secretario) secretario = "Bruno Belem";
 
         // --- SUBSTITUIÇÕES ---
         texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
@@ -2099,7 +2096,6 @@
         const cpfInput = document.getElementById('cpf_interessado_doc');
         const vinculoSelect = document.getElementById('vinculo_interessado');
         
-        const areaLicenca = document.getElementById('area_licenca_premio');
         const camposLicenca = document.getElementById('campos_licenca_premio');
         const radioSim = document.getElementById('lp_sim');
 
@@ -2130,16 +2126,6 @@
 
         if (!selectTipo) return;
         const tipoValor = selectTipo.value; 
-        
-        // Lógica de Licença Prêmio (Mostrar/Esconder)
-        if (tipoValor === 'texto_aposentadoria_voluntaria') {
-            areaLicenca.classList.remove('d-none');
-            if (radioSim && radioSim.checked) camposLicenca.classList.remove('d-none'); 
-            else camposLicenca.classList.add('d-none');
-        } else { 
-            areaLicenca.classList.add('d-none'); 
-            camposLicenca.classList.add('d-none'); 
-        }
 
         // =================================================================
         // NOVO: VERIFICA SE "FREQUÊNCIA COLETIVA" ESTÁ SELECIONADA
@@ -5226,7 +5212,7 @@
             console.log("Payload a enviar:", JSON.stringify(payload, null, 2));
 
             // Faz a requisição para o backend
-            const response = await fetch('/aposentadoria/atualizar_ch', {
+            const response = await fetch('/sistema_de_aposentadoria/atualizar_ch', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

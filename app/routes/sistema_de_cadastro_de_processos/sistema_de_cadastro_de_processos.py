@@ -20,22 +20,25 @@ from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade i
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes, ocorrencia_modulacoes_lote
 from app.services.sistema_de_cadastro_de_processos.suspe_sfr.suspe_sfr import inativar_servidor_bot, inativar_servidores_lote_bot
+from app.services.sistema_de_cadastro_de_processos.suap.capa import *
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
 @sistema_de_cadastro_de_processos_blueprint.route("/", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def menu():
     """
     Menu Principal: Consulta API para saber quais cards mostrar.
     """
     try:
+
+        api_base_url = os.getenv('API_BASE_URL')
         # 1. Chama a API para pegar os cartoes permitidos
         servidor_id = session["servidor"]["id"]
 
         response = requests_session.post(
-            f"https://sgdp.educacao.go.gov.br/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_acesso_cartoes", json={"servidor_id": servidor_id}
         )
         
         cartoes_permitidos = []
@@ -66,7 +69,7 @@ def menu():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/goiasprev", methods=["GET", "POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def goiasprev_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -170,7 +173,7 @@ def goiasprev_buscar_servidor_proxy(cpf):
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/aposentadoria", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def aposentadoria_page():
     # 1. Capture Params
     query = request.args.get('query', default='', type=str)
@@ -251,7 +254,7 @@ def aposentadoria_page():
 # --- ROTA 1: Retorna as unidades para o Modal (JSON) ---
 @sistema_de_cadastro_de_processos_blueprint.route("get_unidades_modal", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_unidades_modal():
     """
     Rota chamada pelo JavaScript do Modal para listar as unidades.
@@ -282,7 +285,7 @@ def portal_get_unidades_modal():
 # --- ROTA 2: EXECUTA A ATUALIZAÇÃO (POST) ---
 @sistema_de_cadastro_de_processos_blueprint.route("/executar_atualizacao_sei", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def executar_atualizacao_sei():
     """
     Rota chamada quando o usuário clica em "Confirmar" no modal.
@@ -312,7 +315,7 @@ def executar_atualizacao_sei():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_processo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo():
     """
     Rota para criar um processo (Chama a API).
@@ -365,7 +368,7 @@ def home_page_criar_processo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_processo_como_excluido", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_marcar_processo_como_excluido():
     """
     Rota para excluir um processo (Chama a API).
@@ -398,7 +401,7 @@ def home_page_marcar_processo_como_excluido():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_processo_buscar_vinculos():
     cpf = request.get_json().get("cpf")
     if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
@@ -420,7 +423,7 @@ def home_page_criar_processo_buscar_vinculos():
 
 @sistema_de_cadastro_de_processos_blueprint.route("get_ocorrencias_vinculo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_ocorrencias_vinculo():
     try:
         data = request.get_json()
@@ -438,7 +441,7 @@ def portal_get_ocorrencias_vinculo():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/criar_documento", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def home_page_criar_documento():
     # 1. Captura dos dados do formulário
     numero_processo = request.form.get("numero_processo_doc")
@@ -1011,7 +1014,7 @@ def calcular_carga_horaria_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/calcular_carga_horaria_page_enviar_sei", methods=["POST"])
 @login_requerido()
-# @acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+# @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def calcular_carga_horaria_page_enviar_sei():
     """
     Rota para enviar os resultados do cálculo de carga horária para o SEI.
@@ -1210,7 +1213,7 @@ def atualizar_ch():
     
 @sistema_de_cadastro_de_processos_blueprint.route("get_dados_mainframe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def portal_get_dados_mainframe():
     try:
         data = request.get_json()
@@ -1232,7 +1235,7 @@ def portal_get_dados_mainframe():
 # =================================================================================================================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/atualizar_data_envio", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 # @jwt_required() # Uncomment if your route requires authentication
 def atualizar_data_envio():
     data = request.get_json()
@@ -1263,7 +1266,7 @@ def atualizar_data_envio():
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/gemos_page", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gemos_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -1368,7 +1371,7 @@ def gemos_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencia_modulacoes", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def inserir_ocorrencia_modulacoes():
     """
     Rota para inserir a ocorrência diretamente no site/sistema.
@@ -1417,7 +1420,7 @@ def inserir_ocorrencia_modulacoes():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inserir_ocorrencias_lote", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def inserir_ocorrencias_lote():
     """
     Rota para inserir múltiplas ocorrências em lote no MDL, buscando todos os registros filtrados via API.
@@ -1533,7 +1536,7 @@ def inserir_ocorrencias_lote():
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/suspe_page", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def suspe_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -1641,7 +1644,7 @@ def suspe_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidor_suspe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def inativar_servidor_suspe():
     """
     Rota para inativar o servidor diretamente no site/sistema (SUSPE).
@@ -1688,7 +1691,7 @@ def inativar_servidor_suspe():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/inativar_servidores_lote_suspe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def inativar_servidores_lote_suspe():
     """
     Rota para inativar múltiplos servidores em lote no SUSPE.
@@ -1797,7 +1800,7 @@ def inativar_servidores_lote_suspe():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_suspe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def set_data_termino_suspe():
     try:
         processo = request.json.get("processo")
@@ -1824,7 +1827,7 @@ def set_data_termino_suspe():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/set_data_termino_lote_suspe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def set_data_termino_lote_suspe():
     try:
         mes = request.json.get("mes")
@@ -1897,7 +1900,7 @@ def set_data_termino_lote_suspe():
 # ======================================================================
 @sistema_de_cadastro_de_processos_blueprint.route("/gefop_page", methods=["GET"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def gefop_page():
     
     api_base_url = os.getenv('API_BASE_URL')
@@ -2009,7 +2012,7 @@ def gefop_page():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/verificar_status_tarefa_gefop", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def verificar_status_tarefa_gefop():
     """
     Rota para verificar o status da tarefa no GEFOP através da API.
@@ -2065,7 +2068,7 @@ def verificar_status_tarefa_gefop():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_processo_novo", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def marcar_ciencia_processo_novo():
     data = request.get_json()
     sup_id = data.get("superintendente_id")
@@ -2096,7 +2099,7 @@ def marcar_ciencia_processo_novo():
     
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gemos", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def marcar_ciencia_todos_novos_gemos():
     data = request.get_json()
     mes = data.get("mes")
@@ -2125,7 +2128,7 @@ def marcar_ciencia_todos_novos_gemos():
     
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_suspe", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def marcar_ciencia_todos_novos_suspe():
     data = request.get_json()
     mes = data.get("mes")
@@ -2154,7 +2157,7 @@ def marcar_ciencia_todos_novos_suspe():
     
 @sistema_de_cadastro_de_processos_blueprint.route("/marcar_ciencia_todos_novos_gefop", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Aposentadoria", descricao_nivel_minimo="Usuário")
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def marcar_ciencia_todos_novos_gefop():
     data = request.get_json()
     mes = data.get("mes")
@@ -2178,5 +2181,167 @@ def marcar_ciencia_todos_novos_gefop():
             
         return jsonify(response.json()), response.status_code
 
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
+# ======================================================================
+# Página SUAP
+# ======================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/suap_page", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def suap_page():
+    
+    api_base_url = os.getenv('API_BASE_URL')
+
+    usuario_logado = session["servidor"]["id"]
+    
+    # 1. LÓGICA DE REFERÊNCIA PADRÃO
+    hoje = datetime.now()
+    mes_padrao = hoje.month
+    ano_padrao = hoje.year
+
+    # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
+    if hoje.day > 10:
+        if mes_padrao == 12:
+            mes_padrao = 1
+            ano_padrao += 1
+        else:
+            mes_padrao += 1
+    
+    # Busca os valores da página (filtros da URL)
+    mes = request.args.get("mes", default=mes_padrao, type=int)
+    ano = request.args.get("ano", default=ano_padrao, type=int)
+    query = request.args.get("query", default=None, type=str)
+    page = request.args.get("page", default=1, type=int)
+    usuario = request.args.get("usuario", default=0, type=int)
+    status = request.args.getlist("status")
+    if not status:
+        status = ["todos"]
+
+    # Monta o payload para enviar para a API
+    payload = {
+        "mes": mes,
+        "ano": ano,
+        "query": query,
+        "usuario": usuario,
+        "status": status,
+        "page": page,
+        "page_size": 15,
+        "usuario_logado": usuario_logado
+    }
+
+    # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
+    lista_processos = []
+    templates_dict = {}
+    paginas_total = 1
+    total_processos = 0
+    usuarios_lista = []
+
+    try:
+        # Chama a API usando requests_session
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_suap",
+            json=payload
+        )
+        
+        if response.ok:
+            response_data = response.json()
+            if response_data.get('status') == 'success':
+                lista_processos = response_data.get('data', [])
+                templates_dict = response_data.get('templates', {})
+                paginas_total = response_data.get('paginas_total', 1)
+                total_processos = response_data.get('total_processos', 0)
+                usuarios_lista = response_data.get('usuarios', [])
+
+                processos_novos = response_data.get('processos_novos_alert', [])
+                tem_processo_novo = len(processos_novos) > 0
+
+            else:
+                flash(response_data.get('message', 'Erro ao buscar processos.'), 'error')
+                processos_novos = []
+                tem_processo_novo = False
+        else:
+            flash("Erro ao comunicar com a API.", "error")
+            processos_novos = []
+            tem_processo_novo = False
+            
+    except Exception as e:
+        flash(f"Erro de conexão com a API: {str(e)}", "error")
+        processos_novos = []
+        tem_processo_novo = False
+
+    # Retornamos todos os dados para a página HTML
+    return render_template(
+        "sistema_de_cadastro_de_processos/suap/suap.html",
+        title="Módulo SUAP",
+        processos=lista_processos,
+        mes_padrao=mes_padrao,
+        mes=mes,
+        ano_padrao=ano_padrao,
+        ano=ano,
+        now=hoje,
+        page=page,
+        pages=paginas_total,
+        total_consulta=total_processos,
+        usuarios=usuarios_lista,
+        usuario=usuario,
+        status=status,
+        query=query,
+        templates=templates_dict,
+
+        processos_novos=processos_novos, 
+        tem_processo_novo=tem_processo_novo,
+        hide_btn_voltar = True
+    )
+
+@sistema_de_cadastro_de_processos_blueprint.route("/automacao/edital_capa", methods=["POST"])
+@login_requerido()
+def automacao_edital_capa():
+    data = request.get_json()
+    processo = data.get('processo') # Apenas o número do processo é necessário agora
+    cpf = request.json.get("cpf")
+    vinculo = request.json.get("vinculo")
+    
+    try:
+        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
+        resultado = automate_edital_capa(process_number=processo, cpf=cpf, vinculo=vinculo)
+        
+        return jsonify(resultado), 200 if resultado['success'] else 400
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf_suap", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def get_vinculos_by_cpf_suap():
+    cpf = request.get_json().get("cpf")
+    if not cpf: return {"status": "error", "message": "CPF não informado."}, 400
+
+    try:
+        # Calls API to get vinculos AND local name (logic moved to API)
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/get_vinculos_by_cpf_suap",
+            json={"cpf": cpf}
+        )
+        return jsonify(response.json()), response.status_code
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/vincular_processo_suap", methods=["POST"])
+@login_requerido()
+def vincular_processo_suap():
+    data = request.get_json()
+    api_base_url = os.getenv('API_BASE_URL')
+    
+    try:
+        # Envia para a API salvar na tabela RegistroInteressados
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/salvar_vinculo_suap",
+            json=data
+        )
+        return jsonify(response.json()), response.status_code
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500

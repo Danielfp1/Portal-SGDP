@@ -86,7 +86,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Aposentadoria'] = '1.4.5'
+    app.config['Sistema de Aposentadoria'] = '1.4.8'
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.0'
@@ -99,7 +99,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Sistema de Relatórios de Ocorrências'] = '1.1.0'
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.2.0'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
 
 
@@ -115,7 +115,7 @@ def configure_blueprints(app) -> None:
     app.register_blueprint(sistema_de_registro_de_admissao_tce_blueprint, url_prefix='/sistema_de_registro_de_admissao_tce')
     app.register_blueprint(sistema_do_processo_seletivo_simplificado_blueprint, url_prefix='/sistema_do_processo_seletivo_simplificado')
     app.register_blueprint(sistema_de_progressao_horizontal_blueprint, url_prefix='/sistema_de_progressao_horizontal')
-    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/aposentadoria')
+    app.register_blueprint(sistema_de_cadastro_de_processos_blueprint, url_prefix='/sistema_de_aposentadoria')
     app.register_blueprint(sistema_de_gratificacao_de_formacao_avancada_blueprint, url_prefix='/sistema_de_gratificacao_de_formacao_avancada')
     app.register_blueprint(sistema_de_declaracoes_da_suponto_blueprint, url_prefix='/sistema_de_declaracoes_da_suponto')
     app.register_blueprint(sistema_de_ressarcimentos_blueprint, url_prefix='/sistema_de_ressarcimentos')
@@ -316,6 +316,7 @@ def initialize_models():
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
+    from app.models.base.Formacao import Formacao
     from app.models.base.Log import Log
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_atualizacao_do_banco.SistemaAtualizacaoBancoLogVinculo import SistemaAtualizacaoBancoLogVinculo

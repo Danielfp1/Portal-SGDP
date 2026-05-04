@@ -1,0 +1,203 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+<!-- CSS para padronizar o tamanho da fonte da tabela e formulário -->
+<style>
+    .container {max-width: 90%;}
+    .font-standard { font-size: 0.85rem; }
+    .table-standard td, .table-standard th { font-size: 0.82rem; }
+    .table-standard {
+        table-layout: fixed;
+    }
+    .table-standard th:nth-child(1), .table-standard td:nth-child(1) { width: 6%; } /* Processo */
+    .table-standard th:nth-child(2), .table-standard td:nth-child(2) { width: 6%; } /* CPF */
+    .table-standard th:nth-child(3), .table-standard td:nth-child(2) { width: 20%; } /* NOME */
+    .table-standard th:nth-child(4), .table-standard td:nth-child(3) { width: 20%; } /* Vínculo */
+    .table-standard th:nth-child(5), .table-standard td:nth-child(4) { width: 10%; } /* Tipo de Aposentadoria */
+    .table-standard th:nth-child(6), .table-standard td:nth-child(5) { width: 8%; } /* Assinatura */
+    .table-standard th:nth-child(7), .table-standard td:nth-child(6) { width: 4%; } /* Status */
+    .table-standard th:nth-child(8), .table-standard td:nth-child(7) { width: 10%; } /* Ações */
+</style>
+
+    <h1 class="text-center fw-bold my-3">MÓDULO SUAP</h1>
+
+    <div class="">
+
+        <div class="card shadow border border-secondary-subtle rounded-3 h-100 mb-3"> 
+            
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                
+                <!-- 1. LADO ESQUERDO: Badge -->
+                <div style="width: 120px;">
+                    <span class="badge bg-light text-dark border font-standard" id="rowCountBadge">{{ total_consulta }} registros</span>
+                </div>
+                
+                <!-- 2. CENTRO: BARRA DE BUSCA -->
+                <div class="flex-grow-1 d-flex justify-content-center">
+                    <div style="width: 100%; max-width: 700px;">
+                        <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
+                            <div class="input-group input-group-sm w-100">
+
+                                <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
+                                
+                                <button class="btn btn-primary" type="submit" id="btnFiltrarTabela" title="Buscar">
+                                    <i class="bi bi-search"></i>
+                                </button>
+
+                                <button class="btn btn-outline-secondary" type="button" id="btnLimparFiltro" title="Limpar Filtro" 
+                                        onclick="window.location.href = window.location.pathname;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+
+                                <select class="form-select" name="status" id="selectStatus" style="max-width: 150px;" onchange="this.form.submit()">
+                                </select>
+
+                                <!-- CORRIGIDO: Mostra apenas se realmente houver processo novo -->
+                                {% if tem_processo_novo %}
+                                <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
+                                    <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
+                                </button>
+                                {% endif %}
+
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                    
+                <!-- 3. LADO DIREITO: Div vazia -->
+                <div style="width: 120px;"></div>
+                
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Processo</th>
+                                <th class="text-center">CPF</th>
+                                <th class="text-center">Nome</th>
+                                <th class="text-center">Vínculo</th>
+                                <th class="text-center">Tipo de Aposentadoria</th>
+                                <th class="text-center">Assinatura</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in processos %}
+                            <!-- CORREÇÃO DA COR DE FUNDO -->
+                            <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo or p.status == 'novos' %}table-info{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                                <td class="fw-bold text-dark">{{ p.processo }}</td>
+                                <td class="text-center">
+                                    <input type="text" class="form-control form-control-sm cpf-input" value="{{ p.cpf or '' }}" data-processo="{{ p.processo }}" maxlength="14">
+                                </td>
+
+                                <td class="nome-cell fw-bold text-primary" data-processo="{{ p.processo }}">
+                                    {{ p.nome_servidor or '-' }}
+                                </td>
+                                
+                                <td class="vinculo-cell" data-processo="{{ p.processo }}">
+                                    {{ p.vinculo if p.vinculo else '-' }}
+                                </td>
+                                <td class="text-center aposentadoria-cell" data-processo="{{ p.processo }}">
+                                    {{ p.tipo_aposentadoria or '-'}}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-info">{{ p.assinatura }}</span>
+                                </td>
+
+                                <!-- STATUS COLUMN -->
+                                <td class="text-center">
+                                    {% if p.status == 'cadastrado' %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Inativado</span>
+                                    {% elif p.status == 'ja_cadastrado' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Já Inativado</span>
+                                    {% elif p.status == 'data_termino_preenchida' %}
+                                        <span class="badge bg-info text-white"><i class="bi bi-calendar-check me-1"></i>Data OK</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Pendente</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        <!-- 1. Edital CAPA -->
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0" 
+                                                title="Gerar Edital CAPA"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Edital CAPA')"
+                                                data-processo="{{ p.processo }}"
+                                                data-cpf="{{ p.cpf or '' }}"
+                                                data-vinculo="{{ p.vinculo or '' }}">
+                                            <i class="bi bi-file-earmark-pdf"></i>
+                                        </button>
+
+                                        <!-- 2. Edital LISTA (Desabilitado por enquanto) -->
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Edital LISTA" disabled>
+                                            <i class="bi bi-list-check"></i>
+                                        </button>
+
+                                        <!-- 3. Ficha Financeira (Desabilitado por enquanto) -->
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Ficha Financeira" disabled>
+                                            <i class="bi bi-currency-dollar"></i>
+                                        </button>
+
+                                        <!-- 4. Apostila (Desabilitado por enquanto) -->
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Apostila" disabled>
+                                            <i class="bi bi-journal-text"></i>
+                                        </button>
+
+                                        <!-- 5. Despacho (Desabilitado por enquanto) -->
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" title="Despacho" disabled>
+                                            <i class="bi bi-send"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="rowEmpty">
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    Nenhum processo encontrado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    {# Paginação #}
+    {% if pages == 0 %}
+    {% set pages = 1 %}
+    {% endif %}
+    <nav aria-label="Page navigation example">
+        <ul class="pagination justify-content-center m-0">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page-1) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+            </li>
+            <li class="page-item {% if page == pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_cadastro_de_processos.suap_page', mes=mes, ano=ano, query=query, usuario=usuario, status=status, page=page+1) }}">Próxima página &raquo;</a>
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
+    
+    {# --- BOTÕES DE AÇÃO INFERIORES --- #}
+    <div class="position-relative mt-auto mb-3">
+        <a href="{{ url_for('sistema_de_cadastro_de_processos.menu') }}" class="btn btn-link text-decoration-none text-custom-green-3 position-absolute bottom-0 start-0 p-0 d-flex gap-2 align-content-center">
+            <img src="{{ url_for('static', filename='sistema_de_cadastro_de_processos/home/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+            <span>Voltar</span>
+        </a>
+    </div>
+<!-- Passa os templates do banco para o JavaScript -->
+<script>
+    const TEMPLATES_SISTEMA = {{ templates | tojson | safe }};
+</script>
+
+{% include 'sistema_de_cadastro_de_processos/suap/_scripts.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_duplo.html' ignore missing %}
+
+{% endblock %}
