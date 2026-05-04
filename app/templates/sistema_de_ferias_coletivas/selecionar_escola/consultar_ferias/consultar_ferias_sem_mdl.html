@@ -37,6 +37,7 @@
                 <tr>
                     <th class="text-center">Nome</th>
                     <th class="text-center">CPF</th>
+                    <th class="text-center">Cargo</th>
                     <th class="text-center">Vínculo</th>
                     <th class="text-center">Pré Análise</th>
                     <th class="text-center">Status</th>
@@ -49,6 +50,7 @@
                 <tr>
                     <td class="align-middle py-0">{{ item.nome }}</td>
                     <td class="align-middle text-center py-0 ">{{ item.cpf }}</td>
+                    <td class="align-middle text-center py-0 ">{{ item.cargo }}</td>
                     <td class="align-middle text-center py-0 ">{{ item.vinculo }}</td>
                     <td class="align-middle text-center py-0 ">
                         {% if item.pre_analise %}
@@ -74,7 +76,7 @@
                     </td>
                     <td class="align-middle text-center py-0">
                         {% if item.status == "PENDENTE CRE" %}
-                            <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page, query=query, regional=regional, regional_id=regional_id, ano=ano) }}'">
+                            <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.validar_ferias_sem_mdl_page', vinculo_id=item.vinculo_id, page=page, query=query, regional=regional, regional_id=regional_id, ano=ano, voltar_href=retorno_href) }}'">
                                 <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                             </button>
                         {% else %}
@@ -97,16 +99,23 @@
     {% if pages == 0 %}
         {% set pages = 1 %}
     {% endif %}
-    <nav aria-label="Page navigation example">
+   <nav aria-label="Page navigation example">
         <ul class="pagination justify-content-center m-0">
-            <li class="page-item {% if page == 1 %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', ano=ano, status=status, page=page-1, query=query, regional=regional, regional_id=regional_id) }}" tabindex="-1" aria-disabled="true">&laquo; Página anterior</a>
+         
+            {# Link Página Anterior #}
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" 
+                href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', **dict(request.args, page=page-1)) }}" 
+                tabindex="-1" aria-disabled="true">&laquo; Anterior</a>
             </li>
-            <li class="page-item {% if page == pages %}disabled{% endif %}">
-                <a class="page-link text-custom-green-3" href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', ano=ano, status=status, page=page+1, query=query, regional=regional, regional_id=regional_id) }}">Próxima página &raquo;</a>
+
+            {# Link Próxima Página #}
+            <li class="page-item {% if page >= pages %}disabled{% endif %}">
+                <a class="page-link text-custom-green-3" 
+                href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', **dict(request.args, page=page+1)) }}">Próxima &raquo;</a>
             </li>
         </ul>
-    </nav>
+   </nav> 
     <p class="text-center mb-3">Página {{ page }} de {{ pages }}</p>
 
 {% endblock %}

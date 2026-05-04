@@ -6,4 +6,32 @@
             document.getElementById('btnNao').disabled = true;
         }
     })
+
+    const btnNao = document.getElementById('btnNao');
+    const btnSim = document.getElementById('btnSim');
+    const btnReanalise = document.getElementById('btnReanalise');
+    
+    if (btnSim) {
+        btnSim.addEventListener('click', function(e) {
+            if (!confirm("Você deseja APROVAR férias coletivas?")) {
+                e.preventDefault();
+            }
+        });
+    }
+    
+    if (btnNao) {
+        btnNao.addEventListener('click', function(e) {
+            if (!confirm("Você deseja NEGAR férias coletivas?")) {
+                e.preventDefault();
+            }
+        });
+    }
+    
+    if (btnReanalise) {
+        btnReanalise.addEventListener('click', function(e) {
+            if (!confirm("Você deseja REABRIR a análise?")) {
+                e.preventDefault();
+            }
+        });
+    }
 </script>

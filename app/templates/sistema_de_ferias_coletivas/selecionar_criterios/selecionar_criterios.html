@@ -99,6 +99,10 @@
             <div class="col-12 text-center">
                 <button class="btn btn-primary mt-3 px-4" type="submit" name="form" value="escola">Consultar</button>
             </div>
+            <div class="col-12 text-center mt-3">
+                <button type="submit" formaction="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page') }}" class="btn btn-outline-secondary">Ver Pessoas Sem Modulação</button>
+            </div>
+            <input type="hidden" name="voltar_href" value="selecionar_criterio_page">
         </form>
     </div>
 </div>

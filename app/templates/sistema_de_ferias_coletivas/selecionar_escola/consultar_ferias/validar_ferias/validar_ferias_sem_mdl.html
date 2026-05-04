@@ -3,10 +3,14 @@
 {% block content %}
 <div class="container py-4">
     <form method="POST" action="{{ url_for('sistema_de_ferias_coletivas.validar_ferias_sem_mdl_page', vinculo_id=dados.vinculo.id) }}"
+            
+        <input type="hidden" name="regional" value="{{ regional }}">
+        <input type="hidden" name="regional_id" value="{{ regional_id }}">
+        <input type="hidden" name="ano" value="{{ ano }}">
+        <input type="hidden" name="page" value="{{ page }}">
+
         <div id="ValidacaoFeriasForm">
-            <input type="hidden" name="regional" value="{{ regional }}">
-            <input type="hidden" name="regional_id" value="{{ regional_id }}">
-            <input type="hidden" name="ano" value="{{ ano }}">
+            
             <div class="d-flex justify-content-center">
                 <h1 class="fs-3 fw-bold mb-4">Validar Solicitação de Férias</h1>
             </div>
@@ -93,6 +97,7 @@
                 <div class="card-body">
 
                     <input type="hidden" name="ferias_id" value="{{ dados.vinculo.ferias_id }}">
+                    <input type="hidden" name="voltar_href" value="{{ retorno_href }}">
 
                     <div class="row g-4 mb-3">
                         <div class="col-md-12">

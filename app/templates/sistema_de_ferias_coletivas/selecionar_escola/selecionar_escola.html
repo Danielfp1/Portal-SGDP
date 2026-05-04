@@ -15,6 +15,7 @@
                     {% endfor %}
                 </select>
                 <input type="hidden" name="municipio" id="municipio">
+                <input type="hidden" name="regional_id" id="regional_id" value="{{ regional_id }}">
             </div>
 
             <div class="col-12">
@@ -31,7 +32,7 @@
 
         
         <div class="text-center mt-4">
-            <a href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page') }}" method="GET" class="btn btn-outline-secondary">Ver Pessoas Sem Modulação</a>
+            <a href="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page', regional_id=regional_id, voltar_href='selecionar_escola_page') }}" method="GET" class="btn btn-outline-secondary">Ver Pessoas Sem Modulação</a>
         </div>
     </div>
 </div>

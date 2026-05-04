@@ -225,4 +225,11 @@
         escola.value = this.options[this.selectedIndex].text;
         escola_id.value = this.value;
     })
+
+    const btnSim = document.getElementById('btnSim');
+    btnSim.addEventListener('click', function(e) {
+        if (!confirm("Você deseja APROVAR férias coletivas?")) {
+            e.preventDefault();
+        }
+    });    
 </script>
