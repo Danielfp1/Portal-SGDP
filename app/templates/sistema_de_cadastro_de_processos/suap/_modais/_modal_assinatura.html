@@ -1,0 +1,67 @@
+<div class="modal fade" id="modalAssinatura" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="bi bi-gear-fill me-2"></i>Configuração de Assinaturas</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                
+                <!-- SEÇÃO SGDP -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">SUPERINTENDÊNCIA (SGDP)</h6>
+                    <div class="mb-2">
+                        <label class="small fw-bold text-muted">Nome do Assinante:</label>
+                        <input type="text" class="form-control form-control-sm shadow-sm" id="nomeSGDP">
+                    </div>
+                    <div>
+                        <label class="small fw-bold text-muted">Cargo / Função:</label>
+                        <input class="form-control form-control-sm shadow-sm" id="cargoSGDP" rows="2"></input>
+                    </div>
+                </div>
+
+                <!-- SEÇÃO GEVAN -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-success border-bottom pb-2 mb-3">GERÊNCIA (GEVAN)</h6>
+                    <div class="mb-2">
+                        <label class="small fw-bold text-muted">Nome do Assinante:</label>
+                        <input type="text" class="form-control form-control-sm shadow-sm" id="nomeGEVAN">
+                    </div>
+                    <div>
+                        <label class="small fw-bold text-muted">Cargo / Função:</label>
+                        <input class="form-control form-control-sm shadow-sm" id="cargoGEVAN" rows="2"></input>
+                    </div>
+                </div>
+
+                <!-- SEÇÃO BLOCOS SEI (NOVA) -->
+                <div class="mb-2">
+                    <h6 class="fw-bold text-secondary border-bottom pb-2 mb-3">BLOCOS DE ENVIO</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <label class="small fw-bold text-muted">Bloco Interno:</label>
+                            <input type="text" class="form-control form-control-sm shadow-sm" id="blocoInterno">
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="small fw-bold text-muted">Bloco de Assinatura:</label>
+                            <input type="text" class="form-control form-control-sm shadow-sm" id="blocoAssinatura">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer bg-light border-top-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm fw-bold" id="btnApenasSalvar">
+                        <i class="bi bi-floppy-fill me-2"></i>Salvar
+                    </button>
+
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm" id="btnConfirmarAssinatura">
+                        <i class="bi bi-play-fill me-2"></i>Iniciar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

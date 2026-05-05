@@ -14,11 +14,20 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, StaleElementReferenceException
 from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
-from app.utils.expresso_utils import realizar_login as realizar_login_expresso
+from app.utils.expresso_utils import clear, send_keys, click
 from app.utils.rhnet_utils import acessar_rhnet
 from app.utils.selenium_utils import click_on_invisible_element
 from PyPDF2 import PdfMerger
 import glob
+
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service as ChromeService
+from webdriver_manager.chrome import ChromeDriverManager
+from app.config.socketio import socketio
+from flask import session
+
+logging.getLogger('WDM').setLevel(logging.WARNING)
+
 
 temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
 
@@ -174,6 +183,10 @@ def save_document_pages(driver, download_dir):
             
             os.makedirs(download_dir, exist_ok=True)
 
+            if os.path.exists(file_path):
+                os.remove(file_path)
+                print(f"Arquivo antigo {file_name} removido.")
+
             with open(file_path, 'wb') as f:
                 f.write(pdf_data)
             
@@ -199,50 +212,95 @@ def save_document_pages(driver, download_dir):
     
     return True 
 
-def automate_RHnet(cpf_number, vinculo):
+def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
+    # Acessa a página de login
+    driver.get("https://aplicacoes.expresso.go.gov.br/")
+
+    time.sleep(1)
+
+    # Verifica se já estava logado
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    usuario = os.getenv("usuario_Expresso")
+    senha = os.getenv("senha_Expresso")
+
+    # Envia o usuário
+    clear(driver, (By.ID, "usernameUserInput"))
+    send_keys(driver, (By.ID, "usernameUserInput"), usuario)
+
+    # Envia a senha
+    clear(driver, (By.ID, "password"))
+    send_keys(driver, (By.ID, "password"), senha)
+
+    # Clica no botão de login
+    click(driver, (By.XPATH, '//*[text()="Entrar"]'))
+
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 5).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Sistema de Frequência"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Login falhou! Favor verifique o usuário e a senha e tente novamente."]'))))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'Expresso', 'message': 'Tempo de espera excedido.'})
+
+    # Se o login falhou, lança exceção
+    if exception:
+        raise Exception("Erro ao realizar login no sistema Expresso.")
+    
+    # Retorna False se o login falhou
+    return False
+
+def automate_RHnet(cpf_number, vinculo, driver=None):
     """Automates RHnet, downloads files to a temp dir, and returns its path."""
 
-    rhnet_driver = None
     temp_dir_path = None
     
     try:
         temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
 
-        rhnet_driver = start_new_driver_session()
-        
-        if not realizar_login_expresso(rhnet_driver):
+        if not realizar_login_rhn(driver):
             logging.error("Login to RHnet failed.")
             return None, None, None, None, None
         
-        click_on_invisible_element(rhnet_driver, (By.XPATH, '//*[text()="RHNet"]'))
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
         
-        if not navigate_to_consultar_ficha_financeira(rhnet_driver):
+        if not navigate_to_consultar_ficha_financeira(driver):
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
             return None, None, None, None, None
             
-        success, next_index = fill_form_and_select_option(rhnet_driver, cpf_number)
+        success, next_index = fill_form_and_select_option(driver, cpf_number)
         if not success:
             logging.error("Form filling and option selection failed.")
-            success, next_index = fill_form_and_select_option(rhnet_driver, cpf_number, option_index=next_index)
+            success, next_index = fill_form_and_select_option(driver, cpf_number, option_index=next_index)
             if not success:
                 logging.error("Failed to select a valid option after retry.")
                 return None, None, None, None, None
 
-        person_name = extract_person_info(rhnet_driver)
+        person_name = extract_person_info(driver)
         if not person_name:
             logging.error("Failed to extract person's name.")
             return None, None, None, None, None
             
-        vinculo_number, year, cargo = extract_vinculo_year_cargo(rhnet_driver, vinculo)
+        vinculo_number, year, cargo = extract_vinculo_year_cargo(driver, vinculo)
         if not vinculo_number or not year or not cargo:
             logging.error("Failed to extract vinculo number, year, or cargo.")
             return None, None, None, None, None
         
-        click_consultar_button(rhnet_driver)
-        click_checkboxes(rhnet_driver)
-        click_detalhar_button(rhnet_driver)
+        click_consultar_button(driver)
+        click_checkboxes(driver)
+        click_detalhar_button(driver)
         
-        if not save_document_pages(rhnet_driver, temp_dir_path):
+        if not save_document_pages(driver, temp_dir_path):
             logging.error("Failed to save Ficha Financeira pages.")
             return None, None, None, None, None
 
@@ -253,11 +311,9 @@ def automate_RHnet(cpf_number, vinculo):
             logging.info(f"Cleaned up temp directory {temp_dir_path} after unexpected error.")
         return None, None, None, None, None
     finally:
-        if rhnet_driver:
-            rhnet_driver.quit()
+        print("End RHNet exec")
             
     return person_name, vinculo_number, year, cargo, temp_dir_path
-
 
 def click_consultar_button(driver):
     """Click the 'Consultar' button"""
@@ -298,42 +354,3 @@ def ensure_file_saved(filepath, timeout=10):
         time.sleep(1)
         elapsed_time += 1
     return False
-
-def merge_pdfs():
-    """
-    Merges PDFs found in a temp directory and saves the result there.
-    Returns the path to the combined PDF.
-    """
-    temp_dir_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp"
-
-    pdf_files = glob.glob(os.path.join(temp_dir_path, "ficha_financeira_*.pdf"))
-    
-    if not pdf_files:
-        logging.error(f"No Ficha Financeira PDF files found in {temp_dir_path}")
-        return None
-    
-    pdf_files.sort()
-    
-    combined_pdf_path = os.path.join(temp_dir_path, "ficha_financeira_combined.pdf")
-
-    merger = PdfMerger()
-    try:
-        for pdf in pdf_files:
-            if ensure_file_saved(pdf):
-                merger.append(pdf)
-            else:
-                logging.warning(f"Could not validate file, skipping: {pdf}")
-        
-        if len(merger.pages) > 0:
-            merger.write(combined_pdf_path)
-            logging.info("Ficha Financeira salva.")
-            return combined_pdf_path
-        else:
-            logging.error("No valid pages were merged.")
-            return None
-
-    except Exception as e:
-        logging.error(f"PDF merge failed: {str(e)}")
-        return None
-    finally:
-        merger.close()
