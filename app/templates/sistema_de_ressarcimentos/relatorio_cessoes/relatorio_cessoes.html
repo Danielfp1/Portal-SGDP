@@ -52,8 +52,9 @@
     padding: 6px;
 }
 
+/* Os titulos n°, nome e etc */
 .tabela-excel th {
-    background-color: #e0e0e0;
+    background-color: #ffffff;
     text-align: center;
 }
 
@@ -63,9 +64,9 @@
 }
 
 /* coluna ato azul */
-.col-ato {
+/* .col-ato {
     background-color: #90a4ae;
-}
+} */
 
 /* cabeçalho por órgão */
 .orgao-header {
@@ -84,7 +85,7 @@
 
     <!-- TÍTULO -->
     <div class="titulo-relatorio">
-        SERVIDORES DA SEDUC À DISPOSIÇÃO DE OUTROS ÓRGÃOS DO PODER EXECUTIVO ESTADUAL
+        SERVIDORES DA SEDUC À DISPOSIÇÃO DE OUTROS ÓRGÃOS DO PODER EXECUTIVO ESTADUAL SEM ÔNUS PARA ORIGEM
     </div>
 
     <!-- SUBTÍTULO -->
@@ -113,12 +114,12 @@
 
             {% for s in servidores %}
             <tr class="linha-dado">
-                <td>{{ loop.index }}</td>
+                <td style="background-color: white;">{{ loop.index }}</td>
                 <td>{{ s.nome }}</td>
                 <td>{{ s.cpf }}</td>
                 <td>{{ s.cargo }}</td>
-                <td class="col-ato">
-                    {{ s.tipo_ato }} nº {{ s.numero }}
+                <td>
+                    {{ s.tipo_ato }} nº {{ s.numero }} - SEAD, de 
                 </td>
                 <td>
                     {{ s.data_inicio }} até {{ s.data_fim }}
@@ -156,7 +157,7 @@
 
             {% for s in servidores %}
             <tr class="linha-dado">
-                <td>{{ loop.index }}</td>
+                <td style="background-color: white;">{{ loop.index }}</td>
                 <td>{{ s.nome }}</td>
                 <td>{{ s.cpf }}</td>
                 <td>{{ s.cargo }}</td>

@@ -1,0 +1,78 @@
+<!-- SCRIPT -->
+<script>
+
+function buscarPessoas() {
+    const nome = document.getElementById('pesquisaNome').value;
+    const cpf = document.getElementById('pesquisaCpf').value;
+
+    console.log("Buscando:", nome, cpf);
+
+    // EXEMPLO DE FETCH (AJUSTAR PARA SUA API)
+    /*
+    fetch(`/api/pessoas-calculadas?nome=${nome}&cpf=${cpf}`)
+        .then(res => res.json())
+        .then(data => {
+            montarTabelaPessoas(data);
+        });
+    */
+}
+
+function montarTabelaPessoas(lista) {
+    const tabela = document.getElementById('tabelaPessoas');
+    tabela.innerHTML = '';
+
+    lista.forEach(p => {
+        tabela.innerHTML += `
+            <tr>
+                <td>${p.nome}</td>
+                <td>${p.cpf}</td>
+                <td>${p.qtd_calculos}</td>
+                <td>${p.ultimo_calculo}</td>
+                <td>
+                    <button class="btn btn-sm btn-primary" onclick="verHistorico(${p.id})">
+                        Ver Histórico
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function verHistorico(idPessoa) {
+    console.log("Carregar histórico da pessoa:", idPessoa);
+
+    let modal = new bootstrap.Modal(document.getElementById('modalHistorico'));
+    modal.show();
+
+    // EXEMPLO:
+    /*
+    fetch(`/api/historico-calculos/${idPessoa}`)
+        .then(res => res.json())
+        .then(data => {
+            montarHistorico(data);
+        });
+    */
+}
+
+function montarHistorico(lista) {
+    const tabela = document.getElementById('tabelaHistorico');
+    tabela.innerHTML = '';
+
+    lista.forEach(c => {
+        tabela.innerHTML += `
+            <tr>
+                <td>${c.data}</td>
+                <td>${c.periodo}</td>
+                <td>${c.valor_total}</td>
+                <td>${c.data_pagamento}</td>
+                <td>
+                    <button class="btn btn-sm btn-success">
+                        Ver Detalhes
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+</script>

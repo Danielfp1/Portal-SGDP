@@ -245,26 +245,32 @@ def buscar_dados_cessao(id):
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
 def consultar_cessoes_page():
-    """
-    Exibe a página de consulta de cessões e processa filtros de busca.
-    """
-    query_filters = Query_filters()
-    cessoes = None
 
-    if request.method == 'POST':
-        if query_filters.validate_on_submit():
-            filtro_ano = query_filters.opcao_anos.data
-            filtro_mes = query_filters.opcao_meses.data
-            query = query_filters.query.data
+    query_filters = Query_filters(request.args)
 
-            cessoes = consultar_cessao_service(ano=filtro_ano, mes=filtro_mes, query=query)
-            cessoes = cessoes if cessoes and cessoes != "Campo em branco" else None
-        else:
-            logging.error(f"Erro na validação do formulário de consulta de cessões: {query_filters.errors}")
-            flash(next(erro for erro in query_filters.errors["query"]), "error")
+    page = request.args.get('page', 1, type=int)
 
-    return render_template("sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html", query_filters=query_filters,
-                                                                                                processos=cessoes)
+    filtro_ano = request.args.get('opcao_anos')
+    filtro_mes = request.args.get('opcao_meses')
+    query = request.args.get('query')
+
+    resultado = consultar_cessao_service(
+        ano=filtro_ano,
+        mes=filtro_mes,
+        query=query,
+        page=page
+    )
+
+    cessoes = resultado["items"]
+    total_pages = resultado["total_pages"]
+
+    return render_template(
+        "sistema_de_ressarcimentos/consultar_cessao/consultar_cessao.html",
+        query_filters=query_filters,
+        processos=cessoes,
+        total_pages=total_pages,
+        page=page
+    )
     
     
 # Rota responsável por exibir a página de cálculo de ressarcimentos.
