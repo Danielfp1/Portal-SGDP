@@ -5973,16 +5973,31 @@
 
                 } else {
                     // =================================================================
-                    // 3. LÓGICA PADRÃO (OUTRAS RUBRICAS - Inclui Formação Avançada)
+                    // 3. LÓGICA PARA OUTRAS RUBRICAS (Ajustada para Formação Avançada)
                     // =================================================================
                     const valorFloat = parseFloat(valorCheio);
-                    let valorHoraRubrica = valorFloat / 200;
-                    valorHoraRubrica = Math.round((valorHoraRubrica + Number.EPSILON) * 10000) / 10000;
-                    let valorMensalRubricaRaw = valorHoraRubrica * mediaGlobal;
-                    const valorAnualRubrica = valorMensalRubricaRaw * 12;
-
+                    let valorAnualRubrica = 0;
                     let percentual = 0;
-                    if (base200h > 0) percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
+
+                    // Se for Formação Avançada, calculamos com base no percentual do vencimento líquido do cache
+                    if (nomeRubrica === 'GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA') {
+                        if (vencimentoLiquido > 0) {
+                            // Descobre o percentual original (ex: 2017,10 / 5042,74 = 0,4 ou 40%)
+                            percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
+                        }
+                        // Aplica o percentual sobre o NOVO vencimento mensal calculado
+                        let valorMensalRubricaRaw = vencimentoMensalRaw * (percentual / 100);
+                        valorAnualRubrica = valorMensalRubricaRaw * 12;
+                    } else {
+                        // Lógica de valor por hora para rubricas que não são percentuais fixos
+                        if (vencimentoLiquido > 0) {
+                            // Descobre o percentual original (ex: 2017,10 / 5042,74 = 0,4 ou 40%)
+                            percentual = Math.round((valorFloat / vencimentoLiquido) * 100);
+                        }
+                        // Aplica o percentual sobre o NOVO vencimento mensal calculado
+                        let valorMensalRubricaRaw = vencimentoMensalRaw * (percentual / 100);
+                        valorAnualRubrica = valorMensalRubricaRaw * 12;
+                    }
 
                     // NOVO: Verifica se é FORMAÇÃO AVANÇADA para adicionar o botão de excluir
                     let btnExcluirHtml = "";
