@@ -158,7 +158,7 @@ def verify_ficha_in_tree(driver):
     finally:
         driver.switch_to.default_content()
 
-def upload_Ficha_Financeira(driver, current_date, combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
+def upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
     """Main upload function with aligned verification logic"""
 
     try:

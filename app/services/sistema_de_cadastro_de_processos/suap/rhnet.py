@@ -216,7 +216,7 @@ def realizar_login_rhn(driver: webdriver, exception: bool = True, socket: bool =
     # Acessa a página de login
     driver.get("https://aplicacoes.expresso.go.gov.br/")
 
-    time.sleep(1)
+    time.sleep(2)
 
     # Verifica se já estava logado
     if len(driver.find_elements(By.XPATH, '//*[text()="Sistema de Frequência"]')) > 0:

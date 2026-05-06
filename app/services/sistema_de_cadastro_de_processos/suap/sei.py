@@ -267,7 +267,7 @@ def remove_marker_and_save(driver, process_number):
     except Exception as e:
         logging.error(f"An error occurred in remove_marker_and_save: {e}")
 
-def add_marker_and_save(driver, process_number, failed_processes, successful_processes):
+def add_marker_and_save(driver, process_number):
     """Add marker and save the document"""
     try:
         # Click the "Add" button
@@ -298,8 +298,6 @@ def add_marker_and_save(driver, process_number, failed_processes, successful_pro
             EC.text_to_be_present_in_element((By.XPATH, '/html/body/div[1]/div/div/form/div[3]/table/tbody/tr[2]/td[2]'), "RETIFICAÇÃO - APOSTILAMENTO")
         )
         logging.info("Marker successfully saved as 'RETIFICAÇÃO - APOSTILAMENTO'.")
-        failed_processes.add(process_number)
-        save_failed_process(process_number)
     except TimeoutException:
         logging.error("Timeout while adding the marker - it may not have been saved.")
         return False
@@ -364,9 +362,9 @@ def extract_data_from_sei(driver, process_number):
             return evento_despacho, None, None, None, None
         
         despacho_match = re.search(r"DESPACHO Nº\s*([\s\S]*?)\n", document_text)
-        relevant_title = despacho_match.group(0).strip() if despacho_match else "Unknown"
-        relevant_title = re.sub(r"^DESPACHO Nº\s*", "", relevant_title)
-        logging.info(f"DESPACHO Nº: {relevant_title}")
+        titulo_despacho = despacho_match.group(0).strip() if despacho_match else "Unknown"
+        titulo_despacho = re.sub(r"^DESPACHO Nº\s*", "", titulo_despacho)
+        logging.info(f"DESPACHO Nº: {titulo_despacho}")
 
         portaria_pattern = r"Portaria\s+n(?:\.|[º°])?\s*(\d+,\s*de\s*\d{1,2}\s*(?:de\s*)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s*de\s*\d{4})"
         portaria_match = re.search(portaria_pattern, document_text, re.IGNORECASE)
@@ -377,13 +375,13 @@ def extract_data_from_sei(driver, process_number):
             month_name_pattern_part = re.escape(month_name)
             if re.search(r"\d{1,2}\s+" + month_name_pattern_part, full_match, re.IGNORECASE) and \
                 not re.search(r"\d{1,2}\s+de\s+" + month_name_pattern_part, full_match, re.IGNORECASE):
-                relevant_title2 = re.sub(r"(\d{1,2})\s+(" + month_name_pattern_part + r")", r"\1 de \2", full_match, flags=re.IGNORECASE)
+                titulo_portaria = re.sub(r"(\d{1,2})\s+(" + month_name_pattern_part + r")", r"\1 de \2", full_match, flags=re.IGNORECASE)
             else:
-                relevant_title2 = full_match
-            relevant_title2 = re.sub(r'\s+', ' ', relevant_title2).strip()
-            logging.info(f"PORTARIA Nº: {relevant_title2}")
+                titulo_portaria = full_match
+            titulo_portaria = re.sub(r'\s+', ' ', titulo_portaria).strip()
+            logging.info(f"PORTARIA Nº: {titulo_portaria}")
         else:
-            relevant_title2 = None
+            titulo_portaria = None
             logging.warning("Portaria nº information not found in the document.")
 
         cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
@@ -398,7 +396,7 @@ def extract_data_from_sei(driver, process_number):
             logging.warning(f"Extracted CPF does not match expected format: {cpf_number}")
         elif not cpf_number:
             logging.error("CPF number not found in the document text.")
-            return None, relevant_title, relevant_title2, None, None
+            return None, titulo_despacho, titulo_portaria, None, None
 
         # --- START OF REGEX-BASED PHRASE SEARCH ---
         start_index = cpf_match.end() if cpf_match else 0
@@ -421,7 +419,7 @@ def extract_data_from_sei(driver, process_number):
 
         if not found_matches:
             logging.warning("No defined end phrase found after the CPF in the document text.")
-            return evento_despacho, relevant_title, relevant_title2, None, None
+            return evento_despacho, titulo_despacho, titulo_portaria, None, None
 
         found_matches.sort(key=lambda x: (x['start_pos'], x['priority']))
         best_match_info = found_matches[0]
@@ -431,20 +429,20 @@ def extract_data_from_sei(driver, process_number):
         
         if closing_paren_offset == -1:
             logging.error("Could not find a closing parenthesis ')' after the target phrase.")
-            return evento_despacho, relevant_title, relevant_title2, None, None
+            return evento_despacho, titulo_despacho, titulo_portaria, None, None
             
         definitive_end_index = end_phrase_start_index + closing_paren_offset + 1
-        chunk_of_text = document_text[start_index:definitive_end_index]
-        chunk_of_text = bold_selected_words(chunk_of_text)
+        texto_despacho = document_text[start_index:definitive_end_index]
+        texto_despacho = bold_selected_words(texto_despacho)
         text_inside_parens = search_area_for_paren[:closing_paren_offset]
         number_match = re.search(r'(\d+)', text_inside_parens)
-        number_in_chunk = number_match.group(1).strip() if number_match else None
+        evento_planilha = number_match.group(1).strip() if number_match else None
         
-        if not number_in_chunk:
+        if not evento_planilha:
             logging.error(f"Could not extract SEI number from inside the parentheses. Content: '{text_inside_parens}'")
-            return evento_despacho, relevant_title, relevant_title2, chunk_of_text, None
+            return evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, None
         
-        return evento_despacho, relevant_title, relevant_title2, chunk_of_text, number_in_chunk
+        return evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha
 
     except (NoSuchElementException, TimeoutException) as e:
         logging.error(f"Error locating 'Despacho do Gabinete' in the document tree: {e}")

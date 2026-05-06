@@ -154,7 +154,7 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     if dentro_do_frame:
         driver.switch_to.default_content()
 
-    time.sleep(1)
+    time.sleep(2)
 
     # Preenhe o input com o processo e realiza a pesquisa
     WebDriverWait(driver, 10).until(EC.visibility_of_element_located((By.ID, "txtPesquisaRapida")))

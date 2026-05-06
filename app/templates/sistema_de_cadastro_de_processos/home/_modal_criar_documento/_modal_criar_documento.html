@@ -481,22 +481,22 @@
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold text-dark">Cargo</label>
-                                <input type="text" class="form-control" id="input_cargo_editavel" name="cargo_editavel">
+                                <input type="text" class="form-control" id="input_cargo_editavel" name="cargo_editavel" onchange="recalcularPeloCabecalho()">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-bold text-dark">Classe</label>
-                                <input type="text" class="form-control" id="input_classe_editavel" name="classe_editada">
+                                <input type="text" class="form-control" id="input_classe_editavel" name="classe_editada" onchange="recalcularPeloCabecalho()">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-bold text-dark">Tipo (Nível/Ref.)</label>
-                                <select class="form-select" id="select_tipo_nivel_ref" name="tipo_nivel_ref">
+                                <select class="form-select" id="select_tipo_nivel_ref" name="tipo_nivel_ref" onchange="recalcularPeloCabecalho()">
                                     <option value="NÍVEL">Nível</option>
                                     <option value="REFERÊNCIA">Referência</option>
                                 </select>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small fw-bold text-dark">Valor</label>
-                                <input type="text" class="form-control" id="input_nivel_ref_editavel" name="nivel_ref_editado">
+                                <input type="text" class="form-control" id="input_nivel_ref_editavel" name="nivel_ref_editado" onchange="recalcularPeloCabecalho()">
                             </div>
                         </div>
                     </div>
