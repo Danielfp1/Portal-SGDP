@@ -152,6 +152,14 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
 
         requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno)
 
+        payload_atribuir = {
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": process_number,
+            "IdUsuario": "100001800"
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
+
         save_successful_process(process_number)
 
         return {
