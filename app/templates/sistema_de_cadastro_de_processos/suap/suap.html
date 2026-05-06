@@ -134,11 +134,11 @@
 
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-                                        <!-- 1. Edital CAPA -->
+                                        <!-- 1. Apostilamento -->
                                         <button type="button" 
                                                 class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-primary{% endif %} py-0 btn-automacao-individual" 
                                                 title="{% if p.status == 'finalizados' or p.status == 'cadastrado' %}Processo já finalizado{% else %}Gerar Documentos{% endif %}"
-                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Edital CAPA')"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Apostilamento')"
                                                 data-processo="{{ p.processo }}"
                                                 data-cpf="{{ p.cpf or '' }}"
                                                 data-vinculo="{{ p.vinculo or '' }}"
