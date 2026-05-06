@@ -1,6 +1,8 @@
 from flask_wtf import FlaskForm
 from markupsafe import Markup
 from wtforms import SubmitField, FormField, validators, IntegerField, DateField, StringField, SelectField, FloatField, BooleanField
+from wtforms.validators import ValidationError
+
 
 class Servidor_section(FlaskForm):
     nome_servidor = StringField(
@@ -103,6 +105,12 @@ class Afastamentos(FlaskForm):
         ]
     )
 
+    def validate_data_fim_afastamento(self, field):
+        if field.data > self.data_inicio_afastamento.data:
+            return True
+        else:
+            raise ValidationError("A data fim do afastamento é menor que a data de início do mesmo.")
+
 
 class Desempenho_atribuicoes(FlaskForm):
     pontuacao_mensal_desempenho = FloatField(
@@ -197,6 +205,7 @@ class Cargo_comissao(FlaskForm):
         ]
     )
     sem_data_fim_comissao = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de cargo em comissão ainda esteja em efeito."
         },
@@ -238,6 +247,7 @@ class Fcs_grats(FlaskForm):
         ]
     )
     sem_data_fim_fcs_grats = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de função comissionada ou gratificada ainda esteja em efeito."
         },
@@ -279,6 +289,7 @@ class Funcao_designada(FlaskForm):
         ]
     )
     sem_data_fim_funcao_designada = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de funcao designada ainda esteja em efeito."
         },
@@ -289,7 +300,7 @@ class Funcao_designada(FlaskForm):
 
 
 class Atuacao_agente(FlaskForm):
-    faixa_agente = SelectField(
+    faixa_atuacao_agente = SelectField(
         label="Faixa",
         choices=(),
         render_kw={
@@ -320,6 +331,7 @@ class Atuacao_agente(FlaskForm):
         ]
     )
     sem_data_fim_atuacao_agente = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de atuação como agente de contratação ainda esteja em efeito."
         },
@@ -361,6 +373,7 @@ class Atuacao_conselho(FlaskForm):
         ]
     )
     sem_data_fim_atuacao_conselho = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de atuação em conselho ainda esteja em efeito."
         },
@@ -402,6 +415,7 @@ class Atuacao_prioritaria(FlaskForm):
         ]
     )
     sem_data_fim_atuacao_prioritaria = BooleanField(
+        label="Sem Data Fim",
         render_kw={
             "aria-label": "Marque esta opção caso o exercício de atuação prioritária ainda esteja em efeito."
         },
@@ -431,7 +445,7 @@ class Pub_artigos_issn(FlaskForm):
             validators.Optional()
         ]
     )
-    data_validacao_pub_artivos_issn = DateField(
+    data_validacao_pub_artigos_issn = DateField(
         label="Data de Validação",
         format="%d-%m-%Y",
         render_kw={
@@ -476,7 +490,7 @@ class Pub_livros(FlaskForm):
 
 
 class Pub_artigos_eventos(FlaskForm):
-    faixa_artigos_eventos = SelectField(
+    faixa_pub_artigos_eventos = SelectField(
         label="Faixa",
         choices=(),
         render_kw={
