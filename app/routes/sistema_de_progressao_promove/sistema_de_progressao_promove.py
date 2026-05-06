@@ -10,12 +10,6 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
-from app.config.requests import requests_session
-from app.scripts.monitoramento_fcs.bots.processar_ocorrencias import processar_lote
-from app.scripts.sistema_de_fcs.extrair_dados_base import extrair_dados_excel, dividir_em_lotes
-from ...services.sistema_de_fcs.atualizar_tabelas_service import atualizar_tipadas
-# from .forms.calculos_gratificacoes_page_forms import Arquivo_base_TI
-from ...services.sistema_de_fcs.calculos_gratificacoes_service import gerar_layout_pagamento
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
