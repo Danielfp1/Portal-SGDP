@@ -93,6 +93,7 @@ def selecionar_escola_page():
             return render_template(
                 "sistema_de_ferias_coletivas/selecionar_escola/selecionar_escola.html",
                 municipios=municipios,
+                regional_id=session['modulacao']['unidade']['coordenacao_regional_id'],
                 voltar_href=url_for('sistema_de_ferias_coletivas.home_page')
             )
         
@@ -776,13 +777,16 @@ def sem_modulacao_page():
     Rota para exibir vinculos sem modulação para análise.
     """
     try:
+        voltar_href=request.args.get('voltar_href','selecionar_escola_page')
+        
         status = request.args.get('status', default="PENDENTE CRE", type=str)
         query = request.args.get('query', default=None, type=str)
         page = request.args.get('page', default=1, type=int)
         ano = request.args.get('ano', default=str(date.today().year), type=str)
-
+        regional_id = request.args.get('regional_id', type=int)
+        
         # Busca os servidores sem modulação de acordo com a regional do usuário
-        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, ano, tipo="regional")
+        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, ano, tipo="regional", regional_id=regional_id)
 
         if(data["status"] == "error"):
             logging.error(f"{data['message']} - {data['traceback']}")
@@ -794,7 +798,6 @@ def sem_modulacao_page():
         current_page = data.get('page', page)
         total_pages = data.get('pages', 1)
         regional = data.get('regional')
-        regional_id = data.get('regional_id')
 
         return render_template(
             "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/consultar_ferias_sem_mdl.html",
@@ -806,7 +809,8 @@ def sem_modulacao_page():
             regional_id=regional_id,
             ano=ano,
             status=status,
-            voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_escola_page', **request.args),
+            voltar_href=url_for(f"sistema_de_ferias_coletivas.{voltar_href}"),
+            retorno_href=voltar_href
         )
 
     except Exception as e:
@@ -827,66 +831,65 @@ def validar_ferias_sem_mdl_page(vinculo_id):
         render_template: Template HTML da página de validação de férias coletivas.
     """
     try:
-        # Verifica qual metodo foi chamada
+        # 1. Captura de argumentos para persistência (GET)
+        args_data = request.args if request.method == 'GET' else request.form
+        
+        # Filtros e paginação que precisam persistir
+        filtros_persistentes = {
+            "regional": args_data.get("regional"),
+            "regional_id": args_data.get("regional_id"),
+            "page": args_data.get("page", 1),
+            "query": args_data.get("query", ""),
+            "ano": args_data.get("ano"),
+            "status": args_data.get("status"), # Adicionado para manter o filtro de status
+            "voltar_href": args_data.get('voltar_href') or request.form.get('voltar_href') 
+        }
+
         if request.method == 'GET':
+            ano = filtros_persistentes["ano"]
             
-            ano = request.args.get("ano")
-            
-            # Busca os dados do servidor e os afastamentos
-            dados = buscar_dados_sem_mdl_por_vinculo_id(vinculo_id,ano)
-            
+            # Busca os dados necessários
+            dados = buscar_dados_sem_mdl_por_vinculo_id(vinculo_id, ano)
             afastamentos = buscar_afastamentos_por_vinculo_id(vinculo_id, ano)
             
-            # Renderiza a página de validação de férias
+            contexto_template = {k: v for k, v in filtros_persistentes.items() if k != 'voltar_href'}
+            
             return render_template(
                 "sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/validar_ferias/validar_ferias_sem_mdl.html",
                 dados=dados,
                 afastamentos=afastamentos,
-                regional=request.args.get("regional"),
-                regional_id=request.args.get("regional_id"),
-                page=request.args.get("page"),
-                ano=ano,
-                voltar_href=url_for(
-                    'sistema_de_ferias_coletivas.sem_modulacao_page',                     
-                    regional=request.args.get("regional"),
-                    regional_id=request.args.get("regional_id")
-                )
+                voltar_href=url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **filtros_persistentes),
+                retorno_href=filtros_persistentes['voltar_href'],
+                **contexto_template # Passa os filtros individualmente para o template
             )
-
-        # Busca a ação do formulário    
+        # 2. Processamento do formulário (POST)
         action = request.form.get('action')
         ferias_id = request.form.get('ferias_id')
         ano = request.form.get('ano')
         
-        # Verifica se a ação é de aprovar ou reprovar
-        response = validar_ferias(vinculo_id, ano, action, ferias_id, session['usuario']['id'], "REGIONAL", request.form.get('justificativa_cre'))
+        response = validar_ferias(
+            vinculo_id, ano, action, ferias_id, 
+            session['usuario']['id'], "REGIONAL", 
+            request.form.get('justificativa_cre')
+        )
 
-        # Verifica se a requisição foi bem sucedida
         if response['status'] == 'error':
             logging.error(f"{response['message']} - {response['traceback']}")
             flash(response['message'], 'error')
-            return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_page",
-                regional=request.args.get("regional"),
-                regional_id=request.args.get("regional_id")
-            ))
+            # Retorna mantendo os filtros em caso de erro
+            return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **filtros_persistentes))
 
-        # Exibe mensagem de sucesso
         flash(response['message'], 'success')
-
-        # Registra o log da ação
         registrar_log("info", f"Usuário {session['servidor']['nome']} - {action} - férias coletivas - Vínculo ID: {vinculo_id}")
 
-        # Redireciona para a página de consulta de férias
-        return redirect(
-                url_for("sistema_de_ferias_coletivas.sem_modulacao_page", 
-                regional_id=request.form.get("regional_id"),
-                regional=request.form.get("regional")))
+        # Redireciona de volta para a lista EXATAMENTE onde o usuário estava
+        return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **filtros_persistentes))
     
     except Exception as e:
         logging.error(f"Erro ao validar férias: {str(e)}")
         flash("Erro ao validar férias.", "error")
         return redirect(url_for("sistema_de_ferias_coletivas.sem_modulacao_page", **request.args))
-    
+
 @sistema_de_ferias_coletivas_blueprint.route('/sem_modulacao_reanalise', methods=['GET'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Férias Coletivas", descricao_nivel_minimo="Usuário")
@@ -899,9 +902,10 @@ def sem_modulacao_reanalise_page():
         query = request.args.get('query', default=None, type=str)
         page = request.args.get('page', default=1, type=int)
         ano = request.args.get("ano", default=str(date.today().year), type=str)
+        regional_id = request.args.get('regional_id', type=int,default=1)
 
         # Busca os servidores sem modulação de acordo com a regional do usuário
-        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, ano, tipo = "gefop")
+        data = buscar_servidores_sem_modulacao(session['servidor']['id'], query, status, page, ano, tipo = "gefop", regional_id=regional_id)
 
         if(data["status"] == "error"):
             logging.error(f"{data['message']} - {data['traceback']}")
@@ -920,6 +924,7 @@ def sem_modulacao_reanalise_page():
             pages=total_pages,
             query=query,
             ano=ano,
+            regional_id=regional_id,
             status=status,
             voltar_href=url_for('sistema_de_ferias_coletivas.selecionar_regional_page', **request.args),
         )
@@ -949,7 +954,7 @@ def reanalisar_ferias_sem_mdl_page(vinculo_id):
             ano = request.args.get("ano",default=str(date.today().year), type=str)
             
             # Busca os dados do servidor e os afastamentos
-            dados = buscar_dados_sem_mdl_por_vinculo_id(vinculo_id)
+            dados = buscar_dados_sem_mdl_por_vinculo_id(vinculo_id, ano)
             
             # Verifica se a requisição foi bem sucedida
             if dados["status"] == "error":

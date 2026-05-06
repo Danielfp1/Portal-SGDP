@@ -267,7 +267,7 @@ def retornar_ferias(vinculo_id, ano, usuario_id):
         logging.error(f"Erro ao buscar vínculos: {str(e)}\n{traceback.format_exc()}")
         return {"status": "error", "message": "Erro ao buscar vínculos."}
 
-def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, page: int, ano: str, tipo: str):
+def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, page: int, ano: str, tipo: str, regional_id: int = None):
     """
     Busca os servidores que não possuem modulação de acordo com a regional do usuário
     """
@@ -280,7 +280,8 @@ def buscar_servidores_sem_modulacao(servidor_id: int, query: str, status: str, p
                   "status": status, 
                   "page": page,
                   "ano": ano,
-                  "tipo": tipo
+                  "tipo": tipo,
+                  "regional_id": regional_id
                 },
             headers={"Content-Type": "application/json"}
         )

@@ -20,7 +20,10 @@ from app.services.sistema_de_cadastro_de_processos.atualizar_processos_unidade i
 from app.services.sistema_de_cadastro_de_processos.historico_funcional import *
 from app.services.sistema_de_cadastro_de_processos.gemos_mdl.gemos_mdl import ocorrencia_modulacoes, ocorrencia_modulacoes_lote
 from app.services.sistema_de_cadastro_de_processos.suspe_sfr.suspe_sfr import inativar_servidor_bot, inativar_servidores_lote_bot
-from app.services.sistema_de_cadastro_de_processos.suap.capa import *
+from app.services.sistema_de_cadastro_de_processos.suap.geral import *
+from app.utils.acessos_utils import save_user_data
+from app.services.sistema_de_cadastro_de_processos.suap.lote import executar_lote
+
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -2191,7 +2194,7 @@ def marcar_ciencia_todos_novos_gefop():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def suap_page():
-    
+
     api_base_url = os.getenv('API_BASE_URL')
 
     usuario_logado = session["servidor"]["id"]
@@ -2298,17 +2301,76 @@ def suap_page():
 @sistema_de_cadastro_de_processos_blueprint.route("/automacao/edital_capa", methods=["POST"])
 @login_requerido()
 def automacao_edital_capa():
+
     data = request.get_json()
     processo = data.get('processo') # Apenas o número do processo é necessário agora
     cpf = request.json.get("cpf")
     vinculo = request.json.get("vinculo")
     
+    assinaturas = data.get("assinaturas")
+
     try:
         # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
-        resultado = automate_edital_capa(process_number=processo, cpf=cpf, vinculo=vinculo)
+        resultado = gerar_docs(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas)
         
-        return jsonify(resultado), 200 if resultado['success'] else 400
+        # 7. Retorna o feedback final detalhado
+        if resultado['success']:
+            return jsonify({
+                "status": "success", 
+                "message": f"Apostilamento concluído!"
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhuma ocorrência pôde ser processada no lote."
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ==============================================================================
+# SUAP: Executar Automação em Lote
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/executar_automacao_lote_suap", methods=["POST"])
+@login_requerido()
+def executar_automacao_lote_suap():
+    try:
+        data = request.get_json()
+        mode = data.get('mode')
+        assinaturas = data.get('assinaturas', {})
+        processos_para_executar = []
+
+        if mode == 'selected':
+            processos_para_executar = data.get('processos', [])
         
+        else: # mode == 'all'
+            filters = data.get('filters', {})
+            
+            # Chamada para a API buscar a lista completa
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/obter_lista_completa_sei",
+                json={"filters": filters}
+            )
+
+            # CORREÇÃO AQUI: Extrair os dados do JSON da resposta
+            if response.ok:
+                resp_json = response.json()
+                processos_para_executar = resp_json.get('data', [])
+            else:
+                return jsonify({"status": "error", "message": "Falha ao obter lista total da API."}), 500
+
+        if not processos_para_executar:
+            return jsonify({"status": "error", "message": "Nenhum processo encontrado para execução."}), 400
+
+        # Executa o lote com a lista completa (ex: 200 processos)
+        results = executar_lote(processos_para_executar, assinaturas)
+        
+        return jsonify({
+            "status": "success",
+            "message": f"Lote de {len(processos_para_executar)} processos processado.",
+            "results": results
+        }), 200
+
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
@@ -2345,3 +2407,34 @@ def vincular_processo_suap():
         return jsonify(response.json()), response.status_code
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+    
+@sistema_de_cadastro_de_processos_blueprint.route("/verificar_login_duplo")
+@login_requerido()
+def verificar_login_duplo():
+    # Check environment variables instead of session
+    sei_u = os.getenv("usuario_SEI")
+    sei_p = os.getenv("senha_SEI")
+    exp_u = os.getenv("usuario_Expresso")
+    exp_p = os.getenv("senha_Expresso")
+    
+    logado = True if (sei_u and sei_p and exp_u and exp_p) else False
+    return jsonify({"logado": logado})
+
+@sistema_de_cadastro_de_processos_blueprint.route("/set_login_duplo", methods=["POST"])
+@login_requerido()
+def set_login_duplo():
+    data = request.get_json()
+    
+    # 1. Save to environment variables (Persistent pattern)
+    os.environ["usuario_SEI"] = data['sei_user']
+    os.environ["senha_SEI"] = data['sei_pass']
+    os.environ["usuario_Expresso"] = data['exp_user']
+    os.environ["senha_Expresso"] = data['exp_pass']
+    
+    # 2. Persist to the local file (tmp/.user)
+    try:
+        save_user_data() 
+    except Exception as e:
+        print(f"Error saving persistent data: {e}")
+
+    return jsonify({"status": "success"})

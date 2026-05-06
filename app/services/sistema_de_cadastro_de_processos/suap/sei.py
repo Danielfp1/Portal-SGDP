@@ -9,7 +9,11 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from app.utils.selenium_utils import switch_to_frame
 import time
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, verificar_por_aviso
+from app.utils.sei_utils import click, send_keys, clear, buscar_processo, verificar_por_aviso, trocar_unidade, select_option
+from flask import session
+from app.config.socketio import socketio
+from app.utils.exceptions import ErroRealizarLoginSei
+from app.services.sistema_de_cadastro_de_processos.suap.utils import *
 
 TARGET_PATTERNS = ['Despacho do Gabinete Nº Manual']
 UNIT_SIGLA = 'SEDUC/SUAP-06631'
@@ -124,80 +128,202 @@ def _clicar_evento_na_arvore(driver, target_text):
     except NoSuchElementException:
         print(f"Could not locate event with key '{target_text}'")
         raise
+    
+# Relaiza o login no SEI 
+def realizar_login_sei(driver: webdriver, exception: bool = True, socket: bool = True) -> bool:
+    """
+    Realiza o login no sistema SEI.
 
-def extract_data_from_sei(driver, process_number):
+    Args:
+        driver (WebDriver): Instância do WebDriver.
+        exception (bool): Se True, lança exceção em caso de erro.
+        socket (bool): Se True, envia mensagens de erro para o frontend.
+
+    Returns:
+        bool: Indica se o login foi realizado com sucesso.
+    """
+
+    # Acessa a página de login
+    driver.get("https://sei.go.gov.br")
+
+    time.sleep(1)
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+
+    usuario = os.getenv("usuario_SEI")
+    senha = os.getenv("senha_SEI")
+
+    # Envia o usuário
+    clear(driver, (By.ID, "txtUsuario"))
+    send_keys(driver, (By.ID, "txtUsuario"), usuario)
+
+    # Envia a senha
+    clear(driver, (By.ID, "pwdSenha"))
+    driver.find_element(By.ID, "pwdSenha").send_keys(senha)
+
+    # Seleciona opção 
+    select_option(driver, (By.ID, "selOrgao"), "SEDUC")
+
+    # Clica no botão de login
+    click(driver, (By.ID, 'sbmAcessar'))
+
+    # Verifica se o login foi realizado com sucesso
+    WebDriverWait(driver, 5).until(EC.any_of(
+        EC.presence_of_element_located((By.XPATH, '//*[@id="txtPesquisaRapida"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Portal: Login ou senha invalidos!"]')),
+        EC.presence_of_element_located((By.XPATH, '//*[text()="Erro solicitando recurso Portal: Login ou senha inv?lidos"]')),))
+
+    # Verifica se o login foi realizado com sucesso
+    if len(driver.find_elements(By.XPATH, '//*[@id="txtPesquisaRapida"]')) == 1:
+
+        # Retorna True se o login foi realizado com sucesso
+        return True
+    
+    # Envia mensagem de erro para o frontend de acordo com a flag socket
+    if socket:
+        socketio.emit('login_error', {'sistema': 'SEI', 'message': 'Tempo de espera excedido.'})
+
+    # Se o login falhou, lança exceção
+    if exception:
+        raise ErroRealizarLoginSei()
+    
+    # Retorna False se o login falhou
+    return False
+
+def remove_marker_and_save(driver, process_number):
+    """Remove marker and save the document"""
     try:
-        if not realizar_login(driver, exception=False):
-            raise Exception('Login falhou no SEI. Verifique suas credenciais.')
+        # Switch to the default content before accessing frames
+        driver.switch_to.default_content()
+        time.sleep(1)
 
-        verificar_por_aviso(driver)
+        # Step 1: Access the Tree iFrame and Click on Process Link by process number
+        tree_iframe = WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.XPATH, '//*[@id="ifrArvore"]'))
+        )
+        driver.switch_to.frame(tree_iframe)
+        time.sleep(1)
 
-        if not buscar_processo(driver, process_number, exception=False):
-            raise Exception(f'Processo {process_number} não encontrado no SEI.')
+        # Locate the process link by matching the process number in the span element
+        process_number_xpath = f'//span[@class="noVisitado" and text()="{process_number}"]'
+        process_number_element = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, process_number_xpath))
+        )
+        time.sleep(1)
 
-        abrir_arvore(driver)
+        # Scroll the element into view
+        driver.execute_script("arguments[0].scrollIntoView(true);", process_number_element)
+        time.sleep(1)
 
-        eventos = get_eventos_from_tree(driver)
+        # Click on the process link (span element containing the process number)
+        process_number_element.click()
+        time.sleep(1)
 
-        evento = encontrar_evento(eventos)
-
-        evento_numero = _extrair_numero_parenteses(evento)
-
-        # # Find the "Despacho do Gabinete" document
-        # document_elements = WebDriverWait(driver, 10).until(
-        #     EC.presence_of_all_elements_located((By.XPATH, '//a[contains(@class, "infraArvoreNo")]'))
-        # )
-
-        document_elements = _clicar_evento_na_arvore(driver, evento)
-
-        time.sleep(2)
-
-        # Switch to document content frames (following the working pattern)
+        # Step 2: Switch to Parent iFrame
         driver.switch_to.default_content()
         parent_iframe = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrConteudoVisualizacao"]'))
         )
         driver.switch_to.frame(parent_iframe)
+        time.sleep(1)
+
+        # Step 3: Click on the Marker Icon by its src attribute
+        marker_icon = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//img[contains(@src, "marcador_gerenciar.svg")]'))
+        )
+        marker_icon.click()
+        time.sleep(1)
 
         document_iframe = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.XPATH, '//*[@id="ifrVisualizacao"]'))
         )
         driver.switch_to.frame(document_iframe)
+        time.sleep(1)
 
-        document_body = WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located((By.XPATH, '/html/body'))
+        # Step 4: Locate and Click the White Marker Checkbox
+        white_marker_checkbox = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//*[@id="tblMarcadores"]/tbody/tr[2]/td[1]/div'))
         )
-        document_text = document_body.text
+        white_marker_checkbox.click()
+        time.sleep(1)
 
-        # Extract CPF using the same pattern as the working code
-        cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
-        cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
-        cpf_number = cpf_match.group(1).strip() if cpf_match else None
+        # Step 5: Click the "Remove" Button
+        remove_button = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//*[@id="btnRemover"]'))
+        )
+        remove_button.click()
+        time.sleep(1)
 
-        if cpf_number:
-            cpf_number = cpf_number.replace(" ", "")
-            cpf_number = re.sub(r'(\d{3})\.(\d{3})\.(\d{3})[.\-](\d{2})', r'\1.\2.\3-\4', cpf_number)
-            if not re.match(r'^\d{3}\.\d{3}\.\d{3}-\d{2}$', cpf_number):
-                logging.warning(f"CPF format could not be normalized: {cpf_number}")
-        else:
-            raise Exception("CPF number not found in the document text.")
-
-        driver.switch_to.default_content()
-        return cpf_number
-
+        # Step 6: Handle the Alert
+        WebDriverWait(driver, 10).until(EC.alert_is_present())
+        alert = driver.switch_to.alert
+        alert.accept()
+        time.sleep(1)
+        logging.info("White marker successfully removed and document saved.")
     except Exception as e:
-        raise Exception(f'SEI extraction failed: {str(e)}')
-    
+        logging.error(f"An error occurred in remove_marker_and_save: {e}")
+
+def add_marker_and_save(driver, process_number, failed_processes, successful_processes):
+    """Add marker and save the document"""
+    try:
+        # Click the "Add" button
+        add_button = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//*[@id="btnAdicionar"]'))
+        )
+        add_button.click()
+        time.sleep(1)
+        # Click the dropdown menu and select the "RETIFICAÇÃO - APOSTILAMENTO" option
+        dropdown_menu = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//*[@id="selMarcador"]/div/a'))
+        )
+        dropdown_menu.click()
+        time.sleep(1)
+        option_to_select = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, "//li[normalize-space()='RETIFICAÇÃO - APOSTILAMENTO']"))
+        )
+        option_to_select.click()
+        time.sleep(1)
+        # Click the save button
+        save_button = WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.XPATH, '//*[@id="sbmSalvar"]'))
+        )
+        save_button.click()
+        time.sleep(1)
+        # Confirm that the marker was added
+        WebDriverWait(driver, 30).until(
+            EC.text_to_be_present_in_element((By.XPATH, '/html/body/div[1]/div/div/form/div[3]/table/tbody/tr[2]/td[2]'), "RETIFICAÇÃO - APOSTILAMENTO")
+        )
+        logging.info("Marker successfully saved as 'RETIFICAÇÃO - APOSTILAMENTO'.")
+        failed_processes.add(process_number)
+        save_failed_process(process_number)
+    except TimeoutException:
+        logging.error("Timeout while adding the marker - it may not have been saved.")
+        return False
+    except Exception as e:
+        logging.error(f"Error occurred while adding the marker: {e}")
+        return False
+    finally:
+        pass
+
+def bold_selected_words(text):
+    """Bold selected words in the text"""
+    words_to_bold = {"VENCIMENTO", "GRATIFICAÇÃO ADICIONAL", "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"}
+    for word in words_to_bold:
+        text = re.sub(rf'\b{word}\b', f'**{word}**', text)
+    return text
+
 def extract_data_from_sei(driver, process_number):
     try:
-
-
-        if not realizar_login(driver, exception=False):
+        if not realizar_login_sei(driver, exception=False):
             raise Exception('Login falhou no SEI. Verifique suas credenciais.')
         
-        trocar_unidade(driver, UNIT_SIGLA)
-
         verificar_por_aviso(driver)
+
+        trocar_unidade(driver, UNIT_SIGLA)
 
         if not buscar_processo(driver, process_number, exception=False):
             raise Exception(f'Processo {process_number} não encontrado no SEI.')
@@ -208,9 +334,9 @@ def extract_data_from_sei(driver, process_number):
 
         evento = encontrar_evento(eventos)
 
-        evento_numero = _extrair_numero_parenteses(evento)
+        evento_despacho = _extrair_numero_parenteses(evento)
 
-        _clicar_evento_na_arvore(driver, evento)
+        _clicar_evento_na_arvore(driver, evento_despacho)
 
         time.sleep(2)
 
@@ -231,21 +357,95 @@ def extract_data_from_sei(driver, process_number):
         )
         document_text = document_body.text
 
-        # Extract CPF using the same pattern as the working code
+        if "resolvem retificar" in document_text.lower():
+            logging.info("Phrase 'resolvem retificar' found.")
+            remove_marker_and_save(driver, process_number)
+            add_marker_and_save(driver, process_number)            
+            return evento_despacho, None, None, None, None
+        
+        despacho_match = re.search(r"DESPACHO Nº\s*([\s\S]*?)\n", document_text)
+        relevant_title = despacho_match.group(0).strip() if despacho_match else "Unknown"
+        relevant_title = re.sub(r"^DESPACHO Nº\s*", "", relevant_title)
+        logging.info(f"DESPACHO Nº: {relevant_title}")
+
+        portaria_pattern = r"Portaria\s+n(?:\.|[º°])?\s*(\d+,\s*de\s*\d{1,2}\s*(?:de\s*)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s*de\s*\d{4})"
+        portaria_match = re.search(portaria_pattern, document_text, re.IGNORECASE)
+
+        if portaria_match:
+            full_match = portaria_match.group(1).strip()
+            month_name = portaria_match.group(2).strip()
+            month_name_pattern_part = re.escape(month_name)
+            if re.search(r"\d{1,2}\s+" + month_name_pattern_part, full_match, re.IGNORECASE) and \
+                not re.search(r"\d{1,2}\s+de\s+" + month_name_pattern_part, full_match, re.IGNORECASE):
+                relevant_title2 = re.sub(r"(\d{1,2})\s+(" + month_name_pattern_part + r")", r"\1 de \2", full_match, flags=re.IGNORECASE)
+            else:
+                relevant_title2 = full_match
+            relevant_title2 = re.sub(r'\s+', ' ', relevant_title2).strip()
+            logging.info(f"PORTARIA Nº: {relevant_title2}")
+        else:
+            relevant_title2 = None
+            logging.warning("Portaria nº information not found in the document.")
+
         cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
         cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
         cpf_number = cpf_match.group(1).strip() if cpf_match else None
-
         if cpf_number:
             cpf_number = cpf_number.replace(" ", "")
             cpf_number = re.sub(r'(\d{3})\.(\d{3})\.(\d{3})[.\-](\d{2})', r'\1.\2.\3-\4', cpf_number)
             if not re.match(r'^\d{3}\.\d{3}\.\d{3}-\d{2}$', cpf_number):
                 logging.warning(f"CPF format could not be normalized: {cpf_number}")
-        else:
-            raise Exception("CPF number not found in the document text.")
+        if cpf_number and not re.match(r'^\d{3}\.\d{3}\.\d{3}-\d{2}$', cpf_number):
+            logging.warning(f"Extracted CPF does not match expected format: {cpf_number}")
+        elif not cpf_number:
+            logging.error("CPF number not found in the document text.")
+            return None, relevant_title, relevant_title2, None, None
 
-        driver.switch_to.default_content()
-        return cpf_number
+        # --- START OF REGEX-BASED PHRASE SEARCH ---
+        start_index = cpf_match.end() if cpf_match else 0
+        search_text_after_cpf = document_text[start_index:]
 
-    except Exception as e:
-        raise Exception(f'SEI extraction failed: {str(e)}')
+        patterns = [
+            {'pattern': r"cálculos de proventos \(Código SEI n[º°]\s*", 'priority': 1},
+            {'pattern': r"cálculos elaborados à planilha \(Código SEI n[º°]\s*", 'priority': 1},
+            {'pattern': r"cálculos de proventos \(", 'priority': 2}
+        ]
+        
+        found_matches = []
+        for p in patterns:
+            match = re.search(p['pattern'], search_text_after_cpf, re.IGNORECASE)
+            if match:
+                found_matches.append({
+                    'start_pos': start_index + match.start(),
+                    'priority': p['priority']
+                })
+
+        if not found_matches:
+            logging.warning("No defined end phrase found after the CPF in the document text.")
+            return evento_despacho, relevant_title, relevant_title2, None, None
+
+        found_matches.sort(key=lambda x: (x['start_pos'], x['priority']))
+        best_match_info = found_matches[0]
+        end_phrase_start_index = best_match_info['start_pos']
+        search_area_for_paren = document_text[end_phrase_start_index:]
+        closing_paren_offset = search_area_for_paren.find(')')
+        
+        if closing_paren_offset == -1:
+            logging.error("Could not find a closing parenthesis ')' after the target phrase.")
+            return evento_despacho, relevant_title, relevant_title2, None, None
+            
+        definitive_end_index = end_phrase_start_index + closing_paren_offset + 1
+        chunk_of_text = document_text[start_index:definitive_end_index]
+        chunk_of_text = bold_selected_words(chunk_of_text)
+        text_inside_parens = search_area_for_paren[:closing_paren_offset]
+        number_match = re.search(r'(\d+)', text_inside_parens)
+        number_in_chunk = number_match.group(1).strip() if number_match else None
+        
+        if not number_in_chunk:
+            logging.error(f"Could not extract SEI number from inside the parentheses. Content: '{text_inside_parens}'")
+            return evento_despacho, relevant_title, relevant_title2, chunk_of_text, None
+        
+        return evento_despacho, relevant_title, relevant_title2, chunk_of_text, number_in_chunk
+
+    except (NoSuchElementException, TimeoutException) as e:
+        logging.error(f"Error locating 'Despacho do Gabinete' in the document tree: {e}")
+        return None, None, None, None, None
