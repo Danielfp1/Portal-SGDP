@@ -1,0 +1,1375 @@
+
+{% extends 'base/template/template.html' %}
+{# Conteúdo da página #}
+{% block content %}
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <style>
+        .container {max-width: 95%;}
+        .side-custom-green-1 {
+            border-left: solid #3b9c20;
+            margin-top: 30px;
+            padding-left: 5px;
+        }
+        .bottom-custom-green-1 {
+            border-bottom: solid #3b9c20;
+        }
+        .table-custom-border {
+            border: 1px solid #dee2e6;
+        }
+        .table-custom-border-2 {
+            border: 1px solid #dee2e6;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 10px;
+            overflow: hidden; 
+        }
+    </style>
+
+    {# ======================================================== #}
+    {# Formulário #}
+
+    <form>
+        {{ form_calcular_progressao.hidden_tag() }}
+
+        <div class="accordion" style="width: 1000px;">
+            <div class="accordion-item">
+                <h1 class="accordion-header" id="panelsStayOpen-headingOne">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                        Servidor
+                    </button>
+                </h1>
+                <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse show">
+                    <div class="accordion-body d-flex justify-content-center align-items-center">
+                        {#=============== Servidor ===============#}
+                        <section class="d-flex flex-column">
+                            {{
+                                form_calcular_progressao.servidor_section.nome_servidor(
+                                    class="form-control m-1",
+                                    style="font-size: medium; width: 920px",
+                                    placeholder="Nome do servidor",
+                                    aria_label="Digite o nome do servidor. Preenchido automaticamente ao buscar o servidor pelo CPF."
+                                )
+                            }}
+                            <div class="d-flex flex-row" style="width: 940px;">
+                                <div style="width: 600px;">
+                                    {{
+                                        form_calcular_progressao.servidor_section.cpf_servidor(
+                                            class="form-control m-1",
+                                            style="width: 95%",
+                                            placeholder="CPF do servidor",
+                                            aria_label="Digite o CPF do servidor."
+                                        )
+                                    }}
+                                </div>
+                                <div style="width: 320px;">
+                                    {{
+                                        form_calcular_progressao.servidor_section.vinculo_servidor(
+                                            class="form-select m-1",
+                                            placeholder="Selecione o vínculo em questão do servidor.",
+                                            aria_label="Selecione o vínculo em questão do servidor."
+                                        )
+                                    }}
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            {#=============== Requisitos Obrigatórios ===============#}
+            <div class="accordion-item">
+                <h1 class="accordion-header" id="panelsStayOpen-headingTwo">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="true" aria-controls="panelsStayOpen-collapseTwo" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                        Requisitos Obrigatórios
+                    </button>
+                </h1>
+                <div id="panelsStayOpen-collapseTwo" class="accordion-collapse collapse show">
+                    <div class="accordion-body d-flex justify-content-center align-items-center">
+                        <section class="d-flex flex-column">
+                            <div>
+                                {#=============== Dados do Servidor ===============#}
+                                <div class="side-custom-green-1" style="margin-top: 0;">
+                                    <h2 class="m-2" style="font-size: large;"><b>Dados do Servidor</b></h2>
+                                    <div class="d-flex flex-row m-1 mt-3" style="width: 940px;">
+                                        <div class="d-flex flex-column" style="width: 130px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 110px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.nivel_atual_servidor.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.nivel_atual_servidor(
+                                                    class="form-select",
+                                                    style="width: 110px; text-align: center;",
+                                                    aria_label="Selecione o nível atual que o servidor encontra-se."
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column" style="width: 226px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 206px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_enquadramento_servidor.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_enquadramento_servidor(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 206px;",
+                                                    placeholder="DD/MM/AAAA",
+                                                    aria_label="Digite a data do enquadramento."
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column" style="width: 233px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 213px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_inicio_pontos_servidor.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.data_inicio_pontos_servidor(
+                                                    class="form-control",
+                                                    style="width: 213px; text-align: center;",
+                                                    placeholder="DD/MM/AAAA",
+                                                    aria_label="Digite a data de início da contagem de pontos."
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column" style="width: 351px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 331px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.pontos_excedentes_servidor.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.dados_servidor.pontos_excedentes_servidor(
+                                                    class="form-control",
+                                                    style="width: 331px; text-align: center; background-color: #dee2e6",
+                                                    aria_label="Pontuação excedente da última evolução do servidor. Preenchida automaticamente pelo sistema e não pode ser modificada.",
+                                                    readonly="readonly"
+                                                )
+                                            }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {#=============== Afastamentos ===============#}
+                                <div class="side-custom-green-1">
+                                    <h2 class="m-2" style="font-size: large;"><b>Afastamentos Não Considerados como Efetivo Exercício</b></h2>
+                                    <div class="d-flex flex-column">
+                                        <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <colgroup>
+                                                <col style="width: 190px;">
+                                                <col style="width: 190px;">
+                                                <col style="width: 93px;">
+                                                <col style="width: 247px;">
+                                                <col style="width: 100px;">
+                                                <col style="width: 100px;">
+                                            </colgroup>
+                                            <thead>
+                                                <tr class="table-custom-border">
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_inicio_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_fim_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.total_dias_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                    <td class="m-1 table-custom-border" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.tipo_afastamento.label()
+                                                            }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                    </td>
+                                                    <td class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.situacao_afastamento.label()
+                                                        }}
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_inicio_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Preencha a data de início do período de afastamento."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.data_fim_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Preencha a data de fim do período de afastamento. Para faltas não preencha esse campo."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.total_dias_afastamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="0",
+                                                                aria_label="Total de dias do afastamento. Preencha apenas para faltas; automático ao contrário."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.tipo_afastamento(
+                                                                class="form-select",
+                                                                style="text-align: center;",
+                                                                aria_label="Selecione o tipo de afastamento."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                    </td>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {# for #}
+                                                    <tr>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0">{{ dt_inicio_afastamento }}</p></td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0">{{ dt_fim_afastamento }}</p></td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0">{{ total_dias_afastamento }}</p></td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0">{{ tipo_afastamento }}</p></td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_afastamento %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_afastamento else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_afastamento %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                {# endfor #}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {#=============== Desempenho ===============#}
+                                <div class="side-custom-green-1">
+                                    <h2 class="m-2" style="font-size: large;"><b>Desempenho no Exercício das Atribuições</b></h2>
+                                    <div class="d-flex flex-row m-1" style="width: 940px;">
+                                        <div class="d-flex flex-column" style="width: 300px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 280px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_mensal_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_mensal_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 280px;",
+                                                    placeholder="0.0",
+                                                    aria_label="Digite a pontuação mensal do desempenho no exercício das atribuições do servidor."
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column" style="width: 300px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 280px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_semestral_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_semestral_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 280px;",
+                                                    placeholder="0.0",
+                                                    aria_label="Digite a pontuação semestral do desempenho no exercício das atribuições do servidor."
+                                                )
+                                            }}
+                                        </div>
+                                        <div class="d-flex flex-column" style="width: 340px;">
+                                            <div class="d-flex flex-row justify-content-center" style="width: 320px;">
+                                                {{
+                                                    form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_final_desempenho.label(
+                                                        class="m-1"
+                                                    )
+                                                }}
+                                            </div>
+                                            {{
+                                                form_calcular_progressao.requisitos_obrigatorios_section.desempenho_atribuicoes.pontuacao_final_desempenho(
+                                                    class="form-control",
+                                                    style="text-align: center; width: 320px;",
+                                                    placeholder="0.0",
+                                                    aria_label="Digite a pontuação final, por ciclo de evolução, do desempenho no exercício das atribuições do servidor."
+                                                )
+                                            }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {#=============== Aperfeiçoamentos ===============#}
+                                <div class="side-custom-green-1">
+                                    <h2 class="m-2" style="font-size: large;"><b>Aperfeiçoamentos</b></h2>
+                                    <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                        <colgroup>
+                                            <col style="width: 20%;">
+                                            <col style="width: 20%;">
+                                            <col style="width: 30%;">
+                                            <col style="width: 15%;">
+                                            <col style="width: 15%;">
+                                            <thead>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.data_validacao_aperfeicoamento.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.carga_horaria_aperfeicoamento.label()
+                                                            }}
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.tipo_atividade_aperfeicoamento.label()
+                                                            }}    
+                                                        </p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <p class="m-1" style="text-align: center;">Situação</p>
+                                                    </td>
+                                                </tr>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.data_validacao_aperfeicoamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                aria_label="Digite a data de validação da atividade de capacitação."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.carga_horaria_aperfeicoamento(
+                                                                class="form-control",
+                                                                style="text-align: center;",
+                                                                placeholder="0",
+                                                                aria_label="Digite a carga horária total da atividade de capacitação (em horas)."
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.tipo_atividade_aperfeicoamento(
+                                                                class="form-select",
+                                                                style="text-align: center;",
+                                                                aria_label="Selecione o tipo da Atividade de Capacitação realizada. Em ordem: 'Educação' ou 'Artes e humanidades' ou 'Ciências sociais, jornalismo e informação' ou 'Negócios, administração e direito' ou 'Ciências naturais, matemática e estatística' ou 'Computação e Tecnologias da Informação e Comunicação (TIC)' ou 'Engenharia, produção e construção' ou 'Agricultura, silvicultura, pesca e veterinária' ou 'Saúde e bem-estar' ou 'Serviços' ou 'Outros Cursos'",
+                                                            )
+                                                        }}
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                    </td>
+                                                    <td class="table-custom-border">
+                                                        <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                    </td>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr class="table-custom-border">
+                                                    <td class="table-custom-border"><p style="text-align: center; margin: 0;">{{ dt_aperfeicoamento }}</p></td>
+                                                    <td class="table-custom-border"><p style="text-align: center; margin: 0;">{{ ch_aperfeicoamento }}</p></td>
+                                                    <td class="table-custom-border"><p style="text-align: center; margin: 0;">{{ tipo_aperfeicoamento }}</p></td>
+                                                    <td class="table-custom-border">
+                                                        <button type="button" {% if status_aperfeicoamento %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_aperfeicoamento else 'Incluir'}}</button>
+                                                    </td>
+                                                    <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_aperfeicoamento %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                </tr>
+                                            </tbody>
+                                        </colgroup>
+                                    </table>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            {#=============== Requisitos Aceleradores ===============#}
+            <div class="accordion-item">
+                <h1 class="accordion-header" id="panelsStayOpen-headingThree">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseThree" aria-expanded="true" aria-controls="panelsStayOpen-collapseThree" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                        Requisitos Aceleradores
+                    </button>
+                </h1>
+                <div id="panelsStayOpen-collapseThree" class="accordion-collapse collapse show">
+                    <div class="accordion-body d-flex justify-content-center">
+                        <div>
+                            <div class="side-custom-green-1" style="margin-top: 0; width: 960px;">
+                                <h2 class="m-2" style="font-size: large;"><b>Titulações Acadêmicas</b></h2>
+                                <div class="d-flex flex-column">
+                                    <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                        <colgroup>
+                                            <col style="width: 184px;">
+                                            <col style="width: 368px;">
+                                            <col style="width: 368px;">
+                                            <col style="width: 184px;">
+                                        </colgroup>
+                                        <thead>
+                                            <tr class="table-custom-border">
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.data_validacao_titulacoes.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">
+                                                        {{
+                                                            form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.tipo_titulacoes.label()
+                                                        }}
+                                                    </p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <p class="m-1" style="text-align: center;">Situação</p>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.data_validacao_titulacoes(
+                                                            class="form-control",
+                                                            style="text-align: center;",
+                                                            aria_label="Insira a data de validação da titulação acadêmica."
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    {{
+                                                        form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.tipo_titulacoes(
+                                                            class="form-select",
+                                                            style="text-align: center;",
+                                                            aria_label="Selecione o tipo de titulação acadêmica realizada pelo servidor."
+                                                        )
+                                                    }}
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                </td>
+                                                <td class="table-custom-border">
+                                                    <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                </td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><p style="text-align: center; margin: 0;">{{ dt_titulacao }}</p></td>
+                                                <td><p style="text-align: center; margin: 0;">{{ tipo_titulacao }}</p></td>
+                                                <td>
+                                                    <button type="button" {% if status_titulacao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_titulacao else 'Incluir'}}</button>
+                                                </td>
+                                                <td><p style="text-align: center; margin: 0;">{% if status_titulacao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {#=============== Assunção de Responsabilidades ===============#}
+            <div class="accordion-item">
+                <h1 class="accordion-header" id="panelsStayOpen-headingFour">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFour" aria-expanded="true" aria-controls="panelsStayOpen-collapseFour" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                        Assunção de Responsabilidades
+                    </button>
+                </h1>
+                <div id="panelsStayOpen-collapseFour" class="accordion-collapse collapse show">
+                    <div class="accordion-body d-flex flex-column">
+                        {#=============== Pontuação Mensal ===============#}
+                        <div class="accordion-item">
+                            <h1 class="accordion-header" id="panelsStayOpen-headingFive">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFive" aria-expanded="true" aria-controls="panelsStayOpen-collapseFive" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                                    Pontuação Mensal
+                                </button>
+                            </h1>
+                            <div id="panelsStayOpen-collapseFive" class="accordion-collapse collapse show">
+                                <div class="accordion-body d-flex justify-content-center align-items-center">
+                                    <section class="d-flex flex-column" style="width: 940px;">
+                                        <div class="side-custom-green-1" style="width: 920px; margin-top: 0;">
+                                            {#=============== Exercício de Cargo em Comissão ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Exercício de Cargo em Comissão</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Símbolo</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 960px;">
+                                            {#=============== Exercício de Função Comissionada / Gratificada ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Valor</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 960px;">
+                                            {#=============== Exercício de Função Designada ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Designada</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 960px;">
+                                            {#=============== Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 960px;">
+                                            {#=============== Atuação em Conselho, Comitê, Câmara técnica, Comissão ou Grupo de Trabalho ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 960px;">
+                                            {#=============== Exercício em Atuação Prioritária ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Exercício em Atuação Prioritária</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                    <col style="width: 16%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
+                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                </div>
+                            </div>
+                        </div>
+                        {#=============== Pontuação Única ===============#}
+                        <div class="accordion-item">
+                            <h1 class="accordion-header" id="panelsStayOpen-headingSix">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseSix" aria-expanded="true" aria-controls="panelsStayOpen-collapseSix" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                                    Pontuação Única
+                                </button>
+                            </h1>
+                            <div id="panelsStayOpen-collapseSix" class="accordion-collapse collapse show">
+                                <div class="accordion-body d-flex justify-content-center align-items-center">
+                                    <section class="d-flex flex-column" style="width: 940px;">
+                                        <div class="side-custom-green-1" style="width: 920px; margin-top: 0;">
+                                            {#=============== Publicação de Artigos ou Pesquisas Científicos com ISSN ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 920px;">
+                                            {#=============== Publicações de Livros com Corpo Editorial e ISBN ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Publicações de Livros com Corpo Editorial e ISBN</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 920px;">
+                                            {#=============== Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 920px;">
+                                            {#=============== Registro de Patente ou Cultivar ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Registro de Patente ou Cultivar</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="side-custom-green-1" style="width: 920px;">
+                                            {#=============== Estágio Pós-doutoral Desenvolvido no Órgão ===============#}
+                                            <h3 class="m-2" style="font-size: large;"><b>Estágio Pós-doutoral Desenvolvido no Órgão</b></h3>
+                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                                <colgroup>
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                    <col style="width: 20%;">
+                                                </colgroup>
+                                                <thead>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Incluir / Remover</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p class="m-1" style="text-align: center;">Situação</p>
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
+                                                                <option selected>Nenhum</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
+                                                        </td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="table-custom-border">
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ simbolo_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_inicio_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <p style="text-align: center; margin: 0;">{{ dt_fim_cargo_comissao }}</p>
+                                                        </td>
+                                                        <td class="table-custom-border">
+                                                            <button type="button" {% if status_cargo_comissao %}class="btn btn-primary border-0 btn-danger"{% else %}class="btn btn-primary border-0 bg-custom-green-1"{% endif %}style="width: 100%;">{{ 'Remover' if status_cargo_comissao else 'Incluir'}}</button>
+                                                        </td>
+                                                        <td class="table-custom-border"><p style="text-align: center; margin: 0;">{% if status_cargo_comissao %}Incluso{% else %}Não Incluso{% endif %}</p></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    {# Botão de voltar #}
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}"
+    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+{% endblock %}
