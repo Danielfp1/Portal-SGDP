@@ -15,7 +15,7 @@ MAX_RETRIES = 3
 RETRY_DELAY = 2
 TEXT_AREA_XPATH = '//*[@id="txaEditor_474"]/p/strong'
 
-def automate_Despacho(driver, cpf_number, process_number, 
+def automate_Despacho(cpf_number, process_number, 
                       bloco_assinatura, nome_sgdp, cargo_sgdp, 
                       nome_gevan, cargo_gevan, bloco_interno, 
                       idUnidade, person_name):

@@ -12,7 +12,6 @@ from app.config.requests import requests_session
 
 combined_pdf_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp\ficha_financeira_combined.pdf"
 idUnidade = "6631"
-# bloco = "1849351"
 
 def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
 
@@ -71,19 +70,13 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             raise Exception("Falha ao unir PDFs da Ficha Financeira.")
         steps["merge"] = "success"
         
-        # --- INÍCIO DA ETAPA SEI ---
-        # driver = start_new_driver_session() # Inicializa o driver para o SEI
-        
-        # 3. EXTRAÇÃO DE DADOS DO DESPACHO (As variáveis que faltavam)
+        # 3. EXTRAÇÃO DE DADOS DO DESPACHO AP (As variáveis que faltavam)
         # Esta função deve navegar até o documento e usar Regex
-        extracao = extract_data_from_sei(driver, process_number)
-        if not extracao:
+        evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha = extract_data_from_sei(driver, process_number)
+        if not all([evento_despacho, titulo_despacho, titulo_portaria, texto_despacho, evento_planilha]):
             steps["extracao_sei"] = "failed"
             save_failed_process(process_number)
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
-        
-        # Unpack das variáveis extraídas
-        number_after_despacho, relevant_title, relevant_title2, chunk_of_text, number_in_chunk = extracao
         steps["extracao_sei"] = "success"
 
         # 4. EDITAL (UPLOAD CAPA e LISTA)
@@ -112,9 +105,9 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             logging.info("No applicable Edital year found. Skipping Edital step.")
 
         # 5. EXTRAIR DADOS: PORTARIA E DIÁRIO
-        number_after_portaria = check_for_portaria(driver, process_number)
+        evento_portaria = check_for_portaria(driver, process_number)
         diario_date, temp_download_dir = check_diario_date(driver, process_number)
-        if number_after_portaria and diario_date:
+        if evento_portaria and diario_date:
             steps["portaria_diario"] = "success"
         else:
             steps["portaria_diario"] = "failed"
@@ -122,18 +115,18 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             raise Exception("Portaria ou Data do Diário não encontradas.")
 
         # 6. UPLOAD FICHA FINANCEIRA
-        if upload_Ficha_Financeira(driver, current_date, combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
+        if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
             steps["upload_ficha"] = "success"
         else:
             steps["upload_ficha"] = "failed"
             save_failed_process(process_number)
             raise Exception("Falha no upload da Ficha Financeira.")
 
-        # 7. APOSTILA (Usando as variáveis extraídas no passo 3)
+        # 7. Criar APOSTILA (Usando as variáveis extraídas no passo 3)
         if automate_Apostila(
-            driver, relevant_title2, number_after_portaria, process_number,
-            person_name, cpf, chunk_of_text, relevant_title,
-            number_after_despacho, vinculo_number, diario_date, number_in_chunk,
+            titulo_portaria, evento_portaria, process_number,
+            person_name, cpf, texto_despacho, titulo_despacho,
+            evento_despacho, vinculo_number, diario_date, evento_planilha,
             idUnidade, bloco_assinatura, nome_sgdp, cargo_sgdp, bloco_interno
         ):
             steps["apostila"] = "success"
@@ -142,8 +135,8 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             save_failed_process(process_number)
             raise Exception("Falha na geração da Apostila.")
 
-        # 8. DESPACHO FINAL
-        if automate_Despacho(driver, cpf, process_number, bloco_assinatura, nome_sgdp, cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, idUnidade, person_name):
+        # 8. Criar DESPACHO FINAL
+        if automate_Despacho(cpf, process_number, bloco_assinatura, nome_sgdp, cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, idUnidade, person_name):
             steps["despacho"] = "success"
         else:
             steps["despacho"] = "failed"
@@ -174,4 +167,5 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
     finally:
         if driver and driver_proprio:
             driver.quit()
-            shutil.rmtree(temp_download_dir)
+            if temp_download_dir:
+                shutil.rmtree(temp_download_dir)

@@ -299,6 +299,16 @@ tipologias = {
         "tipo_de_ocorrencia": "Gratificação Do Sistema Estruturador das Redes de Gestão – GRG-PROJ",
         "descricao_rhnet": "GRG-5-PROJ",
     },
+    310: {
+        "simbolo": "FCRG-1-ORÇA",
+        "tipo_de_ocorrencia": "Função Comissionada do Sistema Estruturador das Redes de Gestão - Orçamento",
+        "descricao_rhnet": "FCRG-1-ORÇA"
+    },
+    313: {
+        "simbolo": "FCRG-4-ORÇA",
+        "tipo_de_ocorrencia": "Função Comissionada do Sistema Estruturador das Redes de Gestão - Orçamento",
+        "descricao_rhnet": "FCRG-4-ORÇA"
+    },
     320: {
         "simbolo": "FCEFLOR-DIR",
         "tipo_de_ocorrencia": "Função Comissionada do Centro de Atendimento Educacional Florescer - FCEFLOR",
@@ -514,6 +524,16 @@ tipologias = {
         "tipo_de_ocorrencia": "Gratificação Educacional Centralizada - GRAT-CENT",
         "descricao_rhnet": "Gratificação Centralizada 3",
     },
+    416: {
+        "simbolo": "GRAT-CENT5",
+        "tipo_de_ocorrencia": "Gratificação Educacional Centralizada - GRAT-CENT",
+        "descricao_rhnet": "Gratificação Centralizada 5"
+    },
+    417: {
+        "simbolo": "GRAT-CENT6",
+        "tipo_de_ocorrencia": "Gratificação Educacional Centralizada - GRAT-CENT",
+        "descricao_rhnet": "Gratificação Centralizada 6"
+    },
     418: {
         "simbolo": "GRAT-CENT7",
         "tipo_de_ocorrencia": "Gratificação Educacional Centralizada - GRAT-CENT",
@@ -528,6 +548,11 @@ tipologias = {
         "simbolo": "GRAT-CENT9",
         "tipo_de_ocorrencia": "Gratificação Educacional Centralizada - GRAT-CENT",
         "descricao_rhnet": "Gratificação Centralizada 9",
+    },
+    422: {
+        "simbolo": "GRATAE-II",
+        "tipo_de_ocorrencia": "Gratificação Administrativa Educacional - GRATAE",
+        "descricao_rhnet": "Gratificação Administrativa Educacional"
     },
     423: {
         "simbolo": "GRAT-APED1",
@@ -549,6 +574,16 @@ tipologias = {
         "tipo_de_ocorrencia": "Gratificação de Assessor Financeiro - GRAT-AFIN",
         "descricao_rhnet": "Assessor Financeiro - Porte 2",
     },
+    428: {
+        "simbolo": "GRAT-AFIN3",
+        "tipo_de_ocorrencia": "Gratificação de Assessor Financeiro - GRAT-AFIN",
+        "descricao_rhnet": "Assessor Financeiro - Porte 3"
+    },
+    429: {
+        "simbolo": "GRAT-IESC1",
+        "tipo_de_ocorrencia": "Gratificação de Inspetor Escolar - GRAT-IESC",
+        "descricao_rhnet": "Inspetor Escolar - Porte 1"
+    },
     431: {
         "simbolo": "GRAT-IESC3",
         "tipo_de_ocorrencia": "Gratificação de Inspetor Escolar - GRAT-IESC",
@@ -559,6 +594,11 @@ tipologias = {
         "tipo_de_ocorrencia": "Gratificação de Supervisor Administrativo Educacional - GRAT-SAE",
         "descricao_rhnet": "Supervisor Adm. Educacional - Porte 1",
     },
+    433: {
+        "simbolo": "GRAT-SAE2",
+        "tipo_de_ocorrencia": "Gratificação de Supervisor Administrativo Educacional - GRAT-SAE",
+        "descricao_rhnet": "Supervisor Adm. Educacional - Porte 2"
+    },
     434: {
         "simbolo": "GRAT-SAE3",
         "tipo_de_ocorrencia": "Gratificação de Supervisor Administrativo Educacional - GRAT-SAE",
@@ -568,6 +608,11 @@ tipologias = {
         "simbolo": "GRAT-SAD1",
         "tipo_de_ocorrencia": "Gratificação de Supervisor de Apoio Administrativo - GRAT-SAD",
         "descricao_rhnet": "Supervisor de Apoio Adm. - Porte 1",
+    },
+    436: {
+        "simbolo": "GRAT-SAD2",
+        "tipo_de_ocorrencia": "Gratificação de Supervisor de Apoio Administrativo - GRAT-SAD",
+        "descricao_rhnet": "Supervisor de Apoio Adm. - Porte 2"
     },
     437: {
         "simbolo": "GRAT-SAD3",
@@ -634,4 +679,84 @@ tipologias = {
         "tipo_de_ocorrencia": "Gratificação de Tutor Educacional - GRATTE",
         "descricao_rhnet": "GRATTE",
     },
+    450: {
+        "simbolo": "GRATFLOR - SEC",
+        "tipo_de_ocorrencia": "Gratificação do Centro de Atendimento Educacional Florescer - GRATFLOR",
+        "descricao_rhnet": "GRATFLOR - SEC"
+    },
+    453: {
+        "simbolo": "GRATCECA-SEC",
+        "tipo_de_ocorrencia": "Gratificação do Centro de Estudo e Pesquisa Ciranda da Arte - GRATCECA",
+        "descricao_rhnet": "GRATCECA-SEC"
+    },
+    454: {
+        "simbolo": "GRATEAGRO-SEC",
+        "tipo_de_ocorrencia": "Gratificação Educacional do Agrocolégio Estadual Maguito Vilela - GRATEAGRO",
+        "descricao_rhnet": "GRATEAGRO-SEC"
+    },
+    455: {
+        "simbolo": "GRATEAGRO-CAF",
+        "tipo_de_ocorrencia": "Gratificação Educacional do Agrocolégio Estadual Maguito Vilela - GRATEAGRO",
+        "descricao_rhnet": "GRATEAGRO-CAF"
+    },
+}
+
+MAPEAMENTO_TABELAS_GERAIS = {
+    1: {
+        "esquerda": ("FCE-CENT1", "FCE-CENT2", "FCE-CENT3", "FCE-CENT4", "FCE-CENT5", "FCE-CENT6", "FCE-CENT7", "FCE-CENT8", "FCE-CENT9"),
+        "direita": ("GRAT-CENT1", "GRAT-CENT2", "GRAT-CENT3", "GRAT-CENT4", "GRAT-CENT5", "GRAT-CENT6", "GRAT-CENT7", "GRAT-CENT8", "GRAT-CENT9")
+    },
+    2: {
+        "esquerda": ("FCAE I", "FCAE II"),
+        "direita": ("GRATAE-I", "GRATAE-II")
+    },
+    3: {
+        "esquerda": ("FC-APED1", "FC-AFIN1", "FC-IESC1", "FC-SAE1", "FC-SAD1", "FC-APED2", "FC-AFIN2", "FC-IESC2", "FC-SAE2", "FC-SAD2", "FC-APED3", "FC-AFIN3", "FC-IESC3", "FC-SAE3", "FC-SAD3"),
+        "direita": ("GRAT-APED1", "GRAT-AFIN1", "GRAT-IESC1", "GRAT-SAE1", "GRAT-SAD1", "GRAT-APED2", "GRAT-AFIN2", "GRAT-IESC2", "GRAT-SAE2", "GRAT-SAD2", "GRAT-APED3", "GRAT-AFIN3", "GRAT-IESC3", "GRAT-SAE3", "GRAT-SAD3")
+    },
+    4: { # Mesma coisa para ambos os lados
+        "esquerda": ("FCEGE - 1", "FCEGE - 2", "FCEGE - 3", "FCEGE - 4", "FCEGE - 5", "FCEGE - 6", "FCEGE - 7", "FCEGE - 8", "FCEGE - 9", "FCEGE - 10", "FCEGE - 11", "FCEGE - 12", "FCEGE - 13", "FCEGE - 14", "FCEGE - 15", "FCEGE - 16", "FCEGE - 17", "FCEGE - 18", "FCEGE - 19", "FCEGE - 20", "FCEGE - 21", "FCEGE - 22", "FCEGE - 23", "FCEGE - 24", "FCEGE - 25", "FCEGE - 26", "FCEGE - 27", "FCEGE - 28", "FCEGE - 29", "FCEGE - 30"),
+        "direita": ("FCEGE - 1", "FCEGE - 2", "FCEGE - 3", "FCEGE - 4", "FCEGE - 5", "FCEGE - 6", "FCEGE - 7", "FCEGE - 8", "FCEGE - 9", "FCEGE - 10", "FCEGE - 11", "FCEGE - 12", "FCEGE - 13", "FCEGE - 14", "FCEGE - 15", "FCEGE - 16", "FCEGE - 17", "FCEGE - 18", "FCEGE - 19", "FCEGE - 20", "FCEGE - 21", "FCEGE - 22", "FCEGE - 23", "FCEGE - 24", "FCEGE - 25", "FCEGE - 26", "FCEGE - 27", "FCEGE - 28", "FCEGE - 29", "FCEGE - 30")
+    },
+    5: {
+        "esquerda": ("FCESECAF - 1", "FCESECAF - 2", "FCESECAF - 3", "FCESECAF - 4", "FCESECAF - 5", "FCESECAF - 6", "FCESECAF - 7", "FCESECAF - 8", "FCESECAF - 9", "FCESECAF - 10", "FCESECAF - 11", "FCESECAF - 12", "FCESECAF - 13", "FCESECAF - 14", "FCESECAF - 15", "FCESECAF - 16", "FCESECAF - 17", "FCESECAF - 18", "FCESECAF - 19", "FCESECAF - 20", "FCESECAF - 21", "FCESECAF - 22", "FCESECAF - 23", "FCESECAF - 24", "FCESECAF - 25", "FCESECAF - 26", "FCESECAF - 27", "FCESECAF - 28", "FCESECAF - 29", "FCESECAF - 30" "GRATSECAF - 1", "GRATSECAF - 2", "GRATSECAF - 3", "GRATSECAF - 4", "GRATSECAF - 5", "GRATSECAF - 6", "GRATSECAF - 7", "GRATSECAF - 8", "GRATSECAF - 9", "GRATSECAF - 10", "GRATSECAF - 11", "GRATSECAF - 12", "GRATSECAF - 13", "GRATSECAF - 14", "GRATSECAF - 15", "GRATSECAF - 16", "GRATSECAF - 17", "GRATSECAF - 18", "GRATSECAF - 19", "GRATSECAF - 20", "GRATSECAF - 21", "GRATSECAF - 22", "GRATSECAF - 23", "GRATSECAF - 24", "GRATSECAF - 25", "GRATSECAF - 26", "GRATSECAF - 27", "GRATSECAF - 28", "GRATSECAF - 29", "GRATSECAF - 30"),
+        "direita": ("GRATSECAF - 1", "GRATSECAF - 2", "GRATSECAF - 3", "GRATSECAF - 4", "GRATSECAF - 5", "GRATSECAF - 6", "GRATSECAF - 7", "GRATSECAF - 8", "GRATSECAF - 9", "GRATSECAF - 10", "GRATSECAF - 11", "GRATSECAF - 12", "GRATSECAF - 13", "GRATSECAF - 14", "GRATSECAF - 15", "GRATSECAF - 16", "GRATSECAF - 17", "GRATSECAF - 18", "GRATSECAF - 19", "GRATSECAF - 20", "GRATSECAF - 21", "GRATSECAF - 22", "GRATSECAF - 23", "GRATSECAF - 24", "GRATSECAF - 25", "GRATSECAF - 26", "GRATSECAF - 27", "GRATSECAF - 28", "GRATSECAF - 29", "GRATSECAF - 30", "GRATSECAF - 1", "GRATSECAF - 2", "GRATSECAF - 3", "GRATSECAF - 4", "GRATSECAF - 5", "GRATSECAF - 6", "GRATSECAF - 7", "GRATSECAF - 8", "GRATSECAF - 9", "GRATSECAF - 10", "GRATSECAF - 11", "GRATSECAF - 12", "GRATSECAF - 13", "GRATSECAF - 14", "GRATSECAF - 15", "GRATSECAF - 16", "GRATSECAF - 17", "GRATSECAF - 18", "GRATSECAF - 19", "GRATSECAF - 20", "GRATSECAF - 21", "GRATSECAF - 22", "GRATSECAF - 23", "GRATSECAF - 24", "GRATSECAF - 25", "GRATSECAF - 26", "GRATSECAF - 27", "GRATSECAF - 28", "GRATSECAF - 29", "GRATSECAF - 30")
+    },
+    6: { # Mesma coisa para ambas
+        "esquerda": ("FCEGE-CEPI - 1", "FCEGE-CEPI - 2", "FCEGE-CEPI - 3"),
+        "direita": ("FCEGE-CEPI - 1", "FCEGE-CEPI - 2", "FCEGE-CEPI - 3")
+    },
+    7: {
+        "esquerda": ("FCESECAF-CEPI - 1", "FCESECAF-CEPI - 2", "FCESECAF-CEPI - 3", "GRATSECAF-CEPI - 1", "GRATSECAF-CEPI - 2", "GRATSECAF-CEPI - 3"),
+        "direita": ("GRATSECAF-CEPI - 1", "GRATSECAF-CEPI - 2", "GRATSECAF-CEPI - 3", "GRATSECAF-CEPI - 1", "GRATSECAF-CEPI - 2", "GRATSECAF-CEPI - 3")
+    },
+    8: { # Mesma coisa para ambas
+        "esquerda": ("FCCPMT-I", "FCAPMT -I"),
+        "direita": ("FCCPMT-I", "FCAPMT -I")
+    },
+    9: {
+        "esquerda": ("FCGP", "FCAPCRE", "FCAPCENT", "FCTE"),
+        "direita": ("GRATGP", "GRATAPCRE", "GRATAPCENT", "GRATTE")
+    },
+    10: {
+        "esquerda": ("FCEAGRO-GESTOR", "FCEAGRO-SEC", "FCEAGRO-COOP", "FCEAGRO-ACORD", "FCEAGRO-CAF"),
+        "direita": ("FCEAGRO-GESTOR", "GRATEAGRO-SEC", "GRATAGRO-COOP", "GRATAGRO-ACORD", "GRATEAGRO-CAF")
+    },
+    11: {
+        "esquerda": ("FCEFLOR-DIR", "FCEFLOR-SEC", "FCEFLOR-SUP", "FCEFLOR-CAF"),
+        "direita": ("FCEFLOR-DIR", "GRATFLOR-SEC", "GRATFLOR - SEC", "GRATFLOR-SUP", "GRATFLOR-CAF")
+    },
+    12: {
+        "esquerda": ("FCECECA-DIR", "FCECECA-SEC"),
+        "direita": ("FCECECA-DIR", "GRATCECA-SEC")
+    }
+}
+
+MAPEAMENTO_FCS_GERAIS = {
+    13: ("...", "..."), # COMPL. VENCIMENTO
+    14: ("GDPI - D1", "GDPI - D", "GDPI - C1a", "GDPI - C1", "GDPI - C", "GDPI - B1", "GDPI - B", "GDPI - A1", "GDPI - A"), # Decreto 10784
+    15: ("GRG-5-PROJ", "GRG-5-PLAN", "GRG-5-PATR", "GRG-5-ORÇA", "GRG-4-PLAN", "GRG-4-PES", "GRG-4-ORÇA", "GRG-4-FINAN", "GRG-4-COMP", "GRG-3-PROJ", "GRG-3-PLAN", "GRG-3-PATR", "GRG-3-INOVA", "GRG-3-FINAN", "GRG-1-PLAN", "GRG-1-PES", "GRG-1-ORÇA", "GRG-1-INOVA", "GRG-1-FINAN", "FCAC-2"),
+    16: ("...", "..."),
+    17: ("FCRG-5-PLAN", "FCRG-5-PATR", "FCRG-4-PLAN", "FCRG-4-FINAN", "FCRG-4-COMP", "FCRG-3-PLAN", "FCRG-3-PATR", "FCRG-3-INOVA", "FCRG-3-FINAN", "FCRG-3-COMP", "FCRG-1-PLAN", "FCRG-1-PATR", "FCRG-1-INOVA", "FCRG-1-FINAN", "FCRG-1-COMP", "FCRG-1-ORÇA", "FCRG-4-ORÇA"),
+    18: ("FCPE-18", "FCPE-17", "FCPE-16", "FCPE-15", "FCPE-14", "FCPE-13", "FCPE-12", "FCPE-11", "FCPE-1")
 }

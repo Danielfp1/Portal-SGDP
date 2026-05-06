@@ -6407,10 +6407,6 @@
         }
     }
 
-    // ============================================================================
-    // MÓDULO CÁLCULO FINANCEIRO (VENCIMENTO)
-    // ============================================================================
-
     /**
      * Formata input como Moeda BRL (R$ 1.234,56)
      */
@@ -6437,4 +6433,54 @@
         let limpo = valorStr.replace(/\./g, "").replace(",", ".");
         return parseFloat(limpo) || 0;
     }
+
+    // ==============================================================================
+    // Recalcular Planilha de Cálculo de Carga Horária ao mudar o cargo no cabeçalho
+    // ==============================================================================
+
+/**
+ * Mapeia o texto digitado para o ID do cargo e busca o novo vencimento base
+ */
+function recalcularPeloCabecalho() {
+    if (!cacheDadosFinanceiros || !cacheDadosFinanceiros.tabela_vencimento) return;
+
+    const cargoDigitado = document.getElementById('input_cargo_editavel').value.toUpperCase();
+    const classeDigitada = document.getElementById('input_classe_editavel').value.toUpperCase();
+    const nivelRefDigitado = document.getElementById('input_nivel_ref_editavel').value.toUpperCase();
+
+    // 1. Tentar encontrar o ID do cargo baseado no Nome + Classe
+    // A API retorna cargo_nome (ex: "Professor - IV"). Vamos tentar dar match.
+    let novoCargoId = null;
+    
+    // Se você tiver uma lista de cargos mapeada, use-a. 
+    // Caso contrário, podemos inferir do cache se o nome bater.
+    // Exemplo simplificado: Professor + IV = ID 4, Professor + III = ID 3
+    if (cargoDigitado.includes("PROFESSOR")) {
+        if (classeDigitada === "IV") novoCargoId = "4";
+        else if (classeDigitada === "III") novoCargoId = "3";
+        else if (classeDigitada === "II") novoCargoId = "2";
+        else if (classeDigitada === "I") novoCargoId = "1";
+    }
+
+    // Se não identificou mudança de cargo, mantém o atual do cache
+    if (!novoCargoId) novoCargoId = cacheDadosFinanceiros.cargo_id.toString();
+
+    // 2. Buscar o valor na tabela dinâmica usando o ID e a Letra (Nível/Ref)
+    const tabela = cacheDadosFinanceiros.tabela_vencimento;
+    
+    if (tabela[novoCargoId] && tabela[novoCargoId][nivelRefDigitado]) {
+        const novoVencimento200h = tabela[novoCargoId][nivelRefDigitado];
+        
+        // 3. Atualiza o input oculto que o calcularTudoFinanceiro usa como base
+        document.getElementById('fin_vencimento_base_200h').value = novoVencimento200h;
+        
+        console.log(`Mudança detectada: Cargo ${novoCargoId}, Letra ${nivelRefDigitado}. Novo Base 200h: ${novoVencimento200h}`);
+        
+        // 4. Dispara o cálculo financeiro global
+        calcularTudoFinanceiro();
+    } else {
+        console.warn("Combinação de Cargo/Classe/Nível não encontrada na tabela salarial.");
+    }
+}
+
 </script>

@@ -130,23 +130,29 @@ def buscar_id_documento(numero_evento):
     else:
         return {"status": "error", "message": data_resp.get("message", "Erro desconhecido ao consultar documento")}
 
-def automate_Apostila(driver, relevant_title2, number_after_portaria, process_number, 
-                       person_name, cpf_number, chunk_of_text, relevant_title, 
-                       number_after_despacho, vinculo_number, diario_date, number_in_chunk, idUnidade, 
+# Função Principal
+def automate_Apostila(titulo_portaria, evento_portaria, process_number, 
+                       person_name, cpf_number, texto_despacho, titulo_despacho, 
+                       evento_despacho, vinculo_number, diario_date, evento_planilha, idUnidade, 
                        bloco_assinatura, nome_sgdp, cargo_sgdp, bloco_interno):
     """Automates Apostila document creation and verification with retry logic"""
     try:
         # Construct Text #
         id_procedimento = buscar_id_procedimento(process_number)
 
+        if evento_planilha and str(evento_planilha) in texto_despacho:
+            # Substitui o número puro pelo placeholder {n°evento(numero)}
+            placeholder = f"{{n°evento({evento_planilha})}}"
+            texto_despacho = texto_despacho.replace(str(evento_planilha), placeholder)
+
         replacement_text = (
             f"O Superintendente de Gestão e Desenvolvimento de Pessoas, da Secretaria de Estado da Educação, "
             f"no uso das atribuições que lhe confere o Decreto de 23/04/2020, publicado no Diário Oficial de 24/04/2020, "
-            f"declara que, por Portaria nº {relevant_title2}, evento SEI {{n°evento({number_after_portaria})}}, "
+            f"declara que, por Portaria nº {titulo_portaria}, evento SEI {{n°evento({evento_portaria})}}, "
             f"publicada no Diário Oficial de {diario_date}, conforme Processo nº {process_number}, "
             f"foi concedida a **{person_name}, CPF nº {cpf_number}**, aposentadoria em seu único vínculo "
-            f"({vinculo_number}){chunk_of_text}, e conforme informações constantes do Despacho nº {relevant_title} "
-            f"(Código SEI nº {{n°evento({number_after_despacho})}})."
+            f"({vinculo_number}){texto_despacho}, e conforme informações constantes do Despacho nº {titulo_despacho} "
+            f"(Código SEI nº {{n°evento({evento_despacho})}})."
         )
 
         # 3. Processa os links de Eventos (Portaria e Despacho)
