@@ -51,7 +51,7 @@ COLOR_FUNDO_INSS = colors.HexColor("#FFE0B2")
 
 def _logotipo_seduc_abs_path() -> str:
     """Resolve o caminho absoluto da logo PNG no dev e no executavel PyInstaller."""
-    rel_path = Path("templates") / "base" / "imagens" / "SEDUC.png"
+    rel_path = Path("templates") / "relatorio_de_ocorrencias" / "imagens" / "seduc.png"
     candidatos: list[Path] = []
 
     if getattr(sys, "frozen", False):
@@ -431,8 +431,8 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         logo_path = _logotipo_seduc_abs_path()
         largura_logo = 28 * 2 * mm
         altura_logo = 12 * 2 * mm
-        x = doc.pagesize[0] - doc.rightMargin - largura_logo + 75
-        y = doc.pagesize[1] - doc.topMargin - 4 * mm
+        x = doc.pagesize[0] - doc.rightMargin - largura_logo
+        y = doc.pagesize[1] - doc.topMargin + 2 * mm
         if Path(logo_path).is_file():
             canvas.drawImage(
                 logo_path,
