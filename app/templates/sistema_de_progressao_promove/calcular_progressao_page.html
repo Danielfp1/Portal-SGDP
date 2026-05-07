@@ -531,7 +531,7 @@
                                         <div class="side-custom-green-1" style="width: 920px; margin-top: 0;">
                                             {#=============== Exercício de Cargo em Comissão ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Exercício de Cargo em Comissão</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -543,13 +543,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Símbolo</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.simbolo_cargo_comissao.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_inicio_comissao.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_fim_comissao.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -563,19 +575,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.simbolo_cargo_comissao(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_inicio_comissao(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.data_fim_comissao(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.sem_data_fim_comissao(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.sem_data_fim_comissao.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -607,10 +639,10 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <div class="side-custom-green-1" style="width: 960px;">
+                                        <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Exercício de Função Comissionada / Gratificada ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Comissionada / Gratificada</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -622,13 +654,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Valor</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -642,19 +686,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_inicio_fcs_grats(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.data_fim_fcs_grats(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.sem_data_fim_fcs_grats.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -686,10 +750,10 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <div class="side-custom-green-1" style="width: 960px;">
+                                        <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Exercício de Função Designada ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Exercício de Função Designada</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -701,13 +765,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.selecione_funcao_designada.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_inicio_funcao_designada.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_fim_funcao_designada.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -721,19 +797,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.selecione_funcao_designada(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_inicio_funcao_designada(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.data_fim_funcao_designada(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.sem_data_fim_funcao_designada(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.sem_data_fim_funcao_designada.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -765,10 +861,10 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <div class="side-custom-green-1" style="width: 960px;">
+                                        <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -780,13 +876,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.faixa_atuacao_agente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_inicio_atuacao_agente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -800,19 +908,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.faixa_atuacao_agente(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_inicio_atuacao_agente(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.data_fim_atuacao_agente(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.sem_data_fim_atuacao_agente.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -844,10 +972,10 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <div class="side-custom-green-1" style="width: 960px;">
+                                        <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Atuação em Conselho, Comitê, Câmara técnica, Comissão ou Grupo de Trabalho ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -859,13 +987,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.selecione_atuacao_conselho.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_inicio_atuacao_conselho.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_fim_atuacao_conselho.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -879,19 +1019,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.selecione_atuacao_conselho(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_inicio_atuacao_conselho(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.data_fim_atuacao_conselho(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.sem_data_fim_atuacao_conselho(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.sem_data_fim_atuacao_conselho.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -923,10 +1083,10 @@
                                                 </tbody>
                                             </table>
                                         </div>
-                                        <div class="side-custom-green-1" style="width: 960px;">
+                                        <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Exercício em Atuação Prioritária ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Exercício em Atuação Prioritária</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 16%;">
                                                     <col style="width: 16%;">
@@ -938,13 +1098,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Selecione</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.selecione_atuacao_prioritaria.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Início</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_inicio_atuacao_prioritaria.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Fim</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_fim_atuacao_prioritaria.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <input aria-label="Campo branco, não é preenchível." placeholder="" class="form-control" style="text-align: center;" disabled>
@@ -958,19 +1130,39 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.selecione_atuacao_prioritaria(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_inicio_atuacao_prioritaria(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.data_fim_atuacao_prioritaria(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input class="form-check-input" type="checkbox" id="checkbox_cargo_comissao" style="margin-left: 13px;">
-                                                            <label for="checkbox_cargo_comissao">Sem Data Fim</label>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.sem_data_fim_atuacao_prioritaria(
+                                                                    class="form-check-input",
+                                                                    style="margin-left: 10px;"
+                                                                )
+                                                            }}
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.sem_data_fim_atuacao_prioritaria.label()
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -1015,11 +1207,11 @@
                             </h1>
                             <div id="panelsStayOpen-collapseSix" class="accordion-collapse collapse show">
                                 <div class="accordion-body d-flex justify-content-center align-items-center">
-                                    <section class="d-flex flex-column" style="width: 940px;">
+                                    <section class="d-flex flex-column justify-content-center align-items-center" style="width: 960px;">
                                         <div class="side-custom-green-1" style="width: 920px; margin-top: 0;">
                                             {#=============== Publicação de Artigos ou Pesquisas Científicos com ISSN ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Publicação de Artigos ou Pesquisas Científicos com ISSN</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 20%;">
                                                     <col style="width: 20%;">
@@ -1030,13 +1222,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.faixa_pub_artigos_issn.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.quantidade_pub_artigos_issn.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.data_validacao_pub_artigos_issn.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <p class="m-1" style="text-align: center;">Incluir / Remover</p>
@@ -1047,15 +1251,28 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.faixa_pub_artigos_issn(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.quantidade_pub_artigos_issn(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.data_validacao_pub_artigos_issn(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -1087,7 +1304,7 @@
                                         <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Publicações de Livros com Corpo Editorial e ISBN ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Publicações de Livros com Corpo Editorial e ISBN</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 20%;">
                                                     <col style="width: 20%;">
@@ -1098,13 +1315,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.faixa_pub_livros.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.quantidade_pub_livros.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.data_validacao_pub_livros.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <p class="m-1" style="text-align: center;">Incluir / Remover</p>
@@ -1115,15 +1344,27 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.faixa_pub_livros(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
+                                                        <td class="table-custom-border">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.quantidade_pub_livros(
+                                                                    class="form-control",
+                                                                    style="text-align"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
-                                                        </td>
-                                                        <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.data_validacao_pub_livros(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -1155,7 +1396,7 @@
                                         <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 20%;">
                                                     <col style="width: 20%;">
@@ -1166,13 +1407,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.faixa_pub_artigos_eventos.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.quantidade_pub_artigos_eventos.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.data_validacao_pub_artigos_eventos.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <p class="m-1" style="text-align: center;">Incluir / Remover</p>
@@ -1183,15 +1436,28 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.faixa_pub_artigos_eventos(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.quantidade_pub_artigos_eventos(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.data_validacao_pub_artigos_eventos(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -1223,7 +1489,7 @@
                                         <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Registro de Patente ou Cultivar ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Registro de Patente ou Cultivar</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 20%;">
                                                     <col style="width: 20%;">
@@ -1234,13 +1500,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.faixa_registro_patente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.quantidade_registro_patente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.data_validacao_registro_patente.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <p class="m-1" style="text-align: center;">Incluir / Remover</p>
@@ -1251,15 +1529,28 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.faixa_registro_patente(
+                                                                    class="form-select",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.quantidade_registro_patente(
+                                                                    class="form-control",
+                                                                    style="text-align"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.data_validacao_registro_patente(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>
@@ -1291,7 +1582,7 @@
                                         <div class="side-custom-green-1" style="width: 920px;">
                                             {#=============== Estágio Pós-doutoral Desenvolvido no Órgão ===============#}
                                             <h3 class="m-2" style="font-size: large;"><b>Estágio Pós-doutoral Desenvolvido no Órgão</b></h3>
-                                            <table style="width: 920px;" class="m-1 mt-3 table-custom-border-2">
+                                            <table style="width: 900px;" class="m-1 mt-3 table-custom-border-2">
                                                 <colgroup>
                                                     <col style="width: 20%;">
                                                     <col style="width: 20%;">
@@ -1302,13 +1593,25 @@
                                                 <thead>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Faixa</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.faixa_estagio_pos_doutoral.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Quantidade</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.quantidade_estagio_pos_doutoral.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <p class="m-1" style="text-align: center;">Data de Validação</p>
+                                                            <p class="m-1" style="text-align: center;">
+                                                                {{
+                                                                    form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.data_validacao_estagio_pos_doutoral.label()
+                                                                }}
+                                                            </p>
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <p class="m-1" style="text-align: center;">Incluir / Remover</p>
@@ -1319,15 +1622,28 @@
                                                     </tr>
                                                     <tr class="table-custom-border">
                                                         <td class="table-custom-border">
-                                                            <select aria-label="Selecione o simbolo do exercício de Cargo em Comissão." class="form-select" style="text-align: center;">
-                                                                <option selected>Nenhum</option>
-                                                            </select>
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.faixa_estagio_pos_doutoral(
+                                                                    class="form-select",
+                                                                    style="text-align: center"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de ínicio do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.quantidade_estagio_pos_doutoral(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
-                                                            <input aria-label="Data de fim do exercício de cargo em comissão." placeholder="04/05/2026" class="form-control" style="text-align: center;">
+                                                            {{
+                                                                form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.data_validacao_estagio_pos_doutoral(
+                                                                    class="form-control",
+                                                                    style="text-align: center;"
+                                                                )
+                                                            }}
                                                         </td>
                                                         <td class="table-custom-border">
                                                             <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 100%;">Incluir</button>

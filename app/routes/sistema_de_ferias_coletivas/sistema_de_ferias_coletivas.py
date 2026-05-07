@@ -280,9 +280,10 @@ def buscar_escolas():
         # Busca o ID do município da requisição
         dados = request.json
         municipio_id = dados['municipio_id']
+        regional_id = dados.get('regional_id', session['modulacao']['unidade']['coordenacao_regional_id'])
 
         # Busca as escolas do município
-        escolas = buscar_escolas_por_municipio(municipio_id, session['servidor']['id'])
+        escolas = buscar_escolas_por_municipio(regional_id, municipio_id, session['servidor']['id'])
 
         # Devolve a resposta da requisição
         return escolas
