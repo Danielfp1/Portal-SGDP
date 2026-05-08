@@ -1,0 +1,413 @@
+<script>
+    // Valida se sem_data_fim está marcada OU se possui data_fim
+    function validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim) {
+        if (!element_data_fim.value && !element_sem_data_fim.checked) {
+            alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".");
+            return false;
+        }
+        else {
+            var validacao = validar_datas(element_data_inicio, element_data_fim);
+            if (validacao === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Valida se a data_fim é menor que a data_inicio (deve ser passado os elementos)
+    function validar_datas(element_data_inicio, element_data_fim) {
+        var [data_inicio, data_fim] = converter_datas(element_data_inicio, element_data_fim);
+
+        if (!isNaN(data_fim.getTime()) && (data_fim <= data_inicio)) {
+            alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
+            return false;
+        }
+        return true;
+    }
+
+    // Valida se os campos não foram deixados vazios, brancos ou 0
+    function validar_campos(campos) {
+        for (var campo of campos) {
+            if (!campo.value.trim()) {
+                var label = document.querySelector(`label[for="${campo.id}"]`);
+                alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
+                return false;
+            }
+            console.log(campo.value);
+        };
+        return true;
+    }
+
+    // Converte as datas da formatação UTC para local
+    function converter_datas(...elements) {
+        response = [];
+        elements.forEach(element => {
+            var [y, m, d] = element.value.split("-");
+            var result = new Date(y, m - 1, d);
+
+            response.push(result);
+        })
+
+        return response;
+    }
+
+    // Helper Incluir / Remover da linha (row)
+    function incluir_remover_tabela(element_tabela, element_campos) {
+        var tr = document.createElement("tr");
+        var tbody = element_tabela.tBodies[0];
+
+        // Adiciona os campos a linha
+        element_campos.forEach(campo => {
+            var valor = campo.value;
+
+            var td = document.createElement("td");
+            td.classList.add("table-custom-border");
+            Object.assign(td.style, {
+                textAlign: "center",
+                margin: 0
+            });
+            if (`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) {
+                td.textContent = converter_datas(campo)[0].toLocaleDateString("pt-BR");
+            }
+            else {
+                td.textContent = valor;
+            }
+
+            tr.appendChild(td);
+            campo.value = NaN
+        });
+
+        // Adiciona o Botão a linha
+        var td = document.createElement("td");
+        td.classList.add("table-custom-border");
+
+        var btn_remover = document.createElement("button");
+        btn_remover.type = "button";
+        btn_remover.classList.add("btn", "btn-primary", "border-0", "btn-danger", "btn-remover-incluir", "table-custom-border");
+        Object.assign(btn_remover.style, {
+            textAlign: "center",
+            width: "100%"
+        });
+        btn_remover.textContent = "Remover";
+
+        td.appendChild(btn_remover)
+        tr.appendChild(td);
+
+        // Adiciona "Situação" a linha
+        var td = document.createElement("td");
+        td.classList.add("table-custom-border", "situacao-row");
+
+        Object.assign(td.style, {
+            textAlign: "center",
+            margin: 0
+        });
+        td.textContent = "Incluso";
+        tr.appendChild(td);
+
+
+        // Adiciona a linha na tabela
+        tbody.appendChild(tr);
+    }
+
+    // EventListener (row)
+    document.addEventListener("click", (event) => {
+        if (event.target.matches(".btn-remover-incluir")) {
+            var btn = event.target;
+            var tr = btn.closest("tr");
+            var situacao = tr.querySelector(".situacao-row");
+            
+            if (situacao.textContent === "Não Incluso") {
+                situacao.textContent = "Incluso";
+                btn.textContent = "Remover";
+                btn.classList.remove("bg-custom-green-1");
+                btn.classList.add("btn-danger");
+                tr.classList.remove("bg-danger-subtle");
+            }
+            else {
+                situacao.textContent = "Não Incluso";
+                btn.textContent = "Incluir";
+                btn.classList.remove("btn-danger");
+                btn.classList.add("bg-custom-green-1");
+                tr.classList.add("bg-danger-subtle");
+            }
+        }
+    });
+
+    // EventListener Incluir Afastamentos
+    const btn_incluir_afastamentos = document.getElementById("btn-incluir-afastamentos");
+    btn_incluir_afastamentos.addEventListener("click", () => {
+        const element_data_inicio = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_inicio_afastamento");
+        const element_data_fim = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_fim_afastamento");
+        const element_total_dias = document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento");
+        const element_tipo_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-tipo_afastamento");
+        const element_tabela = document.getElementById("table-afastamentos");
+
+        campos = [element_data_inicio, element_data_fim, element_total_dias, element_tipo_afastamento];
+        var validacao = validar_campos([element_data_inicio]);
+        if (!validacao) {
+            return;
+        }
+        var validacao = validar_datas(element_data_inicio, element_data_fim);
+        if (!validacao) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+    
+    // EventListener Incluir Aperfeiçoamentos
+    const btn_incluir_aperfeicoamentos = document.getElementById("btn-incluir-aperfeicoamentos");
+    btn_incluir_aperfeicoamentos.addEventListener("click", () => {
+        const element_data_validacao = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-data_validacao_aperfeicoamento");
+        const element_carga_horaria = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento");
+        const element_tipo_atividade = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento");
+        const element_tabela = document.getElementById("table-aperfeicoamentos");
+
+        const campos = [element_data_validacao, element_carga_horaria, element_tipo_atividade];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Titulações Acadêmicas
+    const btn_incluir_titulacoes = document.getElementById("btn-incluir-titulacoes");
+    btn_incluir_titulacoes.addEventListener("click", () => {
+        const element_data_validacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes");
+        const element_tipo_titulacao = document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes");
+        const element_tabela = document.getElementById("table-titulacoes");
+
+        const campos = [element_data_validacao, element_tipo_titulacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Cargo em Comissão
+    const btn_incluir_cargo_comissao = document.getElementById("btn-incluir-cargo-comissao");
+    btn_incluir_cargo_comissao.addEventListener("click", () => {
+        const element_simbolo = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-simbolo_cargo_comissao");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_inicio_comissao");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-data_fim_comissao");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-cargo_comissao-sem_data_fim_comissao");
+        const element_tabela = document.getElementById("table-cargo-comissao");
+
+        const campos = [element_simbolo, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_simbolo, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir FCs e GRATs
+    const btn_incluir_fcs_grats = document.getElementById("btn-incluir-fcs-grats");
+    btn_incluir_fcs_grats.addEventListener("click", () => {
+        const element_valor = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-sem_data_fim_fcs_grats");
+        const element_tabela = document.getElementById("table-fcs-grats");
+
+        const campos = [element_valor, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_valor, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Função Designada
+    const btn_incluir_funcao_designada = document.getElementById("btn-incluir-funcao-designada");
+    btn_incluir_funcao_designada.addEventListener("click", () => {
+        const element_selecione = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-funcao_designada-selecione_funcao_designada");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-funcao_designada-data_inicio_funcao_designada");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-funcao_designada-data_fim_funcao_designada");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-funcao_designada-sem_data_fim_funcao_designada");
+        const element_tabela = document.getElementById("table-funcao-designada");
+
+        const campos = [element_selecione, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_selecione, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Agente de Contratação, Gestor / Fiscal de Contratos / Convênios
+    const btn_incluir_agente = document.getElementById("btn-incluir-agente");
+    btn_incluir_agente.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-faixa_atuacao_agente");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_inicio_atuacao_agente");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-data_fim_atuacao_agente");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_agente-sem_data_fim_atuacao_agente");
+        const element_tabela = document.getElementById("table-agente");
+
+        const campos = [element_faixa, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_faixa, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho
+    const btn_incluir_conselho = document.getElementById("btn-incluir-conselho");
+    btn_incluir_conselho.addEventListener("click", () => {
+        const element_selecione = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_conselho-selecione_atuacao_conselho");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_conselho-data_inicio_atuacao_conselho");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_conselho-data_fim_atuacao_conselho");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_conselho-sem_data_fim_atuacao_conselho");
+        const element_tabela = document.getElementById("table-conselho");
+
+        const campos = [element_selecione, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_selecione, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Atuação Prioritária
+    const btn_incluir_prioritario = document.getElementById("btn-incluir-prioritario");
+    btn_incluir_prioritario.addEventListener("click", () => {
+        const element_selecione = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_prioritaria-selecione_atuacao_prioritaria");
+        const element_data_inicio = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_prioritaria-data_inicio_atuacao_prioritaria");
+        const element_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_prioritaria-data_fim_atuacao_prioritaria");
+        const element_sem_data_fim = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-atuacao_prioritaria-sem_data_fim_atuacao_prioritaria");
+        const element_tabela = document.getElementById("table-prioritario");
+
+        const campos = [element_selecione, element_data_inicio, element_data_fim, element_sem_data_fim];
+        var validacao = validar_campos([element_selecione, element_data_inicio]);
+        if (validacao === false) {
+            return;
+        }
+
+        var validacao = validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Publicação de Artigos ou Pesquisas Científicos com ISSN 
+    const btn_incluir_issn = document.getElementById("btn-incluir-issn");
+    btn_incluir_issn.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-faixa_pub_artigos_issn");
+        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-quantidade_pub_artigos_issn");
+        const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_issn-data_validacao_pub_artigos_issn");
+        const element_tabela = document.getElementById("table-issn");
+
+        const campos = [element_faixa, element_quantidade, element_data_validacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Publicações de Livros com Corpo Editorial e ISBN
+    const btn_incluir_isbn = document.getElementById("btn-incluir-isbn");
+    btn_incluir_isbn.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-faixa_pub_livros");
+        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-quantidade_pub_livros");
+        const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_livros-data_validacao_pub_livros");
+        const element_tabela = document.getElementById("table-isbn");
+
+        const campos = [element_faixa, element_quantidade, element_data_validacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos
+    const btn_incluir_artigos_eventos = document.getElementById("btn-incluir-artigos_eventos");
+    btn_incluir_artigos_eventos.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-faixa_pub_artigos_eventos");
+        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-quantidade_pub_artigos_eventos");
+        const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-pub_artigos_eventos-data_validacao_pub_artigos_eventos");
+        const element_tabela = document.getElementById("table-artigos_eventos");
+
+        const campos = [element_faixa, element_quantidade, element_data_validacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Registro de Patent ou Cultivar
+    const btn_incluir_patente = document.getElementById("btn-incluir-patente");
+    btn_incluir_patente.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-faixa_registro_patente");
+        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-quantidade_registro_patente");
+        const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-registro_patente-data_validacao_registro_patente");
+        const element_tabela = document.getElementById("table-patente");
+
+        const campos = [element_faixa, element_quantidade, element_data_validacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+
+    // EventListener Incluir Estágio Pós-doutoral Desenvolvido no Órgão
+    const btn_incluir_doutoral = document.getElementById("btn-incluir-doutoral");
+    btn_incluir_doutoral.addEventListener("click", () => {
+        const element_faixa = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-faixa_estagio_pos_doutoral");
+        const element_quantidade = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-quantidade_estagio_pos_doutoral");
+        const element_data_validacao = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_unicas-estagio_pos_doutoral-data_validacao_estagio_pos_doutoral");
+        const element_tabela = document.getElementById("table-doutoral");
+
+        const campos = [element_faixa, element_quantidade, element_data_validacao];
+        var validacao = validar_campos(campos);
+        if (validacao === false) {
+            return;
+        }
+
+        incluir_remover_tabela(element_tabela, campos);
+    });
+</script>
