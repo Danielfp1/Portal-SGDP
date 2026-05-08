@@ -71,7 +71,7 @@ def calcular_progressao():
 
 
     # Renderiza a página
-    return render_template("sistema_de_progressao_promove/calcular_progressao_page.html",
+    return render_template("sistema_de_progressao_promove/calcular_progressao_page/calcular_progressao_page.html",
                            hide_btn_voltar=True,
                            form_calcular_progressao=form_calcular_progressao,
                            dt_inicio=dt_inicio_afastamento,
