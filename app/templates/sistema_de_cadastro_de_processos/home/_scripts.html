@@ -1,6 +1,115 @@
 <script>
-    /* Função para setar o ID do agendamento selecionado */
     function setDeleteItem(id) {
         document.getElementById('processo_id_remocao').value = id;
     }
+
+    // Variáveis Globais
+    const DADOS_FILTROS_SERVER = {{ filtros_disponiveis | tojson | default('{}') }};
+    console.log("Filtros:", DADOS_FILTROS_SERVER);
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const mainForm = document.getElementById('mainSearchForm'); 
+        if (!mainForm) return;
+
+        // 1. SPINNER
+        const spinnerOverlay = document.createElement('div');
+        spinnerOverlay.id = 'global-loading-spinner';
+        spinnerOverlay.className = 'd-none position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center';
+        spinnerOverlay.style.zIndex = '9999';
+        spinnerOverlay.style.backgroundColor = 'rgba(255, 255, 255, 0.8)';
+        spinnerOverlay.innerHTML = `<div class="text-center"><div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div></div>`;
+        document.body.appendChild(spinnerOverlay);
+        function showLoading() { spinnerOverlay.classList.remove('d-none'); }
+
+        // 2. REFERÊNCIAS
+        const selectUnidade = document.getElementById('jsFiltroUnidade');
+        const selectAno = document.getElementById('jsFiltroAno');
+        const selectMes = document.getElementById('jsFiltroMes');
+        const selectDia = document.getElementById('jsFiltroDia');
+        const checkNovos = document.getElementById('jsCheckNovos');
+        const btnLimpar = document.getElementById('jsBtnLimpar');
+        const inputQuery = mainForm.querySelector('input[name="query"]');
+
+        // 3. RECUPERAR VALORES ATUAIS (Para marcar selected)
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentUnidade = urlParams.get('filtro_unidade') || '';
+        const currentAno = urlParams.get('filtro_ano') || '';
+        const currentMes = urlParams.get('filtro_mes') || '';
+        const currentDia = urlParams.get('filtro_dia') || '';
+        const currentSemCPF = urlParams.get('filtro_sem_cpf') === 'true' || urlParams.has('filtro_sem_cpf');
+        
+        // 4. POPULAR SELECTS
+        const years = Object.keys(DADOS_FILTROS_SERVER).sort((a, b) => b - a);
+        
+        // Anos
+        selectAno.innerHTML = '<option value="">Ano</option>' + 
+            years.map(y => `<option value="${y}" ${y === currentAno ? 'selected' : ''}>${y}</option>`).join('');
+
+        // Meses (se ano selecionado)
+        if (currentAno && DADOS_FILTROS_SERVER[currentAno]) {
+            const months = Object.keys(DADOS_FILTROS_SERVER[currentAno]).sort((a, b) => a - b);
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            
+            selectMes.innerHTML = '<option value="">Mês</option>' + 
+                months.map(m => {
+                    const label = monthNames[parseInt(m)-1] || m;
+                    return `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${label}</option>`;
+                }).join('');
+            selectMes.classList.remove('d-none');
+
+            // Dias (se mês selecionado)
+            if (currentMes && DADOS_FILTROS_SERVER[currentAno][currentMes]) {
+                const days = DADOS_FILTROS_SERVER[currentAno][currentMes].sort((a, b) => a - b);
+                selectDia.innerHTML = '<option value="">Dia</option>' + 
+                    days.map(d => `<option value="${d}" ${d.toString() === currentDia ? 'selected' : ''}>${d}</option>`).join('');
+                selectDia.classList.remove('d-none');
+            }
+        }
+
+        // 5. VISIBILIDADE DO BOTÃO LIMPAR (CORRIGIDO AQUI)
+        // Adicionado o 'currentUnidade' na verificação
+        if (currentAno || currentMes || currentDia || checkNovos.checked || inputQuery.value || currentUnidade || currentSemCPF) {
+            btnLimpar.classList.remove('d-none');
+        }
+
+        // 6. EVENTOS
+        
+        if (selectUnidade) {
+            selectUnidade.addEventListener('change', function() {
+                showLoading();
+                mainForm.submit();
+            });
+        }
+
+        // Ao mudar Ano: Limpa Mês/Dia e Submete
+        selectAno.addEventListener('change', function() {
+            selectMes.value = "";
+            selectDia.value = "";
+            showLoading();
+            mainForm.submit();
+        });
+
+        selectMes.addEventListener('change', function() {
+            selectDia.value = "";
+            showLoading();
+            mainForm.submit();
+        });
+
+        selectDia.addEventListener('change', function() { showLoading(); mainForm.submit(); });
+        checkNovos.addEventListener('change', function() { showLoading(); mainForm.submit(); });
+
+        // Botão Limpar
+        btnLimpar.addEventListener('click', function() {
+            if (selectUnidade) selectUnidade.value = "";
+            selectAno.value = "";
+            selectMes.value = "";
+            selectDia.value = "";
+            checkNovos.checked = false;
+            inputQuery.value = "";
+            showLoading();
+            mainForm.submit();
+        });
+
+        mainForm.addEventListener('submit', function() { showLoading(); });
+    });
 </script>

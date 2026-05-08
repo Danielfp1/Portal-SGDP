@@ -56,12 +56,23 @@ def inserir_documento_service(
         evento_certidao_lp=None, 
         evento_despacho_lp=None, 
         artigo_goiasprev=None,
-        dados_tabela_hf=None, 
-        vinculo_id_interessado=None,
+        dados_tabela_hf=None,
+        dados_planilha_ch=None,
+        numero_vinculo=None,
         cargo_servidor=None,
         nivel_progressao=None,
-        cargo_id=None
+        cargo_id=None,
+        artigo_termo_ciencia=None,
+        cpf_raw=None,
+        servidor_id_raw=None,
+
+        cargo_editavel=None,
+        classe_editada=None,
+        tipo_nivel_ref=None,
+        nivel_ref_editado=None
+
     ):
+
     """
     Gera o documento (Diligência ou Corset) no SEI.
     """
@@ -206,10 +217,33 @@ def inserir_documento_service(
             html_status = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{clean_html(texto_status)}</p>" if texto_status else ""
             html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
 
-            if tipo_certidao == 'aposentadoria':
-                corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+            if servidor_id_raw == 24938:
+                if tipo_certidao == 'aposentadoria':
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+
+                else:
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Coordenadora de Informações Correcionais</p>"""
             else:
-                corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                if tipo_certidao == 'aposentadoria':
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Aposentadoria-SUAP/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                else:
+                    corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANNA RITA LUDOVICO FERREIRA BROMONSCHENKEL</b></p><p class='Texto_Centralizado'>Corregedora Setorial</p><br><p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
+                    # if nome_analista == "ANA PAULA DE OLIVEIRA":
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)</p>"""
+                    # else:
+                    #     corpo_texto = f"""{html_intro}<br>{html_status}<br><p class='Texto_Justificado_Recuo_Primeira_Linha'>Retorne-se <u>à Supervisão de Licenças-SUPLIC/GEVAN.</u></p><br><p class='Texto_Centralizado'>Corregedoria Setorial da Secretaria de Estado da Educação, em Goiânia, data da assinatura eletrônica.</p><br><p class='Texto_Centralizado'><b>ANA PAULA DE OLIVEIRA</b></p><p class='Texto_Centralizado'>Corregedora Setorial em Substituição Portaria nº 0552 de 26 de janeiro de 2026 (<a href="http://sei.go.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=89167157&id_documento=89670083" target="_blank" style="color: blue; text-decoration: underline;">85422085</a>)<p class='Texto_Centralizado'><b>{nome_analista}</b></p><p class='Texto_Centralizado'>Assessor(a)</p>"""
 
             payload = {
                 "IdUnidade": str(id_unidade_sei),
@@ -329,7 +363,10 @@ def inserir_documento_service(
                         elif "Laudo médico especificando o Grau da deficiência" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o Grau da deficiência", LINK_LAUDO_MEDICO)
                         elif "Laudo médico especificando o CID e data da incapacidade" in texto_item: texto_item = texto_item.replace("Laudo médico especificando o CID e data da incapacidade", LINK_LAUDO_CID_DATA)
                         
-                        html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
+                        if "frequências coletivas legíveis" in texto_item: 
+                            html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_item}</p>"
+                        else:
+                            html_declaracoes += f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>- {texto_item}</p>"
             else:
                 html_declaracoes = "<p class='Texto_Justificado_Recuo_Primeira_Linha'>Nenhuma declaração adicional solicitada.</p>"
 
@@ -477,41 +514,37 @@ def inserir_documento_service(
                 id_unidade_sei = "06631"  # SUAP
                 payload = None
                 
-                # --- LOGIC TO SPLIT CARGO AND LEVEL ---
-                cargo = ""
-                classe_cargo = ""
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt; color: #000;'
 
-                if cargo_servidor and "-" in cargo_servidor:
-                    parts = cargo_servidor.split("-")
-                    cargo = parts[0].strip()  # "Professor"
-                    classe_cargo = "-".join(parts[1:]).strip() # "IV"
-                else:
-                    cargo = cargo_servidor and " - " and nivel_progressao
-                    classe_cargo = "" 
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
+                
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
 
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
+                    
                 # Prioriza os dados que vieram do modal (caso o usuário tenha editado a tabela)
                 dados_final = dados_tabela_hf if dados_tabela_hf else session.get('cargas_horarias')
                 
                 if not dados_final:
                     return {"status": "error", "message": "Tabela vazia."}
-                
-                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt;'
-
-                if cargo_id in [1, 2, 3, 4]: 
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME</strong>:&nbsp;{nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>CLASSE</strong>:&nbsp {classe_cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
-                    </div>
-                    """
-                else:
-                    html_header = f"""
-                    <div style="{style_calibri}">
-                    <p class="Espaco_topo"><b>NOME:</b> {nome_servidor}</p>
-                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO</strong>:&nbsp; {cargo} <strong>NÍVEL</strong>:&nbsp; "{nivel_progressao}"</p>
-                    </div>
-                    """
-
 
                 # --- 2. CONVERT LIST TO HTML TABLE ---
                 html_table = (
@@ -642,6 +675,7 @@ def inserir_documento_service(
                             ]
                         }
                     }
+                
         # elif tipo_documento == 'planilha_calculo':
 
                 # elif subtipo_hf == 'texto_hf_planilha_calculo':
@@ -685,6 +719,483 @@ def inserir_documento_service(
                 
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração: {str(e)}"}
+
+        elif tipo_documento == 'planilha_carga_horaria':
+            try:
+                id_unidade_sei = "06631" # SUAP
+                
+                # ESTILOS GERAIS ATUALIZADOS (Preto padrão, fonte 10pt, largura 90% centralizada)
+                style_calibri = 'font-family: Calibri, sans-serif; font-size: 11pt; color: #000;'
+                style_table = 'border-collapse:collapse; width:80%; margin-left:auto; margin-right:auto; font-family:Calibri, sans-serif; font-size:10pt; color: #000;'
+                style_th = 'background-color:#f0f0f0; font-weight:bold; padding: 4px;'
+                style_td = 'padding: 4px;'
+                
+                fin = dados_planilha_ch.get('financeiro', dados_planilha_ch)
+                rubricas_calculadas = dados_planilha_ch.get('rubricas_calculadas', [])
+
+                tabela_venc = dados_planilha_ch.get('tabela_vencimento') or \
+                              dados_planilha_ch.get('tabela_vencimentos') or \
+                              fin.get('tabela_vencimento') or \
+                              {}
+
+                linhas_memoria = dados_planilha_ch.get('detalhes', [])
+                total_meses_acumulados = dados_planilha_ch.get('total_meses', 0)
+                total_horas_acumuladas = dados_planilha_ch.get('total_horas', 0)
+
+                media_final_val = fin.get('media_final')
+                if not media_final_val or media_final_val == 'None':
+                    val_float = dados_planilha_ch.get('media_final', 0)
+                    media_final_val = f"{float(val_float):.2f}".replace('.', ',') if val_float else "0,00"
+
+                # --- HELPERS ---
+                def formatar_valor(valor, casas=2):
+                    try:
+                        if not valor: return "R$ 0,00"
+                        v_str = str(valor).replace('R$', '').replace(' ', '').strip()
+                        v_float = float(v_str)
+                        if casas == 4: formato_us = f"{v_float:,.4f}"
+                        else: formato_us = f"{v_float:,.2f}"
+                        return f"R$ {formato_us.replace(',', 'X').replace('.', ',').replace('X', '.')}"
+                    except: return str(valor)
+
+                def fmt_total_horas(valor):
+                    try:
+                        v_float = float(valor)
+                        if v_float.is_integer(): return f"{v_float:,.0f}".replace(',', '.')
+                        val_str = f"{v_float:,.2f}"
+                        return val_str.replace(',', 'X').replace('.', ',').replace('X', '.')
+                    except: return str(valor)
+
+                # =========================================================
+                # 1. CABEÇALHO (Dinâmico e Editável)
+                # =========================================================
+                
+                # Pega os valores que vieram do formulário. Se estiverem vazios, usa os originais como fallback.
+                cargo_final = cargo_editavel.strip() if cargo_editavel else (cargo_servidor or "")
+                classe_final = classe_editada.strip() if classe_editada else ""
+                tipo_nivel_final = tipo_nivel_ref.strip() if tipo_nivel_ref else "NÍVEL"
+                nivel_ref_final = nivel_ref_editado.strip() if nivel_ref_editado else (nivel_progressao or "")
+
+                # Se o usuário deixou a classe preenchida, monta a tag. Se apagou (ou se é Assistente), fica vazio.
+                str_classe = f" <strong>CLASSE:&nbsp;</strong>{classe_final}" if classe_final else ""
+
+                html_header = f"""
+                <div style="{style_calibri}">
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; NOME:&nbsp;</strong>{nome_servidor}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CARGO:&nbsp;</strong>{cargo_final}{str_classe} <strong>{tipo_nivel_final}:&nbsp;</strong>{nivel_ref_final}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; CPF:&nbsp;</strong>{cpf_raw}</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; VÍNCULO:&nbsp;</strong>{numero_vinculo}</p>
+                </div>
+                <br>
+                """
+
+                # 2. TABELA 1: MEMÓRIA DE CÁLCULO
+                html_memoria = f"""
+                <table border="1" style="{style_table} text-align:center;">
+                    <tr style="{style_th}">
+                        <th width="40%">DESCRIÇÃO</th>
+                        <th width="20%">CH</th>
+                        <th width="15%">MESES</th>
+                        <th width="25%">TOTAL</th>
+                    </tr>
+                """
+                for row in linhas_memoria:
+                    ch_original = row.get('carga_horaria_original', 0)
+                    ch_calculada = row.get('carga_horaria_calculada', 0)
+                    qtd_meses = row.get('qtd_meses', 0)
+                    total_linha = row.get('total', 0)
+                    
+                    ch_display = f"{float(ch_original):.2f}".replace('.', ',')
+                    style_ch = ""
+                    if abs(float(ch_original) - float(ch_calculada)) > 0.1:
+                        style_ch = "font-weight:bold;"
+                        ch_display += "<sup> (i)</sup>"
+
+                    total_display = fmt_total_horas(total_linha)
+
+                    html_memoria += f"""
+                    <tr>
+                        <td style="text-align:left; padding-left:10px; font-style:italic; {style_td}">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
+                        <td style="{style_ch} {style_td}">{ch_display}</td>
+                        <td style="{style_td}">{qtd_meses}</td>
+                        <td style="{style_td}">{total_display}</td>
+                    </tr>
+                    """
+                
+                total_geral_display = fmt_total_horas(total_horas_acumuladas)
+                media_final_display = f"{media_final_val} <sup>(ii)</sup>"
+
+                html_memoria += f"""
+                    <tr style="font-weight:bold; background-color:#f9f9f9;">
+                        <td style="text-align:left; padding-left:10px; {style_td}">SOMATÓRIA DA CARGA HORÁRIA GLOBAL</td>
+                        <td style="{style_td}">-</td>
+                        <td style="{style_td}">{total_meses_acumulados}</td>
+                        <td style="{style_td}">{total_geral_display}</td>
+                    </tr>
+                    <tr style="font-weight:bold;">
+                        <td colspan="3" style="text-align:center; {style_td}">MÉDIA DA CARGA HORÁRIA DO PERÍODO LABORADO
+                            <div style="font-weight:normal; font-size: 0.85em; margin-top: 2px;">
+                                (somatório da carga horária dividido pelo total de meses)
+                            </div>
+                        </td>
+                        <td style="{style_td}">{media_final_display}</td>
+                    </tr>
+                </table>
+                <br>
+                """
+
+                # 3. TABELA 2: VENCIMENTO (Ajustada para 50/25/25)
+                val_hora_aula = formatar_valor(fin.get('hora_aula'), casas=4)
+                val_venc_mensal = formatar_valor(fin.get('vencimento_mensal'), casas=2)
+
+                html_vencimento = f"""
+                <table border="1" style="{style_table} text-align:center;">
+                    <tr>
+                        <th style="{style_td} width: 50%;">MÉDIA CH</th>
+                        <th style="{style_td} width: 25%;">VALOR HORA AULA</th>
+                        <th style="{style_td} width: 25%;">VENCIMENTO MENSAL</th>
+                    </tr>
+                    <tr style="font-weight:bold;">
+                        <td style="{style_td}">{media_final_display}</td>
+                        <td style="{style_td}">{val_hora_aula}</td>
+                        <td style="{style_td}">{val_venc_mensal}</td>
+                    </tr>
+                </table>
+                <br>
+                """
+
+                # 4. TABELA 3: CÁLCULO ANUAL INTEGRAL (Separada)
+                val_venc_anual = formatar_valor(fin.get('vencimento_anual'))
+                val_vencimento = formatar_valor(fin.get('vencimento_mensal'))
+                val_salario_minimo = formatar_valor(fin.get('salario_minimo', 0)) 
+                
+                html_integral = f"""
+                <p class="Texto_Centralizado"><b>CÁLCULO ANUAL DOS PROVENTOS</b></p>
+                <br>
+
+                <!-- TABELA 1: VENCIMENTO E SALÁRIO MÍNIMO (3 Colunas: 50/25/25) -->
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}">
+                        <th style="text-align:left; width: 50%;">VALOR DO VENCIMENTO</th>
+                        <th style="text-align:center; width: 25%;">QTDE</th>
+                        <th style="text-align:right; width: 25%;">VALOR</th>
+                    </tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td}">VENCIMENTO</td>
+                        <td style="text-align:center; font-weight:bold; {style_td}">{media_final_val}</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">{val_vencimento}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td}">VALOR DO SALÁRIO MÍNIMO DE 2026</td>
+                        <td style="text-align:center; font-weight:bold; {style_td}">-</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}"><b>R$ 1.621,00</b></td>
+                    </tr>
+                </table>
+                <br>
+
+                <!-- TABELA 2: CÁLCULO ANUAL INTEGRAL (2 Colunas: 50/50 para alinhar a barra) -->
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}">
+                        <th colspan="2" style="text-align:left;">CÁLCULO ANUAL INTEGRAL</th>
+                    </tr>
+                    <tr>
+                        <td style="padding-left:10px; {style_td} width: 50%;"><strong>VENCIMENTO</strong> ({media_final_val}h)</td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td} width: 50%;">{val_venc_anual}</td>
+                    </tr>
+                """ 
+
+                # --- LOOP PARA ADICIONAR AS LINHAS DINÂMICAS ---
+                for rubrica in rubricas_calculadas:
+                    nome = rubrica.get('nome', '')
+                    valor_anual = formatar_valor(rubrica.get('valor_anual'))
+                    percentual = rubrica.get('percentual', 0)
+                    
+                    desc_extra = ""
+                    if "GRATIFICAÇÃO ADICIONAL" in nome:
+                        qtd_qq = rubrica.get('qtd_qq', 0)
+                        # Removemos o traço "-", pois o espaçamento visual já separa os itens
+                        desc_extra = f"({qtd_qq}) QQ"
+                    
+                    html_integral += f"""
+                    <tr>
+                        <!-- Adicionei padding-right:10px para a porcentagem não colar na borda -->
+                        <td style="padding-left:10px; padding-right:10px; {style_td}">
+                            
+                            <!-- Texto alinhado à ESQUERDA (Padrão) -->
+                            <strong>{nome}</strong> {desc_extra}
+                            
+                            <!-- Porcentagem alinhada à DIREITA (Float) -->
+                            <span style="float:right; margin-right: 20px;">({percentual}%)</span>
+                            
+                        </td>
+                        <td style="text-align:right; padding-right:10px; font-weight:bold; {style_td}">
+                            {valor_anual}
+                        </td>
+                    </tr>
+                    """
+
+                html_integral += "</table><br>"
+
+                # 5. TABELAS DE TOTAIS (2 Colunas: 50/50)
+                val_total_geral = formatar_valor(fin.get('total_geral'))
+                val_mensal_final = formatar_valor(fin.get('valor_mensal_final'))
+
+                html_totais = f"""
+                <table border="1" style="{style_table}">
+                    <tr style="{style_th}">
+                        <td style="text-align:center; {style_td} width: 50%;">TOTAL GERAL ANUAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td} width: 50%;">{val_total_geral}</td>
+                    </tr>
+                </table>
+                <br>
+                <table border="1" style="{style_table}">
+                    <tr style="font-weight:bold;">
+                        <td style="text-align:center; {style_td} width: 50%;">VALOR MENSAL FINAL</td>
+                        <td style="text-align:right; padding-right:10px; {style_td} width: 50%;">{val_mensal_final}</td>
+                    </tr>
+                </table>
+                """
+
+                style_obs = 'font-family: Calibri, sans-serif; font-size: 7pt;'
+
+                # 6. OBSERVAÇÕES
+                html_obs = f"""
+                <div style="{style_obs}">
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Observação:</strong> Planilha demonstrativa dos cálculos para fins de fixação dos proventos.</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(i)</strong> Conforme disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, os valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.</p>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;(ii)</strong> O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909, de 25 de setembro de 2021, com redação dada pela lei n° 21.682, de 15 de dezembro de 2022, ou seja, os valores das cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.</p>
+                </div>
+                """
+
+                # --- SEGUNDA PÁGINA: TABELAS DE REFERÊNCIA ---
+                def fmt_moeda_quadros(val):
+                    try:
+                        if not val: return "-"
+                        valor_float = float(val)
+                        valor_hora_aula = valor_float / 200
+                        return f"R$ {valor_hora_aula:.4f}".replace('.', ',')
+                    except: return "-"
+
+                q_perm = {
+                    'I': tabela_venc.get('1', {}),
+                    'II': tabela_venc.get('2', {}),
+                    'III': tabela_venc.get('3', {}),
+                    'IV': tabela_venc.get('4', {})
+                }
+
+                referencia_salarial = dados_planilha_ch.get('referencia_salarial_usada', 'Referência Atual')
+
+                if referencia_salarial == "3/2026":
+                    referencia_salarial = "1/2026"
+
+                html_quadro_permanente = f"""
+                <div style="margin-top:30px; {style_calibri}">
+                    <p class="Texto_Centralizado"><b>VALOR DA HORA AULA MAGISTÉRIO PARA 200H</b></p>
+                    <p class="Texto_Centralizado">Vigência: {referencia_salarial}</p>
+                    <br>
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Permanente: Professor</strong></p>
+                    <table border="1" style="{style_table} text-align:center;">
+                        <tr style="{style_th}">
+                            <th>Nível</th><th>Classe I</th><th>Classe II</th><th>Classe III</th><th>Classe IV</th>
+                        </tr>
+                """
+                letras_perm = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O']
+                for letra in letras_perm:
+                    if any(q_perm[c].get(letra) for c in ['I', 'II', 'III', 'IV']):
+                        html_quadro_permanente += f"""
+                        <tr>
+                            <td>{letra}</td>
+                            <td>{fmt_moeda_quadros(q_perm['I'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['II'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['III'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_perm['IV'].get(letra))}</td>
+                        </tr>
+                        """
+                html_quadro_permanente += "</table></div>"
+
+                q_trans = {
+                    'PA-A': tabela_venc.get('5', {}),
+                    'PA-B': tabela_venc.get('6', {}),
+                    'PA-C': tabela_venc.get('7', {}),
+                    'PA-D': tabela_venc.get('8', {})
+                }
+
+                html_quadro_transitorio = f"""
+                <div style="margin-top:20px; {style_calibri}">
+                    <p class="Espaco_topo"><strong>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;Quadro Transitório: Professor Assistente</strong></p>
+                    <table border="1" style="{style_table} text-align:center;">
+                        <tr style="{style_th}">
+                            <th>Referência</th><th>PA - A</th><th>PA - B</th><th>PA - C</th><th>PA - D</th>
+                        </tr>
+                """
+                
+                letras_trans = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] 
+                
+                for letra in letras_trans:
+                    if any(q_trans[c].get(letra) for c in ['PA-A', 'PA-B', 'PA-C', 'PA-D']):
+                        html_quadro_transitorio += f"""
+                        <tr>
+                            <td>{letra}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-A'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-B'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-C'].get(letra))}</td>
+                            <td>{fmt_moeda_quadros(q_trans['PA-D'].get(letra))}</td>
+                        </tr>
+                        """
+                html_quadro_transitorio += "</table></div>"
+
+                # MONTAGEM FINAL
+                corpo_texto = html_header + html_memoria + html_vencimento + html_integral + html_totais + html_obs + "<br>" + html_quadro_permanente + html_quadro_transitorio
+                corpo_texto = corpo_texto.replace('\n', '').strip()
+
+                payload = {
+                    "IdUnidade": id_unidade_sei,
+                    "Documento": {
+                        "IdProcedimento": numero_processo,
+                        "Tipo": "G",
+                        "IdSerie": 14433, 
+                        "Descricao": "",
+                        "NivelAcesso": "0",
+                        "ConteudoSecoes": [
+                            {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                            {"Nome": "Data do documento", "Conteudo": ""},
+                            {"Nome": "Rodapé", "Conteudo": ""}
+                        ]
+                    }
+                }
+
+                response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload)
+
+                if response.status_code != 200:
+                    return {"status": "error", "message": f"Erro API SEI ({response.status_code}): {response.text}"}
+
+                data_resp = response.json()
+
+                # =====================================================================
+                # NOVO: VERIFICAÇÃO PARA PULAR O TERMO DE CIÊNCIA (ART. 3 E ART. 6)
+                # =====================================================================
+                artigo_limpo = artigo_termo_ciencia.strip()
+                
+                if not (artigo_limpo.startswith("Art. 3") or artigo_limpo.startswith("Art. 6")):
+                    
+                    if artigo_termo_ciencia.startswith("Art. 4") or artigo_termo_ciencia.startswith("Art. 20"):
+                        # Force the long standard text
+                        artigo = "Art. 4º, § 8º, inciso I, da EC nº 103/2019"
+                    else:
+                        # Use the value exactly as it came from the HTML
+                        artigo = artigo_termo_ciencia
+
+                    corpo_texto_termo = f"""
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>PROCESSO N°:</b> {numero_processo}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>SERVIDOR(A):</b> {nome_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CARGO:</b> {cargo_servidor}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>CPF:</b> {cpf_raw}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VÍNCULO:</b> {numero_vinculo}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Declaro que tomei conhecimento dos cálculos da média da carga horária, realizado na forma {artigo}, que incidirá sobre os valores das rubricas dos proventos de minha aposentadoria</p>
+                    <br>
+                    <div style="margin-top:20px; {style_calibri}">
+                    <p class="Texto_Alinhado_Esquerda"><b>MÉDIA DA CARGA HORÁRIA:</b> {media_final_val}</p>
+                    <p class="Texto_Alinhado_Esquerda"><b>VALOR DOS PROVENTOS MENSAIS:</b> {val_mensal_final}</p>
+                    </div>
+                    <br>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>Dessa forma, solicito:</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o prosseguimento do processo de aposentadoria;</p>
+                    <p class='Texto_Justificado_Recuo_Primeira_Linha_Esp15'>( &nbsp; &nbsp ) o sobrestamento do processo de aposentadoria;</p>
+                    <br>
+                    """
+
+                    data_termo = """
+                    <p class='Texto_Alinhado_Direita'>Goiânia, _______ de ________________ de 2026</p>
+                    <br>
+                    """
+
+                    rodape_termo = f"""
+                    <br>
+                    <br>
+                    <p class='Texto_Centralizado'>_______________________________________________<br><b>{nome_servidor}</b></p>
+                    <br>
+                    <br>
+                    """
+
+                    payload_termo = {
+                        "IdUnidade": id_unidade_sei,
+                        "Documento": {
+                            "IdProcedimento": numero_processo,
+                            "Tipo": "G",
+                            "IdSerie": 785, 
+                            "Descricao": "",
+                            "NivelAcesso": "0",
+                            "ConteudoSecoes": [
+                                {"Nome": "Corpo do Texto", "Conteudo": corpo_texto_termo},
+                                {"Nome": "Data", "Conteudo": data_termo},
+                                {"Nome": "Rodapé", "Conteudo": rodape_termo}
+                            ]
+                        }
+                    }
+                    
+                    # Executa a chamada para gerar o Termo de Ciência
+                    response_termo = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento", json=payload_termo)
+                    
+                    if response_termo.status_code != 200:
+                        return {"status": "error", "message": f"Planilha gerada, mas erro ao gerar Termo de Ciência: {response_termo.text}"}
+
+                # Retorno de sucesso no final do bloco 'planilha_carga_horaria'
+                # Se pulou o IF acima, ele simplesmente retorna sucesso sem gerar o termo!
+                return {"status": "success", "message": "Documento(s) gerado(s) com sucesso no SEI!"}
+
+            except Exception as e:
+                return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
+
+        elif tipo_documento == 'retificacao_casa_civil':
+            try:
+                id_unidade_sei = "06631" # SUAP
+
+                html_intro = f"{texto_intro_processado}" if texto_intro_processado else ""
+
+                data_assinatura = """
+                <p class="Tabela_Texto_Alinhado_Direita">Goiânia, data da assinatura eletrônica.</p>
+                """
+
+                corpo_do_texto = """
+                <p class='Texto_Centralizado'><b>Jaqueline Batista Lago</b></p>
+                <p class='Texto_Centralizado'>Gerente de Direitos e Vantagens</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Hudson Amarau de Oliveira</b></p>
+                <p class='Texto_Centralizado'>Superintendente de Gestão e Desenvolvimento de Pessoas</p>
+                <br>
+                <p class='Texto_Centralizado'><b>Helena da Costa Bezerra</b></p>
+                <p class='Texto_Centralizado'>Secretária de Estado de Educação</p>
+                <br>
+                <br>
+                <br>
+                """
+
+                payload = {
+                    "IdUnidade": id_unidade_sei,
+                    "Documento": {
+                        "IdProcedimento": numero_processo,
+                        "Tipo": "G",
+                        "IdSerie": 290, 
+                        "Descricao": "",
+                        "NivelAcesso": "0",
+                        "ConteudoSecoes": [
+                            {"Nome": "Data do Documento", "Conteudo": data_assinatura},
+                            {"Nome": "Endereçamento-Vocativo-Destinatario", "Conteudo": html_intro},
+                            {"Nome": "Endereçamento-assunto", "Conteudo": ""},
+                            {"Nome": "Vocativo", "Conteudo": ""},
+                            {"Nome": "Corpo do Texto", "Conteudo": corpo_do_texto}
+                        ]
+                    }
+                }
+
+            except Exception as e:
+                return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
+
+
 
         # ==============================================================================
         # 4. ENVIO PARA API

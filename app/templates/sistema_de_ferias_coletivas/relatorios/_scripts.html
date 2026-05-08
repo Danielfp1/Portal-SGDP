@@ -1,8 +1,10 @@
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        // Gráfico 1 - Empilhado por coordenação
         const dados1 = JSON.parse(document.getElementById("dados-grafico-1").textContent);
         const ctx1 = document.getElementById("grafico1").getContext("2d");
+        const analisados = dados1.analisado || [];
+        const reanalisados = dados1.reanalisado || [];
+        const pendentes = dados1.pendente_cre || [];
 
         new Chart(ctx1, {
             type: 'bar',
@@ -10,28 +12,50 @@
                 labels: dados1.regionais,
                 datasets: [
                     {
-                        label: "Aprovados",
-                        data: dados1.analizado,
+                        label: "Analisados",
+                        data: analisados,
                         backgroundColor: "#2ecc71"
                     },
                     {
                         label: "Reanalisando",
-                        data: dados1.reanalisado,
+                        data: reanalisados,
                         backgroundColor: "#f1c40f"
                     },
                     {
                         label: "Pendente",
-                        data: dados1.pendente_cre,
+                        data: pendentes,
                         backgroundColor: "#e74c3c"
                     }
                 ]
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
                 plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: "rectRounded",
+                            padding: 18
+                        }
+                    },
+                    tooltip: {
+                        mode: "index",
+                        intersect: false,
+                        callbacks: {
+                            footer: function(tooltipItems) {
+                                const index = tooltipItems[0]?.dataIndex ?? 0;
+                                return `Total: ${dados1.total[index] ?? 0}`;
+                            }
+                        }
+                    },
                     datalabels: {
                         display: function(context) {
-                            // Só mostra no topo do último dataset
                             return context.datasetIndex === context.chart.data.datasets.length - 1;
                         },
                         formatter: function(value, context) {
@@ -48,8 +72,26 @@
                     }
                 },
                 scales: {
-                    x: { stacked: true },
-                    y: { stacked: true, beginAtZero: true }
+                    x: {
+                        stacked: true,
+                        ticks: {
+                            color: "#36564b"
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: "#36564b"
+                        },
+                        grid: {
+                            color: "rgba(54, 86, 75, 0.12)"
+                        }
+                    }
                 }
             },
             plugins: [ChartDataLabels]

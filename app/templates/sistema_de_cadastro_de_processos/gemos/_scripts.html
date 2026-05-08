@@ -1,0 +1,241 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const botoesOcorrencia = document.querySelectorAll('.btn-inserir-ocorrencia');
+    
+    botoesOcorrencia.forEach(botao => {
+        // 1. ADICIONADO 'async' AQUI
+        botao.addEventListener('click', async function() { 
+            // Get ALL data from the button attributes, including portaria
+            const processo = this.getAttribute('numero-processo');
+            const cpf = this.getAttribute('data-cpf');
+            const vinculo = this.getAttribute('data-vinculo');
+            const tipoAposentadoria = this.getAttribute('data-tipo-aposentadoria');
+            const dataPublicacao = this.getAttribute('data-publicacao');
+            const portaria = this.getAttribute('data-portaria'); 
+            
+            // Save original state and show loading spinner
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            this.disabled = true;
+
+            // ===============================================================
+            // 2. NOVO: CHAMA O MODAL DE CREDENCIAIS ANTES DE EXECUTAR O BOT
+            // ===============================================================
+            if (!await getCredentials('Modulacao')) {
+                // Se o usuário fechar o modal sem logar, restaura o botão e cancela
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+                return;
+            }
+
+            // 3. Send POST request
+            fetch("{{ url_for('sistema_de_cadastro_de_processos.inserir_ocorrencia_modulacoes') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    processo: processo,
+                    cpf: cpf,
+                    vinculo: vinculo,
+                    tipo_aposentadoria: tipoAposentadoria,
+                    data_publicacao: dataPublicacao,
+                    portaria: portaria 
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert(data.message);
+                    this.classList.replace('btn-primary', 'btn-success');
+                    this.innerHTML = '<i class="bi bi-check-lg"></i>';
+                } else {
+                    alert("Erro: " + data.message);
+                    this.innerHTML = iconeOriginal;
+                    this.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                alert("Erro de comunicação com o servidor.");
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            });
+        });
+    });
+
+    // ===============================================================
+    // LÓGICA DO BOTÃO "EXECUTAR TODOS" (LOTE COMPLETO)
+    // ===============================================================
+    const btnExecutarTodos = document.getElementById('btnExecutarTodos');
+    if (btnExecutarTodos) {
+        btnExecutarTodos.addEventListener('click', async function() {
+            
+            const getVal = (id) => {
+                const el = document.getElementById(id);
+                return el ? el.value : null;
+            };
+
+            // Uso:
+            const mes = getVal('selectMes');
+            const ano = getVal('inputAno');
+            const query = getVal('inputFiltroTabela') || '';
+            const status = document.getElementById('selectStatus') ? document.getElementById('selectStatus').value : 'todos';
+
+            // 2. Pede a senha do usuário (apenas uma vez para o lote inteiro)
+            if (!await getCredentials('Modulacao')) {
+                return;
+            }
+
+            // Muda o estado do botão para carregando
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando Lote...';
+            this.disabled = true;
+
+            // 3. Envia os filtros para a rota de lote
+            fetch("{{ url_for('sistema_de_cadastro_de_processos.inserir_ocorrencias_lote') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    mes: mes,
+                    ano: ano,
+                    query: query,
+                    status: status
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert(data.message);
+                } else {
+                    alert("Aviso: " + data.message);
+                }
+                // Recarrega a página para atualizar a tabela
+                window.location.reload();
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                alert("Erro de comunicação com o servidor durante o lote.");
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            });
+        });
+    }
+
+});
+
+// ==========================================
+// SCRIPT DO POPUP DE ALERTA (SEMPRE MOSTRA SE HOUVER NOVOS)
+// ==========================================
+document.addEventListener('DOMContentLoaded', function() {
+    const temProcessoNovo = "{{ tem_processo_novo }}" === "True";
+    const mesAtual = "{{ mes }}"; 
+    const anoAtual = "{{ ano }}"; 
+    
+    const processosNovosStr = '{{ processos_novos | tojson | safe }}';
+    let processosNovos = [];
+    try {
+        processosNovos = JSON.parse(processosNovosStr);
+    } catch(e) { 
+        console.error("Erro ao ler processos novos", e); 
+    }
+
+    if (temProcessoNovo && processosNovos.length > 0) {
+        const mesFormatado = mesAtual.toString().padStart(2, '0');
+        
+        let listaHtml = '<ul class="text-start mt-3 mb-0" style="max-height: 120px; overflow-y: auto; background: #f8f9fa; padding: 10px 10px 10px 30px; border-radius: 5px; border: 1px solid #dee2e6;">';
+        processosNovos.forEach(proc => {
+            listaHtml += `<li class="text-primary fw-bold" style="font-size: 0.9rem;">${proc}</li>`;
+        });
+        listaHtml += '</ul>';
+
+        const mensagemHtml = `Há <b>${processosNovos.length}</b> processo(s) novo(s) pendente(s) de ciência nesta referência (<b>${mesFormatado}/${anoAtual}</b>):<br>${listaHtml}<br>Clique no ícone de olho (<i class="bi bi-eye-fill text-info"></i>) na tabela para confirmar a ciência.`;
+        
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'info',
+                title: 'Novos Processos!',
+                html: mensagemHtml,
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Entendido'
+            });
+        } else {
+            alert(`ATENÇÃO: Há ${processosNovos.length} processo(s) novo(s) pendente(s) de ciência.\n\nClique no ícone de olho na tabela para confirmar a ciência.`);
+        }
+    }
+});
+
+// ==========================================
+// SCRIPT PARA MARCAR CIÊNCIA DO PROCESSO NOVO (GEMOS)
+// ==========================================
+async function marcarCienciaProcessoNovo(supId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ superintendente_id: supId }) // Enviando o ID da TabelaSuperintendente
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            window.location.reload();
+        } else {
+            alert("Erro ao registrar ciência: " + data.message);
+        }
+    } catch (error) {
+        console.error("Erro na requisição:", error);
+        alert("Erro de comunicação com o servidor.");
+    }
+}
+
+// ==========================================
+// SCRIPT PARA MARCAR CIÊNCIA EM TODOS OS NOVOS (GEMOS)
+// ==========================================
+const btnCienciaTodos = document.getElementById('btnCienciaTodos');
+if (btnCienciaTodos) {
+    btnCienciaTodos.addEventListener('click', async function() {
+        if (!confirm("Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?")) {
+            return;
+        }
+        
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+        
+        const iconeOriginal = this.innerHTML;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+        this.disabled = true;
+        
+        try {
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_gemos') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ mes: mes, ano: ano })
+            });
+            
+            const data = await response.json();
+            
+            if (data.status === 'success') {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert("Erro ao registrar ciência: " + data.message);
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        } catch (error) {
+            console.error("Erro na requisição:", error);
+            alert("Erro de comunicação com o servidor.");
+            this.innerHTML = iconeOriginal;
+            this.disabled = false;
+        }
+    });
+}
+
+</script>

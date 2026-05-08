@@ -44,7 +44,7 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Procura a inscrição
-        inscricao = Inscricao.query.filter(Inscricao.inscricao == 110626).first()
+        inscricao = Inscricao.query.filter(Inscricao.inscricao == 107444).first()
 
         # Verifica se já foi feita uma nova convocação na mesma convocação
         convocacao = inscricao.convocacoes[-1]

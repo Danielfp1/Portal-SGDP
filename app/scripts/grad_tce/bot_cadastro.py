@@ -40,7 +40,7 @@ def acessar_sistema(driver: webdriver):
     except Exception as e:
         raise Exception("Erro ao acessar o sistema")
 
-def buscar_candidato(driver: webdriver, nome_candidato: str):
+def buscar_candidato(driver: webdriver, texto: str):
     """
     Busca o candidato na tela de cadastro
     """
@@ -49,14 +49,14 @@ def buscar_candidato(driver: webdriver, nome_candidato: str):
         click(driver, (By.CSS_SELECTOR, "[title='Pesquisar Aprovados']"))
 
         # Busca pelo nome do candidato
-        elemento = find(driver, (), text=nome_candidato, exception=False, retries=2)
+        elemento = find(driver, (), text=texto, exception=False, retries=2)
         if not elemento:
             # Busca pelo nome do candidato na barra de pesquisa
-            send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtPesquisa')]"), nome_candidato)
+            send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtPesquisa')]"), texto)
             click(driver, (By.XPATH, "//*[contains(@name, 'btnPesquisar')]"))
 
             # Busca pelo nome do candidato
-            elemento = find(driver, (), text=nome_candidato, retries=2)
+            elemento = find(driver, (), text=texto, retries=2)
 
         # Seleciona o candidato
         elemento.click()
@@ -82,10 +82,10 @@ def inserir_dados(driver: webdriver, row):
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtOrgExpedidor')]"), row['ÓRGÃO EMISSOR'])
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtNomeMae')]"), row['NOME MÃE'])
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtNomePai')]"), row['NOME PAI'])
-        send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtFone')]"), str(row['TELEFONE']))
+        send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtFone')]"), str(int(row['TELEFONE'])))
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtEndereco')]"), row['ENDEREÇO'])
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtBairro')]"), row['BAIRRO'])
-        send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtCEP')]"), str(row['CEP']))
+        send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtCEP')]"), str(int(row['CEP'])))
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtDataNascimento')]"), row['DT NASCIMENTO'].strftime("%d%m%Y"), check_value=False)
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtDataPosse')]"), posse, check_value=False)
         send_keys(driver, (By.XPATH, "//*[contains(@name, 'txtEmail')]"), row['E-MAIL'])
@@ -178,12 +178,12 @@ def buscar_naturalidade(driver: webdriver, municipio: str):
 
         if uf:
             for r in rows:
-                if cidade in r.text and uf in r.text:
+                if cidade.lower() in r.text.lower() and uf in r.text.lower():
                     r.click()
                     return
         
         for r in rows:
-            if cidade in r.text:
+            if cidade.lower() in r.text.lower():
                 r.click()
                 return
 
@@ -195,7 +195,7 @@ def buscar_naturalidade(driver: webdriver, municipio: str):
     except Exception as e:
         raise Exception(f"Erro ao buscar naturalidade - {str(e)}")
     
-def selecionar_documento_nomeacao(driver: webdriver, texto_documento: str):
+def selecionar_documento_nomeacao(driver: webdriver, turma: str):
     """
     Função utilizada para selecionar o documento de nomeação do servidor
     
@@ -205,12 +205,21 @@ def selecionar_documento_nomeacao(driver: webdriver, texto_documento: str):
     :type texto_documento: str
     """
     try:
+        if turma == "TURMA 1":
+            texto_documento = '07/01/2026'
+        elif turma == "TURMA 2":
+            texto_documento = '04/02/2026'
+        else:
+            texto_documento = '02/03/2026'
+
         time.sleep(0.5)
         elemento = find(driver, (By.XPATH, f"//ul[contains(@id,'dpDocumentoNomeacao_OptionList')]//li[contains(normalize-space(.), '{texto_documento}')]"))
         time.sleep(1)
         if elemento:
             # Abre a div com a lista de opções
             click(driver, (By.XPATH, "//*[contains(@id, 'dpDocumentoNomeacao_Button')]"))
+            time.sleep(1)
+            
             # Seleciona o DOE
             elemento.click()
             time.sleep(2)
@@ -234,7 +243,8 @@ def buscar_municipio_disciplina(driver: webdriver, municipio: str, cargo: str):
     """
     try:
         # Seleciona a cidade e disciplina do candidato
-        click(driver, (By.XPATH, f"//tr[td[4][contains(normalize-space(), '{cargo}')] and td[5][contains(normalize-space(), '{municipio}')]]/td[1]"))
+        # click(driver, (By.XPATH, f"//tr[td[4][contains(normalize-space(), '{cargo}')] and td[5][contains(normalize-space(), '{municipio}')]]/td[1]"))
+        click(driver, (By.XPATH, f"//tr[td[4][normalize-space() = '{cargo}'] and td[5][normalize-space() = '{municipio}']]/td[1]"))
     
     except Exception as e:
         raise NoSuchElementException("Não foi possivel encontrar localidade do servidor")
@@ -246,7 +256,7 @@ if __name__ == "__main__":
     with app.app_context():
 
         # Pega o resultado da automação e inicia um df
-        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\Resultados\automacao.xlsx"
+        arquivo_resultado = rf"Z:\SUPGDP\SISTEMA_SGDP\GRAD\CADASTRO\LISTA4_TURMA1\automacao.xlsx"
         df_resultado = pd.read_excel(arquivo_resultado)
         
         # Filtra pelos registros que ainda precisam ser automatizados
@@ -256,10 +266,10 @@ if __name__ == "__main__":
 
         # Define o caminho do arquivo que será percorrido e inicia um df
         arquivo = r"C:\Users\06343161171\Desktop\CONTROLE_CADASTRO_POSSE.xlsx"
-        df_servidores = pd.read_excel(arquivo)
+        df_servidores = pd.read_excel(arquivo, "SEGUNDA REMESSA")
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[df_servidores['PRONTO'] == 'Sim' ]
+        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim') & (~df_servidores['STATUS ANEXO'].str.contains('sucesso', case=False, na=False)) & (~df_servidores['STATUS CADASTRO'].str.contains('sucesso', case=False, na=False))]
 
         # Mantém todos o servidores que ainda não foram cadastrados
         df_a_cadastrar = df_servidores[~df_servidores['CPF'].isin(df_sucesso['cpf'])]
@@ -296,6 +306,7 @@ if __name__ == "__main__":
                 posse = str(row['DATA POSSE']).split(" ")[0]
                 posse = posse.split("-")
                 posse = f"{posse[2]}{posse[1]}{posse[0]}"
+                cpf_sem_ponto = str(row['CPF']).zfill(11)
 
                 try:
                     if not(df_resultado['cpf'] == row['CPF']).any():
@@ -303,7 +314,8 @@ if __name__ == "__main__":
                         df_resultado.loc[len(df_resultado), ['cpf','cadastro']] = [row['CPF'], "A inserir"]
                     
                     # Busca o cargo e municipio do candidato
-                    cargo = str(row['Cargo Grad']).replace('PROFESSOR DE ', "")
+                    # cargo = str(row['Cargo Grad']).replace('PROFESSOR DE ', "")
+                    cargo = str(row['Cargo Grad'])
 
                     # Busca o municipio do candidato
                     municipio = str(row['Cidade Grad'])
@@ -313,6 +325,7 @@ if __name__ == "__main__":
 
                     # Busca o candidato pelo nome
                     logging.info(row['NOME CANDIDATO'])
+                    # buscar_candidato(driver, cpf_sem_ponto)
                     buscar_candidato(driver, row['NOME CANDIDATO'])
                     
                     # Insere os dados do servidor
@@ -322,7 +335,7 @@ if __name__ == "__main__":
                     buscar_naturalidade(driver,  row['Naturalidade'])
 
                     # Seleciona o Documento de nomeação
-                    selecionar_documento_nomeacao(driver, '07/01/2026')
+                    selecionar_documento_nomeacao(driver, row['TURMA'])
 
                     # Salva o cadastro
                     click(driver, (By.XPATH, "//*[contains(@name, 'btnGravar')]"))

@@ -21,6 +21,7 @@ from app.models.base.Vinculo import Vinculo
 from app.models.sistema_de_agendamentos.Agendamento import Agendamento
 from app.models.sistema_de_agendamentos.AgendamentoCoordenacaoRegional import AgendamentoCoordenacaoRegional
 from app.models.base.CoordenacaoRegional import CoordenacaoRegional
+from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
 
 # ==================================================================================================================================================================
 # Funções auxiliares
@@ -188,3 +189,48 @@ def get_usuarios_by_cpf_or_nome(cpf: str) -> list:
 
     # Retorna a lista de usuários
     return usuarios
+
+
+# =========================================================================
+# Acesso Detalhado
+# =========================================================================
+def conceder_acesso_detalhado_to_usuario(cpf: str, sistema_id: str, cartao_nome: str):
+    """
+    Função para conceder acesso detalhado (cartão/dashboard) a um usuário em um sistema.
+    """
+    
+    # Busca o servidor
+    servidor = Servidor.query.filter(Servidor.cpf == cpf).first()
+    if not servidor:
+        return {"status": "error", "message": "Servidor não encontrado."}
+    
+    # Verifica se o servidor já possui usuário
+    usuario = Usuario.query.filter(Usuario.servidor_id == servidor.id).first()
+    if not usuario:
+        return {"status": "error", "message": "O servidor não possui um usuário cadastrado."}
+    
+    # Verifica se a permissão detalhada já existe para este cartão
+    acesso_detalhado = AcessoDetalhado.query.filter_by(
+        usuario_id=usuario.id, 
+        sistema_id=sistema_id, 
+        cartao_nome=cartao_nome
+    ).first()
+    
+    if acesso_detalhado:
+        # Se já existe, apenas garante que está permitido
+        acesso_detalhado.permitido = True
+        db.session.commit()
+        return {"status": "success", "message": f"Acesso ao cartão '{cartao_nome}' atualizado com sucesso."}
+    
+    # Se não existe, cria a nova permissão
+    novo_acesso = AcessoDetalhado(
+        usuario_id=usuario.id,
+        sistema_id=sistema_id,
+        cartao_nome=cartao_nome,
+        permitido=True
+    )
+    
+    db.session.add(novo_acesso)
+    db.session.commit()
+
+    return {"status": "success", "message": f"Acesso ao cartão '{cartao_nome}' concedido com sucesso."}

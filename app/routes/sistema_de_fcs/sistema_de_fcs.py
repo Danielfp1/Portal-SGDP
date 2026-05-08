@@ -12,6 +12,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 from app.scripts.monitoramento_fcs.bots.processar_ocorrencias import processar_lote
+from app.scripts.sistema_de_fcs.extrair_dados_base import extrair_dados_excel, dividir_em_lotes
 
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 ################################################################################################################################################################################################
@@ -386,23 +387,25 @@ def atualizar_tabela(tabela_id):
         data = response.json()
 
         if data.get("status") != "success":
-            flash(data.get("message", "Erro ao iniciar atualização."), "danger")
-            return redirect(
-                url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
-            )
+            flash(data.get("message", "Erro ao realizar atualização."), "danger")
+            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
         
         if data.get("tabela") == "Coluna Detalhes na Ocorrencia":
             # redireciona pra rota que vai disparar os lotes
-            return redirect(
-                url_for("sistema_de_fcs_e_grat.atualizar_ocorrencias_por_lote")
-            )
+            return redirect(url_for("sistema_de_fcs_e_grat.atualizar_ocorrencias_por_lote"))
+        
+        elif data.get("tabela") == "Tabela Base":
+            # rota que lê o excel e processa os lotes
+            return redirect(url_for("sistema_de_fcs_e_grat.atualizar_base_por_lote"))
+        
+        else:
+            flash("Atualização realizada com sucesso!", "success")
+            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
 
     except Exception as e:
         flash("Erro ao comunicar com o backend.", "danger")
-        return redirect(
-            url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
-        )
+        return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
 
 @sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas/atualizar_ocorrencias_por_lote", methods=["GET", "POST"])
@@ -410,19 +413,51 @@ def atualizar_tabela(tabela_id):
 @acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
 def atualizar_ocorrencias_por_lote():
     while True:
-        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 5}).json()
+        lote = requests_session.get(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/get_lote_ocorrencias_para_atualizar', params={"limit": 100}).json()
 
-        if not lote["ocorrencias"]:
-            flash("Atualização de ocorrências concluída com sucesso.", "success")
+        ocorrencias = lote.get("ocorrencias", [])
+
+        if not ocorrencias:
+            response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_processamento_ocorrencias')
+            data = response.json()
+            
+            if data.get("status") != "success":
+                flash("Erro ao finalizar processamento das ocorrências.", "danger")
+            else:
+                flash("Atualização de ocorrências concluída com sucesso.", "success")
             return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
 
-        resultados = processar_lote(lote["ocorrencias"])
+        # passar a quantidade de threads desejada
+        resultados = processar_lote(ocorrencias, num_threads=5)
 
         response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/retornar_resultado_ocorrencias', json={"resultados": resultados})
         data = response.json()
 
         if data.get("status") != "success":
             flash("Erro ao processar lote de ocorrências.", "danger")
-            return redirect(
-                url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas")
-            )
+            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+
+
+@sistema_de_fcs_e_grat_blueprint.route("/atualizar_tabelas/atualizar_base_por_lote", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de FCs e GRAT", descricao_nivel_minimo="Usuário")
+def atualizar_base_por_lote():    
+    dados = extrair_dados_excel()
+    lotes = dividir_em_lotes(dados, tamanho_lote=500)
+    
+    for lote in lotes:
+        response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/inserir_lote_base', json={"lote": lote})
+        data = response.json()
+        
+        if data.get("status") != "success":
+            flash("Erro ao processar lote de atualização.", "danger")
+            return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))
+    
+    response = requests_session.post(f'{os.getenv("API_BASE_URL")}/api/sistema_de_fcs/finalizar_atualizacao_base')
+    data = response.json()
+    
+    if data.get("status") != "success":
+        flash("Erro ao finalizar atualização.", "danger")
+    else:
+        flash("Atualização da base concluída com sucesso.", "success")
+        return redirect(url_for("sistema_de_fcs_e_grat.listar_atualizacoes_tabelas"))

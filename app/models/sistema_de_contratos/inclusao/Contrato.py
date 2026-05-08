@@ -42,9 +42,9 @@ class Contrato(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True) # Chave de identificação
     numero_processo:                Mapped[Optional[str]] = mapped_column(String(15)) # Guarda o número do processo relacionado a contratação
     unidade_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_UNIDADES.id')) # Chave que guarda a unidade de destino
-    vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave que referência o vinculo do contrato
-    data_inicio:                    Mapped[date] = mapped_column() # Guarda a data de início do contrato
-    anexos:                         Mapped[dict] = mapped_column(db.JSON) # Guarda um json com o caminho temporário de cada documento que será anexado ao sei
+    vinculo_id:                     Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Chave que referência o vinculo do contrato
+    data_inicio:                    Mapped[Optional[date]] = mapped_column() # Guarda a data de início do contrato
+    anexos:                         Mapped[Optional[dict]] = mapped_column(db.JSON) # Guarda um json com o caminho temporário de cada documento que será anexado ao sei
     referencia_id:                  Mapped[Optional[int]] = mapped_column(db.ForeignKey('SGDP_REFERENCIAS.id')) # Chave que guarda a referência de inclusão em folha
     status_id:                      Mapped[str] = mapped_column(db.ForeignKey('SGDP_SISTEMA_CONTRATOS_INCLUSAO_CONTRATO_STATUS.id')) # Guarda o status em que se encontra a contratação do servidor
     funcao_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id')) # Guarda a função
@@ -53,6 +53,9 @@ class Contrato(db.Model):
     obs_cre:                        Mapped[Optional[str]] = mapped_column(Text) # Armazena qual quer onservação que a regional decidir fazer
     obs_mdl:                        Mapped[Optional[str]] = mapped_column(Text) # Armazena qual quer observação que a modulação fizer ao analisar
     obs_sucot:                      Mapped[Optional[str]] = mapped_column(Text) # Armazena qual quer observação que a supervisão de contratos fizer ao analisar
+    excluido:                       Mapped[bool] = mapped_column(server_default=db.false()) # Variável de controle para indicar se a contratação foi descontinuada
+    motivo_excluido:                Mapped[Optional[str]] = mapped_column(Text) # Armazena o motivo pelo qual a contratação foi excluida/descontinuada
+    metodo_contratacao:             Mapped[Optional[str]] = mapped_column(String(15)) # Armazena o método ao qual esse contrato foi contratado
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 

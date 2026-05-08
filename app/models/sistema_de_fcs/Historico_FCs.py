@@ -26,7 +26,7 @@ class Historico_FCs(db.Model):
     # PK e FKs
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     
-    id_detalhes: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.id"))
+    id_detalhes: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_DETALHES.id"), unique=True)
     id_rubrica_vinculo: Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_RUBRICAS_VINCULOS.id"), nullable=True)
     id_geral: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_GERAIS.id"))
     id_tipada: Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_DE_FCS_E_GRATIFICACOES_TIPADAS.id"))

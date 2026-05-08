@@ -17,12 +17,19 @@
                 <div class="col-md-5">
                     <label for="cpf" class="form-label">Nome Servidor</label>
                     <input type="text" class="form-control" name="inputNome" id="inputNome" readonly>
-                </div>
+                </div>           
 
                 <div class="col-md-3">
                     <label for="vinculo" class="form-label">Vínculo</label>
                     <select class="form-select col-md-6" name="selectVinculo" id="selectVinculo" required>
                         <option value="" disabled selected>Selecione um Vínculo</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="vinculo" class="form-label">Ano</label>
+                    <select class="form-select col-md-6" name="selectAno" id="selectAno" required>
+                        <option value="" disabled selected>Selecione um Ano</option>
                     </select>
                 </div>
 
@@ -36,7 +43,7 @@
                     <input type="text" class="form-control" name="inputDataInicio" id="inputDataInicio" readonly>
                 </div>
 
-                <div class="col-md-5">
+                <div class="col-md-6">
                     <label for="cpf" class="form-label">Unidade</label>
                     <input type="text" class="form-control" name="inputUnidade" id="inputUnidade" readonly>
                 </div>
@@ -92,6 +99,10 @@
             <div class="col-12 text-center">
                 <button class="btn btn-primary mt-3 px-4" type="submit" name="form" value="escola">Consultar</button>
             </div>
+            <div class="col-12 text-center mt-3">
+                <button type="submit" formaction="{{ url_for('sistema_de_ferias_coletivas.sem_modulacao_page') }}" class="btn btn-outline-secondary">Ver Pessoas Sem Modulação</button>
+            </div>
+            <input type="hidden" name="voltar_href" value="selecionar_criterio_page">
         </form>
     </div>
 </div>

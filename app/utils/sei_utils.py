@@ -154,7 +154,10 @@ def buscar_processo(driver: webdriver, processo: str,  exception: bool = True):
     if dentro_do_frame:
         driver.switch_to.default_content()
 
+    time.sleep(2)
+
     # Preenhe o input com o processo e realiza a pesquisa
+    WebDriverWait(driver, 10).until(EC.visibility_of_element_located((By.ID, "txtPesquisaRapida")))
     send_keys(driver, (By.ID, "txtPesquisaRapida"), processo)
     click(driver, (By.XPATH, '//*[@id="spnInfraUnidade"]/img'))
 
@@ -834,6 +837,7 @@ def salvar_documento_pdf(driver: webdriver, documento, caminho):
 
     driver.switch_to.default_content()
     driver.switch_to.frame("ifrArvore")
+    driver.execute_script("document.body.style.zoom='50%'")
 
     # Seleciona o documento desejado
     click(driver, (By.XPATH, f"//a[.//span[contains(text(), '{documento}')]]"))

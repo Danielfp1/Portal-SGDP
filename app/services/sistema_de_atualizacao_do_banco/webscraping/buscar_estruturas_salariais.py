@@ -11,7 +11,7 @@ import re
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.common import exceptions
-from sqlalchemy import or_
+from sqlalchemy import or_, and_
 from flask import has_app_context
 
 # Imports locais
@@ -32,9 +32,6 @@ from app.models.base.Vinculo import Vinculo
 def _extrair_estruturas_salariais() -> list:
     """
     Extrai as referencias da folha de pagamento visíveis no RHNet.
-
-    Returns:
-        list: Lista de dicionários com as referencias.
     """
 
     # Inicia um contexto, se não houver
@@ -57,22 +54,63 @@ def _extrair_estruturas_salariais() -> list:
         # Busca os cargos dos professores da SEDUC
         cargos = Cargo.query\
             .join(CargoGrupo, Cargo.cargos_grupos_id == CargoGrupo.id)\
-            .filter(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo")\
-            .all() 
+            .filter(
+                or_(
+                    and_(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo"),
+                    CargoGrupo.id == 19
+                )
+            )\
+            .all()
             
+            # .filter(CargoGrupo.id == 1, CargoGrupo.tipo == "Cargo Efetivo")\
         # Busca o nível salarial dos cargos
         estructuras_salariais = []
         for cargo in cargos:
             
             # Seleciona o cargo
+            # selectElement = Select(driver.find_element(By.NAME, 'txtEstruturaSalarial'))
+            # selectElement.select_by_value(str(cargo.id))
+
+           # Seleciona o cargo
             selectElement = Select(driver.find_element(By.NAME, 'txtEstruturaSalarial'))
-            selectElement.select_by_value(str(cargo.id))
             
-            # Seleciona o ano e o mês mais recentes
-            ano = Select(driver.find_element(By.NAME, 'txtAno'))
-            ano.select_by_index(len(ano.options) - 1)
-            mes = Select(driver.find_element(By.NAME, 'txtMes'))
-            mes.select_by_index(len(mes.options) - 1)
+            try:
+                # Searches by the exact visible text in the dropdown
+                selectElement.select_by_visible_text(cargo.descricao)
+            except exceptions.NoSuchElementException:
+                # If the name in your DB doesn't exactly match the RHNet dropdown, it skips and logs it
+                logging.warning(f"Cargo '{cargo.descricao}' not found in the RHNet dropdown. Skipping...")
+                continue
+            
+            # --- CORREÇÃO AQUI ---
+            
+            # 1. Encontra o elemento SELECT do Ano
+            ano_element = driver.find_element(By.NAME, 'txtAno')
+            ano_select = Select(ano_element)
+            
+            # 2. Seleciona o último índice (mais recente)
+            ano_select.select_by_index(len(ano_select.options) - 1)
+            
+            # Re-busca o elemento para garantir que não está "stale"
+            ano_element_refresh = driver.find_element(By.NAME, 'txtAno')
+            ano_select_refresh = Select(ano_element_refresh)
+
+            # 3. Pega o texto APENAS da opção selecionada e limpa espaços
+            ano_value = ano_select_refresh.first_selected_option.text.strip()
+
+            # 3. Seleciona o MÊS
+            # Mesmo processo para garantir segurança
+            mes_element = driver.find_element(By.NAME, 'txtMes')
+            mes_select = Select(mes_element)
+            mes_select.select_by_index(len(mes_select.options) - 1)
+            
+            # Re-busca para leitura (caso o select do mês tenha dado refresh)
+            mes_element_refresh = driver.find_element(By.NAME, 'txtMes')
+            mes_select_refresh = Select(mes_element_refresh)
+            mes_value = mes_select_refresh.first_selected_option.text.strip()
+            
+            # ---------------------
+
             click(driver, (By.XPATH ,'//*[@value="Pesquisar"]'))
 
             # Verifica por modal de alerta
@@ -82,13 +120,21 @@ def _extrair_estruturas_salariais() -> list:
                 continue
             
             # Busca a tabela
-            tabela = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table'))[1:]  # Ignora o cabeçalho
+            tabela_data = get_table_data(driver, (By.XPATH, '/html/body/form/div/div[2]/div/div[2]/table'))
+            
+            # Verifica se a tabela retornou dados antes de tentar fatiar
+            if not tabela_data or len(tabela_data) <= 1:
+                continue
+                
+            tabela = tabela_data[1:]  # Ignora o cabeçalho
 
             # Organiza os dados
             estruturas = [{
                     "cargo_id": cargo.id,
                     "letra": table_data[2],
                     "vencimento": table_data[3],
+                    "ano": ano_value, # Valor limpo (ex: "2025")
+                    "mes": mes_value  # Valor limpo (ex: "01")
                 } for table_data in tabela]
             estructuras_salariais.extend(estruturas)
 

@@ -1,0 +1,221 @@
+<style>
+    #modal-ocorrencias {
+        --col-sel: 52px;
+        --col-identificador: 120px;
+        --col-rubrica: 100px;
+        --col-tipo: 350px;
+        --col-dias: 72px;
+        --col-transacao: 140px;
+        --col-termino: 140px;
+        --col-inicio: 140px;
+        --col-invalidacao: 150px;
+        --col-dados-invalidacao: 150px;
+    }
+
+    #modal-ocorrencias .modal-dialog.modal-ocorrencias-wide {
+        max-width: 90vw;
+    }
+
+    #modal-ocorrencias .ocorrencias-table {
+        table-layout: fixed;
+        min-width: 1380px;
+        text-align: center;
+    }
+
+#modal-ocorrencias .ocorrencias-table th,
+    #modal-ocorrencias .ocorrencias-table td {
+            word-break: break-word; 
+    }
+
+    #modal-ocorrencias .col-identificador,
+    #modal-ocorrencias .col-rubrica,
+    #modal-ocorrencias .col-data,
+    #modal-ocorrencias .col-dias {
+        text-align: center;
+    }
+
+    #modal-ocorrencias tr.ocorrencia-inss-limite td {
+        background-color: rgba(255, 224, 178, 0.92) !important;
+    }
+
+    #modal-ocorrencias .ocorrencia-inss-amostra {
+        width: 1.25rem;
+        height: 1rem;
+        background: rgba(255, 224, 178, 0.92);
+    }
+</style>
+
+{% set grupos_ocorrencias = [
+  {"key": "com_remuneracao", "titulo": "Remunerados", "checkbox_label": "Selecionar grupo"},
+  {"key": "sem_remuneracao", "titulo": "Sem Remuneração", "checkbox_label": "Selecionar grupo"},
+  {"key": "ferias", "titulo": "Férias", "checkbox_label": "Selecionar grupo"},
+  {"key": "funcao_comissionada", "titulo": "Funções Comissionadas", "checkbox_label": "Selecionar grupo"},
+  {"key": "gratificacao", "titulo": "Gratificações", "checkbox_label": "Selecionar grupo"},
+  {"key": "outros", "titulo": "Outros", "checkbox_label": "Selecionar grupo"}
+] %}
+
+<div class="modal fade" id="modal-ocorrencias" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-ocorrencias-wide">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center flex-wrap gap-2">
+                <h5 class="modal-title flex-grow-1 mb-0">Ocorrências</h5>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <div class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" id="ocorrencias-mostrar-invalidadas">
+                        <label class="form-check-label small" for="ocorrencias-mostrar-invalidadas">Mostrar invalidadas</label>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    Selecione as ocorrências desejadas.
+                </p>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="ocorrencias-selecionar-todos" disabled>
+                    <label class="form-check-label fw-semibold" for="ocorrencias-selecionar-todos">
+                        Selecionar todos
+                    </label>
+                </div>
+
+                <div id="ocorrencias-empty" class="alert alert-info d-none mb-0">
+                    Nenhuma ocorrência encontrada.
+                </div>
+
+                <div id="ocorrencias-grupos" class="d-none">
+                    {% for grupo in grupos_ocorrencias %}
+                    {% set grupo_dom_id = grupo.key|replace('_', '-') %}
+                    <div class="mb-4" data-grupo="{{ grupo.key }}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-semibold mb-0">{{ grupo.titulo }}</h6>
+                            <div class="form-check m-0">
+                                <input class="form-check-input checkbox-grupo" type="checkbox" id="grupo-{{ grupo_dom_id }}" disabled>
+                                <label class="form-check-label small" for="grupo-{{ grupo_dom_id }}">{{ grupo.checkbox_label }}</label>
+                            </div>
+                        </div>
+                        {% if grupo.key == 'com_remuneracao' %}
+                        <div class="mb-3 d-none" data-subsecao-remunerados="demais">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped align-middle ocorrencias-table">
+                                    <colgroup>
+                                        <col style="width: var(--col-sel);">
+                                        <col style="width: var(--col-identificador);">
+                                        <col style="width: var(--col-rubrica);">
+                                        <col style="width: var(--col-tipo);">
+                                        <col style="width: var(--col-dias);">
+                                        <col style="width: var(--col-transacao);">
+                                        <col style="width: var(--col-termino);">
+                                        <col style="width: var(--col-inicio);">
+                                        <col style="width: var(--col-invalidacao);">
+                                        <col style="width: var(--col-dados-invalidacao);">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th>Sel.</th>
+                                            <th class="col-identificador">Identificador</th>
+                                            <th class="col-rubrica">Rubrica</th>
+                                            <th style="text-align: center;">Tipo de ocorrência</th>
+                                            <th class="col-dias">Dias</th>
+                                            <th class="col-data">Data da transação</th>
+                                            <th class="col-data">Data início</th>
+                                            <th class="col-data">Data término</th>
+                                            <th class="col-data">Data de invalidação</th>
+                                            <th>Dados da invalidação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ocorrencias-com-remuneracao-demais"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="d-none" data-subsecao-remunerados="licenca-premio">
+                            <h6 class="small fw-semibold text-muted mb-2">Licença-Prêmio</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped align-middle ocorrencias-table">
+                                    <colgroup>
+                                        <col style="width: var(--col-sel);">
+                                        <col style="width: var(--col-identificador);">
+                                        <col style="width: var(--col-rubrica);">
+                                        <col style="width: var(--col-tipo);">
+                                        <col style="width: var(--col-dias);">
+                                        <col style="width: var(--col-transacao);">
+                                        <col style="width: var(--col-termino);">
+                                        <col style="width: var(--col-inicio);">
+                                        <col style="width: var(--col-invalidacao);">
+                                        <col style="width: var(--col-dados-invalidacao);">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th>Sel.</th>
+                                            <th class="col-identificador">Identificador</th>
+                                            <th class="col-rubrica">Rubrica</th>
+                                            <th style="text-align: center;">Tipo de ocorrência</th>
+                                            <th class="col-dias">Dias</th>
+                                            <th class="col-data">Data da transação</th>
+                                            <th class="col-data">Data início</th>
+                                            <th class="col-data">Data término</th>
+                                            <th class="col-data">Data de invalidação</th>
+                                            <th>Dados da invalidação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ocorrencias-com-remuneracao-licenca-premio"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped align-middle ocorrencias-table">
+                                <colgroup>
+                                    <col style="width: var(--col-sel);">
+                                    <col style="width: var(--col-identificador);">
+                                    <col style="width: var(--col-rubrica);">
+                                    <col style="width: var(--col-tipo);">
+                                    <col style="width: var(--col-dias);">
+                                    <col style="width: var(--col-transacao);">
+                                    <col style="width: var(--col-termino);">
+                                    <col style="width: var(--col-inicio);">
+                                    <col style="width: var(--col-invalidacao);">
+                                    <col style="width: var(--col-dados-invalidacao);">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>Sel.</th>
+                                        <th class="col-identificador">Identificador</th>
+                                        <th class="col-rubrica">Rubrica</th>
+                                        <th style="text-align: center;">Tipo de ocorrência</th>
+                                        <th class="col-dias">Dias</th>
+                                        <th class="col-data">Data da transação</th>
+                                        <th class="col-data">Data início</th>
+                                        <th class="col-data">Data término</th>
+                                        <th class="col-data">Data de invalidação</th>
+                                        <th>Dados da invalidação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ocorrencias-{{ grupo_dom_id }}"></tbody>
+                            </table>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="ocorrencias-legenda-inss" class="alert alert-light border py-2 px-3 small mt-3 mb-0 d-none">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <span class="text-muted mb-0">
+                            <strong>INSS:</strong> somente para ocorrências do tipo <em>Licença para Tratamento de Saúde</em>,
+                            em vínculos de <em>contrato temporário</em> ou <em>cargo em comissão</em>, com mais de 15 dias
+                            (a partir do 16.º dia) nesses casos, a partir do 16.º dia o pagamento
+                            é feito pelo INSS.
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1 text-nowrap">
+                            <span class="d-inline-block rounded border ocorrencia-inss-amostra"></span>
+                            Licença tratamento saúde, &gt;15 dias (contrato / comissão)
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span id="ocorrencias-selecionadas-count" class="me-auto small text-muted">Selecionadas: 0</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-fazer-relatorio-modal">Fazer relatório</button>
+            </div>
+        </div>
+    </div>
+</div>

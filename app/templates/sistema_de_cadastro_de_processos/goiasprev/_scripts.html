@@ -1,0 +1,195 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // ==========================================
+    // 1. LÓGICA DO FILTRO DA TABELA (COM BOTÃO)
+    // ==========================================
+    const inputFiltro = document.getElementById('inputFiltroTabela');
+    const btnFiltrar = document.getElementById('btnFiltrarTabela');
+    const btnLimpar = document.getElementById('btnLimparFiltro');
+    const rowCountBadge = document.getElementById('rowCountBadge');
+
+    // Força a limpeza do campo de busca logo após o carregamento
+    if (inputFiltro) {
+        setTimeout(() => { inputFiltro.value = ''; }, 150);
+    }
+
+    // Função que executa o filtro na tabela
+    function executarFiltro() {
+        if (!inputFiltro) return;
+        
+        const searchTerm = inputFiltro.value.toLowerCase();
+        const tableRows = document.querySelectorAll('.table-standard tbody tr');
+        let visibleCount = 0;
+
+        tableRows.forEach(row => {
+            // Ignora a linha de "Nenhum processo cadastrado" se ela existir
+            if (row.id === 'rowEmpty' || row.querySelector('td[colspan]')) return;
+
+            const rowText = row.textContent.toLowerCase();
+            
+            if (rowText.includes(searchTerm)) {
+                row.style.display = "";
+                visibleCount++;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        // Atualiza o contador de registros
+        if (rowCountBadge && tableRows.length > 0 && !tableRows[0].querySelector('td[colspan]')) {
+            rowCountBadge.textContent = `${visibleCount} registros`;
+        }
+    }
+
+    // Aciona o filtro ao clicar no botão de busca (Lupa)
+    if (btnFiltrar) {
+        btnFiltrar.addEventListener('click', executarFiltro);
+    }
+
+    // Aciona o filtro ao apertar a tecla 'Enter' dentro do campo
+    if (inputFiltro) {
+        inputFiltro.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Evita que o formulário seja enviado
+                executarFiltro();
+            }
+        });
+    }
+
+    // Limpa o filtro ao clicar no botão 'X'
+    if (btnLimpar) {
+        btnLimpar.addEventListener('click', function() {
+            inputFiltro.value = ''; // Limpa o campo
+            executarFiltro();       // Executa o filtro vazio para mostrar todas as linhas
+        });
+    }
+
+    // ==========================================
+    // 2. LÓGICA DO FORMULÁRIO E BUSCA DE CPF
+    // ==========================================
+    const btnBuscar = document.getElementById('btnBuscarCpf');
+    const inputCpf = document.getElementById('inputCpfCadastro');
+    const containerDados = document.getElementById('dadosServidorContainer');
+    const inputNome = document.getElementById('inputNomeServidor');
+    const selectVinculo = document.getElementById('selectVinculo');
+    const btnSalvar = document.getElementById('btnSalvar');
+    const msgErro = document.getElementById('msgErroCpf');
+
+    // Máscara Visual de CPF e Limpeza Forçada
+    if (inputCpf) {
+        // O setTimeout garante que a limpeza aconteça DEPOIS de qualquer script global
+        setTimeout(() => {
+            inputCpf.value = ''; 
+        }, 50);
+
+        inputCpf.addEventListener('input', function(e) {
+            let v = e.target.value.replace(/\D/g, ''); 
+            if (v.length > 11) v = v.slice(0, 11);
+            
+            if (v.length > 9) {
+                v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2}).*/, '$1.$2.$3-$4');
+            } else if (v.length > 6) {
+                v = v.replace(/^(\d{3})(\d{3})(\d{3}).*/, '$1.$2.$3');
+            } else if (v.length > 3) {
+                v = v.replace(/^(\d{3})(\d{3}).*/, '$1.$2');
+            }
+            e.target.value = v;
+        });
+    }
+
+    // Busca na API
+    if (btnBuscar) {
+        btnBuscar.addEventListener('click', function() {
+            const cpfFormatado = inputCpf.value;
+            const cpfLimpo = cpfFormatado.replace(/\D/g, '');
+            
+            if (cpfLimpo.length < 11) {
+                msgErro.textContent = "Digite o CPF completo.";
+                msgErro.classList.remove('d-none');
+                return;
+            }
+
+            // UI Loading
+            msgErro.classList.add('d-none');
+            btnBuscar.disabled = true;
+            btnBuscar.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            containerDados.classList.add('d-none');
+            selectVinculo.innerHTML = ''; 
+
+            const url = `{{ url_for('sistema_de_cadastro_de_processos.goiasprev_buscar_servidor_proxy', cpf='') }}${cpfLimpo}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === "success") {
+                        inputNome.value = data.nome;
+                        
+                        // Lógica de Vínculos Ativos
+                        if (data.vinculos.length === 0) {
+                            msgErro.textContent = "Nenhum vínculo ATIVO encontrado para este servidor.";
+                            msgErro.classList.remove('d-none');
+                            btnSalvar.disabled = true;
+                        } 
+                        else if (data.vinculos.length === 1) {
+                            const v = data.vinculos[0];
+                            const option = new Option(`${v.cargo} [${v.vinculo}]`, v.id, true, true);
+                            selectVinculo.add(option);
+                            
+                            const oldFeedback = document.getElementById('feedbackVinculo');
+                            if(oldFeedback) oldFeedback.remove();
+
+                            const small = document.createElement('small');
+                            small.className = "text-success fw-bold d-block mt-1";
+                            small.id = "feedbackVinculo";
+                            small.textContent = "✓ Vínculo ativo único selecionado automaticamente.";
+                            selectVinculo.after(small);
+
+                            containerDados.classList.remove('d-none');
+                            btnSalvar.disabled = false;
+                        } 
+                        else {
+                            const defaultOpt = new Option("Selecione o vínculo desejado...", "", true, true);
+                            defaultOpt.disabled = true;
+                            selectVinculo.add(defaultOpt);
+
+                            data.vinculos.forEach(v => {
+                                const option = new Option(`${v.cargo} [${v.vinculo}]`, v.id);
+                                selectVinculo.add(option);
+                            });
+
+                            const oldFeedback = document.getElementById('feedbackVinculo');
+                            if(oldFeedback) oldFeedback.remove();
+
+                            containerDados.classList.remove('d-none');
+                            btnSalvar.disabled = true; 
+                        }
+
+                    } else {
+                        msgErro.textContent = data.message || "Servidor não encontrado.";
+                        msgErro.classList.remove('d-none');
+                        btnSalvar.disabled = true;
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    msgErro.textContent = "Erro de conexão ao buscar servidor.";
+                    msgErro.classList.remove('d-none');
+                })
+                .finally(() => {
+                    btnBuscar.disabled = false;
+                    btnBuscar.innerHTML = '<i class="bi bi-search"></i>';
+                });
+        });
+    }
+
+    // Libera o botão salvar se o usuário escolher um vínculo manualmente
+    if (selectVinculo) {
+        selectVinculo.addEventListener('change', function() {
+            btnSalvar.disabled = (this.value === "");
+            const feedback = document.getElementById('feedbackVinculo');
+            if (feedback) feedback.remove();
+        });
+    }
+});
+</script>

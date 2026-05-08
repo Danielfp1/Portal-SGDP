@@ -13,6 +13,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
 from app.config.db import db
+from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
+
 
 # =================================================================================================================================================================
 # Type para o mapping de colunas
@@ -28,6 +30,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_frequencia.PendenciaSFR import PendenciaSFR
     from app.models.sistema_de_licenca_premio.RegistrosCalculoLp import RegistrosCalculoLp
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
+    from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
+    from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -57,6 +61,9 @@ class Usuario(db.Model, UserMixin):
     pendencias_sfr:     Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
     registros_lp:       Mapped[List["RegistrosCalculoLp"]] = db.relationship('RegistrosCalculoLp', back_populates='usuario')
     automacoes:         Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
+    acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='usuario')
+    processo_goiasprev: Mapped[List["ProcessosGoiasprev"]] = db.relationship('ProcessosGoiasprev', back_populates='usuario')
+    processo_log:       Mapped[List["LogDocumentosSEI"]] = db.relationship('LogDocumentosSEI', back_populates='usuario')
 
 # =================================================================================================================================================================
 # Métodos da classe

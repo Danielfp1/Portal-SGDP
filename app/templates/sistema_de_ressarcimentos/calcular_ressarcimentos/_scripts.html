@@ -1,0 +1,910 @@
+<script>
+// Aguarda o carregamento completo do DOM antes de executar o script
+document.addEventListener("DOMContentLoaded", function () {
+
+    const selectNome = document.getElementById("selectNome");
+    const selectAno = document.getElementById("selectAno");
+    const selectVinculo = document.getElementById("selectVinculo");
+    const inputCpf = document.getElementById("inputCpf");
+
+    const btnCalcular = document.getElementById("btnCalcular");
+
+    const inputCargo = document.getElementById("visualizarCargoInternoCadastro");
+    const inputLotacao = document.getElementById("visualizarLotacaoInternaCadastro")
+
+    const inputCessionario = document.getElementById("visualizarCessionario");
+    const inputOrigem = document.getElementById("visualizarOrigem");
+
+    const inputPortaria = document.getElementById("visualizarNumPortaria");
+    const inputDataPortaria = document.getElementById("selectDataPortaria")
+
+    const inputProcesso = document.getElementById("visualizarNumProcesso");
+    const inputDataInicio = document.getElementById("selectDataInicio");
+    const inputDataFim = document.getElementById("selectDataFim");
+
+    const inputRessarcimento = document.getElementById("visualizarNumeroRessarcimento");
+
+    const selectAto = document.getElementById("visualizarDiplomaLegal");
+    const inputObservacao = document.getElementById("visualizarObservacao");
+
+    // const inputNumDiploma = document.getElementById("vizualizarNumDiploma");
+    // const inputDataDocumento = document.getElementById("selectDataDocumento");
+
+
+
+
+
+
+
+    // habilitar os campos // CONFIGURAÇÃO INICIAL DOS CAMPOS (estado inicial do formulário)
+    selectAno.disabled = false;
+    selectNome.disabled = true;
+    selectVinculo.disabled = true;
+    inputCpf.disabled = true;
+
+    inputRessarcimento.disabled = true;
+
+
+     // Utilitarios
+    function formatarCPF(valor) {
+        if(!valor) return "";
+        valor = valor.replace(/\D/g,"").slice(0,11);
+        if(valor.length > 3) valor = valor.replace(/(\d{3})(\d)/,"$1.$2");
+        if(valor.length > 6) valor = valor.replace(/(\d{3})(\d)/,"$1.$2");
+        if(valor.length > 9) valor = valor.replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+        return valor;
+    }
+
+    // formartar_modeda
+    function formatarMoeda(valor) {
+        return Number(valor).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    }
+
+    // Formatar da tava para dd/mm/YYYY
+    function formatarDataBR(data) {
+        if (!data) return null;
+
+        const partes = data.split("-");
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function normalizarAto(valor) {
+        if (!valor) return "";
+
+        return valor
+            .toLowerCase()
+            .normalize("NFD")              // separa acentos
+            .replace(/[\u0300-\u036f]/g, "") // remove acentos
+            .trim();
+    }
+
+    // ARMAZENAMENTO LOCAL (dados vindos da API)
+    let nomesAnos = [];
+
+
+    // parte em que o usuario escolhe o ano para aparecer os nomes
+    fetch("/sistema_de_ressarcimentos/nomes_disponiveis")
+        .then(res => res.json())
+        .then(data => {
+            nomesAnos = data;
+            preencherSelectAno(); // mostra todos os anos disponíveis
+        });
+
+
+     // preencher anos
+    function preencherSelectAno() {
+        selectAno.innerHTML = '<option value="">Selecione o ano</option>';
+        let anosSet = new Set();
+        nomesAnos.forEach(item => Object.keys(item.anos).forEach(ano => anosSet.add(ano)));
+
+        Array.from(anosSet).sort().forEach(ano => {
+            const option = document.createElement("option");
+            option.value = ano;
+            option.textContent = ano;
+            selectAno.appendChild(option);
+        });
+    }
+
+
+     // preencher nomes filtrando pelo ano
+    function preencherSelectNome(filtroAno) {
+        selectNome.innerHTML = '<option value="">Selecione o nome</option>';
+
+        if (!filtroAno) return;
+
+        const nomesSet = new Set();
+
+        nomesAnos.forEach(item => {
+            if (item.anos[filtroAno]) {
+                nomesSet.add(item.nome);
+            }
+        });
+
+        Array.from(nomesSet)
+            .sort()
+            .forEach(nome => {
+                const option = document.createElement("option");
+                option.value = nome;
+                option.textContent = nome;
+                selectNome.appendChild(option);
+            });
+    }
+
+    // Reset vínculo
+    function resetarVinculo() {
+        selectVinculo.innerHTML = '<option value="">Selecione o vínculo</option>';
+        selectVinculo.disabled = true;
+    }
+
+
+    // LIMPEZA DE FORMULÁRIO
+    function limparCampos() {
+        inputCpf.value = "";
+        inputCargo.value = "";
+        inputLotacao.value = "";
+        inputDataInicio.value = "";
+        inputDataFim.value = "";
+        inputProcesso.value = "";
+        inputRessarcimento.value = "";
+        inputOrigem.value = "";
+        visualizarNumPortaria.value = "";
+        selectAto.value = "";
+        inputObservacao.value = "";
+        inputCessionario.value = "";
+        
+        resetarVinculo();
+    }
+
+
+    //     Array.from(nomesSet)
+    //         .sort()
+    //         .forEach(nome => {const option = document.createElement("option");
+
+    //             option.value = nome;
+    //             option.textContent = nome;
+    //             selectNome.appendChild(option);
+    //         });
+        
+    // }
+
+
+    // quando escolhe o ano
+    selectAno.addEventListener("change", function () {
+        const ano = this.value;
+
+        limparCampos();
+
+        // trava tudo primeiro
+        inputCpf.disabled = true;
+
+        selectNome.disabled = true;
+        selectVinculo.disabled = true;
+
+        selectNome.innerHTML = '<option value="">Selecione o nome</option>';
+        selectVinculo.innerHTML = '<option value="">Selecione o vínculo</option>';
+
+        if (!ano) return;
+
+        preencherSelectNome(ano);
+
+        // só libera depois de preencher
+        selectNome.disabled = false;});
+
+
+    // quando muda o nome
+    selectNome.addEventListener("change", function () {
+        const nome = this.value;
+        const ano = selectAno.value;
+
+        selectVinculo.innerHTML = '<option value="">Selecione o vínculo</option>';
+
+        limparCampos();
+
+        if (!nome || !ano) return;
+
+        preencherVinculos(nome, ano);});
+
+
+    // filtrar por CPF, pode digitar o cpf se achar mais rapido, ja vai formatando o cpf a medida que digita
+    inputCpf.addEventListener("input", function(){
+        const cpf = formatarCPF(this.value);
+        this.value = cpf;
+        if(cpf.length < 14) return;
+        const resultado = nomesAnos.find(item => formatarCPF(item.cpf) === cpf);
+        if(resultado){
+            selectAno.value = Object.keys(resultado.anos).sort().pop();
+            preencherSelectNome(selectAno.value);
+            selectNome.value = resultado.nome;
+            preencherVinculos(resultado.nome, selectAno.value);
+        }
+    });
+
+
+    function preencherVinculos(nome, ano) {
+        resetarVinculo();
+
+        const item = nomesAnos.find(i =>
+            i.nome === nome && i.anos[ano]
+        );
+
+        if (!item) return;
+
+        const vinculos = item.anos[ano];
+
+        vinculos.forEach((v, index) => {
+            const option = document.createElement("option");
+
+            option.value = index;
+            option.textContent = v.vinculo;
+            option.dataset.obj = JSON.stringify(v);
+
+            selectVinculo.appendChild(option);
+        });
+
+        const primeiro = vinculos[0];
+
+        selectVinculo.selectedIndex = 1;
+        preencherCampos(primeiro);
+
+        window.vinculoSelecionadoObj = primeiro;
+
+        selectVinculo.disabled = false;
+    }
+
+    // mudança de vínculo
+    selectVinculo.addEventListener("change", function () {
+        if (!this.value) return;
+
+        const selectedOption = this.options[this.selectedIndex];
+        const v = JSON.parse(selectedOption.dataset.obj);
+
+        // define tipo do vínculo
+        let tipoVinculo = null;
+
+        if (v.vinculo_id) {
+            tipoVinculo = "vinculo_id";
+        } else if (v.vinculo) {
+            tipoVinculo = "vinculo_externo_id";
+        }
+
+        // salva globalmente
+        window.tipoVinculoSelecionado = tipoVinculo;
+        window.vinculoSelecionadoObj = v;
+
+        // preenche tela
+        preencherCampos(v);
+    });
+
+    function preencherCampos(vinculo){
+        // desbloquear todos os campos
+        inputCpf.disabled = false;
+        inputRessarcimento.disabled = false;
+        
+        
+
+        // remover readonly caso exista
+        inputCpf.readOnly = false;
+        inputCargo.readOnly = false;
+        inputLotacao.readOnly = false
+        inputDataInicio.readOnly = false;
+        inputDataFim.readOnly = false;
+        inputProcesso.readOnly = false;
+        inputRessarcimento.readOnly = false;
+        inputOrigem.readOnly = false;
+        inputPortaria.readOnly = false;
+        inputCessionario.readOnly = false;
+        selectAto.readOnly = false;
+        inputObservacao.readOnly = false;
+
+        inputCpf.value = vinculo.cpf || "";
+        inputCargo.value = vinculo.cargo || "";
+        inputLotacao.value = vinculo.lotacao || "";
+        inputDataInicio.value = vinculo.data_inicio || "";
+        inputDataFim.value = vinculo.data_fim || "";
+        inputProcesso.value = vinculo.processo || "";
+        inputRessarcimento.value = vinculo.processo_ressarcimento || "";
+        inputOrigem.value = vinculo.origem || "";
+        inputCessionario.value = vinculo.cessionario || "";
+        inputPortaria.value = vinculo.portaria || "";
+        selectAto.value = normalizarAto(vinculo.ato);
+        inputObservacao.value = vinculo.status || "";
+
+        inputDataPortaria.value = vinculo.ato_data || "";
+    }
+
+
+
+   
+
+
+
+
+    const btnAtualizarNumProcesso = document.getElementById("btnAtualizarNumProcesso");
+    btnAtualizarNumProcesso.addEventListener("click", function () {
+
+        const selectVinculo = document.getElementById("selectVinculo");
+        const select = document.getElementById("selectVinculo");
+        const selectedOption = select.options[select.selectedIndex];
+        const vinculo = JSON.parse(selectedOption.dataset.obj);
+
+        if (!vinculoSelecionado) {
+            alert("Selecione um vínculo");
+            return;
+        }
+  
+
+        const dados = {
+            vinculo_id: vinculo.vinculo || null,
+            processo_ressarcimento: inputRessarcimento.value,
+
+            nome: selectNome.value || null,
+            cpf: inputCpf.value || null,
+            processo_cessao: visualizarNumProcesso.value ||null
+        };
+
+        fetch("/sistema_de_ressarcimentos/atualizar_cessao", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(dados)
+        })
+        .then(res => res.json())
+        .then(response => {
+
+            if (response.sucesso) {
+                alert("Atualizado com sucesso!");
+            } else {
+                alert(response.erro || "Erro ao atualizar");
+            }
+
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Erro na requisição");
+        });
+
+    });
+
+
+
+
+
+
+
+
+      // Carregar as rubricas para cálculo
+    btnCalcular.addEventListener("click", carregarRubricas);
+
+    async function carregarRubricas() {
+        try {
+
+            const select = document.getElementById("selectVinculo");
+
+            if (!select.value) {
+                alert("Selecione um vínculo");
+                return;
+            }
+
+            const selectedOption = select.options[select.selectedIndex];
+            const vinculoObj = JSON.parse(selectedOption.dataset.obj);
+
+            const response = await fetch("/sistema_de_ressarcimentos/calcular_ressarcimentos_rubricas", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    cpf: document.getElementById("inputCpf").value,
+                    vinculo: vinculoObj.vinculo,
+                    data_inicio: document.getElementById("selectDataInicio").value,
+                    data_fim: document.getElementById("selectDataFim").value,
+                    ano_buscado: document.getElementById("selectAno").value
+                })
+            });
+
+            if (!response.ok) {
+                const erroText = await response.text();
+                console.error("Erro HTTP:", erroText);
+                alert("Erro ao consultar API");
+                return;
+            }
+
+            const resposta_api = await response.json();
+
+            console.log("RESPOSTA API:", resposta_api);
+
+            window.dadosServidor = resposta_api.dados;
+
+            if (resposta_api.alerta?.length > 0) {
+                alert(resposta_api.alerta.join("\n"));
+            }
+
+            if (!resposta_api.dados || !Array.isArray(resposta_api.dados)) {
+                console.error("API não retornou dados válidos:", resposta_api);
+                alert(resposta_api.erro || "Erro ao carregar dados");
+                return;
+            }
+
+            const container = document.getElementById("containerExibir");
+            container.innerHTML = "";
+
+            let html = "";
+
+            const dadosFiltrados = resposta_api.dados.filter(item =>
+                (item.proventos?.total || item.total_geral || 0) > 0
+            );
+
+            dadosFiltrados.forEach(item => {
+
+                console.log("ITEM:", item);
+
+                // =========================
+                // MAPEAMENTO CORRETO BACKEND
+                // =========================
+
+                const mes = item.referencia?.mes || "";
+                const ano = item.referencia?.ano || "";
+
+                const brutoTotal = item.proventos?.valor || 0;
+                const ferias = item.proventos?.ferias || 0;
+                const decimo = item.proventos?.decimo_bruto || 0;
+                const patronal = item.proventos?.patronal || 0;
+
+                const total = item.proventos?.total || 0;
+
+                const id = item.id || "";
+
+                html += `
+                    <div class="linha-ressarcimento d-flex align-items-center mb-2 border-bottom pb-1 gap-3"
+                        data-id="${id}"
+                        data-bruto="${brutoTotal}"
+                        data-ferias="${ferias}"
+                        data-decimo="${decimo}"
+                        data-patronal="${patronal}"
+                        data-total="${total}">
+
+                        <div style="width: 80px;" class="text-center">${mes}/${ano}</div>
+
+                        <div style="width: 120px;" class="text-center">${formatarMoeda(brutoTotal)}</div>
+
+                        <div style="width: 100px;" class="text-center">${formatarMoeda(ferias)}</div>
+
+                        <div style="width: 100px;" class="text-center">${formatarMoeda(decimo)}</div>
+
+                        <div style="width: 120px;" class="text-center">${formatarMoeda(patronal)}</div>
+
+                        <div style="width: 120px;" class="text-center fw-bold">${formatarMoeda(total)}</div>
+
+                        <div style="width: 140px;" class="text-center">
+                            <select class="form-select form-select-sm status"
+                                data-id="${id}">
+                                <option value="">Selecione</option>
+                                <option value="pendente">Pendente</option>
+                                <option value="Ressarcido">Ressarcido</option>
+                            </select>
+                        </div>
+
+                        <div style="width: 150px;" class="text-center">
+                            <input type="date"
+                                class="form-control form-control-sm data_pagamento"
+                                data-id="${id}"
+                                value="">
+                        </div>
+
+                        <div style="width: 220px;" class="text-center">
+                            <textarea class="form-control form-control-sm observacao"
+                                data-id="${id}"
+                                rows="1"
+                                placeholder="Observação..."></textarea>
+                        </div>
+
+                        <div style="width: 120px;">
+                            <button type="button"
+                                class="btn btn-sm btn-primary btn-ver"
+                                data-id="${id}">
+                                Ver
+                            </button>
+                        </div>
+
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+        } catch (erro) {
+            console.error("Erro inesperado:", erro);
+            alert("Erro inesperado ao carregar rubricas");
+        }
+    }
+
+    function mostrarProventos(dados) {
+
+        const tabela = document.getElementById("tabela");
+        tabela.innerHTML = "";
+
+        dados.forEach(item => {
+
+            tabela.innerHTML += `
+                <tr>
+                    <td>${item.referencia?.mes}/${item.referencia?.ano}</td>
+
+                    <td>${item.proventos?.valor || 0}</td>
+                    <td>${item.proventos?.ferias || 0}</td>
+                    <td>${item.proventos?.decimo_bruto || 0}</td>
+                    <td>${item.proventos?.patronal || 0}</td>
+                    <td>${item.proventos?.patronal_13 || 0}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function mostrarDescontos(dados) {
+
+        const tabela = document.getElementById("tabela");
+        tabela.innerHTML = "";
+
+        dados.forEach(item => {
+
+            const d = item.descontos || {};
+
+            const civilPrevTotal = (d.civil_prev || 0) + (d.civil_prev_13 || 0);
+
+            const irrfTotal = (d.irrf || 0) + (d.irrf_13 || 0);
+
+            const outrosTotal =
+                (d.ipasgo?.total || 0) +
+                (d.sintego || 0) +
+                (d.emprestimo || 0) +
+                (d.seguro || 0);
+
+            const totalGeral = d.total || 0;
+
+            tabela.innerHTML += `
+                <tr>
+
+                    <!-- PROVENTOS -->
+                    <td>${item.referencia?.mes || ""}/${item.referencia?.ano || ""}</td>
+                    <td>${formatarMoeda(d.liquido || 0)}</td>
+                    <td>${formatarMoeda(d.ferias || 0)}</td>
+                    <td>${formatarMoeda(d.decimo_liquido || 0)}</td>
+                    <td>${formatarMoeda(d.total_liquido || 0)}</td>
+
+                    <!-- PREVIDÊNCIA -->
+                    <td>${formatarMoeda(d.civil_prev || 0)}</td>
+                    <td>${formatarMoeda(d.civil_prev_13 || 0)}</td>
+                    <td>${formatarMoeda(civilPrevTotal)}</td>
+
+                    <!-- IRRF -->
+                    <td>${formatarMoeda(d.irrf || 0)}</td>
+                    <td>${formatarMoeda(d.irrf_13 || 0)}</td>
+                    <td>${formatarMoeda(irrfTotal)}</td>
+
+                    <!-- OUTROS -->
+                    <td>${formatarMoeda(d.ipasgo?.total || 0)}</td>
+                    <td>${formatarMoeda(d.sintego || 0)}</td>
+                    <td>${formatarMoeda(d.emprestimo || 0)}</td>
+                    <td>${formatarMoeda(d.seguro || 0)}</td>
+                    <td>${formatarMoeda(outrosTotal)}</td>
+
+                    <!-- TOTAL -->
+                    <td><b>${formatarMoeda(totalGeral)}</b></td>
+
+                </tr>
+            `;
+        });
+    }
+
+
+    //Quando o usuario clicar em ver vai abrir um modal de detalhes
+    document.addEventListener("click", function (e) {
+        if (e.target.classList.contains("btn-ver")) {
+            const id = e.target.dataset.id;
+            console.log("Ver item:", id);
+
+            // aqui você pode abrir modal, buscar detalhes, etc
+        }
+    });
+
+
+    // Controle visual do select "status"
+    // Aplica cores automaticamente conforme o status selecionado:"Ressarcido" = verde, "pendente" = vermelho 
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('status')) {
+            const select = e.target;
+
+            select.classList.remove(
+                'border-danger', 'text-danger',
+                'border-success', 'text-success',
+                'border-secondary', 'text-secondary'
+            );
+
+            if (select.value === 'Ressarcido') {
+                select.classList.add('border-success', 'text-success');
+            } else if (select.value === 'pendente') {
+                select.classList.add('border-danger', 'text-danger');
+            } else {
+                select.classList.add('border-secondary', 'text-secondary');
+            }
+        }
+    });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    async function gerarPdf(tipo) {
+        try {
+
+            if (!window.dadosServidor || !window.dadosServidor.length) {
+                alert("Calcule primeiro os valores");
+                return;
+            }
+
+            const vinculoObj = getVinculoSelecionado();
+
+            const payload = {
+                tipo,
+
+                nome: document.getElementById("selectNome").value,
+                cpf: document.getElementById("inputCpf").value,
+                vinculo: vinculoObj.vinculo,
+                cargo: document.getElementById("visualizarCargoInternoCadastro").value,
+                lotacao: document.getElementById("visualizarLotacaoInternaCadastro").value,
+                origem: document.getElementById("visualizarOrigem").value,
+                cessionario: document.getElementById("visualizarCessionario").value,
+
+                // IMPORTANTE: manter padrão backend
+                data_inicio: document.getElementById("selectDataInicio").value,
+                data_fim: document.getElementById("selectDataFim").value,
+
+                diario_oficial: document.getElementById("visualizarNumProcesso").value,
+
+                // ESSENCIAL: mandar ano_buscado (se sua API usa isso)
+                ano_buscado: document.getElementById("selectAno").value,
+
+                // opcional mas recomendado
+                dados: window.dadosServidor
+            };
+
+            const response = await fetch("/sistema_de_ressarcimentos/gerar_pdf", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const err = await response.text();
+                console.error(err);
+                alert("Erro ao gerar PDF");
+                return;
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+
+            document.getElementById("pdfFrame").src = url;
+
+            new bootstrap.Modal(document.getElementById("modalPdf")).show();
+
+        } catch (err) {
+            console.error(err);
+            alert("Erro inesperado");
+        }
+    }
+
+
+
+    // Pegar o vinculo selecionado
+    function getVinculoSelecionado() {
+        const select = document.getElementById("selectVinculo");
+        const option = select.options[select.selectedIndex];
+        return JSON.parse(option.dataset.obj);
+    }
+
+    
+
+    function montarPayload(tipo) {
+
+        const nome = document.getElementById("selectNome").value;
+        const cpf = document.getElementById("inputCpf").value;
+        const vinculo = getVinculoSelecionado().vinculo;
+
+        const cargo = document.getElementById("visualizarCargoInternoCadastro").value;
+        const lotacao = document.getElementById("visualizarLotacaoInternaCadastro").value;
+        const origem = document.getElementById("visualizarOrigem").value;
+        const cessionario = document.getElementById("visualizarCessionario").value;
+
+        const data_inicio = formatarDataBR(document.getElementById("selectDataInicio").value);
+        const data_fim = formatarDataBR(document.getElementById("selectDataFim").value);
+
+        const diario_oficial = document.getElementById("visualizarNumProcesso").value;
+
+        let valores = [];
+        let total_geral = 0;
+
+        // =========================
+        // PROVENTOS
+        // =========================
+        if (tipo === "proventos") {
+
+            valores = window.dadosServidor.map(item => {
+
+                return {
+                    referencia: item.referencia,
+                    valor: item.proventos?.valor || 0,
+                    ferias: item.proventos?.ferias || 0,
+                    decimo_bruto: item.proventos?.decimo_bruto || 0,
+                    patronal: item.proventos?.patronal || 0,
+                    patronal_13: item.proventos?.patronal_13 || 0,
+                    total: item.proventos?.total || 0
+                };
+            });
+
+            total_geral = window.dadosServidor.reduce(
+                (acc, item) => acc + (item.proventos?.total || 0),
+                0
+            );
+        }
+
+        // =========================
+        // DESCONTOS
+        // =========================
+        if (tipo === "descontos") {
+
+            valores = window.dadosServidor.map(item => {
+
+                const d = item.descontos;
+
+                const civilPrev =
+                    (d.civil_prev || 0) + (d.civil_prev_13 || 0);
+
+                const irrf =
+                    (d.irrf || 0) + (d.irrf_13 || 0);
+
+                const outros =
+                    (d.ipasgo?.total || 0) +
+                    (d.sintego || 0) +
+                    (d.emprestimo || 0) +
+                    (d.seguro || 0);
+
+                const total = d.total || 0;
+
+                return {
+                    referencia: item.referencia,
+                    liquido: d.liquido,
+                    ferias: d.ferias,
+                    decimo_liquido: d.decimo_liquido,
+                    civil_prev: d.civil_prev,
+                    civil_prev_13: d.civil_prev_13,
+                    irrf: d.irrf,
+                    irrf_13: d.irrf_13,
+                    ipasgo: d.ipasgo?.total || 0,
+                    sintego: d.sintego,
+                    emprestimo: d.emprestimo,
+                    seguro: d.seguro,
+                    total: d.total,
+
+                    total_mes: item.total_mes
+                };
+            });
+
+            total_geral = window.dadosServidor.reduce(
+                (acc, item) => acc + (item.descontos?.total || 0),
+                0
+            );
+        }
+
+        return {
+            tipo,
+            nome,
+            cpf,
+            vinculo,
+            cargo,
+            lotacao,
+            origem,
+            cessionario,
+            data_inicio,
+            data_fim,
+            diario_oficial,
+            valores,
+            total_geral
+        };
+    }
+
+    document.getElementById("btnRelatorioProventos").addEventListener("click", () => {gerarPdf("proventos");});
+
+    document.getElementById("btnRelatorioDescontos").addEventListener("click", () => {gerarPdf("descontos");});
+
+    document.getElementById("btnAtualizarDados").addEventListener("click", async function () {
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerText = "Atualizando...";
+
+        try {
+
+            // pega data_inicio aqui
+            const data_inicio = document.getElementById("selectDataInicio").value;
+
+            if (!data_inicio) {
+                alert("Data início não informada!");
+                btn.disabled = false;
+                btn.innerText = "Atualizar Dados";
+                return;
+            }
+
+            // pega apenas linhas marcadas
+            const checkboxes = document.querySelectorAll('input[name="selecao"]:checked');
+
+            if (checkboxes.length === 0) {
+                alert("Selecione pelo menos uma linha!");
+                btn.disabled = false;
+                btn.innerText = "Atualizar Dados";
+                return;
+            }
+
+            const itens = Array.from(checkboxes).map(cb => {
+
+                const row = cb.closest(".linha-ressarcimento");
+
+                const id = row.dataset.id;
+
+                const selectObs = row.querySelector("select.status");
+                const inputData = row.querySelector("input.data_pagamento");
+
+                return {
+                    id: id,
+                    status: selectObs?.value || null,
+                    data_pagamento: inputData?.value || null,
+
+                    bruto: parseFloat(row.dataset.bruto || 0),
+                    ferias: parseFloat(row.dataset.ferias || 0),
+                    decimo_terceiro: parseFloat(row.dataset.decimo || 0),
+                    patronal: parseFloat(row.dataset.patronal || 0),
+                    total: parseFloat(row.dataset.total || 0)
+                };
+            });
+
+            const payload = {
+                data_inicio,
+                itens
+            };
+
+            const response = await fetch("/sistema_de_ressarcimentos/atualizar_dados_ressarcimento", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)});
+
+            const result = await response.json();
+
+            if (!response.ok) {throw new Error(result.erro || "Erro ao atualizar");}
+
+            alert("Atualizado com sucesso!");
+
+        } catch (error) {
+            console.error(error);
+            alert(error.message);
+
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Atualizar Dados";
+        }
+    });
+
+});
+
+</script>
+
+

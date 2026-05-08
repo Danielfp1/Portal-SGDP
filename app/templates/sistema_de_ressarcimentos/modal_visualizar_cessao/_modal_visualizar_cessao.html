@@ -1,256 +1,170 @@
-<div class="modal fade modal-xl" id="modalVisualizarCessao" tabindex="-1" aria-labelledby="modalVisualizarCessao" aria-hidden="true">
-    <div class="modal-dialog modal-xl p-3">
-        <div class="modal-content">
-            <div class="modal-header bg-custom-green-6 text-white">
-                <h1 class="text-center fw-bold my-3">VISUALIZAR PROCESSO</h1>
-            </div>
-            <div class="modal-body">
-                    <div class="card shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados Cessão</div>
-                        <div class="card-body">
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <select class="form-select" name="visualizarTipoCadastro" id="visualizarTipoCadastro" disabled>
-                                            <option value="">Selecione</option>
-                                            <option value="entrada">Entrada</option>
-                                            <option value="saida">Saída</option>
-                                        </select>
-                                        <label for="visualizarTipoCadastro">Tipo de Cadastro</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <select class="form-select" name="visualizarModalidadePagamento" id="visualizarModalidadePagamento" disabled>
-                                            <option value="">Selecione</option>
-                                            <option value="Ressarcimento">Ressarcimento</option>
-                                            <option value="Pagamento na folha">Pagamento na folha</option>
-                                        </select>
-                                        <label for="visualizarModalidadePagamento">Modalidade Pagamento</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-7" id="divCargoOrigem">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarCargoExternoOrigem" name="visualizarCargoExternoOrigem" placeholder="CargoExternoOrigem" disabled>
-                                        <label for="visualizarCargoExternoOrigem">Cargo Externo</label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-md-12">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarOrigem" name="visualizarOrigem" placeholder="Origem" disabled>
-                                        <label for="visualizarOrigem">Origem</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-10">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarCessionario" name="visualizarCessionario" placeholder="Cessionário" disabled>
-                                        <label for="visualizarCessionario">Cessionário</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumProcesso" name="visualizarNumProcesso" placeholder="Processo" disabled>
-                                        <label for="visualizarNumProcesso">N° Processo</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataInicio" name="visualizarDataInicio" placeholder="Data Início" disabled>
-                                        <label for="visualizarDataInicio">Data Início</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataFim" name="visualizarDataFim" placeholder="Data Fim" disabled>
-                                        <label for="visualizarDataFim">Data Fim</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumeroRessarcimento" name="visualizarNumeroRessarcimento" placeholder="Numero Ressarcimento" disabled>
-                                        <label for="visualizarNumeroRessarcimento">N° Processo Ressarcimento</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-    
-                    <div class="card shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Dados do Vínculo</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarCpf" name="visualizarCpf" placeholder="CPF" disabled>
-                                        <input type="text" class="form-control" id="visualizarCadastroNovo" name="visualizarCadastroNovo" placeholder="CadastroNovo" hidden>
-                                        <label for="inputCpf">CPF</label>
-                                        <div id="resultado-pessoas" class="list-group" style="display: none; position: absolute; top: 100%; left: 0; width: 100%; z-index: 1050;"></div>
-                                    </div>
-                                </div>
-                                <div class="col-md-2" id="divVinculosSaida">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarVinculoExterno" name="visualizarVinculoExterno" placeholder="VinculoExterno" disabled>
-                                        <label for="visualizarVinculoExterno">Vínculo Externo</label>
-                                    </div>
-                                </div>
- 
-                                <div class="col-md-8">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNome" name="visualizarNome" placeholder="Nome" disabled>
-                                        <label for="visualizarNome">Nome</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-6" id="divCargoCadastro">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarCargoInternoCadastro" name="visualizarCargoInternoCadastro" placeholder="CargoInternoCadastro" disabled>
-                                        <label for="visualizarCargoInternoCadastro">Cargo Interno</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-6" id="divLotacao">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarLotacao" name="visualizarLotacao" disabled>
-                                        <label for="visualizarLotacao">Lotação</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="card shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Diploma Legal</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-4">
-                                    <div class="form-floating">
-                                        <select class="form-select" name="visualizarDiplomaLegal" id="visualizarDiplomaLegal" disabled>
-                                            <option value="">Selecione</option>
-                                            <option value="decreto">Decreto</option>
-                                            <option value="despacho">Despacho</option>
-                                            <option value="oficio">Ofício</option>
-                                            <option value="portaria">Portaria</option>
-                                        </select>
-                                        <label for="visualizarTipoDiploma">Tipo de diploma</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumero" name="visualizarNumero" placeholder="Nº" disabled>
-                                        <label for="visualizarNumero">Nº</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataAto" name="visualizarDataAto" placeholder="Data" disabled>
-                                        <label for="visualizarDataAto">Data Documento</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-    
-                    <div class="card shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Diário Oficial</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumeroDO" name="visualizarNumeroDO" placeholder="N° D.O." disabled>
-                                        <label for="visualizarNumeroDO">N° D.O.</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataDO" name="visualizarDataDO" placeholder="Data D.O." disabled>
-                                        <label for="visualizarDataDO">Data D.O.</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-    
-                    <div class="card shadow-sm rounded-4 mb-4" id="casaCivilSection">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Casa Cívil</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumOficio" name="visualizarNumOficio" placeholder="N° D.O." disabled>
-                                        <label for="visualizarNumOficio">N° Ofício</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataOficio" name="visualizarDataOficio" placeholder="Data D.O." disabled>
-                                        <label for="visualizarDataOficio">Data Ofício.</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+{% extends 'base/template/template.html' %}
 
-                    <div class="card shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Observação</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-12">
-                                    <div class="form-floating">
-                                        <textarea class="form-control" id="visualizarObservacao" name="visualizarObservacao" placeholder="Observação" required rows="8" style="height: 100px; max-height: 100px" disabled></textarea>
-                                        <label for="visualizarObservacao">Observação</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                
+{% block content %}
+
+<!-- <h1 class="text-center fw-bold my-5">CONSULTAR CESSÃO</h1>
+
+{#BARRA DE PESQUISA#}
+<form class=" input-group my-3" action="{{ url_for('sistema_de_ressarcimentos.consultar_cessoes_page') }}" method="get">
+    <div class="input-group my-0">
+
+         {# FILTRO DE MES #}
+        <select class="form-select" name="filtro_mes" style="max-width: 220px; border: 1px solid #e0dfdf;">
     
-                    <div class="card shadow-sm rounded-4 mb-4" id="casaCivilSection">
-                        <div class="card-header bg-custom-green-1 text-white fw-bold">Retorno</div>
-                        <div class="card-body">
-                            <div class="row g-3">
-                                <div class="col-md-2">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarNumRetorno" name="visualizarNumRetorno" placeholder="N° Retorno" disabled>
-                                        <label for="visualizarNumRetorno">N° Retorno</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="select" class="form-control" id="visualizarAtoRetorno" name="visualizarAtoRetorno" placeholder="Ato Retorno" disabled>
-                                        <label for="visualizarAtoRetorno">Ato Retorno.</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="visualizarProcessoRetorno" name="visualizarProcessoRetorno" placeholder="Processo Retorno" disabled>
-                                        <label for="visualizarProcessoRetorno">Processo Retorno.</label>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-floating">
-                                        <input type="date" class="form-control" id="visualizarDataRetorno" name="visualizarDataRetorno" placeholder="Data Retorno" disabled>
-                                        <label for="visualizarDataRetorno">Data Retorno.</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-    
-                    {# Botões do final da página. Substitui o botão de voltar original #}
-                    <div class="modal-footer d-flex justify-content-between align-items-center">
-                        <a href="/sistema_de_ressarcimentos/consultar_ressarcimentos" 
-                        class="btn btn-outline-secondary d-flex align-items-center gap-2 {% if hide_btn_voltar %}d-none{% endif %}" 
-                        id="btn-voltar">
-                            <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20">
-                            <span>Voltar</span>
-                        </a>
-                    
-                    </div>
-            </div>
+            <!-- Opção TODOS -->
+            <option value="" {% if not filtro_mes %}selected{% endif %}>
+                Todos os meses
+            </option>
+
+            {% for numero, nome in meses_com_nome %}
+                <option value="{{ numero }}" {% if filtro_mes == numero|string %}selected{% endif %}>
+                    {{ nome }}
+                </option>
+            {% endfor %}
+        </select>
+
+        {# FILTRO DO ANO #}
+        <select class="form-select" name="filtro_ano" style="max-width: 220px; border: 1px solid #e0dfdf;">
+            {% for ano in anos %}
+                <option value="{{ ano }}" {% if filtro_ano == ano|string %}selected{% endif %}>
+                    {{ ano }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <input type="text" class="form-control" placeholder="Busque pelo Processo, Nome, CPF ou Onus" name="query" value="{{ query }}" style="background-color: #e1e4e6; ">
+
+        <button class="btn btn-primary bg-custom-green-0 border-0" style="background-color: #12a019;">Procurar</button>
+        <button class="btn btn-primary bg-custom-green-0 border-0" style="background-color: #d31515;" onclick="this.form.query.value=''">Limpar</button>
+    </div>
+
+    <div class="d-flex align-items-center gap-3 my-2 w-100">
+        <div class="d-flex align-items-center gap-3 ms-auto">
+            <span class="fw-semibold text-uppercase">
+                Cadastrar Servidor:
+            </span>
+            <a href="/sistema_de_ressarcimentos/cadastrar_cessao" 
+                class="btn bg-custom-green-1 border-0 d-flex align-items-center justify-content-center p-0 ms-auto"  
+                style="width: 30px; height: 30px;" 
+                title="Cadastrar Cessão"
+            >
+                <img src="{{ url_for('static', filename='sistema_de_gratificacao_de_formacao_avancada/consultar_processos/add.svg') }}"
+                    alt="Add" 
+                    style="width: 20px; height: 20px;">
+            </a>
         </div>
     </div>
-</div>
+    
+</form>
 
-{# Script para validação de dados #}
-{% include 'sistema_de_ressarcimentos/modal_visualizar_cessao/_scripts.html' %}
+
+    {#TABELAS DOS CADASTROS#}
+<div class="my-1">
+    <div class="row">
+        <div class="table-responsive">
+            <style>.container {max-width: 90%;}
+                th {padding-top: 1px;}
+            </style>
+            <table class="col-md-5 table table-striped table-bordered">
+                <thead class="container">
+                    <tr class="row-cols">
+                        <th style="width: 150px;" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">PROCESSO</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">NOME</th>
+                        <th scope="col" class="fw-semibold text-center align-middle col-1 text-noweap">CPF</th>
+                        <th style="width: 180px;" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ONUS</th>
+                        <th style="width: 180px;" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">TIPO</th>
+                        <th style="width: 180px;" scope="col" class="fw-semibold text-center align-middle col-1 text-nowrap">ORIGEM/CESSIONARIO</th>
+                        <th style="width: 120px;" scope="col" class="fw-semibold text-center align-middle col-1 text-noweap">DATA INICIO</th>
+                        <th style="width: 120px;" scope="col" class="fw-semibold text-center align-middle col-1 text-noweap">DATA FIM</th>
+                        <th style="width: 80px;" class="fw-semibold text-center align-middle text-nowrap">AÇÕES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="height: 20px;"></tr>
+                    {% if not processos %}
+                        <tr>
+                            <td colspan="8" class="text-center">Nenhum processo encontrado</td>
+                        </tr>
+                    {% else %}
+                        {% for processo in processos %}
+                            <tr id="processos{{ processo.id }}">
+                                {# PROCESSO CESSAO #}
+                                <td class="text-center align-middle text-nowrap py-2 fixed-column-200">
+                                    {{ processo.processo_cessao}}
+                                </td>
+
+                                {# NOME #}
+                                <td class="text-truncate align-middle text-nowrap py-2">
+                                    {{ processo.nome }}
+                                </td>
+
+                                {# CPF #}
+                                <td class="text-truncate align-middle text-nowrap py-2">
+                                    {{ processo.cpf }}
+                                </td>
+                                
+
+                                {# ONUS ( SE É RESSARCIMENTO OU REQUISITANTE ) #}
+                                <td class="text-center align-middle text-nowrap py-2 fixed">
+                                    {{ processo.onus}}
+                                </td>
+
+                                {# TIPO DO PROCESSO #}
+                                <td class="text-center align-middle texte-noweap py-2 fixed">
+                                   {{ processo.tipo_processo }}
+
+                                </td>
+                                
+                                {# ORIGEM / CESSIONARIO #}
+                                <td class="text-left align-middle text-nowrap py-0">
+                                    {{ processo.origem if processo.tipo_processo == 'entrada' else processo.cessionario }}
+                                </td>
+
+                                {# DATA DE INICIO DA ORIGEM OU CESSIONARIO #}
+                                <td class="text-left align-middle text-nowrap py-0">
+                                    {{ processo.data_inicio_cessao }}
+                                </td>
+
+                                {# DATA INÍCIO #}
+                                <td class="text-center align-middle text-nowrap py-0">
+                                    {{ processo.data_fim_cessao }}
+                                </td>
+                                <td class="text-center align-middle">
+                                    <div class="d-flex justify-content-center align-items-center gap-2">
+
+                                        <!-- Bolinha de status -->
+                                        {% if processo.finalizado %}
+                                            <span class="badge rounded-circle bg-danger" 
+                                                style="width: 12px; height: 12px;"></span>
+                                        {% else %}
+                                            <span class="badge rounded-circle bg-success" 
+                                                style="width: 12px; height: 12px;"></span>
+                                        {% endif %}
+
+                                        <!-- Visualizar -->
+                                        <a href="#"
+                                            class="text-primary btn-visualizar"
+                                            data-id="{{ processo.id }}">
+                                                <i class="bi bi-eye-fill"></i>
+                                        </a>
+
+                                        <!-- Finalizar -->
+                                        <a href="/sistema_de_ressarcimentos/finalizar/{{ processo.id }}"
+                                        class="text-success">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                        </a>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div> -->
+
+{% include 'sistema_de_ressarcimentos/modal_visualizar_cessao/_modal_visualizar_cessao.html' %}
+
+{% endblock %}

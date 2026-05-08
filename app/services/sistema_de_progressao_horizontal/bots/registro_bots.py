@@ -63,14 +63,14 @@ def get_busca_manual_count():
         print(f"Error counting processed people: {str(e)}")
         return 0
 
-# 🔧 NOVA FUNÇÃO: Total de CPFs únicos (compatível com Access)
+#  NOVA FUNÇÃO: Total de CPFs únicos (compatível com Access)
 def get_busca_manual_total():
     """Retorna total de CPFs únicos na tabela BuscarAfastamentos"""
     connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
-            # 🔧 Sintaxe compatível com Access
+            #  Sintaxe compatível com Access
             cursor.execute("""
                 SELECT COUNT(*) FROM (
                     SELECT cpf FROM BuscarAfastamentos GROUP BY cpf
@@ -87,7 +87,7 @@ def get_tempo_afastamento_count():
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
             
-            # 🔧 Sintaxe compatível com Access
+            #  Sintaxe compatível com Access
             cursor.execute("""
                 SELECT COUNT(*) 
                 FROM (
@@ -101,14 +101,14 @@ def get_tempo_afastamento_count():
         print(f"Error counting people with afastamentos: {str(e)}")
         return 0
 
-# 🔧 NOVA FUNÇÃO: Total de CPFs únicos com afastamento (compatível com Access)
+#  NOVA FUNÇÃO: Total de CPFs únicos com afastamento (compatível com Access)
 def get_tempo_afastamento_total():
     """Retorna total de CPFs únicos na tabela ResultadoBuscarAfastamentos"""
     connection_string = r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};DBQ=C:\Users\70462036103\Documents\Database1.accdb;"
     try:
         with pyodbc.connect(connection_string) as conn:
             cursor = conn.cursor()
-            # 🔧 Sintaxe compatível com Access
+            #  Sintaxe compatível com Access
             cursor.execute("""
                 SELECT COUNT(*) FROM (
                     SELECT cpf FROM ResultadoBuscarAfastamentos GROUP BY cpf
@@ -119,7 +119,7 @@ def get_tempo_afastamento_total():
         print(f"Error counting total CPFs in ResultadoBuscarAfastamentos: {str(e)}")
         return 0
     
-# 🔧 ATUALIZAR funções para cálculo de impacto
+#  ATUALIZAR funções para cálculo de impacto
 def get_calculo_impacto_count():
     """Retorna contagem de registros no arquivo RelatorioEstendidoPH.xlsx (excluindo cabeçalho)"""
     try:

@@ -1,5 +1,6 @@
 {% extends 'base/template/template.html' %}
 {% set status_list=['TODOS','INDEFERIDO','REÁNALISE'] %}
+{% set anos=['2025','2026'] %}
 
 {% block content %}
 
@@ -8,6 +9,11 @@
 
     {# Barra de pesquisa #}
     <form class="input-group my-3" action="{{ url_for('sistema_de_ferias_coletivas.consultar_ferias_reanalise_page') }}" method="GET">
+        <select class="btn border text-start" style="width: 80px;" name="ano">
+            {% for s in anos %}
+                <option {% if ano == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
         <select class="btn border text-start" style="width: 200px;" name="status">
             {% for s in status_list %}
                 <option {% if status == s %}selected{% endif %}>{{ s }}</option>
@@ -27,6 +33,8 @@
                 <tr>
                     <th class="text-center">Nome</th>
                     <th class="text-center">CPF</th>
+                    <th class="text-center">Cargo</th>
+                    <th class="text-center">Função</th>
                     <th class="text-center">Vínculo</th>
                     <th class="text-center">Pré Análise</th>
                     <th class="text-center">Analise Regional</th>
@@ -39,6 +47,8 @@
                 <tr>
                     <td class="align-middle py-0">{{ item.nome }}</td>
                     <td class="align-middle text-center py-0 ">{{ item.cpf }}</td>
+                    <td title="{{ item.cargo }}" class="align-middle text-center py-0 ">{{ item.cargo_id }}</td>
+                    <td title="{{ item.funcao }}" class="align-middle text-center py-0 ">{{ item.funcao_id }}</td>
                     <td class="align-middle text-center py-0 ">{{ item.vinculo }}</td>
                     <td class="align-middle text-center py-0 ">
                         {% if item.pre_analise %}
@@ -66,14 +76,14 @@
                         {% endif %}
                     </td>
                     <td class="align-middle text-center py-0">
-                        <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_page', vinculo_id=item.vinculo_id, page=page-1, query=query, regional_id=regional_id, regional=regional) }}'">
+                        <button class="text-decoration-none btn btn-info px-3 py-0" style="height: 28px;" title="Validar" onclick="window.location.href='{{ url_for('sistema_de_ferias_coletivas.reanalisar_ferias_page', ano=ano, vinculo_id=item.vinculo_id, page=page-1, query=query, regional_id=regional_id, regional=regional) }}'">
                             <img src="{{ url_for('static', filename='sistema_de_ferias_coletivas/selecionar_escola/consultar_ferias/check.svg') }}" alt="Validar" style="width: 16px; height: 25px;">
                         </button>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="text-center">Nenhum dado encontrado.</td>
+                    <td colspan="9" class="text-center">Nenhum dado encontrado.</td>
                 </tr>
                 {% endfor %}
             </tbody>

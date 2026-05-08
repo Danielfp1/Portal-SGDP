@@ -35,7 +35,7 @@ def calcular_carga_horaria_service(vinculo: str):
     
     # Busca os dados na API
     # Nota: Se vinculo for ID (int), converte para string ou ajusta conforme API espera
-    response = requests_session.post(url=f"{os.getenv('API_BASE_URL')}/api/sistema_de_aposentadoria/calcular_carga_horaria", json={"vinculo": vinculo})
+    response = requests_session.post(url=f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/calcular_carga_horaria", json={"vinculo": vinculo})
     json_resp = response.json()
         
     # Verifica por erros na requisição

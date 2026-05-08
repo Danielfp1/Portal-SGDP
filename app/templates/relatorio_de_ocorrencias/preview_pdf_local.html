@@ -1,0 +1,70 @@
+{% extends 'base/template/template.html' %}
+
+{% block content %}
+
+<div class="d-flex flex-column align-items-center justify-content-center py-4" style="min-height: 40vh;">
+    <h1 class="fs-4 text-center mb-2">Pré-visualização local</h1>
+    <p id="preview-pdf-local-status" class="text-muted text-center small mb-0">Carregando o PDF…</p>
+</div>
+
+{% include 'relatorio_de_ocorrencias/home/_modal_pdf_preview.html' %}
+{% include 'relatorio_de_ocorrencias/home/_scripts_pdf_modal_utils.html' %}
+
+<div id="preview-pdf-local-boot" data-pdf-url="{{ url_for('relatorio_de_ocorrencias.preview_pdf_local_arquivo', t=t) | e }}" hidden></div>
+<script>
+    (function() {
+        const statusEl = document.getElementById('preview-pdf-local-status');
+        const bootEl = document.getElementById('preview-pdf-local-boot');
+        const pdfUrl = bootEl && bootEl.getAttribute('data-pdf-url')
+            ? bootEl.getAttribute('data-pdf-url')
+            : '';
+
+        function falha(mensagem) {
+            if (statusEl) {
+                statusEl.textContent = mensagem;
+                statusEl.classList.remove('text-muted');
+                statusEl.classList.add('text-danger');
+            }
+            alert(mensagem);
+        }
+
+        if (!pdfUrl) {
+            falha('Não foi possível obter o endereço da pré-visualização. Atualize a página e tente novamente.');
+            return;
+        }
+
+        fetch(pdfUrl, { method: 'GET', credentials: 'same-origin' })
+            .then(function(response) {
+                if (!response.ok) {
+                    return response.text().then(function(text) {
+                        var msg = 'Não foi possível carregar a pré-visualização.';
+                        try {
+                            var j = JSON.parse(text);
+                            if (j && j.message) msg = j.message;
+                        } catch (e) {
+                            if (text && text.trim()) msg = text.trim().slice(0, 500);
+                        }
+                        throw new Error(msg);
+                    });
+                }
+                return response.blob();
+            })
+            .then(function(blob) {
+                if (statusEl) {
+                    statusEl.textContent = 'O PDF foi aberto no modal.';
+                    statusEl.classList.remove('text-muted');
+                    statusEl.classList.add('text-success');
+                }
+                if (typeof window.relatorioAbrirPdfNoModal === 'function') {
+                    window.relatorioAbrirPdfNoModal(blob, 'preview_relatorio_ocorrencias.pdf');
+                } else {
+                    falha('Não foi possível exibir o relatório. Atualize a página e tente novamente.');
+                }
+            })
+            .catch(function(err) {
+                falha(err && err.message ? err.message : 'Erro de conexão ao carregar a pré-visualização.');
+            });
+    })();
+</script>
+
+{% endblock %}

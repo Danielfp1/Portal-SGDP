@@ -1,0 +1,35 @@
+<!-- Modal: Consultar Processos Enviados -->
+<div class="modal fade" id="modalConsultarEnviados" tabindex="-1" aria-labelledby="modalConsultarEnviadosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold" id="modalConsultarEnviadosLabel">
+                    <i class="bi bi-check2-all me-2"></i> Ocorrências Enviadas (MDL)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0 align-middle table-standard">
+                        <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                <th>Processo</th>
+                                <th>Servidor</th>
+                                <th>CPF</th>
+                                <th>PORTARIA</th>
+                                <th>Data Pub.</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyProcessosEnviados">
+                            <!-- Data will be injected here by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>

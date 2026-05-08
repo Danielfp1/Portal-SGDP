@@ -1,0 +1,22 @@
+<div class="modal fade" id="modal-pdf-preview" tabindex="-1" aria-labelledby="modal-pdf-preview-label" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-pdf-preview-label">Visualização do relatório</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body p-0 flex-grow-1 d-flex flex-column">
+                <iframe
+                    id="modal-pdf-preview-iframe"
+                    title="Visualização do PDF"
+                    class="w-100 flex-grow-1 border-0"
+                    style="min-height: 75vh;"
+                ></iframe>
+            </div>
+            <div class="modal-footer">
+                <a id="modal-pdf-download" class="btn btn-primary" href="#" download>Baixar</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>

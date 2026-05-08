@@ -386,3 +386,40 @@ def diff_updates_to_html(df: pd.DataFrame, identificadores: list = ["id"], colun
     """
 
     return html
+
+
+def ler_arquivo(file, sheet_name: str | tuple, file_type: str = "excel", dtype = None) -> list[pd.DataFrame]:
+    """
+    Lê um arquivo enviado e retorna o DataFrame(s).
+
+    Args:
+        file:
+        sheet_name (str | tuple): Nomes das planilhas que devem ser lidas no arquivo. Case-sensitive.
+        file_type (str): Tipo do arquivo que será lido ("excel", "csv", [...]). Não é case-sensitive.
+        dtype (Type): ...
+    """
+    # Se não for enviado uma tupla transforma em uma lista para não quebrar o loop
+    sheet_name = [sheet_name] if not isinstance(sheet_name, tuple) else sheet_name
+    dfs = list()
+
+    match file_type.lower():
+        case 'excel':
+            for sheet in sheet_name:
+                if dtype is None:
+                    df = pd.read_excel(file, sheet_name=sheet, dtype=str)
+                else:
+                    df = pd.read_excel(file, sheet_name=sheet, dtype=dtype)
+                dfs.append(df)
+        case 'csv':
+            for sheet in sheet_name:
+                if dtype is None:
+                    df = pd.read_csv(file, sheet_name=sheet, dtype=str)
+                else:
+                    df = pd.read_csv(file, sheet_name=sheet, dtype=dtype)
+                dfs.append(df)
+        case _:
+            raise NotImplementedError(f"Módulo de leitura para {file_type} não implementado.")
+    # Retorno
+    if len(dfs) > 1:
+        return dfs
+    return dfs[0]

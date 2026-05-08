@@ -6,6 +6,7 @@
         <div id="ValidacaoFeriasForm">
             <input type="hidden" name="regional_id" value="{{ regional_id }}">
             <input type="hidden" name="regional" value="{{ regional }}">
+            <input type="hidden" name="ano" value="{{ ano }}">
             <div class="d-flex justify-content-center">
                 <h1 class="fs-3 fw-bold mb-4">Consultar Solicitação de Férias</h1>
             </div>
@@ -86,7 +87,7 @@
                                         <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.tipo_de_ocorrencia }}</b></td>
                                         <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_inicio }}</b></td>
                                         <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_termino }}</b></td>
-                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_invalidacao }}</b></td>
+                                        <td class="align-middle justify-content-center text-primary-emphasis"><b>{{ a.data_invalidacao }}</b></td>                                      
                                     </tr>
                                 {% endfor %}
                             {% else %}
@@ -128,11 +129,11 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label mb-1"><b>Pré Análise: </b></label>
+                            <label class="form-label mb-1"><b>Tem direito a: </b></label>
                             {% if dados.vinculo.pre_analise == True %}
-                                <span class="badge bg-success fw-semibold ">Tem direito</span>
+                                <span class="badge bg-success fw-semibold ">Férias Coletivas</span>
                             {% else %}
-                                <span class="badge bg-danger fw-semibold">Não tem direito</span>
+                                <span class="badge bg-danger fw-semibold">Carta de Férias</span>
                             {% endif %}
                             {% if dados.vinculo.gozo_antecipado == True %}
                                 <span class="badge bg-primary fw-semibold">Gozo sem recebimento</span>
@@ -171,7 +172,7 @@
                             <span class="fw-semibold">Deseja reabrir o pedido para análise novamente?</span>
                         </div>
                         <div class="d-flex justify-content-center gap-3">
-                            <button type="submit" name="action" value="aprovar" class="btn btn-warning px-4" id="btnSim">Sim</button>
+                            <button type="submit" name="action" value="aprovar" class="btn btn-warning px-4" id="btnReanalise">Sim</button>
                         </div>
                     {% endif %}
                 </div>

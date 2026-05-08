@@ -1,0 +1,315 @@
+<script>
+  (function() {
+      const form = document.getElementById('form-busca-cpf');
+      const inputCpf = document.getElementById('input-cpf');
+      const blocoVinculo = document.getElementById('bloco-vinculo');
+      const selectVinculo = document.getElementById('select-vinculo');
+      const btnLimpar = document.getElementById('btn-limpar');
+      const btnRelatorio = document.getElementById('btn-relatorio');
+      const nomeServidorEl = document.getElementById('nome-servidor');
+      const blocoDetalhesServidor = document.getElementById('bloco-detalhes-servidor');
+      const detalheServidorCpf = document.getElementById('detalhe-servidor-cpf');
+      const detalheServidorIdade = document.getElementById('detalhe-servidor-idade');
+      const detalheServidorSexo = document.getElementById('detalhe-servidor-sexo');
+      const detalheVinculoCargo = document.getElementById('detalhe-vinculo-cargo');
+      const detalheVinculoLotacao = document.getElementById('detalhe-vinculo-lotacao');
+      const detalheVinculoCre = document.getElementById('detalhe-vinculo-cre');
+      const detalheVinculoTempoServico = document.getElementById('detalhe-vinculo-tempo-servico');
+      const detalheVinculoDataInicio = document.getElementById('detalhe-vinculo-data-inicio');
+      const detalheFuncao = document.getElementById('detalhe-funcao');
+      const detalheFuncaoDataInicio = document.getElementById('detalhe-funcao-data-inicio');
+      const detalheFuncaoTempo = document.getElementById('detalhe-funcao-tempo');
+      let servidorSelecionado = {};
+      let vinculosDoServidor = [];
+
+      if (!form || !inputCpf || !selectVinculo || !blocoVinculo || !btnLimpar || !btnRelatorio) {
+          return;
+      }
+
+      function formatarCpfComMascara(valor) {
+          const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+          if (digitos.length <= 3) return digitos;
+          if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+          if (digitos.length <= 9) return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+          return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+      }
+
+      function cpfCompleto(valor) {
+          return /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(String(valor || '').trim());
+      }
+
+      inputCpf.addEventListener('input', function() {
+          inputCpf.value = formatarCpfComMascara(inputCpf.value);
+      });
+
+      function preencherDatasPorVinculoSelecionado() {
+          const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+          if (!selectedOption) return;
+
+          const dataInicioVinculo = selectedOption.getAttribute('data-data-inicio') || '';
+          const hoje = new Date();
+          const dataHojeBr = window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(hoje);
+          const dataFim = dataHojeBr || '';
+
+          if (dataInicioVinculo) {
+              window.relatorioOcorrenciasDatas?.preencherDatas?.(dataInicioVinculo, dataFim);
+          } else {
+              window.relatorioOcorrenciasDatas?.preencherDatas?.('', dataFim);
+          }
+      }
+
+      function formatarTexto(valor) {
+          if (valor === null || valor === undefined) return '-';
+          const texto = String(valor).trim();
+          return texto || '-';
+      }
+
+      function formatarSexo(valor) {
+          const sexo = String(valor || '').trim().toUpperCase();
+          if (sexo === 'M') return 'Masculino';
+          if (sexo === 'F') return 'Feminino';
+          return formatarTexto(valor);
+      }
+
+      function formatarDataIsoParaBr(valor) {
+          if (!valor) return '-';
+          const local = parseDataIsoLocal(valor);
+          if (!local) return '-';
+          const formatada = window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(local);
+          return formatarTexto(formatada);
+      }
+
+      /** Parse YYYY-MM-DD como data local (evita deslocamento UTC). */
+      function parseDataIsoLocal(valor) {
+          const s = String(valor || '').trim().slice(0, 10);
+          const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+          if (!m) return null;
+          const y = Number(m[1]);
+          const mo = Number(m[2]) - 1;
+          const d = Number(m[3]);
+          return new Date(y, mo, d);
+      }
+
+      function dataLocalHoje() {
+          const n = new Date();
+          return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+      }
+
+      /**
+       * Espelha a lógica de _anos_e_meses do SGDP (até a data de referência, default hoje).
+       */
+      function anosEMesesEntre(inicioLocal, fimLocal) {
+          if (!inicioLocal || !fimLocal || fimLocal < inicioLocal) return '-';
+          let anos = fimLocal.getFullYear() - inicioLocal.getFullYear();
+          let meses = fimLocal.getMonth() - inicioLocal.getMonth();
+          if (fimLocal.getDate() < inicioLocal.getDate()) {
+              meses -= 1;
+          }
+          if (meses < 0) {
+              anos -= 1;
+              meses += 12;
+          }
+          return anos + ' anos e ' + meses + ' meses';
+      }
+
+      function tempoServicoVinculoAteHoje(dataInicioIso) {
+          const inicio = parseDataIsoLocal(dataInicioIso);
+          if (!inicio) return '-';
+          return anosEMesesEntre(inicio, dataLocalHoje());
+      }
+
+      function tempoNaFuncaoAteHoje(dataInicioFuncaoIso) {
+          const inicio = parseDataIsoLocal(dataInicioFuncaoIso);
+          if (!inicio) return '-';
+          return anosEMesesEntre(inicio, dataLocalHoje());
+      }
+
+      function sincronizarRelatorioOcorrenciasVinculo() {
+          window.relatorioOcorrenciasVinculo = { tipo_grupo_cargo: null };
+      }
+
+      function limparDetalhesServidor() {
+          sincronizarRelatorioOcorrenciasVinculo();
+          if (blocoDetalhesServidor) {
+              blocoDetalhesServidor.classList.add('d-none');
+          }
+          if (detalheServidorCpf) detalheServidorCpf.textContent = '-';
+          if (detalheServidorIdade) detalheServidorIdade.textContent = '-';
+          if (detalheServidorSexo) detalheServidorSexo.textContent = '-';
+          if (detalheVinculoCargo) detalheVinculoCargo.textContent = '-';
+          if (detalheVinculoLotacao) detalheVinculoLotacao.textContent = '-';
+          if (detalheVinculoCre) detalheVinculoCre.textContent = '-';
+          if (detalheVinculoTempoServico) detalheVinculoTempoServico.textContent = '-';
+          if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = '-';
+          if (detalheFuncao) detalheFuncao.textContent = '-';
+          if (detalheFuncaoDataInicio) detalheFuncaoDataInicio.textContent = '-';
+          if (detalheFuncaoTempo) detalheFuncaoTempo.textContent = '-';
+      }
+
+      function atualizarDetalhesDoVinculoSelecionado() {
+          if (!blocoDetalhesServidor) return;
+
+          const selectedOption = selectVinculo.options[selectVinculo.selectedIndex];
+          const vinculoIdSelecionado = selectedOption ? selectedOption.getAttribute('data-vinculo-id') : null;
+
+          if (!vinculoIdSelecionado || !Array.isArray(vinculosDoServidor) || !vinculosDoServidor.length) {
+              limparDetalhesServidor();
+              return;
+          }
+
+          const vinculoSelecionado = vinculosDoServidor.find(function(vinculo) {
+              return String(vinculo?.vinculo_id) === String(vinculoIdSelecionado);
+          });
+
+          if (!vinculoSelecionado) {
+              limparDetalhesServidor();
+              return;
+          }
+
+          if (detalheServidorCpf) detalheServidorCpf.textContent = formatarTexto(servidorSelecionado?.cpf);
+          if (detalheServidorIdade) detalheServidorIdade.textContent = formatarTexto(servidorSelecionado?.idade);
+          if (detalheServidorSexo) detalheServidorSexo.textContent = formatarSexo(servidorSelecionado?.sexo);
+          if (detalheVinculoCargo) detalheVinculoCargo.textContent = formatarTexto(vinculoSelecionado?.nome_cargo);
+          if (detalheVinculoLotacao) detalheVinculoLotacao.textContent = formatarTexto(vinculoSelecionado?.lotacao);
+          if (detalheVinculoCre) detalheVinculoCre.textContent = formatarTexto(vinculoSelecionado?.cre);
+          if (detalheVinculoTempoServico) {
+              detalheVinculoTempoServico.textContent = tempoServicoVinculoAteHoje(vinculoSelecionado?.data_inicio);
+          }
+          if (detalheVinculoDataInicio) detalheVinculoDataInicio.textContent = formatarDataIsoParaBr(vinculoSelecionado?.data_inicio);
+          if (detalheFuncao) detalheFuncao.textContent = formatarTexto(vinculoSelecionado?.funcao);
+          if (detalheFuncaoDataInicio) {
+              detalheFuncaoDataInicio.textContent = formatarDataIsoParaBr(vinculoSelecionado?.data_inicio_funcao);
+          }
+          if (detalheFuncaoTempo) {
+              detalheFuncaoTempo.textContent = tempoNaFuncaoAteHoje(vinculoSelecionado?.data_inicio_funcao);
+          }
+
+          window.relatorioOcorrenciasVinculo = {
+              tipo_grupo_cargo: vinculoSelecionado?.tipo_grupo_cargo ?? null,
+          };
+
+          blocoDetalhesServidor.classList.remove('d-none');
+      }
+
+      selectVinculo.addEventListener('change', function() {
+          preencherDatasPorVinculoSelecionado();
+          atualizarDetalhesDoVinculoSelecionado();
+      });
+
+      form.addEventListener('submit', function(event) {
+          event.preventDefault();
+
+          const cpf = (inputCpf.value || '').trim();
+          if (!cpf) {
+              alert('Informe um CPF.');
+              return;
+          }
+          if (!cpfCompleto(cpf)) {
+              alert('Informe um CPF completo no formato 000.000.000-00.');
+              return;
+          }
+
+          blocoVinculo.style.display = 'none';
+
+          selectVinculo.innerHTML = '';
+          const placeholderOption = document.createElement('option');
+          placeholderOption.value = '';
+          placeholderOption.textContent = 'Carregando vínculos...';
+          selectVinculo.appendChild(placeholderOption);
+
+          nomeServidorEl.textContent = '';
+          servidorSelecionado = {};
+          vinculosDoServidor = [];
+          limparDetalhesServidor();
+
+          fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ cpf: cpf })
+          })
+          .then(response => response.json().then(data => ({ ok: response.ok, data })))
+          .then(({ ok, data }) => {
+              if (!ok || data.status !== 'success') {
+                  const msg = (data && data.message) ? data.message : 'Erro ao buscar dados do servidor(a).';
+                  alert(msg);
+                  servidorSelecionado = {};
+                  vinculosDoServidor = [];
+                  limparDetalhesServidor();
+                  return;
+              }
+
+              const vinculos = data.vinculos || [];
+              const dadosServidor = (data.dados_do_servidor && typeof data.dados_do_servidor === 'object' && !Array.isArray(data.dados_do_servidor))
+                  ? data.dados_do_servidor
+                  : {};
+              servidorSelecionado = dadosServidor;
+              vinculosDoServidor = Array.isArray(vinculos) ? vinculos : [];
+              const nomeServidor = dadosServidor.nome || data.nome_servidor_local || '';
+              nomeServidorEl.textContent = nomeServidor ? ('Servidor(a): ' + nomeServidor) : '';
+
+              selectVinculo.innerHTML = '';
+
+              if (!vinculos.length) {
+                  const opt = document.createElement('option');
+                  opt.value = '';
+                  opt.textContent = 'Nenhum vínculo encontrado.';
+                  selectVinculo.appendChild(opt);
+                  blocoVinculo.style.display = 'block';
+                  limparDetalhesServidor();
+                  return;
+              }
+
+              vinculos.forEach(function(v, index) {
+                  const opt = document.createElement('option');
+
+                  const dtIniV = parseDataIsoLocal(v.data_inicio);
+                  const dataInicio = dtIniV
+                      ? window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(dtIniV)
+                      : '';
+                  const cargoDesc = v.nome_cargo;
+                  const numeroVinculo = v.vinculo_num;
+                  const vinculoId = v.vinculo_id;
+
+                  opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+                  opt.value = numeroVinculo;
+                  opt.setAttribute('data-data-inicio', dataInicio || '');
+                  opt.setAttribute('data-vinculo-id', vinculoId || '');
+
+                  if (index === 0) {
+                      opt.selected = true;
+                  }
+
+                  selectVinculo.appendChild(opt);
+              });
+
+              blocoVinculo.style.display = 'block';
+              preencherDatasPorVinculoSelecionado();
+              atualizarDetalhesDoVinculoSelecionado();
+          })
+          .catch(function() {
+              alert('Erro ao buscar vínculos.');
+              servidorSelecionado = {};
+              vinculosDoServidor = [];
+              limparDetalhesServidor();
+          });
+
+      });
+
+      btnLimpar.addEventListener('click', function () {
+          inputCpf.value = '';
+          window.relatorioOcorrenciasDatas?.limparValidacaoDatas?.();
+          nomeServidorEl.textContent = '';
+          servidorSelecionado = {};
+          vinculosDoServidor = [];
+          limparDetalhesServidor();
+          selectVinculo.innerHTML = '';
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Digite o CPF e clique em Procurar';
+          selectVinculo.appendChild(opt);
+          blocoVinculo.style.display = 'none';
+      });
+  })();
+</script>

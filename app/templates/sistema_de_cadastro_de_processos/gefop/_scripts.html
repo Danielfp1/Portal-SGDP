@@ -1,0 +1,298 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // LÓGICA INTELIGENTE PARA OS CHECKBOXES DE STATUS
+    document.querySelectorAll('.status-filtro-cb').forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (this.value === 'todos' && this.checked) {
+                document.querySelectorAll('.status-filtro-cb:not([value="todos"])').forEach(other => other.checked = false);
+            } else if (this.checked) {
+                document.getElementById('statusTodos').checked = false;
+            }
+        });
+    });
+
+    // ========================================================================
+    // AUTO-FILTER WHEN DROPDOWN CLOSES
+    // ========================================================================
+    const dropdownStatusBtn = document.getElementById('dropdownStatus');
+    if (dropdownStatusBtn) {
+        // 'hidden.bs.dropdown' is a native Bootstrap event that fires when the menu finishes closing
+        dropdownStatusBtn.addEventListener('hidden.bs.dropdown', function () {
+            // Automatically clicks the hidden/visible search button to submit the form
+            const btnFiltrar = document.getElementById('btnFiltrarTabela');
+            if (btnFiltrar) {
+                // Optional: If you have a loading spinner function, you can call it here
+                // travarPagina(); 
+                btnFiltrar.click();
+            }
+        });
+    }
+    // ========================================================================
+
+    // Função genérica para chamadas individuais
+    async function executarAcaoIndividual(botao, rota, acaoNome) {
+        const processo = botao.getAttribute('numero-processo');
+        const cpf = botao.getAttribute('data-cpf');
+        const dataPublicacao = botao.getAttribute('data-publicacao');
+        
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            botao.disabled = true;
+
+            if (!await getCredentials('Expresso')) {
+                destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    processo: processo,
+                    cpf: cpf,
+                    data_publicacao: dataPublicacao
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Sucesso', data.message);
+                botao.classList.replace('btn-primary', 'btn-success');
+                botao.classList.replace('btn-info', 'btn-success');
+                botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+                setTimeout(() => window.location.reload(), 1500);
+            } else {
+                modalAviso(data.status, 'Aviso', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação ao ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // Função genérica para chamadas em lote
+    async function executarAcaoLote(botao, rota, acaoNome) {
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+        const query = document.getElementById('inputFiltroTabela').value;
+        
+        // CAPTURA MÚLTIPLOS STATUS SELECIONADOS
+        const statusCheckboxes = document.querySelectorAll('.status-filtro-cb:checked');
+        let statusList = Array.from(statusCheckboxes).map(cb => cb.value);
+        if (statusList.length === 0) statusList = ['todos'];
+
+        const iconeOriginal = botao.innerHTML;
+
+        try {
+            travarPagina();
+            botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Executando...';
+            botao.disabled = true;
+
+            if (!await getCredentials('Expresso')) {
+                destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return;
+            }
+
+            const response = await fetch(rota, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ mes, ano, query, status: statusList })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                modalAviso('success', 'Lote Concluído', data.message);
+                setTimeout(() => window.location.reload(), 2500);
+            } else {
+                modalAviso(data.status, 'Atenção', data.message);
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', `Erro de comunicação no lote de ${acaoNome}.`);
+            botao.innerHTML = iconeOriginal;
+            botao.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    }
+
+    // ==========================================
+    // SCRIPT DO POPUP DE ALERTA (SEMPRE MOSTRA SE HOUVER NOVOS)
+    // ==========================================
+    const temProcessoNovo = "{{ tem_processo_novo }}" === "True";
+    const mesAtual = "{{ mes }}"; 
+    const anoAtual = "{{ ano }}"; 
+    
+    const processosNovosStr = '{{ processos_novos | tojson | safe }}';
+    let processosNovos = [];
+    try {
+        processosNovos = JSON.parse(processosNovosStr);
+    } catch(e) { 
+        console.error("Erro ao ler processos novos", e); 
+    }
+
+    if (temProcessoNovo && processosNovos.length > 0) {
+        const mesFormatado = mesAtual.toString().padStart(2, '0');
+        
+        let listaHtml = '<ul class="text-start mt-3 mb-0" style="max-height: 120px; overflow-y: auto; background: #f8f9fa; padding: 10px 10px 10px 30px; border-radius: 5px; border: 1px solid #dee2e6;">';
+        processosNovos.forEach(proc => {
+            listaHtml += `<li class="text-primary fw-bold" style="font-size: 0.9rem;">${proc}</li>`;
+        });
+        listaHtml += '</ul>';
+
+        const mensagemHtml = `Há <b>${processosNovos.length}</b> processo(s) novo(s) pendente(s) de ciência nesta referência (<b>${mesFormatado}/${anoAtual}</b>):<br>${listaHtml}<br>Clique no ícone de olho (<i class="bi bi-eye-fill text-info"></i>) na tabela para confirmar a ciência.`;
+        
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'info',
+                title: 'Novos Processos!',
+                html: mensagemHtml,
+                confirmButtonColor: '#0d6efd',
+                confirmButtonText: 'Entendido'
+            });
+        } else {
+            alert(`ATENÇÃO: Há ${processosNovos.length} processo(s) novo(s) pendente(s) de ciência.\n\nClique no ícone de olho na tabela para confirmar a ciência.`);
+        }
+    }
+
+    // ==========================================
+    // SCRIPT PARA MARCAR CIÊNCIA EM TODOS OS NOVOS (GEFOP)
+    // ==========================================
+    const btnCienciaTodos = document.getElementById('btnCienciaTodos');
+    if (btnCienciaTodos) {
+        btnCienciaTodos.addEventListener('click', async function() {
+            if (!confirm("Deseja dar ciência em TODOS os processos novos desta referência de uma só vez?")) {
+                return;
+            }
+            
+            const mes = document.getElementById('selectMes').value;
+            const ano = document.getElementById('inputAno').value;
+            
+            const iconeOriginal = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+            this.disabled = true;
+            
+            try {
+                const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_todos_novos_gefop') }}", {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ mes: mes, ano: ano })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    alert(data.message);
+                    window.location.reload();
+                } else {
+                    alert("Erro ao registrar ciência: " + data.message);
+                    this.innerHTML = iconeOriginal;
+                    this.disabled = false;
+                }
+            } catch (error) {
+                console.error("Erro na requisição:", error);
+                alert("Erro de comunicação com o servidor.");
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        });
+    }
+});
+
+// ==========================================
+// SCRIPT PARA MARCAR CIÊNCIA DO PROCESSO NOVO (INDIVIDUAL)
+// ==========================================
+async function marcarCienciaProcessoNovo(supId) {
+    try {
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.marcar_ciencia_processo_novo') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ superintendente_id: supId })
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            window.location.reload();
+        } else {
+            alert("Erro ao registrar ciência: " + data.message);
+        }
+    } catch (error) {
+        console.error("Erro na requisição:", error);
+        alert("Erro de comunicação com o servidor.");
+    }
+}
+
+// ==========================================
+// SCRIPT PARA VERIFICAR STATUS DA TAREFA
+// ==========================================
+async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, tipoStatus) {
+    const iconeOriginal = botao.innerHTML;
+    const classeOriginal = botao.className;
+
+    try {
+        botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+        botao.disabled = true;
+
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.verificar_status_tarefa_gefop') }}", {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                processo: processo,
+                cpf: cpf,
+                superintendente_id: superintendenteId,
+                tipo_status: tipoStatus
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.status === 'success') {
+            modalAviso('success', 'Status Atualizado', data.message);
+            botao.className = 'btn btn-sm btn-success py-0 shadow-sm';
+            botao.innerHTML = '<i class="bi bi-check-lg"></i>';
+            botao.disabled = true;
+            setTimeout(() => window.location.reload(), 1500);
+        } else {
+            modalAviso(data.status, 'Aviso', data.message);
+            botao.innerHTML = iconeOriginal;
+            botao.className = classeOriginal;
+            botao.disabled = false;
+        }
+    } catch (error) {
+        console.error('Erro ao verificar status:', error);
+        modalAviso('error', 'Erro', 'Erro de comunicação ao verificar status da tarefa.');
+        botao.innerHTML = iconeOriginal;
+        botao.className = classeOriginal;
+        botao.disabled = false;
+    }
+}
+</script>

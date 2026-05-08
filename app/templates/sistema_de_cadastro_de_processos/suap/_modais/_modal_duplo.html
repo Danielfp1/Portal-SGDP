@@ -1,0 +1,62 @@
+<div class="modal fade" id="modalLoginDuplo" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="overflow: hidden;">
+            <div class="row g-0">
+                
+                <!-- LADO ESQUERDO: DESIGN SEI (Branco) -->
+                <div class="col-md-6 d-flex flex-column p-4 bg-white" style="min-height: 509px;">
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                    
+                    <img src="{{ url_for('static', filename='base/template/_modais/_modal_sei/logosei.png' )}}" 
+                         alt="Logo SEI" class="align-self-center my-4" style="height: 90px; width: 130px;">
+
+                    <div class="px-4">
+                        <div class="mb-3 d-flex shadow-sm">
+                            <img src="{{ url_for('static', filename='base/template/_modais/_modal_sei/usuario.svg' )}}" 
+                                 class="bg-secondary-subtle p-2 rounded-start-1" alt="User">
+                            <input type="text" class="form-control rounded-0 rounded-end-1" id="duploSEIUsuario" placeholder="Usuário SEI">
+                        </div>
+                        
+                        <div class="mb-3 d-flex shadow-sm">
+                            <img src="{{ url_for('static', filename='base/template/_modais/_modal_sei/cadeado.svg' )}}" 
+                                 class="bg-secondary-subtle p-2 rounded-start-1" alt="Pass">
+                            <input type="password" class="form-control rounded-0 rounded-end-1" id="duploSEISenha" placeholder="Senha SEI">
+                        </div>
+
+                        <div class="mb-3 d-flex opacity-75">
+                            <img src="{{ url_for('static', filename='base/template/_modais/_modal_sei/orgao.svg' )}}" 
+                                 class="bg-secondary-subtle p-2 rounded-start-1" alt="Org">
+                            <input type="text" class="form-control rounded-0 rounded-end-1" value="SEDUC" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LADO DIREITO: DESIGN EXPRESSO (Verde) -->
+                <div class="col-md-6 d-flex flex-column p-4 bg-custom-green-4 text-white" style="min-height: 509px;">
+                    
+                    <img src="{{ url_for('static', filename='base/template/_modais/_modal_expresso/logo-expresso.png' )}}" 
+                         alt="Logo Expresso" class="align-self-center my-4" style="height: 55px; width: 165px;">
+
+                    <div class="px-4 mt-2">
+                        <div class="mb-3">
+                            <label class="form-label fs-6 fw-bold">Usuário Expresso:</label>
+                            <input type="text" class="form-control border-0 shadow-sm" id="duploExpressoUsuario" placeholder="Usuário Expresso">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fs-6 fw-bold">Senha Expresso:</label>
+                            <input type="password" class="form-control border-0 shadow-sm" id="duploExpressoSenha" placeholder="******">
+                        </div>
+
+                        <button type="button" class="btn w-100 py-3 bg-custom-green-5 text-white fw-bold shadow" 
+                                onclick="salvarCredenciaisDuplas()">
+                            ACESSAR SISTEMAS
+                        </button>
+                    </div>
+                    
+                    <p class="text-center mt-auto mb-2 small opacity-75">Portal SGDP - Automação Integrada</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

@@ -6,4 +6,18 @@
             document.getElementById('btnNao').disabled = true;
         }
     })
+    
+    const btnNao = document.getElementById('btnNao');
+    const btnSim = document.getElementById('btnSim');
+    btnNao.addEventListener('click', function(e) {
+        if (!confirm("Você deseja NEGAR férias coletivas?")) {
+            e.preventDefault();
+        }
+    });
+
+    btnSim.addEventListener('click', function(e) {
+        if (!confirm("Você deseja APROVAR férias coletivas?")) {
+            e.preventDefault();
+        }
+    });
 </script>

@@ -52,3 +52,14 @@ def disciplina_graduacao():
 
     # Renderiza a página
     return render_template("painel_sgdp/disciplina_graduacao/disciplina_graduacao.html", nivel_acesso=nivel_acesso)
+
+@painel_sgdp_blueprint.route("/organograma")
+@login_requerido()
+@acesso_requerido(sistema="Painel SGDP", descricao_nivel_minimo="Usuário")
+def organograma():
+    # Busca o nível de acesso do usuário para esse sistema
+    nivel_acesso = get_nivel_acesso_usuario("")
+
+    # Renderiza a página
+    return render_template("painel_sgdp/organograma/organograma.html", nivel_acesso=nivel_acesso)
+

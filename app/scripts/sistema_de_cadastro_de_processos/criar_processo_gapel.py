@@ -55,8 +55,8 @@ BASE_URL = "https://sgdp.educacao.go.gov.br/api/sei_api"
 # IDs Fixos
 ID_UNIDADE = "16079"        # Unidade onde o processo é criado
 ID_UNIDADE_BLOCO = "16079"
-ID_BLOCO = "1797116"         # ID do Bloco de Assinatura
-ID_SERIE_DOC = "290"        # ID do Tipo de Documento (Despacho)
+ID_BLOCO = "1804554"         # ID do Bloco de Assinatura
+ID_SERIE_DOC = "290"        # ID do Tipo de Documento (Ofício)
 
 # ==================================================================================================================================================================
 # Funções Auxiliares
@@ -86,10 +86,14 @@ def carregar_dados_excel(caminho):
         
         # Filtra linhas válidas (1 a 1161)
         # IMPORTANTE: Mantemos o índice original para poder salvar de volta corretamente
+        # df_filtrado = df[
+        #     (df['ITEM_NUM'].notna()) & 
+        #     (df['ITEM_NUM'] >= 1001) & 
+        #     (df['ITEM_NUM'] <= 1156)
+        # ].copy()
+        
         df_filtrado = df[
-            (df['ITEM_NUM'].notna()) & 
-            (df['ITEM_NUM'] >= 1001) & 
-            (df['ITEM_NUM'] <= 1156)
+            (df['ITEM_NUM'].notna())
         ].copy()
         
         logging.info(f"Arquivo carregado. {len(df_filtrado)} registros válidos para processamento.")
