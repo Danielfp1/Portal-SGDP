@@ -5,7 +5,7 @@
 # Imports de terceiros
 from io import BytesIO
 
-from flask import Blueprint, Response, jsonify, render_template, request, send_file
+from flask import Blueprint, jsonify, render_template, request, send_file, url_for
 
 # Imports locais
 from app.utils.acessos_utils import acesso_requerido, login_requerido
@@ -13,6 +13,7 @@ from app.services.sistema_de_licenca_premio.sistema_de_licenca_premio import (
     buscar_dados_do_servidor_service,
     gerar_ficha_de_analise_pdf_bytes,
     gerar_preview_pdf_local_bytes,
+    listar_processos_atribuicao_service,
 )
 
 ################################################################################################################################################################################################
@@ -60,6 +61,34 @@ def ficha_de_analise_page():
 def calculo():
     """Página de cálculo da licença prêmio (busca de vínculos por CPF)."""
     return render_template("sistema_de_licenca_premio/home/calculo.html")
+
+
+@sistema_de_licenca_premio_blueprint.route("/atribuir_processo", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def atribuir_processo():
+    """Listagem paginada de processos SEI para criação de despacho."""
+    return render_template(
+        "sistema_de_licenca_premio/home/atribuir_processo.html",
+        url_listar=url_for("sistema_de_licenca_premio.atribuir_processo_listar"),
+    )
+
+
+@sistema_de_licenca_premio_blueprint.route("/atribuir_processo/listar", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Licença Prêmio", descricao_nivel_minimo="Usuário")
+def atribuir_processo_listar():
+    """Proxy que encaminha a listagem paginada de processos SEI para a API SGDP."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        resultado = listar_processos_atribuicao_service(
+            page=payload.get("page") or 1,
+            per_page=payload.get("per_page") or 10,
+        )
+        status_code = 200 if resultado.get("status") == "success" else 500
+        return jsonify(resultado), status_code
+    except Exception as error:
+        return jsonify({"status": "error", "message": str(error)}), 500
 
 
 @sistema_de_licenca_premio_blueprint.route("/preview_pdf_local/arquivo", methods=["GET"])

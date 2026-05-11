@@ -20,3 +20,14 @@ def formatar_data_br(valor: object) -> str:
         return f"{raw[8:10]}/{raw[5:7]}/{raw[0:4]}"
 
     return raw
+
+
+def mascarar_cpf_sigla(valor: object) -> str:
+    """Formata apenas dígitos da Sigla (CPF no SEI) como 000.000.000-00, com zeros à esquerda."""
+    digits = "".join(c for c in str(valor or "") if c.isdigit())
+    if not digits:
+        return ""
+    if len(digits) > 11:
+        digits = digits[-11:]
+    digits = digits.zfill(11)
+    return f"{digits[0:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:11]}"

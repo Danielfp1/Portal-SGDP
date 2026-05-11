@@ -22,6 +22,7 @@ from selenium.common.exceptions import StaleElementReferenceException, ElementCl
 from app.config.requests import requests_session
 from app.routes.sistema_de_licenca_premio.mocks.preview_pdf_ficha_de_analise import mock
 from app.services.sistema_de_licenca_premio.pdf_builder import build_ficha_de_analise_pdf
+from app.services.sistema_de_licenca_premio.utils import mascarar_cpf_sigla
 
 
 ################################################################################################################################################################################################
@@ -34,6 +35,42 @@ def gerar_preview_pdf_local_bytes(tamanho: str) -> bytes:
     tamanho = (tamanho or "m").strip().lower()
     preview_data = mock.get(tamanho, mock["m"])
     return build_ficha_de_analise_pdf(preview_data)
+
+
+def listar_processos_atribuicao_service(page: int = 1, per_page: int = 10) -> Dict[str, Any]:
+    """
+    Encaminha a chamada para a API SGDP (BFF) e retorna a lista paginada de
+    processos SEI da unidade SEDUC/SUPLIC-12479 para a página "Atribuir Processo".
+
+    Args:
+        page: número da página (1-indexed).
+        per_page: quantidade de itens por página.
+
+    Returns:
+        Dict no formato esperado pelo JS do template:
+        {
+            "status": "success",
+            "page": N,
+            "total": N,
+            "rows": [{ "data_autuacao", "data_envio", "assunto", "processo", "interessados", "cpf" }, ...]
+        }
+    """
+    try:
+        page = max(int(page or 1), 1)
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        per_page = max(int(per_page or 10), 1)
+    except (TypeError, ValueError):
+        per_page = 10
+
+    response = requests_session.post(
+        f"{os.getenv('API_BASE_URL')}/api/sistema_de_licenca_premio/listar_processos_atribuicao",
+        json={"page": page, "per_page": per_page},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json() or {}
 
 def buscar_dados_do_servidor_service(vinculo_id: int | str) -> Dict[str, Any]:
     """
