@@ -130,6 +130,17 @@ def check_diario_date(driver, process_number):
                 
                 diario_found = True
                 break
+            elif element.text.startswith("ANEXO Diário Ofício"):
+                driver.execute_script("arguments[0].scrollIntoView(true);", element)
+                time.sleep(1)
+                try:
+                    element.click()
+                except Exception as e:
+                    logging.warning(f"Regular click failed: {str(e)}. Trying JavaScript click.")
+                    driver.execute_script("arguments[0].click();", element)
+                
+                diario_found = True
+                break
         
         if not diario_found:
             raise Exception("'Diário Oficial' document not found in tree.")

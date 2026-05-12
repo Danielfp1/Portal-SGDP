@@ -18,7 +18,7 @@ TEXT_AREA_XPATH = '//*[@id="txaEditor_474"]/p/strong'
 def automate_Despacho(cpf_number, process_number, 
                       bloco_assinatura, nome_sgdp, cargo_sgdp, 
                       nome_gevan, cargo_gevan, bloco_interno, 
-                      idUnidade, person_name):
+                      idUnidade, person_name, bloco_despacho):
     """Automates Despacho document creation and verification with retry logic"""
     try:
         cabecalho = f"""
@@ -99,10 +99,19 @@ def automate_Despacho(cpf_number, process_number,
 
             servidor_id = session["servidor"]["id"]
 
-            # Enviar p/ bloco de assinatura
+            # Enviar p/ bloco de assinatura Apostila & Despacho
             payload_bloco_assinatura = {
                 "IdUnidade": idUnidade,
                 "IdBloco": bloco_assinatura,
+                "ProtocoloDocumento": evento
+            }
+
+            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_assinatura)
+
+            # Enviar p/ bloco de assinatura Despacho
+            payload_bloco_assinatura = {
+                "IdUnidade": idUnidade,
+                "IdBloco": bloco_despacho,
                 "ProtocoloDocumento": evento
             }
 

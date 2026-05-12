@@ -220,13 +220,13 @@ def automate_Apostila(titulo_portaria, evento_portaria, process_number,
 
             servidor_id = session["servidor"]["id"]
 
-            payload_bloco = {
+            payload_bloco_sgdp = {
                 "IdUnidade": idUnidade,
                 "IdBloco": bloco_assinatura,
                 "ProtocoloDocumento": evento
             }
 
-            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco)
+            response = requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/incluir_documento_bloco", json=payload_bloco_sgdp)
 
             response = requests_session.post(
                 f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/atualizar_log_processo",

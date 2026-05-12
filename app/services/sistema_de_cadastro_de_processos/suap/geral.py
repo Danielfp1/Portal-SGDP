@@ -13,7 +13,7 @@ from app.config.requests import requests_session
 combined_pdf_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp\ficha_financeira_combined.pdf"
 idUnidade = "6631"
 
-def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
+def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None):
 
     nome_sgdp = assinaturas.get('sgdp', {}).get('nome')
     cargo_sgdp = assinaturas.get('sgdp', {}).get('cargo')
@@ -21,6 +21,7 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
     cargo_gevan = assinaturas.get('gevan', {}).get('cargo')
     bloco_interno = assinaturas.get('blocos', {}).get('interno')
     bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura')
+    bloco_despacho = assinaturas.get('blocos', {}).get('despacho')
 
     # Dicionário de controle para o Front-end
     steps = {
@@ -50,25 +51,6 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             driver_proprio = True
 
         current_date = datetime.now().strftime("%d/%m/%Y")
-
-        # 1. CONSULTA RHNET (Expresso)
-        person_name, vinculo_number, year, cargo, temp_dir_path = automate_RHnet(
-            cpf_number=cpf,
-            vinculo=vinculo,
-            driver=driver
-        )
-        if not all([person_name, vinculo_number, year, cargo, temp_dir_path]):
-            steps["rhnet"] = "failed"
-            save_failed_process(process_number)
-            return {'success': False, 'message': 'Falha no RHnet', 'steps': steps}
-        steps["rhnet"] = "success"
-
-        # 2. MERGE PDFS
-        if not merge_pdfs():
-            steps["merge"] = "failed"
-            save_failed_process(process_number)
-            raise Exception("Falha ao unir PDFs da Ficha Financeira.")
-        steps["merge"] = "success"
         
         # 3. EXTRAÇÃO DE DADOS DO DESPACHO AP (As variáveis que faltavam)
         # Esta função deve navegar até o documento e usar Regex
@@ -79,14 +61,18 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
         steps["extracao_sei"] = "success"
 
+        # drivers, process_numbers = extract_data_from_sei(driver, process_number)
+        # if not all([drivers], [process_numbers]):
+        #     steps
+
         # 4. EDITAL (UPLOAD CAPA e LISTA)
-        year_to_find = determine_year_range(year)
+        year_to_find = determine_year_range(ano_vinculo)
         if year_to_find:
             process_xpath = f"//span[text()='{process_number}']/ancestor::a"
             edital_success = automate_Edital(
                 driver=driver,
                 year_to_find=year_to_find,
-                cargo_text=cargo,
+                cargo_text=cargo_vinculo,
                 current_date=current_date,
                 process_xpath=process_xpath,
                 process_number=process_number,
@@ -114,6 +100,25 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             save_failed_process(process_number)
             raise Exception("Portaria ou Data do Diário não encontradas.")
 
+        # 1. CONSULTA RHNET (Expresso)
+        person_name, vinculo_number, year, cargo, temp_dir_path = automate_RHnet(
+            cpf_number=cpf,
+            vinculo=vinculo,
+            driver=driver
+        )
+        if not all([person_name, vinculo_number, year, cargo, temp_dir_path]):
+            steps["rhnet"] = "failed"
+            save_failed_process(process_number)
+            return {'success': False, 'message': 'Falha no RHnet', 'steps': steps}
+        steps["rhnet"] = "success"
+
+        # 2. MERGE PDFS
+        if not merge_pdfs():
+            steps["merge"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Falha ao unir PDFs da Ficha Financeira.")
+        steps["merge"] = "success"
+
         # 6. UPLOAD FICHA FINANCEIRA
         if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
             steps["upload_ficha"] = "success"
@@ -136,7 +141,11 @@ def gerar_docs(process_number, cpf, vinculo, assinaturas=None, driver=None):
             raise Exception("Falha na geração da Apostila.")
 
         # 8. Criar DESPACHO FINAL
-        if automate_Despacho(cpf, process_number, bloco_assinatura, nome_sgdp, cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, idUnidade, person_name):
+        if automate_Despacho(
+            cpf, process_number, bloco_assinatura, nome_sgdp, 
+            cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno, 
+            idUnidade, person_name, bloco_despacho
+        ):
             steps["despacho"] = "success"
         else:
             steps["despacho"] = "failed"
