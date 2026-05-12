@@ -27,13 +27,13 @@
     {# ======================================================== #}
     {# Formulário #}
 
-    <form>
+    <form class="d-flex flex-row justify-content-center" style="margin-top: 20px; margin-bottom: 20px;">
         {{ form_calcular_progressao.hidden_tag() }}
 
         <div class="accordion" style="width: 1000px;">
             <div class="accordion-item">
                 <h1 class="accordion-header" id="panelsStayOpen-headingOne">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseOne" aria-expanded="true" aria-controls="panelsStayOpen-collapseOne" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                         Servidor
                     </button>
                 </h1>
@@ -81,7 +81,7 @@
             {#=============== Requisitos Obrigatórios ===============#}
             <div class="accordion-item">
                 <h1 class="accordion-header" id="panelsStayOpen-headingTwo">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="true" aria-controls="panelsStayOpen-collapseTwo" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="true" aria-controls="panelsStayOpen-collapseTwo" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                         Requisitos Obrigatórios
                     </button>
                 </h1>
@@ -240,7 +240,6 @@
                                                         {{
                                                             form_calcular_progressao.requisitos_obrigatorios_section.afastamentos.tipo_afastamento(
                                                                 class="form-select",
-                                                                style="text-align: center;",
                                                                 aria_label="Selecione o tipo de afastamento."
                                                             )
                                                         }}
@@ -381,7 +380,6 @@
                                                         {{
                                                             form_calcular_progressao.requisitos_obrigatorios_section.aperfeicoamentos.tipo_atividade_aperfeicoamento(
                                                                 class="form-select",
-                                                                style="text-align: center;",
                                                                 aria_label="Selecione o tipo da Atividade de Capacitação realizada. Em ordem: 'Educação' ou 'Artes e humanidades' ou 'Ciências sociais, jornalismo e informação' ou 'Negócios, administração e direito' ou 'Ciências naturais, matemática e estatística' ou 'Computação e Tecnologias da Informação e Comunicação (TIC)' ou 'Engenharia, produção e construção' ou 'Agricultura, silvicultura, pesca e veterinária' ou 'Saúde e bem-estar' ou 'Serviços' ou 'Outros Cursos'",
                                                             )
                                                         }}
@@ -407,7 +405,7 @@
             {#=============== Requisitos Aceleradores ===============#}
             <div class="accordion-item">
                 <h1 class="accordion-header" id="panelsStayOpen-headingThree">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseThree" aria-expanded="true" aria-controls="panelsStayOpen-collapseThree" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseThree" aria-expanded="true" aria-controls="panelsStayOpen-collapseThree" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                         Requisitos Aceleradores
                     </button>
                 </h1>
@@ -461,7 +459,6 @@
                                                     {{
                                                         form_calcular_progressao.requisitos_aceleradores_section.titulacoes_academicas.tipo_titulacoes(
                                                             class="form-select",
-                                                            style="text-align: center;",
                                                             aria_label="Selecione o tipo de titulação acadêmica realizada pelo servidor."
                                                         )
                                                     }}
@@ -486,7 +483,7 @@
             {#=============== Assunção de Responsabilidades ===============#}
             <div class="accordion-item">
                 <h1 class="accordion-header" id="panelsStayOpen-headingFour">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFour" aria-expanded="true" aria-controls="panelsStayOpen-collapseFour" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFour" aria-expanded="true" aria-controls="panelsStayOpen-collapseFour" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                         Assunção de Responsabilidades
                     </button>
                 </h1>
@@ -495,7 +492,7 @@
                         {#=============== Pontuação Mensal ===============#}
                         <div class="accordion-item">
                             <h1 class="accordion-header" id="panelsStayOpen-headingFive">
-                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFive" aria-expanded="true" aria-controls="panelsStayOpen-collapseFive" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseFive" aria-expanded="true" aria-controls="panelsStayOpen-collapseFive" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                                     Pontuação Mensal
                                 </button>
                             </h1>
@@ -552,7 +549,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.cargo_comissao.simbolo_cargo_comissao(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -645,7 +641,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.fcs_grats.valor_fcs_grats(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -738,7 +733,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.funcao_designada.selecione_funcao_designada(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -831,7 +825,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_agente.faixa_atuacao_agente(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -924,7 +917,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_conselho.selecione_atuacao_conselho(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -1017,7 +1009,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_mensais.atuacao_prioritaria.selecione_atuacao_prioritaria(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -1067,7 +1058,7 @@
                         {#=============== Pontuação Única ===============#}
                         <div class="accordion-item">
                             <h1 class="accordion-header" id="panelsStayOpen-headingSix">
-                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseSix" aria-expanded="true" aria-controls="panelsStayOpen-collapseSix" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large;">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseSix" aria-expanded="true" aria-controls="panelsStayOpen-collapseSix" style="box-shadow: none; outline: none; background-color: #3b9c20; color: white; font-size: large; height: 57px;">
                                     Pontuação Única
                                 </button>
                             </h1>
@@ -1120,7 +1111,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_issn.faixa_pub_artigos_issn(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -1198,7 +1188,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_livros.faixa_pub_livros(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         <td class="table-custom-border">
@@ -1275,7 +1264,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.pub_artigos_eventos.faixa_pub_artigos_eventos(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -1353,7 +1341,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.registro_patente.faixa_registro_patente(
                                                                     class="form-select",
-                                                                    style="text-align: center;"
                                                                 )
                                                             }}
                                                         </td>
@@ -1431,7 +1418,6 @@
                                                             {{
                                                                 form_calcular_progressao.assuncoes_responsabilidades_section.pontuacoes_unicas.estagio_pos_doutoral.faixa_estagio_pos_doutoral(
                                                                     class="form-select",
-                                                                    style="text-align: center"
                                                                 )
                                                             }}
                                                         </td>
@@ -1471,6 +1457,17 @@
                 </div>
             </div>
         </div>
+        <div class="d-flex flex-column" style="width: 155px; margin-left: 5px;">
+            <div class="d-flex flex-column" style="width: 155px;">
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 57px; margin-top: 1px;" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
+                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 57px; margin-top: 1px;" id="btn-calcular-pontuacao" name="btn-calcular-pontuacao">Calcular Pontos</button>
+                <div class="d-flex flex-row mt-2 justify-content-between" style="margin-right: 5px; margin-left: 5px; margin-top: 4px !important; margin-bottom: 4px !important;">
+                    <label for="pontuacao-total" style="margin-left: 5px; width: 80px;">Pontos<br/>Totais:</label>
+                    <input aria-label="Resultado da pontuação calculada." placeholder="" class="form-control" style="text-align: center; height: 57px; width: 75px;" id="pontuacao-total" name="pontuacao-total" readonly="readonly">
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 2px; height: 57px;" id="btn-gerar-documento" name="btn-gerar-documento">Gerar Documento</button>
+        </div>
     </form>
 
     {# Botão de voltar #}
@@ -1480,7 +1477,7 @@
         <span>Voltar</span>
     </a>
 
-    {#=== script ===#}
+    {# script #}
     {% include 'sistema_de_progressao_promove/calcular_progressao_page/_scripts.html' %}
 
 {% endblock %}

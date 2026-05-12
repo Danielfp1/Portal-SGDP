@@ -1,30 +1,76 @@
+# ========================================================================================
+############################
+#### REQ. OBRIGATÓRIOS #####
+############################
+
+NIVEIS = {"A": 0, "B": 48, "C": 96,"D": 144, "E": 192, "F": 240, "G": 288, "H": 336, "I": 384, "J": 432, "K": 480, "L": 528, "M": 576, "N": 624, "O": 672, "P": 720, "Q": 768, "R": 816, "S": 864}
+
+REQ_OBRIGATORIOS = {
+    "pontos": 48,
+    "intervalo": {
+        # em meses
+        "regular": 18,
+        "aposentadoria_especial": 15,
+        "acumulo": 12
+    },
+    "pontuacao": {
+        "pontuacao_efetivo_exercicio_minima": 2.4,
+        # ==============================================================
+        # Por ciclo semestral
+        "pontuacao_desempenho_atribuicoes_minima": 7,
+        "pontuacao_desempenho_atribuicoes_maxima": 10.7,
+        # ==============================================================
+        "pontuacao_aperfeicoamentos_minima": 5.4,
+        "pontuacao_aperfeicoamentos_maxima": 9,
+    },
+    "aperfeicoamentos": {
+        # Mínima de 60 horas por ciclo de evolução
+        # Máxima de 100 horas por ciclo de evolução
+        # CARGA HORÁRIA MÍNIMA DE 4 (QUATRO) HORAS POR APERFEIÇOAMENTO
+        "ch_aperfeicoamentos_ciclo_minima": 60,
+        "ch_aperfeicoamentos_ciclo_maxima": 100,
+        "ch_aperfeicoamentos_unico_minima": 4
+    }
+}
+
+# ========================================================================================
+
 EFETIVO_EXERCICIO = {
     "diario": 0.0067,
     "mensal": 0.2
 }
 
-# ========================================================================================
-
 DESEMPENHO_ATRIBUICOES = {
     ...
 }
 
-# ========================================================================================
-
-# Mínima de 60 horas por ciclo de evolução
-# Máxima de 100 horas por ciclo de evolução
-APERFEICOAMENTOS = {    # Por hora
-    "pontos": 0.09      # Carga mínima de 4 (quatro) horas
+APERFEICOAMENTOS = {
+    # ========== Pontuação por hora: 0,09 ==========
+    "pontos": 0.09
 }
 
 # ========================================================================================
+############################
+####### TITULAÇÕES #########
+############################
 
 TITULACOES = {
-    ... # To-do
+    "Graduação de nível superior": 6,
+    "Pós-graduação lato sensu – Especialização": 8,
+    "Pós-graduação stricto sensu – Mestrado": 24,
+    "Pós-graduação stricto sensu – Doutorado": 48
 }
 
 # ========================================================================================
+############################
+######## ASSUNÇÕES #########
+############################
 
+############################
+######### MENSAIS ##########
+############################
+
+# TABELA 1 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR EXERCÍCIO EM CARGOS EM COMISSÃO
 CARGO_EM_COMISSAO = {
     # ========== Pontuação Mensal: 0,5 ==========
     "DAI-2": 0.5,
@@ -66,6 +112,7 @@ CARGO_EM_COMISSAO = {
     "DAS-2": 1.0
 }
 
+# TABELA 2 + 3 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR EXERCÍCIO DE FUNÇÃO COMISSIONADA OU PONTUAÇÃO POR EXERCÍCIO DE FUNÇÃO GRATIFICADA
 FCS_GRATS = {
     # ========== Pontuação Mensal: 0,333 ==========
     "até R$ 750,00": 0.333,
@@ -83,11 +130,13 @@ FCS_GRATS = {
     "acima de R$ 2.250,00": 0.5
 }
 
+# TABELA 4 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR EXERCÍCIO DE FUNÇÃO DESIGNADA
 FUNCAO_DESIGNADA = {
     # ========== Pontuação Mensal: 0,333 ==========
     "Houve exercício": 0.333
 }
 
+# TABELA 5 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR ATUAÇÃO COMO AGENTE DE CONTRATAÇÃO, GESTOR OU FISCAL DE CONTRATOS OU CONVÊNIOS
 AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS = {
     # ========== Pontuação Mensal: 0,333 ==========
     "V": 0.333,
@@ -99,4 +148,72 @@ AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS = {
     "II": 0.444,
     # ========== Pontuação Mensal: 0,5 ==========
     "I": 0.5
+}
+
+# TABELA 6 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR ATUAÇÃO EM CONSELHO, COMITÊ, CÂMARA TÉCNICA, COMISSÃO OU GRUPO DE TRABALHO
+CONSELHO_COMITE_CAMARA_COMISSAO_GRUPO = {
+    # ========== Pontuação Mensal: 0,333 ==========
+    "Houve exercício": 0.333
+}
+
+# TABELA 7 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR EXERCÍCIO EM ATUAÇÃO PRIORITÁRIA
+PRIORITARIA = {
+    # ========== Pontuação Mensal: 0,333 ==========
+    "Houve exercício": 0.333
+}
+
+############################
+##### PONTUAÇÃO ÚNICA ######
+############################
+
+# TABELA 8 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR PUBLICAÇÃO DE ARTIGOS OU PESQUISAS CIENTÍFICOS COM ISSN
+ISSN = {
+    # ========== Pontuação por publicação: 0,5 ==========
+    "Artigo científico completo publicado em periódico com ISSN e não indexado em base de dados": 0.5,
+    # ========== Pontuação por publicação: 3 ==========
+    "Artigo científico completo publicado em periódicos indexados em base de dados reconhecidos nacional ou internacionalmente com ISSN": 3
+}
+
+# TABELA 9 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR PUBLICAÇÃO DE LIVROS COM CORPO EDITORIAL E ISBN
+ISBN = {
+    # ========== Pontuação por publicação: 1 ==========
+    "Organizador de livro": 1,
+    # ========== Pontuação por publicação: 3 ==========
+    "Capítulo de livro": 3,
+    # ========== Pontuação por publicação: 6 ==========
+    "Livro completo": 6
+}
+
+# TABELA 10 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR ARTIGOS OU PESQUISAS CIENTÍFICAS APROVADOS EM EVENTOS CIENTÍFICOS
+EVENTOS_CIENTIFICOS = {
+    # ========== Pontuação por publicação: 1 ==========
+    "Estadual": 1,
+    # ========== Pontuação por publicação: 2 ==========
+    "Regional": 2,
+    # ========== Pontuação por publicação: 3 ==========
+    "Nacional": 3,
+    # ========== Pontuação por publicação: 4 ==========
+    "Internacional": 4
+}
+
+# TABELA 11 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR REGISTRO DE PATENTE OU DE CULTIVAR
+PATENTE_CULTIVAR = {
+    # ========== Pontuação por publicação: 6 ==========
+    "Registro de patente": 6,
+    # ========== Pontuação por publicação: 6 ==========
+    "Registro de cultivar": 6
+}
+
+# TABELA 12 - ASSUNÇÃO DE RESPONSABILIDADES - PONTUAÇÃO POR ESTÁGIO PÓS-DOUTORAL DESENVOLVIDO NO ÓRGÃO
+POS_DOUTORAL_NO_ORGAO = {
+    # ========== Pontuação ==========
+    "Pós-doutorado — igual a 6 (seis) meses": 6,
+    # ========== Pontuação ==========
+    "Pós-doutorado — maior que 6 (seis) meses e menor ou igual a 12 (doze) meses": 8,
+    # ========== Pontuação ==========
+    "Pós-doutorado — maior que 12 (doze) meses e menor ou igual a 24 (vinte e quatro) meses": 12,
+    # ========== Pontuação ==========
+    "Pós-doutorado — maior que 24 (vinte e quatro) meses e menor que 48 (quarenta e oito meses)": 24,
+    # ========== Pontuação ==========
+    "Pós-doutorado — maior ou igual a 48 (quarenta e oito meses)": 48
 }

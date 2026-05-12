@@ -1,7 +1,40 @@
 <script>
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////// GLOBALS / ON-LOAD ////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////
+    let pontuacao;
+
+    window.onload = function() {
+        document.getElementById("pontuacao-total").value = "";
+        pontuacao = "";
+
+    };
+
+    //////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    async function chamar_rota(url = "", method = "", data = {}) {
+    const response = await fetch(url, {
+        method: method,
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+        }
+    );
+
+    const json = await response.json();
+
+    return json.data;
+    }
+
     // Valida se sem_data_fim está marcada OU se possui data_fim
     function validar_sem_data_fim(element_data_inicio, element_data_fim, element_sem_data_fim) {
-        if (!element_data_fim.value && !element_sem_data_fim.checked) {
+        if (element_sem_data_fim.checked) {
+            element_sem_data_fim.value = "Marcado Sem Data Fim";
+            element_data_fim.value = "";
+            return true;
+        }
+        else if (!element_data_fim.value && !element_sem_data_fim.checked) {
             alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".");
             return false;
         }
@@ -11,32 +44,65 @@
                 return false;
             }
         }
+        element_sem_data_fim.value = "";
         return true;
-    }
+    };
 
-    // Valida se a data_fim é menor que a data_inicio (deve ser passado os elementos)
+    // Valida se a data_fim é maior que a data_inicio (deve ser passado os elementos)
     function validar_datas(element_data_inicio, element_data_fim) {
         var [data_inicio, data_fim] = converter_datas(element_data_inicio, element_data_fim);
+        if (isNaN(data_fim)) {
+            return false;
+        }
 
         if (!isNaN(data_fim.getTime()) && (data_fim <= data_inicio)) {
             alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
             return false;
         }
         return true;
-    }
+    };
 
     // Valida se os campos não foram deixados vazios, brancos ou 0
     function validar_campos(campos) {
         for (var campo of campos) {
-            if (!campo.value.trim()) {
+            if (!campo.value.trim() || campo.value.trim() === "Não houve" || campo.value.trim() <= "0") {
                 var label = document.querySelector(`label[for="${campo.id}"]`);
                 alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
                 return false;
             }
-            console.log(campo.value);
         };
         return true;
-    }
+    };
+
+    // Valida se os campos do Afastamento estão corretos
+    function validar_afastamentos(campos) {
+        // campos = [element_data_inicio, element_data_fim, element_total_dias, element_tipo_afastamento];
+        var validacao = validar_campos([campos[0], campos[3]]);
+        if (!validacao) {
+            return false;
+        }
+
+        // Valida que ao menos um de Data de Fim e Total de Dias exista
+        var validacao = validar_datas(campos[0], campos[1]);
+        if (!validacao && !campos[2].value) {
+            return false;
+        }
+        // Valida que esteja marcado como Faltas, caso não possua Data de Fim
+        if (!campos[1].value.trim() && campos[2].value.trim() && campos[3].value.trim() !== "Período de falta injustificada"){
+            alert("Certifique-se de que o campo \"Tipo do Afastamento\" esteja preenchido como \"Período de falta injustificada\" para ocorrências sem Data de Fim.");
+            return false;
+        }
+        // Faz o cálculo do Total de Dias baseado nas datas fornecidas
+        if (campos[0].value && campos[1].value) {
+            // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
+            var [data_inicio, data_fim] = converter_datas(campos[0], campos[1]);
+            var total_dias = (data_fim - data_inicio) / (1000 * 60 * 60 * 24);
+
+            document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
+        }
+
+        return true;
+    };
 
     // Converte as datas da formatação UTC para local
     function converter_datas(...elements) {
@@ -45,11 +111,13 @@
             var [y, m, d] = element.value.split("-");
             var result = new Date(y, m - 1, d);
 
-            response.push(result);
+            if (!isNaN(result)){
+                response.push(result);
+            }
         })
 
         return response;
-    }
+    };
 
     // Helper Incluir / Remover da linha (row)
     function incluir_remover_tabela(element_tabela, element_campos) {
@@ -66,8 +134,21 @@
                 textAlign: "center",
                 margin: 0
             });
-            if (`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) {
-                td.textContent = converter_datas(campo)[0].toLocaleDateString("pt-BR");
+            if (`${campo.name}`.includes("sem_data_fim")) {
+                td.textContent = valor;
+                if (campo.checked) {
+                    campo.checked = false;
+                }
+            }
+            if ((`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) && !`${campo.name}`.includes("sem_data_fim")) {
+                try{
+                    td.textContent = converter_datas(campo)[0].toLocaleDateString("pt-BR");
+                }
+                catch {
+                    if (`${campo.name}` === "requisitos_obrigatorios_section-afastamentos-data_fim_afastamento") {
+                        td.textContent = valor;
+                    }
+                }
             }
             else {
                 td.textContent = valor;
@@ -107,7 +188,7 @@
 
         // Adiciona a linha na tabela
         tbody.appendChild(tr);
-    }
+    };
 
     // EventListener (row)
     document.addEventListener("click", (event) => {
@@ -143,13 +224,10 @@
         const element_tabela = document.getElementById("table-afastamentos");
 
         campos = [element_data_inicio, element_data_fim, element_total_dias, element_tipo_afastamento];
-        var validacao = validar_campos([element_data_inicio]);
+
+        validacao = validar_afastamentos(campos);
         if (!validacao) {
-            return;
-        }
-        var validacao = validar_datas(element_data_inicio, element_data_fim);
-        if (!validacao) {
-            return;
+            return false;
         }
 
         incluir_remover_tabela(element_tabela, campos);
@@ -410,4 +488,273 @@
 
         incluir_remover_tabela(element_tabela, campos);
     });
+
+    // EventListener Calcular Pontuação
+    const btn_calcular_pontuacao = document.getElementById("btn-calcular-pontuacao");
+    btn_calcular_pontuacao.addEventListener("click", () => {
+        document.querySelectorAll('input, textarea, select').forEach(element => {
+            element.readOnly = true;
+            element.style.pointerEvents = 'none';
+            element.style.touchAction = 'none';
+            element.tabIndex = -1;
+        });
+
+
+        const dados_form = {
+            nome_servidor: document.getElementById("servidor_section-nome_servidor").value.trim(),
+            cpf_servidor: document.getElementById("servidor_section-cpf_servidor").value.trim(),
+            vinculo_servidor: document.getElementById("servidor_section-vinculo_servidor").value.trim(),
+
+            // Dados do Servidor
+            nivel_atual: document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor").value.trim(),
+            dt_enquadramento: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor").value.trim(),
+            dt_inicio_pontos: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor").value.trim(),
+            pontos_excedentes: document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor").value.trim(),
+
+            // Afastamentos Não Considerados como Efetivo Exercício
+            afastamentos: Array.from(
+                    document.querySelectorAll("#table-afastamentos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_inicio: celula[0]?.textContent.trim(),
+                    dt_fim: celula[1]?.textContent.trim(),
+                    total_dias: celula[2]?.textContent.trim(),
+                    tipo_afastamento: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Desempenho no Exercício das Atribuições
+            pontuacao_mensal: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho").value.trim(),
+            pontuacao_semestral: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho").value.trim(),
+            pontuacao_final_ciclo: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho").value.trim(),
+
+            // Aperfeiçoamentos
+            aperfeicoamentos: Array.from(
+                    document.querySelectorAll("#table-aperfeicoamentos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_validacao: celula[0]?.textContent.trim(),
+                    carga_horaria: celula[1]?.textContent.trim(),
+                    tipo_capacitacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Titulações Acadêmicas
+            titulacoes: Array.from(
+                    document.querySelectorAll("#table-titulacoes tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_validacao: celula[0]?.textContent.trim(),
+                    tipo_titulacao: celula[1]?.textContent.trim(),
+                    situacao: celula[3]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Cargo em Comissão
+            cargo_comissao: Array.from(
+                    document.querySelectorAll("#table-cargo-comissao tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    simbolo: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Função Comissionada / Gratificada
+            fcs_grats: Array.from(
+                    document.querySelectorAll("#table-fcs-grats tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    valor: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Função Designada
+            funcao_designada: Array.from(
+                    document.querySelectorAll("#table-funcao-designada tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios
+            agente: Array.from(
+                    document.querySelectorAll("#table-agente tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho
+            conselho: Array.from(
+                    document.querySelectorAll("#table-conselho tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício em Atuação Prioritária
+            prioritaria: Array.from(
+                    document.querySelectorAll("#table-prioritario tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Artigos ou Pesquisas Científicos com ISSN
+            issn: Array.from(
+                    document.querySelectorAll("#table-issn tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Livros com Corpo Editorial e ISBN
+            isbn: Array.from(
+                    document.querySelectorAll("#table-isbn tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos
+            eventos: Array.from(
+                    document.querySelectorAll("#table-artigos_eventos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Registro de Patente ou Cultivas
+            cultivar: Array.from(
+                    document.querySelectorAll("#table-patente tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Estágio Pós-doutoral Desenvolvido no Órgão
+            doutoral: Array.from(
+                    document.querySelectorAll("#table-doutoral tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso")
+        };
+
+        console.log(dados_form);
+
+        chamar_rota("/sistema_de_progressao_promove/calcular_progressao", "POST", {dados_form})
+            .then(response => {
+                pontuacao = response;
+                document.getElementById("pontuacao-total").value = response;
+        });
+    });
+
+    // EventListener Resetar Calculo
+    const btn_resetar_pontuacao = document.getElementById("btn-resetar-pontuacao");
+    btn_resetar_pontuacao.addEventListener("click", () => {
+        document.getElementById("pontuacao-total").value = "";
+        pontuacao = "";
+
+        document.querySelectorAll('input, textarea, select').forEach(element => {
+            if (element.id !== "pontuacao-total") {
+                element.readOnly = false;
+            }
+            element.style.pointerEvents = 'auto';
+            element.style.touchAction = 'auto';
+            element.tabIndex = 0;
+        });
+    })
 </script>
