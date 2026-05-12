@@ -1,4 +1,6 @@
 <style>
+
+/* BASE DA PÁGINA */
 body {
     background-color: #f4f6f9;
 }
@@ -11,12 +13,128 @@ body {
     border-radius: 12px;
 }
 
-.accordion-button:not(.collapsed) {
-    background-color: #ebeeec;
-    color: #1b5e20;
+
+
+
+/* CONTAINER PRINCIPAL DO CADASTRO */
+    /*Bordas verdes do cadastro */
+.res-container-cadastro {
+    width: 100%;
+    max-width: 95%;
+    margin: 0 auto;
+    padding: 12px;
+    background: #e8f5e9; /* verde claro */
+    border-radius: 12px;
 }
 
+
+
+
+/* ACCORDION (SEÇÕES: SERVIDOR, CESSÃO, ETC) */
+/* Accordion verde : titulos: Dados do servidor...*/
 .accordion-item {
     border: 1px solid #e5e7eb;
+    
+}
+.accordion-button {
+    background-color: #08830e;
+    color: white;
+    font-weight: 200;
+}
+
+/* quando aberto */
+.accordion-button:not(.collapsed) {
+    background-color: #06a72e;
+    color: white;
+    box-shadow: none;
+}
+
+/* remove efeito azul do Bootstrap */
+.accordion-button:focus {
+    box-shadow: none;
+    border-color: transparent;
+}
+
+/* seta branca */
+.accordion-button::after {
+    filter: brightness(0) invert(1);
+}
+
+
+
+/* BOTÕES (BASE PADRÃO)*/
+/* Botões de cadastrar, relatorio, documento */
+.btn-custom {
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: 400;
+    transition: all 0.50s ease;
+    border: none;
+    transition: all 0.25s ease;
+}
+
+/* efeito hover */
+.btn-custom:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.12);
+    filter: brightness(1.15);
+}
+
+/* clique */
+.btn-custom:active {
+    transform: scale(0.97);
+    filter: brightness(0.95);
+}
+
+
+/*AJUSTES DO BOOTSTRAP*/
+/* botão secundário mais leve */
+.btn-outline-secondary {
+    border-width: 1.5px;
+}
+
+/* botão cadastrar cor */
+.btn-outline-secondary {
+    border-width: 1.5px;
+}
+
+
+
+/*  BOTÕES ESPECÍFICOS*/
+/* Botão cadastrar verde claro */
+.btn-cadastrar {
+    background-color: #08830e; /* verde escuro */
+    color: white;
+}
+
+.btn-cadastrar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.12);
+    background-color: #098d2a;
+    color: white;
+  
+}
+
+
+/* Botão documento azul */
+.btn-documento {
+    background-color: #1d4ed8; /* azul escuro */
+    color: white;
+}
+
+.btn-documento:hover {
+    background-color: #3b82f6; /* azul mais claro */
+    color: white;
+}
+
+
+.btn-relatorio {
+    background-color: #25282c; /* cinza escuro */
+    color: white;
+}
+
+.btn-relatorio:hover {
+    background-color: #464f5e; /* cinza mais claro */
+    color: white;
 }
 </style>

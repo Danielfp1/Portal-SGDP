@@ -3,6 +3,7 @@
 
 <style>.container {max-width: 80%;}</style>
 
+<!-- ================= HEADER ================= -->
 <div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
     <div class="container-fluid px-2 d-flex justify-content-between align-items-center">
         <div>
@@ -12,13 +13,14 @@
     </div>
 </div>
 
-<!-- <h1 class="text-center fw-bold  mb-4 mt-4">CADASTRAR SERVIDORR</h1> -->
-<div>
-    <!-- <form method="POST" action="{{ url_for('sistema_de_ressarcimentos.cadastrar_cessao') }}"> -->
+<!-- ================= CONTAINER CADASTRO SERVIDOR ================= -->
+<div class="res-container-cadastro">
+    <!-- <=============== FORM ========== : form method="POST" action="{{ url_for('sistema_de_ressarcimentos.cadastrar_cessao') }}"> -->
     <form id="formCessao">
     
-        <!-- ================= SELEÇÃO DE TIPO ================= -->
+         <!-- ================= TIPO + AÇÕES ================= -->
         <div class="row mb-2 align-items-end">
+            
             <!-- Select Tipo de Cessão -->
             <div class="col-md-4">
                 <div class="form-floating">
@@ -33,88 +35,100 @@
 
             <!-- Botões à direita -->
             <div class="col d-flex justify-content-end gap-2">
-                <button type="submit" class="btn btn-success px-4 shadow-sm"
-                    style="transition: transform 0.4s ease;"
-                    onmouseover="this.style.transform='scale(1.05)'"
-                    onmouseout="this.style.transform='scale(1)'">
-                    <i class="bi bi-check-circle me-2"></i> Cadastrar
-                </button>
-    
-                <button type="button" id="btnRelatorio"
-                    class="btn btn-secondary px-4 shadow-sm">
-                    <i class="bi bi-arrow-repeat me-2"></i> Ver Relatório
-                </button>
-            
 
-                <button type="button" class="btn btn-primary px-4" onclick="abrirPreview()"
-                    style="transition: transform 0.4s ease;"
-                    onmouseover="this.style.transform='scale(1.05)'"
-                    onmouseout="this.style.transform='scale(1)'">
-                    <i class="bi bi-file-earmark-text me-2"></i> Ver Documento
+                <button type="submit" class="btn btn-cadastrar btn-sm btn-custom">
+                    <i class="bi bi-check-circle me-1"></i> Cadastrar
+                </button>
+
+                <button type="button" id="btnRelatorio" class="btn btn-relatorio btn-sm btn-custom">
+                    <!-- class="btn btn-outline-secondary btn-sm btn-custom"> -->
+                    <i class="bi bi-arrow-repeat me-1"></i> Relatório
+                </button>
+
+                <button type="button" class="btn btn-documento btn-sm btn-custom"onclick="abrirPreview()">
+                    <i class="bi bi-file-earmark-text me-1"></i> Documento
                 </button>
             </div>
         </div>
 
-
+        <!-- ================= ACCORDION ================= -->
         <div class="accordion shadow-sm pb-3 mb-2" id="accordionCadastro">
 
             <!-- ================= SERVIDOR ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
                     <button class="accordion-button" type="button"data-bs-toggle="collapse"data-bs-target="#servidor">
-                    <b>DADOS DO SERRVIDOR</b><!-- 👤 Dados do Servidor -->
+                    <b>DADOS DO SERVIDOR</b>
                     </button>
                 </h2>
 
                 <div id="servidor" class="accordion-collapse collapse show">
                     <div class="accordion-body">
+
                         <div class="row mb-1">
                             <div class="col-md-2">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputCpf" name="inputCpf" required title="Escolha um tipo de Cessão">
+                                    <input type="text" class="form-control" 
+                                            id="inputCpf" name="inputCpf" 
+                                            required title="Escolha um tipo de Cessão">
                                     <label>CPF</label>
                                 </div>
                             </div>
+
                             <div class="col-md-8">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputNome" name="inputNome" required title="Escolha um tipo de Cessão">
+
+                                    <input type="text" class="form-control" 
+                                            id="inputNome" name="inputNome" 
+                                            required title="Escolha um tipo de Cessão">
                                     <label>Nome Completo</label>
                                 </div>
                             </div>
+
                             <div class="col-md-2">
                                 <div class="form-floating">
+
                                     <input type="text" class="form-control" 
-                                        name="inputVinculo[]" 
-                                        id="inputVinculo"
-                                        list="listaVinculos"
-                                        value="">
+                                        name="inputVinculo[]" id="inputVinculo"
+                                        list="listaVinculos" value="">
+
                                     <label>Vínculo de Origem</label>
-                                    <select class="form-select" id="selecioneVinculo"name="selecioneVinculo" hidden title="Escolha um tipo de Cessão">
+
+                                    <select class="form-select" id="selecioneVinculo"
+                                            name="selecioneVinculo" hidden title="Escolha um tipo de Cessão">
                                         <option value="">Selecione um Vinculo</option>
                                     </select>
+
                                 </div>
                             </div>
                             
                             
                         </div>
                         <div class="row mb-2" id="divVinculosContainer"></div>
+
                         <div class="row mb-2">
+
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputCargoOrigem" name="inputCargoOrigem[]" 
-                                    value="" required title="Escolha um tipo de Cessão">
+                                    <input type="text" class="form-control" 
+                                            id="inputCargoOrigem" 
+                                            name="inputCargoOrigem[]" 
+                                            value="" required title="Escolha um tipo de Cessão">
                                     <label>Cargo de Origem</label>
                                 </div>
                             </div>
 
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputLotacaoOrigem" name="inputLotacaoOrigem[]" 
-                                        value="" required title="Escolha um tipo de Cessão">
+                                    <input type="text" class="form-control" 
+                                            id="inputLotacaoOrigem" name="inputLotacaoOrigem[]" 
+                                            value="" required title="Escolha um tipo de Cessão">
                                     <label>Lotação de Origem</label>
                                 </div>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
             </div>
@@ -122,17 +136,21 @@
             <!-- ================= CESSÃO ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#cessao">
-                        <b>DADOS DA CESSÃO</b><!-- 📄 Dados da Cessão -->
+                    <button class="accordion-button" type="button" 
+                            data-bs-toggle="collapse" data-bs-target="#cessao">
+                        <b>DADOS DA CESSÃO</b>
                     </button>
                 </h2>
 
                 <div id="cessao" class="accordion-collapse collapse show">
                     <div class="accordion-body">
+
                         <div class="row g-3">
+
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <select class="form-select" id="selectModalidadePagamento" name="selectModalidadePagamento" required title="Escolha um tipo de Cessão">
+                                    <select class="form-select" id="selectModalidadePagamento" 
+                                            name="selectModalidadePagamento" required title="Escolha um tipo de Cessão">
                                         <option value="">Selecione</option>
                                         <option value="Ressarcimento">Ressarcimento</option>
                                         <option value="Pagamento na folha">Pagamento na folha</option>
@@ -142,66 +160,85 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputNumeroProcesso" name="inputNumeroProcesso" required>
+                                    <input type="text" class="form-control" id="inputNumeroProcesso" 
+                                            name="inputNumeroProcesso" required>
                                     <label>Numero do Processo</label>
                                 </div>
                             </div>
+
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputvinculoOrigem" name="inputvinculoOrigem">
+                                    <input type="text" class="form-control" 
+                                            id="inputvinculoOrigem" name="inputvinculoOrigem">
                                     <label>Vinculo</label>
                                 </div>
                             </div>
+
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputCessionario" name="inputCessionario" required>
+                                    <input type="text" class="form-control" 
+                                            id="inputCessionario" name="inputCessionario" required>
                                     <label>Cessionário</label>
                                 </div>
                             </div>
+
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <input type="text" class="form-control" id="inputCedente" name="inputCedente" required>
                                     <label>Cedente</label>
                                 </div>
                             </div>
+
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputCargoCessao" name="inputCargoCessao" required>
+                                    <input type="text" class="form-control" 
+                                            id="inputCargoCessao" name="inputCargoCessao" required>
                                     <label>Cargo da Cessao</label>
                                 </div>
                             </div>
+
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputLotacaoCessao" name="inputLotacaoCessao" required>
+                                    <input type="text" class="form-control" 
+                                            id="inputLotacaoCessao" name="inputLotacaoCessao" required>
                                     <label>Lotação da Cessao</label> <!--ONUS-->
                                 </div>
                             </div>
+                            
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="date" class="form-control" id="inputDataInicio" name="inputDataInicio" required>
+                                    <input type="date" class="form-control" 
+                                            id="inputDataInicio" name="inputDataInicio" required>
                                     <label>Data Início</label>
                                 </div>
                             </div>
+
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="date" class="form-control" id="inputDataFim" name="inputDataFim">
+                                    <input type="date" class="form-control" 
+                                            id="inputDataFim" name="inputDataFim">
                                     <label>Data Fim</label>
                                 </div>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
             </div>
-            <!-- ================= DIPLOMA LEGAL ================= -->
+
+            <!-- ================= ATO ================= -->
             <div class="accordion-item border rounded mb-0">
                 <h2 class="accordion-header ">
                     <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#diploma">
-                    <b>ATO</b><!-- 📜 ATO -->
+                    <b>ATO</b>
                     </button>
                 </h2>
                 <div id="diploma" class="accordion-collapse collapse show">
                     <div class="accordion-body">
+
                         <div class="row g-3">
+
                             <div class="col-md-4">
                                 <div class="form-floating">
                                     <select class="form-select" id="selectAto" name="selectAto" required> <!--ATO-->
@@ -214,53 +251,62 @@
                                     <label>Tipo do Ato</label>
                                 </div>
                             </div>
+
                             <div class="col-md-3">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputNumeroAto" name="inputNumeroAto" required> <!-- Diploma-->
+                                    <input type="text" class="form-control" 
+                                            id="inputNumeroAto" name="inputNumeroAto" required> <!-- Diploma-->
                                     <label>Nº</label>
                                 </div>
                             </div>
+
                             <div class="col-md-3">
                                 <div class="form-floating">
                                     <input type="date" class="form-control" id="inputDataAto" name="inputDataAto"> <!-- Diploma-->
                                     <label>Data Documento</label>
                                 </div>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
             </div>
 
             <!-- ================= DIÁRIO OFICIAL ================= -->
             <div class="accordion-item border rounded mb-0">
+
                 <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#diario">
-                    <b>DIÁRIO OFICIAL</b><!-- 📰 Diário Oficial -->
-                    </button>
+                    <button class="accordion-button" type="button" 
+                            data-bs-toggle="collapse" data-bs-target="#diario">
+                    <b>DIÁRIO OFICIAL</b>
                 </h2>
+
                 <div id="diario" class="accordion-collapse collapse show">
                     <div class="accordion-body">
 
                         <div class="row g-3 align-items-start">
 
-                        <!-- Diário Oficial -->
                         <div class="col-md-4 d-flex flex-column gap-2">
                             <div class="form-floating">
-                            <input type="text" class="form-control" id="inputNumeroDiario" name="inputNumeroDiario" required>
-                            <label>N° Diário Oficial</label>
+                                <input type="text" class="form-control" 
+                                        id="inputNumeroDiario" name="inputNumeroDiario" required>
+                                <label>N° Diário Oficial</label>
                             </div>
                         
                             <div class="form-floating">
-                            <input type="date" class="form-control" id="inputDataDiario" name="inputDataDiario" required>
-                            <label>Data Publicação</label>
+                                <input type="date" class="form-control" 
+                                        id="inputDataDiario" name="inputDataDiario" required>
+                                <label>Data Publicação</label>
                             </div>
                         </div>
 
                         <!-- Observação (ao lado) -->
                         <div class="col-md-6">
                             <div class="form-floating">
-                            <textarea class="form-control" id="inputObservacao" name="inputObservacao" style="height:125px"></textarea>
-                            <label>Observação, até 200 caracteres</label>
+                                <textarea class="form-control" id="inputObservacao" 
+                                            name="inputObservacao" style="height:125px"></textarea>
+                                <label>Observação, até 200 caracteres</label>
                             </div>
                         </div>
 
@@ -272,23 +318,31 @@
 
             <!-- ================= CASA CIVIL ================= -->
             <div class="accordion-item border rounded mb-0">
+
                 <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#casaCivil">
-                    <b>CASA CIVIL</b><!--🏛 Casa Civil-->
+                    <button class="accordion-button" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#casaCivil">
+                        <b>CASA CIVIL</b>
                     </button>
                 </h2>
+
                 <div id="casaCivil" class="accordion-collapse collapse show">
                     <div class="accordion-body">
+
                         <div class="row g-3">
+                            
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="inputNumCasaCivil" name="inputNumCasaCivil">
+                                    <input type="text" class="form-control" 
+                                            id="inputNumCasaCivil" name="inputNumCasaCivil">
                                     <label>N° Ofício</label>
                                 </div>
                             </div>
+
                             <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input type="date" class="form-control" id="inputDataCasaCivil" name="inputDataCasaCivil" required>
+                                    <input type="date" class="form-control" 
+                                            id="inputDataCasaCivil" name="inputDataCasaCivil" required>
                                     <label>Data Ofício</label>
                                 </div>
                             </div>
@@ -296,34 +350,28 @@
                     </div>
                 </div>
             </div>
-
-            <!-- ================= OBSERVAÇÃO ================= -->
-            <!-- <div class="accordion-item border rounded mb-0">
-                <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#observacao">
-                    <b>OBSERVAÇÃO</b> # 📝
-                    </button>
-                </h2> -->
-
-                <!-- <div id="observacao" class="accordion-collapse collapse show">
-                    <div class="accordion-body">
-                        <div class="form-floating">
-                            <textarea class="form-control" id="inputObservacao" name="inputObservacao" style="height:100px"></textarea>
-                            <label>Observação, até 200 caracteres</label>
-                        </div>
-                    </div>
-                </div> -->
             </div>
         </div>
     </form>
+
+    <!-- BOTÃO VOLTAR -->
+    <a href="/sistema_de_ressarcimentos/"
+        class="text-decoration-none text-custom-green-3 d-flex gap-2 align-items-center"
+        style="max-width: 120px;"
+        id="btn-voltar">
+        
+        <img src="/static/base/template/_voltar/arrow-left.svg" 
+                alt="Voltar" 
+                height="20">
+                
+        <span>Voltar</span>
+    </a>
 </div>
-
-
-<!--------------------------------------SCRIPT----------------------------------------->
 
 
 
 {% include 'sistema_de_ressarcimentos/cadastro_cessao/_styles.html' %}
 {% include 'sistema_de_ressarcimentos/cadastro_cessao/_scripts.html' %}
-{% include "sistema_de_ressarcimentos/cadastro_cessao/modal_visualizar_cadastro.html" %}
+{% include "sistema_de_ressarcimentos/cadastro_cessao/modals/modal_visualizar_cadastro.html" %}
+
 {% endblock %}
