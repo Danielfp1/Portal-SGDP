@@ -487,19 +487,61 @@ def gerar_pdf():
         else:
             dados_calculo = dados_raw
             
-        dados_limpos = []
+    
         data_hoje = datetime.now().strftime("%d/%m/%Y")
-        
-        for item in dados_calculo:
-            dados_limpos.append({
-                "referencia": item.get("referencia", {}),
+        dados_limpos = []
 
-                "proventos": item.get("proventos", {}),
-                "descontos": item.get("descontos", {}),
-                
+        for item in dados_calculo:
+
+            descontos = item.get("descontos") or {}
+            proventos = item.get("proventos") or {}
+
+            ipasgo = descontos.get("ipasgo") or {}
+
+            dados_limpos.append({
+                "referencia": item.get("referencia") or {},
+
+                "proventos": {
+                    "valor": proventos.get("valor", 0),
+                    "ferias": proventos.get("ferias", 0),
+                    "decimo_bruto": proventos.get("decimo_bruto", 0),
+                    "patronal": proventos.get("patronal", 0),
+                    "patronal_13": proventos.get("patronal_13", 0),
+                    "total_proventos": proventos.get("total", 0),
+                },
+
+                "descontos": {
+                    "liquido": descontos.get("liquido", 0),
+                    "ferias": descontos.get("ferias", 0),
+                    "decimo_liquido": descontos.get("decimo_liquido", 0),
+
+                    "civil_prev": descontos.get("civil_prev", 0),
+                    "civil_prev_13": descontos.get("civil_prev_13", 0),
+                    "patronal": proventos.get("patronal", 0),
+                    "patronal_13": proventos.get("patronal_13", 0),
+                    "total_previdencia":descontos.get("total_previdencia", 0),
+
+                    "irrf": descontos.get("irrf", 0),
+                    "irrf_13": descontos.get("irrf_13", 0),
+                    "total_irrf":descontos.get("total_irrf", 0),
+
+                    "ipasgo": {
+                        "basico": ipasgo.get("basico", 0),
+                        "basico_dependente": ipasgo.get("basico_dependente", 0),
+                        "especial": ipasgo.get("especial", 0),
+                        "especial_dependente": ipasgo.get("especial_dependente", 0),
+                        "total": ipasgo.get("total", 0),
+                    },
+
+                    "sintego": descontos.get("sintego", 0),
+                    "emprestimo": descontos.get("emprestimo", 0),
+                    "seguro": descontos.get("seguro", 0),
+
+                    "total_diversos": descontos.get("total_diversos", 0),
+                },
+
                 "total_mes": item.get("total_mes", 0),
-                "total_geral": item.get("total_geral", 0),
-                "id": item.get("id")
+                "id": item.get("id"),
             })
         
         
