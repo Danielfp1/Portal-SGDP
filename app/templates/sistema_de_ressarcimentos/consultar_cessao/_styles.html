@@ -1,106 +1,182 @@
 <style>
-/* largura geral da página */
+/* ===== BASE ===== */
 .container {
     max-width: 90%;
 }
 
-/* container padrão gov */
+body {
+    background: #f4f6f9;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #2c3e50;
+}
+
+
+
+
+/* ===== CONTAINER ===== */
 .res-container {
     width: 100%;
-    max-width: 95%;
+    max-width: 90%;
     margin: 0 auto;
+    padding: 10px;
 }
 
-/* card profissional */
+
+
+
+/* ===== CARD ===== */
 .res-card {
-    border: 1px solid #d9dee3;
-    border-radius: 10px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    border: none;
+    border-radius: 12px;
     background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: 0.2s;
 }
 
-/* hover leve */
 .res-card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
 }
 
 
 
-
-/* body */
-body {
-    background: #f5f7fa;
-    font-family: Arial, sans-serif;
+/* ===== FILTROS ===== */
+.filtros-body {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #16a34a;
+    border-radius: 10px;
 }
 
-.res-header {
-    background: #fff;
-    border-bottom: 1px solid #e3e6ea;
-}
 
+
+/* ===== TITULO ===== */
 .res-title {
     font-weight: 600;
-    color: #1f2d3d;
+    color: #1f2937;
 }
 
-.res-input {
-    border-radius: 4px;
-    border: 1px solid #d6d9de;
+
+
+/* ===== INPUTS ===== */
+.form-control.res-input,
+.form-select.res-input {
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    color: #374151;
     font-size: 0.9rem;
+    transition: 0.2s;
+}
+
+.form-control.res-input::placeholder {
+    color: #9ca3af;
+}
+
+.res-input:focus {
+    background: #fff;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 2px rgba(22,163,74,0.15);
 }
 
 
 
-/* btn paginação */
-.res-btn-primary {
-    background: #0d6efd;
-    border: 1px solid #0d6efd;
+/* ===== BOTÕES ===== */
+/* ===== BOTÃO BUSCAR (AZUL COM DEGRADÊ) ===== */
+.btn-buscar {
+    background: linear-gradient(135deg,  #1d8dd8, #031a66);
+    border: none;
     color: #fff;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.4s ease;
 }
 
-.res-btn-primary:hover {
-    background: #0b5ed7;
-    border: 1px solid #0b5ed7;
+.btn-buscar:hover {
+    background: linear-gradient(135deg, #031a66, #1d8dd8);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    color: white;
 }
 
-.res-btn-primary:hover {
-    background: #081f33;
+/* ===== BOTÃO LIMPAR (AMARELO COM DEGRADÊ) ===== */
+.btn-limpar {
+    background: linear-gradient(135deg, #ca8a04, #caa604);
+    border: none;
+    color: #fbfbfc;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.4s ease;
+    padding: 8px 11px; /* altura + largura interna */
+    font-size: 0.95rem;
 }
 
-.res-btn-outline {
-    border: 1px solid #adb5bd;
-    color: #495057;
-    background: transparent;
+.btn-limpar:hover {
+    background: linear-gradient(135deg, #f0c33d, #ca7b04);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(252, 190, 4, 0.3);
+    color: white;
+}
+
+
+
+/* atualizar */
+.btn-atualizar {
+    background: #4b5563;
+    border: none;
+    color: #fff;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+
+.btn-atualizar:hover {
+    background: #374151;
 }
 
 
 
 
-
-/* TABELA */
+/* ===== TABELA ===== */
 .res-table {
     border-collapse: separate;
     border-spacing: 0;
 }
 
+
+/* ===== HEADER DA TABELA: PROCESSO, NOME... ===== */
 .res-table thead {
-    background: #f1f3f5;
+    background: linear-gradient(135deg, #297922, #25a10f);
 }
 
-.res-table th {
+.res-table thead th {
+    color: #ffffff;              /* texto branco */
     font-size: 0.75rem;
-    font-weight: 600;
-    color: #495057;
+    font-weight: 400;            /* deixa mais visível */
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: none;
+    background: transparent;     /* importante pra não sobrescrever o thead */
 }
 
+
+/* linhas */
+.res-table tbody tr {
+    border-bottom: 1px solid #eef0f2;
+}
+
+/* zebra leve */
+.res-table tbody tr:nth-child(even) {
+    background: #fcfcfd;
+}
+
+/* hover suave */
 .res-table tbody tr:hover {
-    background: #f8f9fa;
+    background: #f1f5f9;
 }
 
-/* LINHAS ENTRE COLUNAS */
+/* divisões */
 .res-table th,
 .res-table td {
-    border-right: 1px solid #e5e7eb;
+    border-right: 1px solid #eef0f2;
 }
 
 .res-table th:last-child,
@@ -108,53 +184,78 @@ body {
     border-right: none;
 }
 
-/* linha horizontal suave */
-.res-table tbody tr {
-    border-bottom: 1px solid #eef0f2;
-}
 
-/* BADGES */
+
+
+
+/* ===== BADGES ===== */
 .res-badge {
     padding: 4px 10px;
     font-size: 0.75rem;
-    border-radius: 12px;
-    border: 1px solid;
+    border-radius: 999px;
+    font-weight: 500;
 }
 
 .res-badge.success {
-    background: #f1f3f5;
-    color: #2f9e44;
-    border-color: #c3e6cb;
+    background: #ecfdf5;
+    color: #16a34a;
 }
 
 .res-badge.danger {
-    background: #f1f3f5;
-    color: #c92a2a;
-    border-color: #f5c2c7;
+    background: #fef2f2;
+    color: #dc2626;
 }
 
-/* ações */
+
+
+
+
+/* ===== AÇÕES ===== */
 .res-actions {
     display: flex;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
 }
 
 .res-btn-icon {
     font-size: 1rem;
-    color: #495057;
-    padding: 4px;
+    color: #6b7280;
+    padding: 6px;
+    border-radius: 6px;
+    transition: 0.2s;
 }
 
 .res-btn-icon:hover {
-    color: #0b2e4a;
+    background: #f3f4f6;
+    color: #111827;
 }
 
 .res-btn-icon.danger:hover {
-    color: #c92a2a;
+    color: #dc2626;
 }
 
-.text-capitalize {
-    text-transform: capitalize;
+
+
+/* ===== PAGINAÇÃO ===== */
+.res-btn-outline {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    color: #374151;
 }
+
+.res-btn-outline:hover {
+    background: #f3f4f6;
+}
+
+.res-btn-primary {
+    background: #16a34a;
+    border: none;
+    color: #fff;
+}
+
+.res-btn-primary:hover {
+    background: #15803d;
+}
+
+
 </style>
