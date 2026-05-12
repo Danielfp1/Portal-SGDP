@@ -1,8 +1,11 @@
-from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import finalizar_vinculo_rhnet
-from app.services.sistema_de_cadastro_de_processos.suap.utils import start_new_driver_session
+from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final_lote import finalizar_vinculo_rhnet
+from app.utils.selenium_utils import iniciar_chrome
+from app.services.sistema_de_cadastro_de_processos.gefop.gefop_rhnet_lote import realizar_login_rhn, click_on_invisible_element, navigate_to_ocorrencias_servidor
+import time
 import logging
+from selenium.webdriver.common.by import By
 
-def executar_lote_finalizar(processos):
+def executar_lote_finalizar(processos, mes, ano):
     """
     Executa a automação para uma lista de processos, um por vez.
     
@@ -17,7 +20,19 @@ def executar_lote_finalizar(processos):
 
     try:
         # Iniciamos o driver UMA VEZ para o lote todo
-        driver = start_new_driver_session()
+        driver = iniciar_chrome()
+
+        if not realizar_login_rhn(driver):
+            logging.error("Login to RHnet failed.")
+            return None, None, None, None, None
+    
+        click_on_invisible_element(driver, (By.XPATH, '//*[text()="RHNet"]'))
+    
+        time.sleep(1)
+
+        if not navigate_to_ocorrencias_servidor(driver):
+            logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
+            return {'success': False, 'message': "Falha na navegação RHNet."}
         
         for proc in processos:
             processo = proc.get('processo')
@@ -28,7 +43,7 @@ def executar_lote_finalizar(processos):
             data_publicacao = proc.get('data_publicacao')
             
             # Passamos o driver ativo. O 'gerar_docs' usará este e NÃO irá fechá-lo.
-            result = finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao)
+            result = finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=driver)
             
             results.append({
                 'processo': processo,

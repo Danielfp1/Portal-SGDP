@@ -4,14 +4,12 @@ from app.services.sistema_de_cadastro_de_processos.gefop.gefop_rhnet import auto
 from app.utils.selenium_utils import iniciar_chrome
 
 
-def finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano):
+def finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano, driver=None):
     driver_proprio = False
-    driver = None
     try:
-        driver = iniciar_chrome()
         if driver is None:
-            return {'success': False, 'message': 'Não foi possível iniciar o navegador RHNet.'}
-        driver_proprio = True
+            driver = iniciar_chrome()
+            driver_proprio = True
 
         # 1. CONSULTA RHNET (Expresso)
         resultado_rhnet = automate_RHnet(

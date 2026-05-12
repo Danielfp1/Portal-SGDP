@@ -2019,20 +2019,15 @@ def gefop_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def finalizar_status_tarefa_gefop():
-    """
-    Rota para finalizar o status da tarefa no GEFOP através da API.
-    Recebe: processo, cpf, superintendente_id, tipo_status
-    tipo_status: 'calculado', 'lancado_rhnet', 'enviado_goiasprev'
-    """
     data = request.get_json()
     
+    # Dados básicos
     mes = data.get("mes")
     ano = data.get("ano")
-
-    # Coleta de forma consistente do JSON
     superintendente_id = data.get("superintendente_id")
-    tipo_status = data.get("tipo_status", "calculado")  # default: calculado
+    tipo_status = data.get("tipo_status", "calculado")
 
+    # Dados para automação
     processo = data.get("processo")
     cpf = data.get("cpf")
     vinculo = data.get("vinculo")
@@ -2042,49 +2037,58 @@ def finalizar_status_tarefa_gefop():
 
     api_base_url = os.getenv("API_BASE_URL")
 
-    try:
-        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
-        executar = finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano)
-        if not executar.get('success'):
-            return jsonify({
-                'status': 'error',
-                'message': executar.get('message', 'Falha no RHNet')
-            }), 500
-        
-        # Faz a chamada à API para verificar/atualizar o status da tarefa
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
-            json={
-                "superintendente_id": superintendente_id,
-                "tipo_status": tipo_status            }
-        )
+    # Por padrão, permitimos a atualização do banco (para 'calculado' e 'lancado_rhnet')
+    deve_atualizar_banco = True
+    resultado_automacao = None
 
-        if response.ok:
-            api_data = response.json()
+    try:
+        # REGRA: Se for o botão de envio final, precisamos rodar o robô primeiro
+        if tipo_status == 'enviado_goiasprev':
+            resultado_automacao = finalizar_vinculo_rhnet(
+                processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano
+            )
             
-            if api_data.get("status") == "success":
-                return jsonify({
-                    "status": "success",
-                    "message": api_data.get("message", "Status da tarefa atualizado com sucesso."),
-                    "data": api_data.get("data")
-                })
+            msg = resultado_automacao.get("message", "")
+            
+            # Bloqueamos a atualização do banco inicialmente para validar o robô
+            deve_atualizar_banco = False
+
+            # Condições onde o banco DEVE ser atualizado mesmo se o robô não "completou"
+            if resultado_automacao.get("success") is True:
+                deve_atualizar_banco = True
+            elif msg == "CPF inválido ou sem acesso":
+                deve_atualizar_banco = True
+            elif msg == "Vínculo não encontrado":
+                deve_atualizar_banco = True
+            
+            # Se for "Folha bloqueada" ou erro de sistema, deve_atualizar_banco continua False
+            # e retornamos o erro do robô para o usuário
+            if not deve_atualizar_banco:
+                return jsonify(resultado_automacao), 200
+
+        # Se chegou aqui e deve_atualizar_banco é True, chamamos a API
+        if deve_atualizar_banco:
+            response = requests_session.post(
+                f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+                json={
+                    "superintendente_id": superintendente_id,
+                    "tipo_status": tipo_status
+                }
+            )
+
+            if response.ok:
+                api_data = response.json()
+                # Se viemos de uma automação bem-sucedida, podemos personalizar a mensagem
+                if resultado_automacao and resultado_automacao.get("success"):
+                    api_data["message"] = f"Automação concluída: {api_data.get('message')}"
+                
+                return jsonify(api_data)
             else:
-                return jsonify({
-                    "status": api_data.get("status", "error"),
-                    "message": api_data.get("message", "Erro ao verificar o status.")
-                })
-        else:
-            return jsonify({
-                "status": "error",
-                "message": f"Erro na comunicação com a API: {response.status_code}"
-            }), 500
+                return jsonify({"status": "error", "message": "Erro ao atualizar status no banco."}), 500
 
     except Exception as e:
-        registrar_log(f"Erro ao verificar status da tarefa GEFOP: {str(e)}", "error")
-        return jsonify({
-            "status": "error",
-            "message": f"Erro ao processar requisição: {str(e)}"
-        }), 500
+        registrar_log(f"Erro no fluxo GEFOP: {str(e)}", "error")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 # ==============================================================================
 # GEFOP: Finalizar Status da Tarefa em Lote
@@ -2131,7 +2135,10 @@ def finalizar_status_tarefa_gefop_lote():
                 "processo": p["processo"],
                 "cpf": p["servidor_cpf"],
                 "vinculo": p["vinculo"],
-                "superintendente_id": p["superintendente_id"]
+                "superintendente_id": p["superintendente_id"],
+                "tipo_aposentadoria": p.get("classificacao"),
+                "portaria": p.get("portaria"),
+                "data_publicacao": p.get("data_publicacao")
             } 
             for p in processos_all if p.get("status") == "lancado_rhnet"
         ]
@@ -2139,21 +2146,43 @@ def finalizar_status_tarefa_gefop_lote():
         if not processos_para_lote:
             return jsonify({"status": "warning", "message": "Nenhum processo com status 'Lançado RHnet' encontrado."})
 
-        resultados = executar_lote_finalizar(processos_para_lote)
+        resultados = executar_lote_finalizar(processos_para_lote, mes, ano)
 
         sucessos = 0
         for res in resultados:
-            if res.get("success"):
+            msg = res.get("message", "")
+            
+            # LÓGICA DE ATUALIZAÇÃO DE STATUS:
+            # 1. Se deu Sucesso (True)
+            # 2. Se deu erro de CPF (False), mas queremos marcar como enviado para tirar da lista
+            deve_atualizar_status = False
+            
+            if res.get("success") is True:
+                deve_atualizar_status = True
+            elif msg == "CPF inválido ou sem acesso":
+                deve_atualizar_status = True
+            elif msg == "Vínculo não encontrado":
+                deve_atualizar_status = True
+            
+            # Se for "Folha bloqueada", deve_atualizar_status continua False
+            # e o processo permanece como "lancado_rhnet" para a próxima tentativa.
+
+            if deve_atualizar_status:
                 sup_id = next(p["superintendente_id"] for p in processos_para_lote if p["processo"] == res["processo"])
+                
+                # Chamada para atualizar o status na API
                 requests_session.post(
                     f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
-                    json={"superintendente_id": sup_id, "tipo_status": "enviado_goiasprev"}
+                    json={
+                        "superintendente_id": sup_id, 
+                        "tipo_status": "enviado_goiasprev"
+                    }
                 )
                 sucessos += 1
 
         return jsonify({
             "status": "success",
-            "message": f"Lote finalizado. {sucessos} de {len(processos_para_lote)} processos enviados."
+            "message": f"Lote processado. {sucessos} processos foram movidos para 'Enviado GOIASPREV'."
         })
 
     except Exception as e:

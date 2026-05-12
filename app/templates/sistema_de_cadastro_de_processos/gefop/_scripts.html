@@ -333,23 +333,38 @@ async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, ti
     }
 }
 
-// Dentro do DOMContentLoaded
+// Localize o bloco do btnExecutarLoteFinalizar no final do seu _scripts.html e substitua por este:
 const btnLoteFinalizar = document.getElementById('btnExecutarLoteFinalizar');
 if (btnLoteFinalizar) {
     btnLoteFinalizar.addEventListener('click', async function() {
         const mes = document.getElementById('selectMes').value;
         const ano = document.getElementById('inputAno').value;
 
+        // 1. Confirmação inicial
         if (!confirm(`Deseja executar a finalização automática de todos os processos com status 'Lançado RHnet' para a referência ${mes}/${ano}?`)) {
             return;
         }
 
         const iconeOriginal = this.innerHTML;
         try {
-            travarPagina(); // Se você tiver essa função de loading
-            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando Lote...';
+            // 2. Trava a tela e inicia o loading no botão
+            if (typeof travarPagina === 'function') travarPagina();
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Autenticando...';
             this.disabled = true;
 
+            // 3. VERIFICAÇÃO DE CREDENCIAIS (Expresso Modal)
+            // Abre o modal se for a primeira vez na sessão
+            if (!await getCredentials('Expresso')) {
+                if (typeof destravarPagina === 'function') destravarPagina();
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+                return; // Usuário cancelou ou falhou
+            }
+
+            // 4. Atualiza o texto para indicar o processamento do robô
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando Lote...';
+
+            // 5. Chamada para a rota de lote
             const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.finalizar_status_tarefa_gefop_lote') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -372,7 +387,7 @@ if (btnLoteFinalizar) {
             this.innerHTML = iconeOriginal;
             this.disabled = false;
         } finally {
-            destravarPagina();
+            if (typeof destravarPagina === 'function') destravarPagina();
         }
     });
 }
