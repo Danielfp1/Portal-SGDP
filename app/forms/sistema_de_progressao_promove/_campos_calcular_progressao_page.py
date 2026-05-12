@@ -1,3 +1,5 @@
+NIVEIS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S")
+
 AFASTAMENTOS = (
     "Licença para tratamento de saúde (Superior a 180 dias no ciclo de evolução)",
     "Afastamento por doença de notificação compulsória (Superior a 180 dias no ciclo de evolução)",
@@ -137,7 +139,7 @@ ISSN = (
     "Artigo científico completo publicado em periódicos indexados em base de dados reconhecidos nacional ou internacionalmente com ISSN"
 )
 
-ISNB = (
+ISBN = (
     # ========== Pontuação por publicação: 1 ==========
     "Organizador de livro",
     # ========== Pontuação por publicação: 3 ==========
