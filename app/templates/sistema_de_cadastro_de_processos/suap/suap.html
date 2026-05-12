@@ -62,6 +62,10 @@
                                     <i class="bi bi-play-all-fill me-1"></i> <span id="btnLoteText">Executar Todos</span>
                                 </button>
 
+                                <button type="button" class="btn btn-danger btn-sm fw-bold shadow-sm ms-1" id="btnConcluirLote" onclick="concluirProcessoLote()">
+                                    <i class="bi bi-check2-square me-1"></i> Concluir Processos
+                                </button>
+
                             </div>
                         </form>
                     </div>
@@ -138,7 +142,7 @@
                                         <button type="button" 
                                                 class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-primary{% endif %} py-0 btn-automacao-individual" 
                                                 title="{% if p.status == 'finalizados' or p.status == 'cadastrado' %}Processo já finalizado{% else %}Gerar Documentos{% endif %}"
-                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_edital_capa') }}', 'Apostilamento')"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento') }}', 'Apostilamento')"
                                                 data-processo="{{ p.processo }}"
                                                 data-cpf="{{ p.cpf or '' }}"
                                                 data-vinculo="{{ p.vinculo or '' }}"
@@ -196,5 +200,7 @@
 {% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_duplo.html' ignore missing %}
 
 {% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_assinatura.html' ignore missing %}
+
+{% include 'sistema_de_cadastro_de_processos/suap/_modais/_modal_concluir_processo.html' ignore missing %}
 
 {% endblock %}

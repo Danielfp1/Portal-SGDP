@@ -250,17 +250,34 @@ async function marcarCienciaProcessoNovo(supId) {
 }
 
 // ==========================================
-// SCRIPT PARA VERIFICAR STATUS DA TAREFA
+// SCRIPT PARA VERIFICAR STATUS DA TAREFA (COM MODAL EXPRESSO)
 // ==========================================
-async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, tipoStatus) {
+async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, tipoStatus, vinculo, tipoAposentadoria, portaria, dataPublicacao) {
     const iconeOriginal = botao.innerHTML;
     const classeOriginal = botao.className;
 
+    const mes = document.getElementById('selectMes').value;
+    const ano = document.getElementById('inputAno').value;
+
     try {
+        // 1. Inicia estado de carregamento
+        if (typeof travarPagina === 'function') travarPagina();
         botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
         botao.disabled = true;
 
-        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.verificar_status_tarefa_gefop') }}", {
+        // 2. VERIFICAÇÃO DE CREDENCIAIS (Apenas para envio Goiasprev)
+        // O getCredentials abre o modal se for a primeira vez
+        if (tipoStatus === 'enviado_goiasprev') {
+            if (!await getCredentials('Expresso')) {
+                if (typeof destravarPagina === 'function') destravarPagina();
+                botao.innerHTML = iconeOriginal;
+                botao.disabled = false;
+                return; // Usuário cancelou ou falhou na autenticação
+            }
+        }
+
+        // 3. Execução da rota
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.finalizar_status_tarefa_gefop') }}", {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json'
@@ -269,30 +286,95 @@ async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, ti
                 processo: processo,
                 cpf: cpf,
                 superintendente_id: superintendenteId,
-                tipo_status: tipoStatus
+                tipo_status: tipoStatus,
+                vinculo: vinculo,
+                tipo_aposentadoria: tipoAposentadoria,
+                portaria: portaria,
+                data_publicacao: dataPublicacao,
+                mes: mes, 
+                ano: ano
             })
         });
 
         const data = await response.json();
 
         if (data.status === 'success') {
-            modalAviso('success', 'Status Atualizado', data.message);
+            if (typeof modalAviso === 'function') {
+                modalAviso('success', 'Status Atualizado', data.message);
+            } else {
+                alert(data.message);
+            }
             botao.className = 'btn btn-sm btn-success py-0 shadow-sm';
             botao.innerHTML = '<i class="bi bi-check-lg"></i>';
             botao.disabled = true;
             setTimeout(() => window.location.reload(), 1500);
         } else {
-            modalAviso(data.status, 'Aviso', data.message);
+            if (typeof modalAviso === 'function') {
+                modalAviso(data.status, 'Aviso', data.message);
+            } else {
+                alert(data.message);
+            }
             botao.innerHTML = iconeOriginal;
             botao.className = classeOriginal;
             botao.disabled = false;
         }
     } catch (error) {
         console.error('Erro ao verificar status:', error);
-        modalAviso('error', 'Erro', 'Erro de comunicação ao verificar status da tarefa.');
+        if (typeof modalAviso === 'function') {
+            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar status da tarefa.');
+        } else {
+            alert('Erro de comunicação ao verificar status da tarefa.');
+        }
         botao.innerHTML = iconeOriginal;
         botao.className = classeOriginal;
         botao.disabled = false;
+    } finally {
+        if (typeof destravarPagina === 'function') destravarPagina();
     }
 }
+
+// Dentro do DOMContentLoaded
+const btnLoteFinalizar = document.getElementById('btnExecutarLoteFinalizar');
+if (btnLoteFinalizar) {
+    btnLoteFinalizar.addEventListener('click', async function() {
+        const mes = document.getElementById('selectMes').value;
+        const ano = document.getElementById('inputAno').value;
+
+        if (!confirm(`Deseja executar a finalização automática de todos os processos com status 'Lançado RHnet' para a referência ${mes}/${ano}?`)) {
+            return;
+        }
+
+        const iconeOriginal = this.innerHTML;
+        try {
+            travarPagina(); // Se você tiver essa função de loading
+            this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando Lote...';
+            this.disabled = true;
+
+            const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.finalizar_status_tarefa_gefop_lote') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mes: mes, ano: ano })
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success' || data.status === 'warning') {
+                modalAviso(data.status, 'Resultado do Lote', data.message);
+                setTimeout(() => window.location.reload(), 2000);
+            } else {
+                modalAviso('error', 'Erro no Lote', data.message);
+                this.innerHTML = iconeOriginal;
+                this.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            modalAviso('error', 'Erro', 'Erro de comunicação ao executar lote.');
+            this.innerHTML = iconeOriginal;
+            this.disabled = false;
+        } finally {
+            destravarPagina();
+        }
+    });
+}
+
 </script>

@@ -23,6 +23,8 @@ from app.services.sistema_de_cadastro_de_processos.suspe_sfr.suspe_sfr import in
 from app.services.sistema_de_cadastro_de_processos.suap.geral import *
 from app.utils.acessos_utils import save_user_data
 from app.services.sistema_de_cadastro_de_processos.suap.lote import executar_lote
+from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import finalizar_vinculo_rhnet
+from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
 
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
@@ -2010,32 +2012,51 @@ def gefop_page():
     )
 
 # ==============================================================================
-# GEFOP: Verificar Status da Tarefa
+# GEFOP: Finalizar Status da Tarefa
 # ==============================================================================
 
-@sistema_de_cadastro_de_processos_blueprint.route("/verificar_status_tarefa_gefop", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/finalizar_status_tarefa_gefop", methods=["POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
-def verificar_status_tarefa_gefop():
+def finalizar_status_tarefa_gefop():
     """
-    Rota para verificar o status da tarefa no GEFOP através da API.
+    Rota para finalizar o status da tarefa no GEFOP através da API.
     Recebe: processo, cpf, superintendente_id, tipo_status
     tipo_status: 'calculado', 'lancado_rhnet', 'enviado_goiasprev'
     """
     data = request.get_json()
+    
+    mes = data.get("mes")
+    ano = data.get("ano")
+
+    # Coleta de forma consistente do JSON
     superintendente_id = data.get("superintendente_id")
     tipo_status = data.get("tipo_status", "calculado")  # default: calculado
+
+    processo = data.get("processo")
+    cpf = data.get("cpf")
+    vinculo = data.get("vinculo")
+    tipo_aposentadoria = data.get("tipo_aposentadoria")
+    portaria = data.get("portaria")
+    data_publicacao = data.get("data_publicacao")
 
     api_base_url = os.getenv("API_BASE_URL")
 
     try:
+        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
+        executar = finalizar_vinculo_rhnet(processo, cpf, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano)
+        if not executar.get('success'):
+            return jsonify({
+                'status': 'error',
+                'message': executar.get('message', 'Falha no RHNet')
+            }), 500
+        
         # Faz a chamada à API para verificar/atualizar o status da tarefa
         response = requests_session.post(
             f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
             json={
                 "superintendente_id": superintendente_id,
-                "tipo_status": tipo_status,
-            }
+                "tipo_status": tipo_status            }
         )
 
         if response.ok:
@@ -2064,6 +2085,80 @@ def verificar_status_tarefa_gefop():
             "status": "error",
             "message": f"Erro ao processar requisição: {str(e)}"
         }), 500
+
+# ==============================================================================
+# GEFOP: Finalizar Status da Tarefa em Lote
+# ==============================================================================
+
+@sistema_de_cadastro_de_processos_blueprint.route("/finalizar_status_tarefa_gefop_lote", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
+def finalizar_status_tarefa_gefop_lote():
+    data = request.get_json()
+    mes = data.get("mes")
+    ano = data.get("ano")
+    
+    api_base_url = os.getenv("API_BASE_URL")
+    
+    try:
+        # 1. Monta o payload solicitando uma quantidade grande por página
+        # Adicionamos 'per_page': 1000 para garantir que pegue todos os 36 (ou mais)
+        payload = {
+            "mes": mes,
+            "ano": ano,
+            "status": "lancado_rhnet",
+            "per_page": 1000
+        }
+
+        response = requests_session.post(
+            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop_lote",
+            json=payload
+        )
+        
+        if not response.ok:
+            return jsonify({"status": "error", "message": "Erro ao buscar processos para o lote."}), 500
+            
+        # Algumas APIs paginadas retornam os dados dentro de 'data' ou 'items'
+        # Verifique se o retorno é uma lista direta ou um objeto com metadados
+        response_json = response.json()
+        processos_all = response_json.get("data", [])
+        
+        # Se a sua API retornar uma estrutura de paginação do tipo {'data': {'items': [...]}}, 
+        # ajuste para: processos_all = response_json.get("data", {}).get("items", [])
+
+        processos_para_lote = [
+            {
+                "processo": p["processo"],
+                "cpf": p["servidor_cpf"],
+                "vinculo": p["vinculo"],
+                "superintendente_id": p["superintendente_id"]
+            } 
+            for p in processos_all if p.get("status") == "lancado_rhnet"
+        ]
+
+        if not processos_para_lote:
+            return jsonify({"status": "warning", "message": "Nenhum processo com status 'Lançado RHnet' encontrado."})
+
+        resultados = executar_lote_finalizar(processos_para_lote)
+
+        sucessos = 0
+        for res in resultados:
+            if res.get("success"):
+                sup_id = next(p["superintendente_id"] for p in processos_para_lote if p["processo"] == res["processo"])
+                requests_session.post(
+                    f"{api_base_url}/api/sistema_de_cadastro_de_processos/verificar_status_tarefa",
+                    json={"superintendente_id": sup_id, "tipo_status": "enviado_goiasprev"}
+                )
+                sucessos += 1
+
+        return jsonify({
+            "status": "success",
+            "message": f"Lote finalizado. {sucessos} de {len(processos_para_lote)} processos enviados."
+        })
+
+    except Exception as e:
+        registrar_log(f"Erro no lote GEFOP: {str(e)}", "error")
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 # ==============================================================================
 # GERAL
@@ -2298,9 +2393,9 @@ def suap_page():
         hide_btn_voltar = True
     )
 
-@sistema_de_cadastro_de_processos_blueprint.route("/automacao/edital_capa", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento", methods=["POST"])
 @login_requerido()
-def automacao_edital_capa():
+def automacao_apostilamento():
 
     data = request.get_json()
     processo = data.get('processo') # Apenas o número do processo é necessário agora
@@ -2309,9 +2404,25 @@ def automacao_edital_capa():
     
     assinaturas = data.get("assinaturas")
 
+    # EXTRAÇÃO DO ANO
+    ano_vinc = ""
+    if vinculo:
+        import re
+        match = re.search(r'/(\d{4})', vinculo)
+        ano_vinc = match.group(1) if match else ""
+        ano_vinculo = int(ano_vinc)
+
+    # Extração do Cargo
+    cargo_vinculo = ""
+    if vinculo:
+        import re
+        # Busca o que está entre o primeiro " - " e o " ["
+        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+
     try:
         # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
-        resultado = gerar_docs(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas)
+        resultado = gerar_docs(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
         
         # 7. Retorna o feedback final detalhado
         if resultado['success']:
@@ -2331,9 +2442,9 @@ def automacao_edital_capa():
 # ==============================================================================
 # SUAP: Executar Automação em Lote
 # ==============================================================================
-@sistema_de_cadastro_de_processos_blueprint.route("/executar_automacao_lote_suap", methods=["POST"])
+@sistema_de_cadastro_de_processos_blueprint.route("/executar_automacao_apostilamento_lote_suap", methods=["POST"])
 @login_requerido()
-def executar_automacao_lote_suap():
+def executar_automacao_apostilamento_lote_suap():
     try:
         data = request.get_json()
         mode = data.get('mode')
@@ -2373,6 +2484,99 @@ def executar_automacao_lote_suap():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+@sistema_de_cadastro_de_processos_blueprint.route("/concluir_processo_lote", methods=["POST"])
+@login_requerido()
+def concluir_processo_lote():
+    try:
+        data = request.get_json()
+        id_unidade = "06631"
+        id_bloco_apostila = data.get("id_bloco_apostila") # Contém Apostila e Despacho
+        id_bloco_despacho_origem = data.get("id_bloco_despacho") # Contém apenas Despacho
+        
+        # 1. Consultar o bloco de apostilas (Fonte principal de dados)
+        resp_bloco = requests_session.post(
+            f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_bloco",
+            json={"IdUnidade": id_unidade, "IdBloco": id_bloco_apostila, "SinRetornarProtocolos": "S"}
+        )
+        
+        if not resp_bloco.ok:
+            return jsonify({"status": "error", "message": "Erro ao consultar bloco de apostilas."}), 400
+
+        todos_documentos = resp_bloco.json().get("data", {}).get("Protocolos", [])
+        if not todos_documentos:
+            return jsonify({"status": "warning", "message": "Bloco vazio."}), 200
+
+        sucessos = 0
+        falhas = 0
+
+        # Função auxiliar para remoção rápida
+        def remover(id_bloco, id_doc):
+            requests_session.post(
+                f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_documento_bloco",
+                json={"IdUnidade": id_unidade, "IdBloco": id_bloco, "ProtocoloDocumento": id_doc}
+            )
+
+        # 2. Mapeamos os documentos para facilitar a busca da Apostila correspondente
+        # Criamos um dicionário onde a chave é o número do processo (ProcedimentoFormatado)
+        mapa_processos = {}
+
+        for doc in todos_documentos:
+            id_doc = doc.get("ProtocoloFormatado")
+            identificacao = doc.get("Identificacao", "").upper()
+            
+            # Consultamos o documento para saber a qual processo ele pertence
+            resp_doc = requests_session.post(
+                f"https://sgdp.educacao.go.gov.br/api/sei_api/consultar_documento",
+                json={"IdUnidade": id_unidade, "ProtocoloDocumento": id_doc}
+            )
+            
+            if resp_doc.ok:
+                num_processo = resp_doc.json().get("data", {}).get("ProcedimentoFormatado")
+                if num_processo:
+                    if num_processo not in mapa_processos:
+                        mapa_processos[num_processo] = {"despacho": None, "apostila": None}
+                    
+                    if "DESPACHO" in identificacao:
+                        mapa_processos[num_processo]["despacho"] = id_doc
+                    elif "APOSTILA" in identificacao:
+                        mapa_processos[num_processo]["apostila"] = id_doc
+
+        # 3. Agora processamos por PROCESSO (evita duplicidade e ganha velocidade)
+        for num_processo, docs in mapa_processos.items():
+            # Só prosseguimos se tivermos ao menos o despacho para identificar a ação
+            if not docs["despacho"]:
+                continue
+
+            # Concluir o processo pai
+            resp_concluir = requests_session.post(
+                f"https://sgdp.educacao.go.gov.br/api/sei_api/concluir_processo",
+                json={"IdUnidade": id_unidade, "ProtocoloProcedimento": num_processo}
+            )
+
+            if resp_concluir.ok:
+                # REMOÇÃO EM LOTE
+                # 1. Remove Despacho do bloco de origem
+                remover(id_bloco_despacho_origem, docs["despacho"])
+                
+                # 2. Remove Despacho do bloco de apostilas
+                remover(id_bloco_apostila, docs["despacho"])
+                
+                # 3. Remove Apostila do bloco de apostilas (se existir)
+                if docs["apostila"]:
+                    remover(id_bloco_apostila, docs["apostila"])
+                
+                sucessos += 1
+            else:
+                falhas += 1
+
+        return jsonify({
+            "status": "success",
+            "message": f"Otimização concluída. Processos finalizados: {sucessos}, Falhas: {falhas}."
+        }), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Erro interno: {str(e)}"}), 500
 
 @sistema_de_cadastro_de_processos_blueprint.route("/get_vinculos_by_cpf_suap", methods=["POST"])
 @login_requerido()

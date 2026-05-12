@@ -110,6 +110,10 @@
                                     </ul>
                                 </div>
 
+                                <button type="button" class="btn btn-success ms-2 text-nowrap fw-bold shadow-sm" id="finalizar_status_tarefa_gefop" title="Finalizar todos os processos que já foram lançados no RHnet" hidden>
+                                    <i class="bi bi-play-circle-fill me-1"></i> Executar Lote (RHnet)
+                                </button>
+
                                 {% if tem_processo_novo %}
                                 <button type="button" class="btn btn-info ms-2 text-nowrap fw-bold text-white shadow-sm" id="btnCienciaTodos" title="Dar ciência em todos os processos novos desta referência">
                                     <i class="bi bi-eye-fill me-1"></i> Ciência Todos ({{ processos_novos | length }})
@@ -190,7 +194,6 @@
                                 <td class="text-center display-flex">
                                     <div class="d-flex justify-content-center gap-1">
                                         
-                                        <!-- BOTÃO DE CIÊNCIA (OLHO) -->
                                         {% if p.is_novo %}
                                             <button type="button" class="btn btn-sm btn-info py-0 text-white shadow-sm" title="Tive ciência que é um processo novo" onclick="marcarCienciaProcessoNovo({{ p.superintendente_id }})">
                                                 <i class="bi bi-eye-fill"></i>
@@ -198,17 +201,26 @@
                                         {% endif %}
 
                                         <!-- BOTÃO 1: CALCULADO -->
-                                        <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" title="Marcar como Calculado" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado')" {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                        <button type="button" class="btn btn-sm btn-primary py-0 shadow-sm" 
+                                            title="Marcar como Calculado" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'calculado', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['calculado', 'lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
                                             <i class="bi bi-calculator"></i>
                                         </button>
 
                                         <!-- BOTÃO 2: LANÇADO RHNET -->
-                                        <button type="button" class="btn btn-sm btn-warning py-0 shadow-sm" title="Marcar como Lançado RHNet" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'lancado_rhnet')" {% if p.status in ['lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                        <button type="button" class="btn btn-sm btn-warning py-0 shadow-sm" 
+                                            title="Marcar como Lançado RHNet" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'lancado_rhnet', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['lancado_rhnet', 'enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
                                             <i class="bi bi-cloud-upload"></i>
                                         </button>
 
                                         <!-- BOTÃO 3: ENVIADO GOIASPREV -->
-                                        <button type="button" class="btn btn-sm btn-success py-0 shadow-sm" title="Marcar como Enviado GOIASPREV" onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'enviado_goiasprev')" {% if p.status in ['enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
+                                        <button type="button" class="btn btn-sm btn-success py-0 shadow-sm" 
+                                            title="Marcar como Enviado GOIASPREV" 
+                                            onclick="verificarStatusTarefa(this, '{{ p.processo }}', '{{ p.servidor_cpf }}', {{ p.superintendente_id }}, 'enviado_goiasprev', '{{ p.vinculo }}', '{{ p.classificacao }}', '{{ p.portaria }}', '{{ p.data_publicacao }}')" 
+                                            {% if p.status in ['enviado_goiasprev', 'concluido'] %}disabled{% endif %}>
                                             <i class="bi bi-check-circle"></i>
                                         </button>
 
