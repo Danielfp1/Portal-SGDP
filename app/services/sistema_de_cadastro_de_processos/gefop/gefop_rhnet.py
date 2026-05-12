@@ -78,16 +78,15 @@ def automate_RHnet(processo, cpf_number, vinculo, tipo_aposentadoria, portaria, 
             logging.error("Navigation to 'Consultar Ficha Financeira' failed.")
             return {'success': False, 'message': "Falha na navegação RHNet."}
         
-        success, option_index = fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_aposentadoria, portaria, data_publicacao, mes, ano)
-        if not success:
-            logging.error("Failed to select a valid option after retry.")
-            return {
-                'success': False,
-                'message': f"Falha ao preencher RHNet. Motivo: {option_index}",
-                'data': {'option_index': option_index}
-            }
+        success, message = fill_form_and_select_option(
+            driver, cpf_number, processo, vinculo, 
+            tipo_aposentadoria, portaria, data_publicacao, mes, ano
+        )
 
-        return {'success': True, 'message': 'RHNet preenchido com sucesso.'}
+        return {
+            'success': success, 
+            'message': message # Aqui virá "Sucesso", "Folha bloqueada" ou "CPF inválido ou sem acesso"
+        }
 
     except Exception as e:
         logging.error(f"An unexpected error occurred during RHnet automation: {e}")
@@ -191,14 +190,24 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
             texto_alerta = alert.text
             print(f"Alerta detectado: {texto_alerta}")
 
-            # 3. Verifica a mensagem de bloqueio
+            # 3. Verifica a mensagem de bloqueio de folha
             if "Folha processada bloqueada" in texto_alerta:
                 alert.accept()
                 return False, "Folha bloqueada"
             
-            # 4. Aceita qualquer outro alerta que aparecer
-            alert.accept()
-            print("Alerta aceito.")
+            # 4. Verifica erro de CPF ou Acesso (NOVA CONDIÇÃO)
+            elif "CPF inexistente ou Usuário não pode acessar dados desse CPF" in texto_alerta:
+                alert.accept()
+                return False, "CPF inválido ou sem acesso"
+            
+            elif "O CPF digitado não está associado a nenhum servidor" in texto_alerta:
+                alert.accept()
+                return False, "CPF inválido ou sem acesso"
+        
+            # 5. Aceita qualquer outro alerta genérico
+            else:
+                alert.accept()
+                print("Alerta genérico aceito.")
 
         except (NoAlertPresentException, TimeoutException):
             # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
@@ -250,6 +259,11 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
                     break
             
             if not encontrado:
+                # Botão OK (incluir ocorrência)
+                botao_cancelar = WebDriverWait(driver, 30).until(
+                    EC.presence_of_element_located((By.NAME, "Cancelar"))
+                )
+                botao_cancelar.click()
                 print(f"Vínculo {alvo} não encontrado no dropdown.")
                 return False, "Vínculo não encontrado"
 
@@ -464,10 +478,31 @@ def fill_form_and_select_option(driver, cpf_number, processo, vinculo, tipo_apos
             print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
             pass
 
-        botao_ok.click()
+        try:
+            # 1. Espera curta (ex: 3s) para ver se o alerta realmente aparece
+            WebDriverWait(driver, 3).until(EC.alert_is_present())
+            
+            # 2. Se chegou aqui, o alerta existe. Vamos capturar o texto.
+            alert = driver.switch_to.alert
+            texto_alerta = alert.text
+            print(f"Alerta detectado: {texto_alerta}")
 
-        return True, option_index
+            # 3. Verifica a mensagem de bloqueio
+            if "Folha processada bloqueada" in texto_alerta:
+                alert.accept()
+                return False, "Folha bloqueada"
+            
+            # 4. Aceita qualquer outro alerta que aparecer
+            alert.accept()
+            print("Alerta aceito.")
+
+        except (NoAlertPresentException, TimeoutException):
+            # Se o alerta não apareceu ou sumiu antes do comando, apenas ignora e continua
+            print("Nenhum alerta presente ou o alerta sumiu sozinho. Continuando...")
+            pass
+
+        return True, "Sucesso"
 
     except Exception as e:
-        logging.error(f"Órgão textbox not found or visible: {e}")
-        return False, option_index
+        logging.error(f"Erro na automação: {e}")
+        return False, str(e)
