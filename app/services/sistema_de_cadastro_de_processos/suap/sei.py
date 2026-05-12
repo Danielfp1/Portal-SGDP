@@ -309,7 +309,14 @@ def add_marker_and_save(driver, process_number):
 
 def bold_selected_words(text):
     """Bold selected words in the text"""
-    words_to_bold = {"VENCIMENTO", "GRATIFICAÇÃO ADICIONAL", "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL"}
+    words_to_bold = {"VENCIMENTO", 
+                "GRATIFICAÇÃO ADICIONAL", 
+                "GRATIFICAÇÃO DE INCENTIVO FUNCIONAL", 
+                "GRATIFICAÇÃO DE FORMAÇÃO AVANÇADA",
+                "COMPLEMENTAÇÃO DO SALÁRIO MÍNIMO",
+                "GRATIFICAÇÃO DE CAPACITAÇÃO CONTINUADA",
+                "VENCIMENTO EFETIVO"
+                }
     for word in words_to_bold:
         text = re.sub(rf'\b{word}\b', f'**{word}**', text)
     return text
@@ -327,6 +334,8 @@ def extract_data_from_sei(driver, process_number):
             raise Exception(f'Processo {process_number} não encontrado no SEI.')
 
         abrir_arvore(driver)
+
+        # return driver, process_number
 
         eventos = get_eventos_from_tree(driver)
 
@@ -366,26 +375,42 @@ def extract_data_from_sei(driver, process_number):
         titulo_despacho = re.sub(r"^DESPACHO Nº\s*", "", titulo_despacho)
         logging.info(f"DESPACHO Nº: {titulo_despacho}")
 
-        portaria_pattern = r"Portaria\s+n(?:\.|[º°])?\s*(\d+,\s*de\s*\d{1,2}\s*(?:de\s*)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s*de\s*\d{4})"
+        # portaria_pattern = r"Portaria\s+n(?:\.|[º°])?\s*(\d+,\s*de\s*\d{1,2}\s*(?:de\s*)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s*de\s*\d{4})"
+        # Regex atualizada: Agora aceita [Mês de Ano] OU [do mesmo mês e ano]
+        portaria_pattern = r"Portaria\s+(?:n(?:\.|[º°])?\s*)?(\d+,\s*de\s*\d{1,2}\s+(?:(?:de\s+)?([A-Za-zçãÁÉÍÓÚÂÊÎÔÛÀüÜ]+)\s+de\s+\d{4}|do\s+mesmo\s+mês\s+e\s+ano))"
         portaria_match = re.search(portaria_pattern, document_text, re.IGNORECASE)
 
         if portaria_match:
             full_match = portaria_match.group(1).strip()
-            month_name = portaria_match.group(2).strip()
-            month_name_pattern_part = re.escape(month_name)
-            if re.search(r"\d{1,2}\s+" + month_name_pattern_part, full_match, re.IGNORECASE) and \
-                not re.search(r"\d{1,2}\s+de\s+" + month_name_pattern_part, full_match, re.IGNORECASE):
-                titulo_portaria = re.sub(r"(\d{1,2})\s+(" + month_name_pattern_part + r")", r"\1 de \2", full_match, flags=re.IGNORECASE)
+            # O group(2) só existirá se for uma data padrão (ex: fevereiro)
+            month_group = portaria_match.group(2)
+            
+            if month_group:
+                month_name = month_group.strip()
+                month_name_pattern_part = re.escape(month_name)
+                # Sua lógica de normalização (adicionar "de" se faltar)
+                if re.search(r"\d{1,2}\s+" + month_name_pattern_part, full_match, re.IGNORECASE) and \
+                    not re.search(r"\d{1,2}\s+de\s+" + month_name_pattern_part, full_match, re.IGNORECASE):
+                    titulo_portaria = re.sub(r"(\d{1,2})\s+(" + month_name_pattern_part + r")", r"\1 de \2", full_match, flags=re.IGNORECASE)
+                else:
+                    titulo_portaria = full_match
             else:
+                # Se caiu no "do mesmo mês e ano", Group 2 é None, então usamos o full_match direto
                 titulo_portaria = full_match
+            
             titulo_portaria = re.sub(r'\s+', ' ', titulo_portaria).strip()
             logging.info(f"PORTARIA Nº: {titulo_portaria}")
         else:
             titulo_portaria = None
             logging.warning("Portaria nº information not found in the document.")
 
-        cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
+        # 1. Regex mais flexível: 
+        # [-.\s]+ permite um ou mais caracteres de separação (espaço, ponto ou traço) entre o bloco 3 e o bloco 4
+        cpf_pattern = r"CPF\s*(?:n[º°.]?\s*)?:?\s*(\d{3}\.\d{3}\.\d{3}[-.\s]+\d{2})"
         cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
+
+        # cpf_pattern = r"CPF n[º°]\s*:?\s*(\d{3}\.\d{3}\.\d{3}\s*[-\.]\s*\d{2})"
+        # cpf_match = re.search(cpf_pattern, document_text, re.IGNORECASE)
         cpf_number = cpf_match.group(1).strip() if cpf_match else None
         if cpf_number:
             cpf_number = cpf_number.replace(" ", "")
