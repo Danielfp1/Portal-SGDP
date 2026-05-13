@@ -6108,121 +6108,130 @@
 
     function inicializarTabelaEditavel(anos, dadosCargas) {
         let agrupamento = {};
+        
+        // 1. Variáveis de rastreio
+        let usouRegraI = false;
+        let usouRegraIII = false;
+
+        const tooltipI = "Conforme disposto no art. 121 da lei 13.909... valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h.";
+        const tooltipIII = "(iii) Conforme a lei 10.872, de 01 de julho de 1989, os valores das cargas horárias de 90h, 135h e 180h correspondem aos valores atuais das de 100h, 150h e 200h, respectivamente.";
+
         anos.forEach(ano => {
+            const numAno = parseInt(ano);
             const meses = dadosCargas[ano];
+            
             meses.forEach(valor => {
                 if (valor && !isNaN(parseFloat(valor)) && valor !== '-') {
-                    let num = parseFloat(valor);
-                    let chave = num.toFixed(2);
-                    if (!agrupamento[chave]) agrupamento[chave] = 0;
-                    agrupamento[chave]++;
+                    const chOriginal = parseFloat(valor);
+                    let chParaCalculo = chOriginal;
+                    let tipoAjuste = "";
+
+                    // --- REGRA NOVA (iii): Até 1991 ---
+                    if (numAno <= 1991) {
+                        if ([90, 108, 135, 180].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = (Math.abs(chOriginal - 108) < 0.1) ? 100 : chOriginal * (200 / 180);
+                            tipoAjuste = "iii";
+                            usouRegraIII = true; // Rastreia uso da regra III
+                        }
+
+                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = chOriginal * (200 / 210);
+                            tipoAjuste = "i";
+                            usouRegraI = true; // Rastreia uso da regra I
+                        }
+
+                    } 
+                    // --- REGRA ANTIGA (i): Pós 1991 ---
+                    else {
+                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = chOriginal * (200 / 210);
+                            tipoAjuste = "i";
+                            usouRegraI = true; // Rastreia uso da regra I
+                        }
+                    }
+
+                    const chave = `${chOriginal.toFixed(2)}_${chParaCalculo.toFixed(2)}_${tipoAjuste}`;
+                    if (!agrupamento[chave]) {
+                        agrupamento[chave] = { original: chOriginal, calculada: chParaCalculo, tipoAjuste: tipoAjuste, meses: 0 };
+                    }
+                    agrupamento[chave].meses++;
                 }
             });
         });
 
+        // ... (Renderização do tbody permanece igual ao seu código) ...
         const tbody = document.getElementById('tbody_calculo_editavel');
         tbody.innerHTML = '';
-
         let totalMeses = 0;
         let totalHorasPonderadas = 0;
         let detalhes = [];
+        const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => agrupamento[b].original - agrupamento[a].original);
 
-        const chavesOrdenadas = Object.keys(agrupamento).sort((a, b) => parseFloat(b) - parseFloat(a));
-
-        // Tooltip para o (i)
-        const tooltipI = "Conforme disposto no art. 121 da lei 13.909... valores das cargas horárias de 105h, 157,5h e 210h correspondem aos valores atuais das de 100h, 150h e 200h.";
-
-        chavesOrdenadas.forEach(chStr => {
-            const chOriginal = parseFloat(chStr);
-            const qtdMeses = agrupamento[chStr];
-
-            // --- LÓGICA DE CONVERSÃO (200/210) ---
-            let chParaCalculo = chOriginal;
-            let foiAjustado = false;
-
-            if (Math.abs(chOriginal - 105) < 0.1 || 
-                Math.abs(chOriginal - 157.5) < 0.1 || 
-                Math.abs(chOriginal - 210) < 0.1) {
-                chParaCalculo = chOriginal * (200 / 210);
-                foiAjustado = true;
-            }
-
-            const subtotalLinha = chParaCalculo * qtdMeses;
-
-            totalMeses += qtdMeses;
+        chavesOrdenadas.forEach(key => {
+            const item = agrupamento[key];
+            const subtotalLinha = item.calculada * item.meses;
+            totalMeses += item.meses;
             totalHorasPonderadas += subtotalLinha;
 
             detalhes.push({
-                carga_horaria_original: chOriginal,
-                carga_horaria_calculada: chParaCalculo,
-                qtd_meses: qtdMeses,
-                total: subtotalLinha
+                carga_horaria_original: item.original,
+                carga_horaria_calculada: item.calculada,
+                qtd_meses: item.meses,
+                total: subtotalLinha,
+                tipo_ajuste: item.tipoAjuste
             });
 
-            // --- RENDERIZAÇÃO ---
             const tr = document.createElement('tr');
+            const chDisplay = item.original.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             
-            const chDisplay = chOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-            const totalDisplay = subtotalLinha.toLocaleString('pt-BR', { 
-                minimumFractionDigits: 0, 
-                maximumFractionDigits: 2, 
-                useGrouping: true        
-            });
-            
-            let classeAjuste = "";
-            let indicadorI = "";
-
-            if (foiAjustado) {
-                classeAjuste = "text-primary fw-bold";
-                // AQUI: (i) azul com tooltip, sem ícone
-                indicadorI = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipI}">(i)</sup>`;
-            }
+            let classeAjuste = item.tipoAjuste ? "text-primary fw-bold" : "";
+            let indicadorAjuste = "";
+            if (item.tipoAjuste === "i") indicadorAjuste = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipI}">(i)</sup>`;
+            else if (item.tipoAjuste === "iii") indicadorAjuste = `<sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipIII}">(iii)</sup>`;
 
             tr.innerHTML = `
-                <td class="text-start ps-3 text-muted small fst-italic align-middle">
-                    CARGA HORÁRIA X QUANTIDADE DE MESES:
-                </td>
-                <td class="text-center ${classeAjuste} align-middle">
-                    ${chDisplay} ${indicadorI}
-                </td>
-                <td class="text-center align-middle">
-                    ${qtdMeses}
-                </td>
-                <td class="text-end pe-3 fw-bold align-middle cell-total">
-                    ${totalDisplay}
-                </td>
+                <td class="text-start ps-3 text-muted small fst-italic align-middle">CARGA HORÁRIA X QUANTIDADE DE MESES:</td>
+                <td class="text-center ${classeAjuste} align-middle">${chDisplay} ${indicadorAjuste}</td>
+                <td class="text-center align-middle">${item.meses}</td>
+                <td class="text-end pe-3 fw-bold align-middle cell-total">${totalDisplay}</td>
             `;
             tbody.appendChild(tr);
         });
 
+        // --- 2. LÓGICA ADAPTÁVEL DO RODAPÉ ---
+        // Se usou a regra III, mostramos III e IV. 
+        // Se NÃO usou a regra III, mostramos I e II (comportamento antigo).
+        const elI = document.getElementById('nota_regra_i');
+        const elII = document.getElementById('nota_regra_ii');
+        const elIII = document.getElementById('nota_regra_iii');
+        const elIV = document.getElementById('nota_regra_iv');
+
+        if (usouRegraIII) {
+            if(elI) elI.style.display = 'block';
+            if(elII) elII.style.display = 'block';
+            if(elIII) elIII.style.display = 'block';
+            if(elIV) elIV.style.display = 'block';
+        } else {
+            if(elI) elI.style.display = 'block';
+            if(elII) elII.style.display = 'block';
+            if(elIII) elIII.style.display = 'none';
+            if(elIV) elIV.style.display = 'none';
+        }
+
+        // ... (restante da função: footer_total_horas, media_final, JSON, etc) ...
         const elTotalMeses = document.getElementById('footer_total_meses');
-        if (elTotalMeses) {
-            elTotalMeses.innerText = totalMeses;
-        }
+        if (elTotalMeses) elTotalMeses.innerText = totalMeses;
 
-        // --- ATUALIZAÇÃO DO RODAPÉ ---
-        let media = 0;
-        if (totalMeses > 0) {
-            media = totalHorasPonderadas / totalMeses;
-        }
-
-        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { 
-            minimumFractionDigits: 0, 
-            maximumFractionDigits: 2, 
-            useGrouping: true
-        });
-        
+        let media = totalMeses > 0 ? totalHorasPonderadas / totalMeses : 0;
         const mediaFormatada = media.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('footer_total_horas').innerText = totalHorasPonderadas.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
         
-        // Tooltip para o (ii)
-        const tooltipII = "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... cargas horárias exercidas até dezembro de 2022, correspondem a 0,952380 em valores atuais.";
-
-        // AQUI: (ii) azul com tooltip, sem ícone
-        document.getElementById('footer_media_final').innerHTML = `
-            ${mediaFormatada} 
-            <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipII}">(ii)</sup>
-        `;
+        // Tooltip da média final também se adapta
+        const tooltipMedia = usouRegraIII ? "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909... | O cálculo da média da carga horária tem como base a lei 10.872..." : "O cálculo da média da carga horária tem como base o disposto no art. 121 da lei 13.909...";
+        const indicadorMedia = usouRegraIII ? "(ii) (iv)" : "(ii)";
         
+        document.getElementById('footer_media_final').innerHTML = `${mediaFormatada} <sup class="text-primary fw-bold ms-1" style="cursor: help;" title="${tooltipMedia}">${indicadorMedia}</sup>`;
         document.getElementById('media_carga_horaria').value = mediaFormatada;
 
         const dadosParaPython = {
@@ -6230,12 +6239,10 @@
             total_meses: totalMeses,
             total_horas: totalHorasPonderadas,
             media_final: media,
-            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? (cacheDadosFinanceiros.tabela_vencimento || cacheDadosFinanceiros.tabela_vencimentos) : {},
-            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined' && cacheDadosFinanceiros) ? cacheDadosFinanceiros.referencia_salarial_usada : ""
+            tabela_vencimento: (typeof cacheDadosFinanceiros !== 'undefined') ? (cacheDadosFinanceiros.tabela_vencimento || {}) : {},
+            referencia_salarial_usada: (typeof cacheDadosFinanceiros !== 'undefined') ? cacheDadosFinanceiros.referencia_salarial_usada : ""
         };
-        
         document.getElementById('json_memoria_calculo_planilha').value = JSON.stringify(dadosParaPython);
-
         calcularTudoFinanceiro();
     }
 

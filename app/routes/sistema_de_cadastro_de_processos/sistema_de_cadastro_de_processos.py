@@ -2096,55 +2096,59 @@ def finalizar_status_tarefa_gefop():
 
 @sistema_de_cadastro_de_processos_blueprint.route("/finalizar_status_tarefa_gefop_lote", methods=["POST"])
 @login_requerido()
-@acesso_requerido(sistema="Sistema de Aposentadoria", descricao_nivel_minimo="Usuário")
 def finalizar_status_tarefa_gefop_lote():
     data = request.get_json()
     mes = data.get("mes")
     ano = data.get("ano")
-    
+    selected_ids = data.get("selected_ids", []) # Recebe a lista de IDs do JS
+
     api_base_url = os.getenv("API_BASE_URL")
     
     try:
-        # 1. Monta o payload solicitando uma quantidade grande por página
-        # Adicionamos 'per_page': 1000 para garantir que pegue todos os 36 (ou mais)
-        payload = {
-            "mes": mes,
-            "ano": ano,
-            "status": "lancado_rhnet",
-            "per_page": 1000
-        }
-
-        response = requests_session.post(
-            f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop_lote",
-            json=payload
-        )
+        # 1. Busca os processos (mantemos o filtro de status para segurança)
+        payload = {"mes": mes, "ano": ano, "status": "lancado_rhnet", "per_page": 1000}
+        response = requests_session.post(f"{api_base_url}/api/sistema_de_cadastro_de_processos/listar_processos_gefop_lote", json=payload)
         
         if not response.ok:
-            return jsonify({"status": "error", "message": "Erro ao buscar processos para o lote."}), 500
+            return jsonify({"status": "error", "message": "Erro ao buscar processos."}), 500
             
-        # Algumas APIs paginadas retornam os dados dentro de 'data' ou 'items'
-        # Verifique se o retorno é uma lista direta ou um objeto com metadados
-        response_json = response.json()
-        processos_all = response_json.get("data", [])
-        
-        # Se a sua API retornar uma estrutura de paginação do tipo {'data': {'items': [...]}}, 
-        # ajuste para: processos_all = response_json.get("data", {}).get("items", [])
+        processos_all = response.json().get("data", [])
 
-        processos_para_lote = [
-            {
-                "processo": p["processo"],
-                "cpf": p["servidor_cpf"],
-                "vinculo": p["vinculo"],
-                "superintendente_id": p["superintendente_id"],
-                "tipo_aposentadoria": p.get("classificacao"),
-                "portaria": p.get("portaria"),
-                "data_publicacao": p.get("data_publicacao")
-            } 
-            for p in processos_all if p.get("status") == "lancado_rhnet"
-        ]
+        # 2. Lógica de Seleção:
+        # Se o usuário marcou checkboxes, filtramos apenas aqueles.
+        # Se não marcou nada, usamos todos os 'lancado_rhnet' (comportamento padrão).
+        if selected_ids:
+            # Converte para string para garantir a comparação correta
+            ids_str = [str(i) for i in selected_ids]
+            processos_para_lote = [
+                {
+                    "processo": p["processo"],
+                    "cpf": p["servidor_cpf"],
+                    "vinculo": p["vinculo"],
+                    "superintendente_id": p["superintendente_id"],
+                    "tipo_aposentadoria": p.get("classificacao"),
+                    "portaria": p.get("portaria"),
+                    "data_publicacao": p.get("data_publicacao")
+                } 
+                for p in processos_all if str(p["superintendente_id"]) in ids_str
+            ]
+        else:
+            # Comportamento padrão: todos com status 'lancado_rhnet'
+            processos_para_lote = [
+                {
+                    "processo": p["processo"],
+                    "cpf": p["servidor_cpf"],
+                    "vinculo": p["vinculo"],
+                    "superintendente_id": p["superintendente_id"],
+                    "tipo_aposentadoria": p.get("classificacao"),
+                    "portaria": p.get("portaria"),
+                    "data_publicacao": p.get("data_publicacao")
+                } 
+                for p in processos_all if p.get("status") == "lancado_rhnet"
+            ]
 
         if not processos_para_lote:
-            return jsonify({"status": "warning", "message": "Nenhum processo com status 'Lançado RHnet' encontrado."})
+            return jsonify({"status": "warning", "message": "Nenhum processo selecionado ou apto para o lote."})
 
         resultados = executar_lote_finalizar(processos_para_lote, mes, ano)
 
