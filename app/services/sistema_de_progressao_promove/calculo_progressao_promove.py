@@ -2,6 +2,7 @@ import logging
 
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
+from flask import session
 
 from ._mapping_calculo_progressao import *
 
@@ -123,11 +124,13 @@ def calcular_pontuacao(dados_form: dict):
         pontuacao_unica = calcular_pontuacao_doutoral(pontuacao=pontuacao_total, doutorals=dados_form["doutoral"])
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["Estágio Pós-doutoral Desenvolvido no Órgão"] = {pontuacao_unica: dados_form["doutoral"]}
+
     except Exception as e:
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
         raise ArithmeticError("Falha no cálculo da pontuação do servidor.")
     else:
-        return
+        session["calcular_pontuacao_logs"] = logs
+        return pontuacao_total, req_nao_atingidos, logs
 
 
 def calcular_pontuacao_mensal(mapping: dict = {}, lista: list = [], keyword: str = "") -> float:

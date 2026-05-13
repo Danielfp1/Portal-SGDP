@@ -13,14 +13,26 @@
     //////////////////////////////////////////////////////////////////////////////////////////////////////
 
     async function chamar_rota(url = "", method = "", data = {}) {
-    const response = await fetch(url, {
-        method: method,
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
+
+        if (method === "POST") {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(data),
+                }
+            );
         }
-    );
+        else if (method === "GET") {
+            const params = new URLSearchParams(data).toString();
+            const response = await fetch(`${url}?${params}`, {
+                method: 'GET',
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+        }
 
     const json = await response.json();
 
@@ -756,5 +768,18 @@
             element.style.touchAction = 'auto';
             element.tabIndex = 0;
         });
+    })
+
+    // EventListener Buscar Servidor
+    const btn_buscar_servidor = document.getElementById("btn-buscar-servidor");
+    btn_buscar_servidor.addEventListener("click", () => {
+        const servidor_cpf = document.getElementById("servidor_section-cpf_servidor").value.trim();
+        // To-do: Adicionar verificação na hora de digitar para auto formatar o cpf
+
+        chamar_rota("/sistema_de_progressao_promove/buscar_detalhes_servidor", "GET", {servidor_cpf})
+                .then(response => {
+                    pontuacao = response;
+                    document.getElementById("pontuacao-total").value = response;
+            });
     })
 </script>

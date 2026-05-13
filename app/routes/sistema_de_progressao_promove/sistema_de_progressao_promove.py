@@ -12,7 +12,10 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
-from ...services.sistema_de_progressao_promove.calculo_progressao_promove import calcular_pontuacao
+from ...services.sistema_de_progressao_promove.calcular_progressao_page import (
+    calcular_pontuacao,
+    detalhar_servidor
+)
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -61,8 +64,26 @@ def calcular_progressao_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_progressao():
-    request_json = request.get_json()
-    dados_form = request_json["dados_form"]
-    pontuacao = calcular_pontuacao(dados_form)
+    request = request.get_json()
+    dados_form = request["dados_form"]
 
-    return {"data": pontuacao}, 200
+    if not dados_form:
+        return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
+
+    response = calcular_pontuacao(dados_form)
+
+    return response
+
+
+@sistema_de_progressao_promove_blueprint.route("/buscar_detalhes_servidor", methods=["GET"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def buscar_detalhes_servidor():
+    servidor_cpf = request.args.get("servidor_cpf")
+
+    if not servidor_cpf:
+        return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
+
+    response = detalhar_servidor(servidor_cpf)
+
+    return response
