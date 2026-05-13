@@ -6133,6 +6133,13 @@
                             tipoAjuste = "iii";
                             usouRegraIII = true; // Rastreia uso da regra III
                         }
+
+                        if ([105, 157.5, 210].some(v => Math.abs(chOriginal - v) < 0.1)) {
+                            chParaCalculo = chOriginal * (200 / 210);
+                            tipoAjuste = "i";
+                            usouRegraI = true; // Rastreia uso da regra I
+                        }
+
                     } 
                     // --- REGRA ANTIGA (i): Pós 1991 ---
                     else {
