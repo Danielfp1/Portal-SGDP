@@ -135,6 +135,9 @@
                     <table class="table table-hover table-striped mb-0 align-middle table-standard">
                         <thead class="table-light">
                             <tr>
+                                <th class="text-center" style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input" id="checkAllProcessos">
+                                </th>
                                 <th>Processo</th>
                                 <th>Ref.</th>
                                 <th>Servidor</th>
@@ -152,6 +155,9 @@
                             {% for p in processos %}
                             <!-- CORREÇÃO DA COR DE FUNDO -->
                             <tr class="{% if p.sobrestado == True or p.sobrestado == 'True' or p.sobrestado == 1 %}table-danger{% elif p.is_novo %}table-info{% elif p.status == 'enviado_goiasprev' %}row-concluido{% elif p.status == 'concluido' %}row-concluido{% elif p.status == 'cadastrado' %}table-success{% elif p.status == 'ja_cadastrado' %}table-warning{% elif p.status == 'data_termino_preenchida' %}table-info{% endif %}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input proc-checkbox" value="{{ p.superintendente_id }}" {% if p.status != 'lancado_rhnet' %}disabled{% endif %}>
+                                </td>
                                 <td class="fw-bold text-dark">{{ p.processo }}</td>
                                 <td><span class="badge text-bg-warning">{{ p.referencia }}</span></td>
                                 <td>
