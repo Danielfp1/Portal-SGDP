@@ -33,7 +33,7 @@ class Servidor_section(FlaskForm):
 class Dados_servidor(FlaskForm):
     nivel_atual_servidor = SelectField(
         label="Nível Atual",
-        choices=("A", "B", "C", "D", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"),
+        choices=NIVEIS,
         validators=[
             validators.DataRequired()
         ]
@@ -450,7 +450,7 @@ class Pub_artigos_issn(FlaskForm):
 class Pub_livros(FlaskForm):
     faixa_pub_livros = SelectField(
         label="Faixa",
-        choices=ISNB,
+        choices=ISBN,
         render_kw={
             "aria-label": "Selecione a faixa da publicação dos livros publicados pelo servidor."
         },
