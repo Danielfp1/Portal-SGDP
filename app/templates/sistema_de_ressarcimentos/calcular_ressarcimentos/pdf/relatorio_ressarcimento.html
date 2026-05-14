@@ -152,7 +152,7 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.proventos.decimo_bruto) }}</td>
             <td>{{ moeda(item.proventos.patronal) }}</td>
             <td>{{ moeda(item.proventos.patronal_13) }}</td>
-            <td><b>{{ moeda(item.proventos.total) }}</b></td>
+            <td><b>{{ moeda(item.proventos.total_proventos) }}</b></td>
         </tr>
         {% endfor %}
     </tbody>
@@ -183,7 +183,7 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.descontos.liquido) }}</td>
             <td>{{ moeda(item.descontos.ferias) }}</td>
             <td>{{ moeda(item.descontos.decimo_liquido) }}</td>
-            <td>{{ moeda(item.descontos.total_liquido) }}</td>
+            <td>{{ moeda(item.descontos.total_proventos_desc) }}</td>
         </tr>
         {% endfor %}
     </tbody>
