@@ -1,0 +1,172 @@
+import logging
+from app.services.sistema_de_cadastro_de_processos.suap.utils import *
+from app.services.sistema_de_cadastro_de_processos.suap.rhnet import *
+from app.services.sistema_de_cadastro_de_processos.suap.retificados.sei_retificado import select_processo_sei
+from app.services.sistema_de_cadastro_de_processos.suap.edital import automate_Edital
+from app.services.sistema_de_cadastro_de_processos.suap.apostilamento import *
+from app.services.sistema_de_cadastro_de_processos.suap.ficha_financeira import *
+from app.services.sistema_de_cadastro_de_processos.suap.apostila import *
+from app.services.sistema_de_cadastro_de_processos.suap.despacho import *
+from datetime import datetime
+from app.config.requests import requests_session
+
+combined_pdf_path = r"Z:\SUPGDP\SISTEMA_SGDP\PORTAL SGDP\RECURSOS\documentos\Sistema de Cadastro de Processos\pdf_temp\ficha_financeira_combined.pdf"
+idUnidade = "6631"
+
+def gerar_docs_retificados(process_number, cpf, vinculo, assinaturas=None, driver=None, ano_vinculo=None, cargo_vinculo=None):
+
+    nome_sgdp = assinaturas.get('sgdp', {}).get('nome')
+    cargo_sgdp = assinaturas.get('sgdp', {}).get('cargo')
+    nome_gevan = assinaturas.get('gevan', {}).get('nome')
+    cargo_gevan = assinaturas.get('gevan', {}).get('cargo')
+    bloco_interno = assinaturas.get('blocos', {}).get('interno')
+    bloco_assinatura = assinaturas.get('blocos', {}).get('assinatura')
+    bloco_despacho = assinaturas.get('blocos', {}).get('despacho')
+
+    # Dicionário de controle para o Front-end
+    steps = {
+        "rhnet": "pending",
+        "merge": "pending",
+        "extracao_sei": "pending",
+        "edital": "pending",
+        "portaria_diario": "pending",
+        "upload_ficha": "pending",
+        "apostila": "pending",
+        "despacho": "pending"
+    }
+
+    # Reabrir o processo rapidão
+    payload = {
+        "IdUnidade": idUnidade,
+        "ProtocoloProcedimento": process_number
+    }
+
+    requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/reabrir_processo", json=payload)
+
+    driver_proprio = False
+
+    try:
+        if driver is None:
+            driver = start_new_driver_session()
+            driver_proprio = True
+
+        current_date = datetime.now().strftime("%d/%m/%Y")
+
+        # 1. Login SEI
+        drivers, process_numbers = select_processo_sei(driver, process_number)
+        if not all([drivers], [process_numbers]):
+            steps["extracao_sei"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Falha ao extrair dados do Despacho do Gabinete.")
+        steps["extracao_sei"] = "success"
+
+        # 2. EDITAL (UPLOAD CAPA e LISTA)
+        year_to_find = determine_year_range(ano_vinculo)
+        if year_to_find:
+            process_xpath = f"//span[text()='{process_number}']/ancestor::a"
+            edital_success = automate_Edital(
+                driver=driver,
+                year_to_find=year_to_find,
+                cargo_text=cargo_vinculo,
+                current_date=current_date,
+                process_xpath=process_xpath,
+                process_number=process_number,
+                idUnidade=idUnidade,
+                bloco_interno=bloco_interno,
+                bloco_assinatura=bloco_assinatura
+            )
+
+            if not edital_success:
+                steps["edital"] = "failed"
+                save_failed_process(process_number)
+                raise Exception("Edital processing failed.")
+
+            steps["edital"] = "success"
+        else:
+            logging.info("No applicable Edital year found. Skipping Edital step.")
+
+        # 3. EXTRAIR DADOS: PORTARIA E DIÁRIO
+        evento_portaria = check_for_portaria(driver, process_number)
+        diario_date, temp_download_dir = check_diario_date(driver, process_number)
+        if evento_portaria and diario_date:
+            steps["portaria_diario"] = "success"
+        else:
+            steps["portaria_diario"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Portaria ou Data do Diário não encontradas.")
+
+        # 4. CONSULTA RHNET (Expresso)
+        person_name, vinculo_number, year, cargo, temp_dir_path = automate_RHnet(
+            cpf_number=cpf,
+            vinculo=vinculo,
+            driver=driver
+        )
+        if not all([person_name, vinculo_number, year, cargo, temp_dir_path]):
+            steps["rhnet"] = "failed"
+            save_failed_process(process_number)
+            return {'success': False, 'message': 'Falha no RHnet', 'steps': steps}
+        steps["rhnet"] = "success"
+
+        # 5. MERGE PDFS
+        if not merge_pdfs():
+            steps["merge"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Falha ao unir PDFs da Ficha Financeira.")
+        steps["merge"] = "success"
+
+        # 6. UPLOAD FICHA FINANCEIRA
+        if upload_Ficha_Financeira(combined_pdf_path, process_number, idUnidade, bloco_interno, bloco_assinatura):
+            steps["upload_ficha"] = "success"
+        else:
+            steps["upload_ficha"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Falha no upload da Ficha Financeira.")
+
+        # 7. SKIP APOSTILAMENTO
+
+        # 8. Criar DESPACHO FINAL
+        if automate_Despacho(
+            cpf, process_number, bloco_assinatura, nome_sgdp,
+            cargo_sgdp, nome_gevan, cargo_gevan, bloco_interno,
+            idUnidade, person_name, bloco_despacho
+        ):
+            steps["despacho"] = "success"
+        else:
+            steps["despacho"] = "failed"
+            save_failed_process(process_number)
+            raise Exception("Falha no Despacho final.")
+
+        # Enviar p/ bloco interno
+        payload_bloco_interno = {
+            "IdUnidade": idUnidade,
+            "IdBloco": "1848069",
+            "ProtocoloProcedimento": process_number
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/retirar_processo_bloco", json=payload_bloco_interno)
+
+        payload_atribuir = {
+            "IdUnidade": idUnidade,
+            "ProtocoloProcedimento": process_number,
+            "IdUsuario": "100001800"
+        }
+
+        requests_session.post(f"https://sgdp.educacao.go.gov.br/api/sei_api/atribuir_processo", json=payload_atribuir)
+
+        save_successful_process(process_number)
+
+        return {
+            'success': True,
+            'message': 'Processo concluído com sucesso!',
+            'steps': steps,
+            'data': {'cargo': cargo, 'ano': year}
+        }
+
+    except Exception as e:
+        logging.error(f"Erro no processo {process_number}: {str(e)}")
+        return {'success': False, 'message': str(e), 'steps': steps}
+    finally:
+        if driver and driver_proprio:
+            driver.quit()
+            if temp_download_dir:
+                shutil.rmtree(temp_download_dir)

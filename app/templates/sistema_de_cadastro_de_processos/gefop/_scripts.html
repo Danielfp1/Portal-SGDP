@@ -265,14 +265,14 @@ async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, ti
         botao.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
         botao.disabled = true;
 
-        // 2. VERIFICAÇÃO DE CREDENCIAIS (Apenas para envio Goiasprev)
-        // O getCredentials abre o modal se for a primeira vez
+        // VERIFICAÇÃO DE CREDENCIAIS (Apenas para envio Goiasprev)
         if (tipoStatus === 'enviado_goiasprev') {
+            // getCredentials abre o modal se não houver login na sessão
             if (!await getCredentials('Expresso')) {
                 if (typeof destravarPagina === 'function') destravarPagina();
                 botao.innerHTML = iconeOriginal;
                 botao.disabled = false;
-                return; // Usuário cancelou ou falhou na autenticação
+                return; // Para a execução para o usuário logar
             }
         }
 
@@ -299,39 +299,27 @@ async function verificarStatusTarefa(botao, processo, cpf, superintendenteId, ti
         const data = await response.json();
 
         if (data.status === 'success') {
-            if (typeof modalAviso === 'function') {
-                modalAviso('success', 'Status Atualizado', data.message);
-            } else {
-                alert(data.message);
-            }
+            modalAviso('success', 'Status Atualizado', data.message);
             botao.className = 'btn btn-sm btn-success py-0 shadow-sm';
             botao.innerHTML = '<i class="bi bi-check-lg"></i>';
             botao.disabled = true;
             setTimeout(() => window.location.reload(), 1500);
         } else {
-            if (typeof modalAviso === 'function') {
-                modalAviso(data.status, 'Aviso', data.message);
-            } else {
-                alert(data.message);
-            }
+            modalAviso(data.status, 'Aviso', data.message);
             botao.innerHTML = iconeOriginal;
             botao.className = classeOriginal;
             botao.disabled = false;
         }
     } catch (error) {
-        console.error('Erro ao verificar status:', error);
-        if (typeof modalAviso === 'function') {
-            modalAviso('error', 'Erro', 'Erro de comunicação ao verificar status da tarefa.');
-        } else {
-            alert('Erro de comunicação ao verificar status da tarefa.');
-        }
+        console.error('Erro:', error);
+        modalAviso('error', 'Erro', 'Erro de comunicação ao verificar status.');
         botao.innerHTML = iconeOriginal;
         botao.className = classeOriginal;
         botao.disabled = false;
     } finally {
         if (typeof destravarPagina === 'function') destravarPagina();
     }
-}
+};
 
 // 1. Lógica de Marcar/Desmarcar Todos
 const checkAll = document.getElementById('checkAllProcessos');
