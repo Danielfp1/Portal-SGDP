@@ -137,4 +137,34 @@ body {
     background-color: #464f5e; /* cinza mais claro */
     color: white;
 }
+
+/* Cards do accordion */
+.accordion-item{
+    position: relative;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    margin-bottom: 10px;
+    box-shadow: 0 .125rem .25rem rgba(0,0,0,.08);
+}
+
+/* Barra lateral com degradê */
+.accordion-item::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+
+    width: 8px;
+    height: 100%;
+
+    border-radius: 16px 0 0 16px;
+
+    background: linear-gradient(
+        180deg,
+        #f1d015 0%, 
+        #c0a012 50%,
+        #83770e 100%
+    );
+}
 </style>

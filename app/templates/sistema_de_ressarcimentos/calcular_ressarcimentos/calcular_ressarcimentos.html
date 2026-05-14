@@ -10,7 +10,8 @@
 <div class="container-fluid py-4 mb-4 border-bottom bg-white shadow-sm">
     <div class="container d-flex justify-content-between align-items-center">
         <div>
-            <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2>
+            <!-- <h2 class="fw-bold text-dark mb-1">Calcular Ressarcimento</h2> -->
+            <h2 class="res-title">Calcular Ressarcimento</h2>
             <small class="text-muted">Verificar valores </small>
         </div>
     </div>
@@ -241,14 +242,14 @@
               <!-- Lado esquerdo -->
               <div class="d-flex gap-2">
                 <button type="button" id="btnRelatorioProventos" class="btn btn-sm btn-success"
-                  style="transition:0.2s"
+                  style="transition:0.2s; background: linear-gradient(135deg,#15b838,#116d20); transition: all .25s ease;"
                   onmouseover="this.style.transform='scale(1.05)'"
                   onmouseout="this.style.transform='scale(1)'">
                   Relatório Proventos
                 </button>
 
                 <button type="button" id="btnRelatorioDescontos" class="btn btn-sm btn-warning"
-                  style="transition:0.2s"
+                  style="transition:0.2s; background: linear-gradient(135deg,#eebe22,#ee9d08); transition: all .25s ease;"
                   onmouseover="this.style.transform='scale(1.05)'"
                   onmouseout="this.style.transform='scale(1)'">
                   Relatório Descontos
@@ -257,15 +258,17 @@
 
               <!-- Lado direito -->
               <div class="d-flex justify-content-end gap-2 mt-2">
-                <button type="button" id="btnCalcular" class="btn btn-sm btn-primary"
-                  style="transition:0.2s"
+                <button type="button" id="btnCalcular"
+                  class="btn btn-sm text-white fw-semibold px-3 py-1 rounded-3 shadow-sm"
+                  style="background: linear-gradient(135deg,#2563eb,#1e3a8a); transition: all .25s ease;"
                   onmouseover="this.style.transform='scale(1.05)'"
                   onmouseout="this.style.transform='scale(1)'">
                   Calcular Valores
                 </button>
 
-                <button type="button" id="btnAtualizarDados" class="btn btn-sm"
-                  style="background-color:#6c757d; color:white; transition:0.2s;"
+                <button type="button" id="btnAtualizarDados"
+                  class="btn btn-sm text-white fw-semibold px-3 py-1 rounded-3 shadow-sm"
+                  style="background: linear-gradient(135deg,#6b7280,#374151); transition: all .25s ease;"
                   onmouseover="this.style.transform='scale(1.08)'"
                   onmouseout="this.style.transform='scale(1)'">
                   Atualizar Dados
@@ -273,7 +276,7 @@
 
               </div>
             </div>
-            <div class="modal fade" id="modalPdf" tabindex="-1">
+            <div class="modal" id="modalPdf" tabindex="-1">
               <div class="modal-dialog modal-xl modal-dialog-centered">
                 <div class="modal-content">
 
@@ -295,6 +298,19 @@
   </div>  <!-- Fim da linha -->
 </div>  <!-- Fim do container -->
 
+
+{% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/modals/modal_informativos_documento.html' %}
 {% include 'sistema_de_ressarcimentos/calcular_ressarcimentos/_scripts.html' %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const btnVoltar = document.getElementById("btn-voltar");
+
+        if (btnVoltar) {
+            btnVoltar.href = "/sistema_de_ressarcimentos/";
+        }
+
+    });
+</script>
 
 {% endblock %}

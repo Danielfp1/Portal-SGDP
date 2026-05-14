@@ -31,11 +31,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // const inputDataDocumento = document.getElementById("selectDataDocumento");
 
 
-
-
-
-
-
     // habilitar os campos // CONFIGURAÇÃO INICIAL DOS CAMPOS (estado inicial do formulário)
     selectAno.disabled = false;
     selectNome.disabled = true;
@@ -55,6 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return valor;
     }
 
+
     // formartar_modeda
     function formatarMoeda(valor) {
         return Number(valor).toLocaleString("pt-BR", {
@@ -63,6 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+
     // Formatar da tava para dd/mm/YYYY
     function formatarDataBR(data) {
         if (!data) return null;
@@ -70,6 +67,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const partes = data.split("-");
         return `${partes[2]}/${partes[1]}/${partes[0]}`;
     }
+
 
     function normalizarAto(valor) {
         if (!valor) return "";
@@ -94,7 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
 
-     // preencher anos
+    // preencher anos
     function preencherSelectAno() {
         selectAno.innerHTML = '<option value="">Selecione o ano</option>';
         let anosSet = new Set();
@@ -132,6 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 selectNome.appendChild(option);
             });
     }
+
 
     // Reset vínculo
     function resetarVinculo() {
@@ -278,6 +277,7 @@ document.addEventListener("DOMContentLoaded", function () {
         preencherCampos(v);
     });
 
+
     function preencherCampos(vinculo){
         // desbloquear todos os campos
         inputCpf.disabled = false;
@@ -296,7 +296,7 @@ document.addEventListener("DOMContentLoaded", function () {
         inputOrigem.readOnly = false;
         inputPortaria.readOnly = false;
         inputCessionario.readOnly = false;
-        selectAto.readOnly = false;
+        selectAto.disabled = false;
         inputObservacao.readOnly = false;
 
         inputCpf.value = vinculo.cpf || "";
@@ -316,12 +316,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-
-   
-
-
-
-
+    // BOTÃO ATUALIZAR O NUMERO DO PROESSO
     const btnAtualizarNumProcesso = document.getElementById("btnAtualizarNumProcesso");
     btnAtualizarNumProcesso.addEventListener("click", function () {
 
@@ -330,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const selectedOption = select.options[select.selectedIndex];
         const vinculo = JSON.parse(selectedOption.dataset.obj);
 
-        if (!vinculoSelecionado) {
+        if (!window.vinculoSelecionadoObj) {
             alert("Selecione um vínculo");
             return;
         }
@@ -342,7 +337,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             nome: selectNome.value || null,
             cpf: inputCpf.value || null,
-            processo_cessao: visualizarNumProcesso.value ||null
+            // processo_cessao: visualizarNumProcesso.value || null
+            processo_cessao: inputProcesso.value ||null
         };
 
         fetch("/sistema_de_ressarcimentos/atualizar_cessao", {
@@ -368,13 +364,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-
-
-
-
-
-
-      // Carregar as rubricas para cálculo
+      // CARREGAR AS RUBRICAS PARA CALCULO
     btnCalcular.addEventListener("click", carregarRubricas);
 
     async function carregarRubricas() {
@@ -431,7 +421,7 @@ document.addEventListener("DOMContentLoaded", function () {
             let html = "";
 
             const dadosFiltrados = resposta_api.dados.filter(item =>
-                (item.proventos?.total || item.total_geral || 0) > 0
+                (item.proventos?.total_proventos || item.total_geral || 0) > 0
             );
 
             dadosFiltrados.forEach(item => {
@@ -449,8 +439,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 const ferias = item.proventos?.ferias || 0;
                 const decimo = item.proventos?.decimo_bruto || 0;
                 const patronal = item.proventos?.patronal || 0;
+                // const patronal_13 = item.proventos?.patronal_13 || 0;
 
-                const total = item.proventos?.total || 0;
+                const total = item.proventos?.total_proventos || 0;
 
                 const id = item.id || "";
 
@@ -518,6 +509,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+
+    // MOSTRAR PROVENTOS
     function mostrarProventos(dados) {
 
         const tabela = document.getElementById("tabela");
@@ -534,11 +527,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     <td>${item.proventos?.decimo_bruto || 0}</td>
                     <td>${item.proventos?.patronal || 0}</td>
                     <td>${item.proventos?.patronal_13 || 0}</td>
+
+                    <td>${item.proventos?.total_proventos || 0}</td>
                 </tr>
             `;
         });
     }
 
+
+    // MOSTRAR DESCONTOS
     function mostrarDescontos(dados) {
 
         const tabela = document.getElementById("tabela");
@@ -596,16 +593,53 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    //Quando o usuario clicar em ver vai abrir um modal de detalhes
+    // BOTÃO VER: Quando o usuario clicar em ver vai abrir um modal ver
     document.addEventListener("click", function (e) {
-        if (e.target.classList.contains("btn-ver")) {
-            const id = e.target.dataset.id;
-            console.log("Ver item:", id);
+    if (e.target.classList.contains("btn-ver")) {
 
-            // aqui você pode abrir modal, buscar detalhes, etc
-        }
-    });
+        // =========================
+        // DADOS DO FORM
+        // =========================
+        const nome = selectNome.value || "Não informado";
+        const cpf = inputCpf.value || "-";
 
+        const vinculoObj = getVinculoSelecionado();
+        const vinculo = vinculoObj?.vinculo || "-";
+        const cessionario = inputCessionario.value || "-";
+
+        // =========================
+        // DADOS DA LINHA
+        // =========================
+        const linha = e.target.closest(".linha-ressarcimento");
+
+        const mesAno = linha.children[0].innerText;
+
+        const bruto = linha.dataset.bruto;
+        const total = linha.dataset.total;
+        const ferias = linha.dataset.ferias;
+        const decimo = linha.dataset.decimo;
+        const liquido = linha.dataset.total;
+
+        // =========================
+        // JOGAR NO MODAL
+        // =========================
+        document.getElementById("modalNomeServidor").innerText = nome;
+
+        document.getElementById("modalReferencia").innerText =
+            "Referência: " + mesAno;
+
+        document.getElementById("modalDescricao").innerText =
+            `RESSARCIMENTO DE DESPESAS (LÍQUIDO), SOBRE CESSÃO DE ${nome}, CPF: ${cpf}, VÍNCULO: ${vinculo}, REFERÊNCIA: ${mesAno} - CESSIONÁRIO: ${cessionario}, SENDO LIQUIDO: R$${liquido},
+            FÉRIAS(1/12): R$${ferias}, 13° SALÁRIO(1/12): R$${decimo} `;
+
+        // =========================
+        // ABRIR MODAL
+        // =========================
+        const modal = new bootstrap.Modal(document.getElementById("modalInformativos"));
+        modal.show();
+    }
+});
+       
 
     // Controle visual do select "status"
     // Aplica cores automaticamente conforme o status selecionado:"Ressarcido" = verde, "pendente" = vermelho 
@@ -628,19 +662,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     });
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -705,7 +726,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-
     // Pegar o vinculo selecionado
     function getVinculoSelecionado() {
         const select = document.getElementById("selectVinculo");
@@ -714,7 +734,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     
-
     function montarPayload(tipo) {
 
         const nome = document.getElementById("selectNome").value;
@@ -748,12 +767,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     decimo_bruto: item.proventos?.decimo_bruto || 0,
                     patronal: item.proventos?.patronal || 0,
                     patronal_13: item.proventos?.patronal_13 || 0,
-                    total: item.proventos?.total || 0
+                    total: item.proventos?.total_proventos || 0
                 };
             });
 
             total_geral = window.dadosServidor.reduce(
-                (acc, item) => acc + (item.proventos?.total || 0),
+                (acc, item) => acc + (item.proventos?.total_proventos || 0),
                 0
             );
         }
@@ -765,13 +784,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
             valores = window.dadosServidor.map(item => {
 
-                const d = item.descontos;
+                const d = item.descontos || {};
 
-                const civilPrev =
-                    (d.civil_prev || 0) + (d.civil_prev_13 || 0);
+                const civilPrev = (d.civil_prev || 0) + (d.civil_prev_13 || 0);
 
-                const irrf =
-                    (d.irrf || 0) + (d.irrf_13 || 0);
+                const irrf =(d.irrf || 0) + (d.irrf_13 || 0);
 
                 const outros =
                     (d.ipasgo?.total || 0) +
@@ -782,21 +799,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 const total = d.total || 0;
 
                 return {
-                    referencia: item.referencia,
-                    liquido: d.liquido,
-                    ferias: d.ferias,
-                    decimo_liquido: d.decimo_liquido,
-                    civil_prev: d.civil_prev,
-                    civil_prev_13: d.civil_prev_13,
-                    irrf: d.irrf,
-                    irrf_13: d.irrf_13,
-                    ipasgo: d.ipasgo?.total || 0,
-                    sintego: d.sintego,
-                    emprestimo: d.emprestimo,
-                    seguro: d.seguro,
-                    total: d.total,
+                    liquido: d.liquido || 0,
+                    ferias: d.ferias || 0,
+                    decimo_liquido: d.decimo_liquido || 0,
 
-                    total_mes: item.total_mes
+                    civil_prev: d.civil_prev || 0,
+                    civil_prev_13: d.civil_prev_13 || 0,
+
+                    irrf: d.irrf || 0,
+                    irrf_13: d.irrf_13 || 0,
+
+                    ipasgo: d.ipasgo?.total || 0,
+                    sintego: d.sintego || 0,
+                    emprestimo: d.emprestimo || 0,
+                    seguro: d.seguro || 0,
+
+                    total: d.total_liquido || d.total || 0,
                 };
             });
 
@@ -902,6 +920,13 @@ document.addEventListener("DOMContentLoaded", function () {
             btn.innerText = "Atualizar Dados";
         }
     });
+
+    
+    const botoes = document.querySelectorAll('btn-voltar');
+
+    if (botoes.length > 1) {
+        botoes[1].remove(); // remove o segundo
+    }
 
 });
 

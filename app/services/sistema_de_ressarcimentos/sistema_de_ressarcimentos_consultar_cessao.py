@@ -2,20 +2,68 @@
 # Imports
 # =================================================================================================================================================================
 
-# Imports padrões
+# Imports padrões (stdlib)
+import logging
 import os
+import re
+import traceback
+import unicodedata
+import base64
+from datetime import datetime
+from playwright.sync_api import sync_playwright
+from collections import defaultdict
 
 # Imports de terceiros
+from flask import Blueprint, flash, redirect, render_template, jsonify, request, session, url_for, make_response, current_app
+# from weasyprint import HTML
+# from playwright.sync_api import sync_playwright
 
 # Imports locais
 from app.config.requests import requests_session
+from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
+from app.utils.log_utils import registrar_log
 
 # =================================================================================================================================================================
 # Funções
 # =================================================================================================================================================================
 
 def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_page:int=10) -> dict:
-    """Consulta as cessões cadastradas no sistema de ressarcimentos."""
+    """
+    Consulta cessões cadastradas na API do Sistema de Ressarcimentos.
+
+    Realiza uma requisição HTTP para a API externa aplicando filtros
+    opcionais por ano, mês e texto pesquisado.
+
+    Args:
+        ano (str):
+            Ano para filtro. Caso seja "Todos os anos", o filtro é removido.
+
+        mes (str):
+            Mês para filtro. Caso seja "Todos os meses", o filtro é removido.
+
+        query (str):
+            Texto pesquisado.
+
+        page (int, optional):
+            Página atual da paginação.
+
+        per_page (int, optional):
+            Quantidade de itens por página.
+
+    Returns:
+        dict:
+            Estrutura contendo:
+
+            items (list):
+                Lista de cessões.
+
+            total_pages (int):
+                Quantidade total de páginas.
+
+    Raises:
+        Exception:
+            Caso a API retorne erro.
+    """
     ano = None if ano == "Todos os anos" else ano
     mes = None if mes == "Todos os meses" else mes
 
@@ -35,13 +83,645 @@ def consultar_cessao_service(ano: str, mes: str, query: str, page:int=1, per_pag
 
 
 def consultar_cessao_ById_service(id_cessao: int) -> dict:
-    """Consulta uma cessão específica cadastrada no sistema de ressarcimentos."""
-    response = requests_session.get(os.getenv("API_BASE_URL")+"/api/sistema_de_ressarcimentos/buscar_dados_cessao/",
-                                    params={
-                                        "id_cessao": id_cessao 
-                                    }, timeout=300)
+    """
+    Busca uma cessão específica pelo ID.
+
+    Args:
+        id_cessao (int):
+            ID da cessão.
+
+    Returns:
+        dict:
+            Dados completos da cessão.
+
+    Raises:
+        Exception:
+            Caso a API retorne erro.
+    """
+    response = requests_session.get(
+        f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao/{id_cessao}',
+        headers={"Content-Type": "application/json"},
+        timeout=300
+    )
     data = response.json()
 
     if data["status"] != "success":
         raise Exception(data["message"])
     return data["data"]
+# =================================================================================================================================================================
+# BUSCAR DADOS DO SERVIDOR
+# =================================================================================================================================================================
+
+def buscar_dados_servidor_service(cpf, tipo_cessao):
+    """
+    Consulta dados do servidor na API externa.
+
+    Args:
+        cpf (str):
+            CPF do servidor.
+
+        tipo_cessao (str):
+            Tipo de cessão selecionada.
+
+    Returns:
+        dict:
+            sucesso (bool)
+            dados (dict)
+            erro (str)
+    """
+
+    payload = {
+        "cpf": cpf,
+        "tipo_cessao": tipo_cessao
+    }
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_servidor',
+            headers={"Content-Type": "application/json"},
+            json={
+                "cpf": cpf,
+                "tipo_cessao": tipo_cessao
+            },
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": "Erro na API externa",
+                "status": response.status_code,
+                "resposta": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# CADASTRAR CESSÃO
+# =================================================================================================================================================================
+
+def cadastrar_cessao_service(data):
+    """
+    Envia os dados do formulário para cadastro de cessão.
+
+    Converte os nomes do front-end para o formato esperado
+    pela API externa.
+
+    Args:
+        data (dict):
+            Dados recebidos do formulário.
+
+    Returns:
+        dict:
+            sucesso (bool)
+            dados (dict)
+            erro (str)
+    """
+
+    payload = {
+        "selecione_tipo_cessao": data.get("tipoCessao"),
+        "cpf": data.get("cpf"),
+        "nome": data.get("nome"),
+        "vinculo": data.get("vinculo"),
+        "vinculo_origem": data.get("vinculoOrigem"),
+
+        "cargo_origem": data.get("cargoOrigem"),
+        "lotacao_origem": data.get("lotacaoOrigem"),
+
+        "cessionario": data.get("cessionario"),
+        "cedente": data.get("cedente"),
+
+        "cargo_cessao": data.get("cargoCessao"),
+        "lotacao_cessao": data.get("lotacaoCessao"),
+
+        "modalidade_pagamento": data.get("modalidadePagamento"),
+        "numero_processo": data.get("numeroProcesso"),
+
+        "data_inicio": data.get("dataInicio"),
+        "data_fim": data.get("dataFim"),
+
+        "ato": data.get("ato"),
+        "ato_numero": data.get("atoNumero"),
+        "ato_data": data.get("atoData"),
+
+        "numero_diario_oficial": data.get("numeroDiarioOficial"),
+        "data_diario_oficial": data.get("dataDiarioOficial"),
+
+        "num_casa_civil": data.get("numCasaCivil"),
+        "data_casa_civil": data.get("dataCasaCivil"),
+
+        "observacao": data.get("observacao")
+    }
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/cadastrar_cessao',
+            headers={"Content-Type": "application/json"},
+            json=payload,
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+
+        try:
+            dados_api = response.json()
+        except Exception:
+            return {
+                "sucesso": False,
+                "erro": "Resposta inválida da API"
+            }
+
+        if dados_api.get("status") == "error":
+            return {
+                "sucesso": False,
+                "erro": dados_api.get("message"),
+                "traceback": dados_api.get("traceback")
+            }
+
+        return {
+            "sucesso": True,
+            "dados": dados_api
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# BUSCAR DADOS RESSARCIMENTO
+# =================================================================================================================================================================
+
+def buscar_dados_ressarcimento_service(id):
+    """
+    Busca dados de ressarcimento pelo ID.
+
+    Args:
+        id (int):
+            Identificador do ressarcimento.
+
+    Returns:
+        dict:
+            Dados retornados pela API.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_ressarcimento/{id}',
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# BUSCAR DADOS CESSÃO
+# =================================================================================================================================================================
+
+def buscar_dados_cessao_service(id):
+    """
+    Busca dados detalhados da cessão.
+
+    Args:
+        id (int):
+            ID da cessão.
+
+    Returns:
+        dict:
+            Dados completos da cessão.
+    """
+
+    try:
+        response = requests_session.get(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/buscar_dados_cessao/{id}',
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# FINALIZAR CESSÃO
+# =================================================================================================================================================================
+
+def finalizar_cessao_service(id_cessao, data_retorno):
+    """
+    Finaliza uma cessão.
+
+    Envia a data de retorno do servidor para a API.
+
+    Args:
+        id_cessao (int):
+            ID da cessão.
+
+        data_retorno (str):
+            Data de retorno.
+
+    Returns:
+        dict:
+            Resultado da operação.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/finalizar_cessao',
+            headers={"Content-Type": "application/json"},
+            json={
+                "id_cessao": id_cessao,
+                "data_retorno": data_retorno
+            }
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# NOMES DISPONÍVEIS
+# =================================================================================================================================================================
+
+def nomes_disponiveis_service():
+    """
+    Busca nomes e anos disponíveis para cálculo.
+
+    Utilizado para alimentar selects e filtros da tela
+    de cálculo de ressarcimento.
+
+    Returns:
+        dict:
+            sucesso (bool)
+            dados (list)
+    """
+
+    try:
+        api_url = f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/nomes_anos'
+
+        response = requests_session.get(api_url, timeout=10)
+
+        if response.status_code != 200:
+            return {
+                "sucesso": False,
+                "erro": "Falha ao consultar nomes",
+                "status_code": response.status_code
+            }
+
+        data = response.json()
+
+        return {
+            "sucesso": True,
+            "dados": data
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# ATUALIZAR CESSÃO
+# =================================================================================================================================================================
+
+def atualizar_cessao_service(data):
+    """
+    Atualiza os dados de uma cessão.
+
+    Args:
+        data (dict):
+            Dados alterados pelo usuário.
+
+    Returns:
+        dict:
+            Resultado da atualização.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/atualizar_cessao',
+            headers={"Content-Type": "application/json"},
+            json=data
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": "API externa falhou",
+                "status_code": response.status_code,
+                "resposta": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# CALCULAR RESSARCIMENTO
+# =================================================================================================================================================================
+
+def calcular_ressarcimento_servidor(data):
+    """
+    Solicita cálculo de ressarcimento à API externa.
+
+    Args:
+        data (dict):
+            Dados do vínculo, período e filtros.
+
+    Returns:
+        dict:
+            Dados calculados contendo:
+
+            referencia
+            proventos
+            descontos
+            total_geral
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
+            headers={"Content-Type": "application/json"},
+            json=data
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": "Erro na API externa",
+                "status": response.status_code,
+                "resposta": response.text
+            }
+
+        return {
+            "sucesso": True,
+            "dados": response.json()
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# GERAR PDF
+# =================================================================================================================================================================
+
+def gerar_pdf_service(data):
+    """
+    Gera PDF do relatório de cálculo de ressarcimento.
+
+    Fluxo:
+        1. Recebe dados do servidor via front-end.
+        2. Consulta a API de cálculo.
+        3. Organiza os dados recebidos.
+        4. Renderiza HTML usando template Jinja.
+        5. Converte HTML em PDF usando Playwright.
+
+    Args:
+        data (dict):
+            Dados recebidos da tela:
+
+            nome, cpf, vinculo, cargo, lotacao, origem, cessionario, ata_inicio, data_fim, ano_buscado, tipo
+
+    Returns:
+        dict:
+
+            sucesso (bool)
+
+            pdf (bytes):
+                Arquivo PDF gerado.
+
+            erro (str)
+    """
+
+    try:
+        servidor = {
+            "nome": data.get("nome"),
+            "cpf": data.get("cpf"),
+            "vinculo": data.get("vinculo"),
+            "cargo": data.get("cargo"),
+            "lotacao": data.get("lotacao"),
+            "origem": data.get("origem"),
+            "cessionario": data.get("cessionario"),
+            "data_inicio": data.get("data_inicio"),
+            "data_fim": data.get("data_fim"),
+            "diario_oficial": data.get("diario_oficial"),
+        }
+
+        response = requests_session.post(
+            f'{os.getenv("API_BASE_URL")}/api/sistema_de_ressarcimentos/calcular_ressarcimento_servidor',
+            headers={"Content-Type": "application/json"},
+            json={
+                "vinculo": data.get("vinculo"),
+                "data_inicio": data.get("data_inicio"),
+                "data_fim": data.get("data_fim"),
+                "ano_buscado": data.get("ano_buscado")
+            }
+        )
+
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "erro": "Erro ao calcular no SGDP",
+                "status": response.status_code,
+                "resposta": response.text
+            }
+
+        dados_raw = response.json()
+        dados_calculo = dados_raw.get("dados", []) if isinstance(dados_raw, dict) else dados_raw
+
+        dados_limpos = []
+
+        for item in dados_calculo:
+            descontos = item.get("descontos") or {}
+            proventos = item.get("proventos") or {}
+
+            dados_limpos.append({
+                "referencia": item.get("referencia") or {},
+                "proventos": proventos,
+                "descontos": descontos,
+                "total_mes": proventos.get("total_proventos", 0),
+                "id": item.get("id"),
+            })
+
+        total_geral = sum(i.get("total_mes", 0) for i in dados_limpos)
+
+        html = render_template(
+            "sistema_de_ressarcimentos/calcular_ressarcimentos/pdf/relatorio_ressarcimento.html",
+            tipo=data.get("tipo"),
+            **servidor,
+            valores=dados_limpos,
+            total_geral=total_geral
+        )
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.set_content(html)
+            pdf = page.pdf(format="A4", landscape=True, print_background=True)
+            browser.close()
+
+        return {
+            "sucesso": True,
+            "pdf": pdf
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
+
+
+# =================================================================================================================================================================
+# RELATÓRIO CESSÕES
+# =================================================================================================================================================================
+
+def relatorio_cessoes_service():
+    """
+    Monta estrutura do relatório agrupado de cessões.
+
+    Organiza os registros:
+
+    - agrupados por órgão
+    - agrupados por mês/ano de retorno
+
+    Returns:
+        dict:
+
+            grupos:
+                Dados agrupados por órgão.
+
+            retornos:
+                Dados agrupados por previsão de retorno.
+    """
+
+    try:
+        dados = [
+            {
+                "nome": "João Silva",
+                "cpf": "123",
+                "cargo": "Professor",
+                "orgao": "SEDUC",
+                "tipo_ato": "Portaria",
+                "numero": "123",
+                "data_inicio": "2024-01-01",
+                "data_fim": "2026-01-10"
+            },
+            {
+                "nome": "Maria Souza",
+                "cpf": "456",
+                "cargo": "Coordenador",
+                "orgao": "SEDUC",
+                "tipo_ato": "Decreto",
+                "numero": "456",
+                "data_inicio": "2023-05-01",
+                "data_fim": "2026-02-15"
+            }
+        ]
+
+        grupos_orgao = defaultdict(list)
+        grupos_retorno = defaultdict(list)
+
+        meses = {
+            "01": "JANEIRO", "02": "FEVEREIRO", "03": "MARÇO",
+            "04": "ABRIL", "05": "MAIO", "06": "JUNHO",
+            "07": "JULHO", "08": "AGOSTO", "09": "SETEMBRO",
+            "10": "OUTUBRO", "11": "NOVEMBRO", "12": "DEZEMBRO"
+        }
+
+        for d in dados:
+            grupos_orgao[d["orgao"]].append(d)
+
+            if d.get("data_fim"):
+                mes = d["data_fim"][5:7]
+                ano = d["data_fim"][0:4]
+                chave = f"{meses[mes]}/{ano}"
+                grupos_retorno[chave].append(d)
+
+        return {
+            "sucesso": True,
+            "grupos": grupos_orgao,
+            "retornos": grupos_retorno
+        }
+
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "erro": str(e)
+        }
