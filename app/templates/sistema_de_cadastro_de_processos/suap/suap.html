@@ -35,9 +35,11 @@
                 
                 <!-- 2. CENTRO: BARRA DE BUSCA -->
                 <div class="flex-grow-1 d-flex justify-content-center">
-                    <div style="width: 100%; max-width: 700px;">
+                    <div style="width: 100%; max-width: 900px;">
                         <form action="{{ url_for('sistema_de_cadastro_de_processos.suap_page', **request.args) }}" method="GET">
                             <div class="input-group input-group-sm w-100">
+
+                                <input type="hidden" name="bloco_f" value="{{ bloco_f or '' }}">
 
                                 <input type="text" id="inputFiltroTabela" class="form-control" name="query" placeholder="Filtrar Processo, Nome ou CPF..." autocomplete="off" value="{% if query %}{{ query }}{% endif %}">
                                 
@@ -60,6 +62,11 @@
                                 <!-- No card-header, altere o botão para: -->
                                 <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" id="btnExecutarLote" onclick="executarAutomacaoLote()">
                                     <i class="bi bi-play-all-fill me-1"></i> <span id="btnLoteText">Executar Todos</span>
+                                </button>
+
+                                <!-- NOVO BOTÃO DE LOTE RETIFICADOS -->
+                                <button type="button" class="btn btn-warning btn-sm fw-bold shadow-sm ms-1" id="btnExecutarRetificadosLote" onclick="executarAutomacaoRetificadosLote()">
+                                    <i class="bi bi-play-all-fill me-1"></i> Executar Retificados
                                 </button>
 
                                 <button type="button" class="btn btn-danger btn-sm fw-bold shadow-sm ms-1" id="btnConcluirLote" onclick="concluirProcessoLote()">
@@ -149,6 +156,19 @@
                                                 {% if p.status == 'finalizados' or p.status == 'cadastrado' %}disabled{% endif %}>
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </button>
+
+                                        <!-- 2. Apostilamento Retificado -->
+                                        <button type="button" 
+                                                class="btn btn-sm {% if p.status == 'finalizados' or p.status == 'cadastrado' %}btn-light text-muted{% else %}btn-outline-warning{% endif %} py-0" 
+                                                title="Apostilamento Retificado"
+                                                onclick="executarAutomacao(this, '{{ url_for('sistema_de_cadastro_de_processos.automacao_apostilamento_retificado') }}', 'Apostilamento Retificado')"
+                                                data-processo="{{ p.processo }}"
+                                                data-cpf="{{ p.cpf or '' }}"
+                                                data-vinculo="{{ p.vinculo or '' }}"
+                                                {% if p.status == 'finalizados' or p.status == 'cadastrado' %}disabled{% endif %}>
+                                            <i class="bi bi-file-earmark-diff"></i>
+                                        </button>
+
                                     </div>
                                 </td>
                             </tr>

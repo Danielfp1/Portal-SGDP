@@ -21,6 +21,18 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    // Carrega os valores atuais (incluindo os novos blocos)
+    const config = obterConfiguracoesAtuais();
+    const urlParams = new URLSearchParams(window.location.search);
+    const blocoNaUrl = urlParams.get('blocoInterno');
+
+    // Se o bloco no localStorage for diferente do que está na URL, 
+    // recarrega para garantir que a lista mostre os dados corretos.
+    if (config.blocos.interno !== blocoNaUrl) {
+        urlParams.set('blocoInterno', config.blocos.interno);
+        window.location.search = urlParams.toString();
+    }
+
     function fetchVinculos(cpf, processo) {
         const vinculoCell = document.querySelector(`.vinculo-cell[data-processo="${processo}"]`);
         const aposentadoriaCell = document.querySelector(`.aposentadoria-cell[data-processo="${processo}"]`);
@@ -291,6 +303,7 @@ function abrirModalAssinatura() {
         
         // Carrega os valores atuais (incluindo os novos blocos)
         const config = obterConfiguracoesAtuais();
+
         document.getElementById('nomeSGDP').value = config.sgdp.nome;
         document.getElementById('cargoSGDP').value = config.sgdp.cargo;
         document.getElementById('nomeGEVAN').value = config.gevan.nome;
@@ -329,6 +342,12 @@ function abrirModalAssinatura() {
         document.getElementById('btnApenasSalvar').onclick = () => {
             const dados = capturarDados();
             salvarNovosPadroes(dados);
+
+            // REDIRECIONA para aplicar o novo bloco na listagem
+            const url = new URL(window.location.href);
+            url.searchParams.set('bloco_f', dados.blocos.interno);
+            window.location.href = url.href;
+
             modalAviso('success', 'Sucesso', 'Configurações salvas como padrão!');
             meuModal.hide();
             resolve(null);
@@ -344,6 +363,12 @@ function abrirModalAssinatura() {
             }
 
             salvarNovosPadroes(dados);
+
+            // REDIRECIONA para aplicar o novo bloco na listagem
+            const url = new URL(window.location.href);
+            url.searchParams.set('bloco_f', dados.blocos.interno);
+            window.history.replaceState({}, '', url.href); // Atualiza a URL sem recarregar (opcional, mas limpo)
+
             meuModal.hide();
             resolve(dados);
         };
@@ -615,6 +640,67 @@ function abrirModalConcluirProcesso() {
             });
         };
     });
+}
+
+/**
+ * EXECUÇÃO EM LOTE - RETIFICADOS
+ */
+async function executarAutomacaoRetificadosLote() {
+    const selecionados = document.querySelectorAll('.row-checkbox:checked');
+    let payload = {};
+
+    // 1. Abre os modais de configuração APENAS UMA VEZ
+    const loginOk = await abrirModalDuplo();
+    if (!loginOk) return;
+
+    const dadosAssinatura = await abrirModalAssinatura();
+    if (!dadosAssinatura) return;
+
+    // 2. Define o Payload: Selecionados ou Todos (via Filtros)
+    if (selecionados.length > 0) {
+        const processos = Array.from(selecionados).map(cb => ({
+            processo: cb.dataset.processo,
+            cpf: cb.dataset.cpf,
+            vinculo: cb.dataset.vinculo
+        }));
+        payload = { mode: 'selected', processos: processos, assinaturas: dadosAssinatura };
+    } else {
+        const urlParams = new URLSearchParams(window.location.search);
+        payload = { 
+            mode: 'all', 
+            filters: {
+                query: urlParams.get('query'),
+                status: urlParams.getAll('status'),
+                mes: urlParams.get('mes'),
+                ano: urlParams.get('ano')
+            },
+            assinaturas: dadosAssinatura 
+        };
+    }
+
+    travarPagina();
+
+    try {
+        // Rota executar_automacao_apostilamentos_retificados_lote_suap
+        const response = await fetch("{{ url_for('sistema_de_cadastro_de_processos.executar_automacao_apostilamentos_retificados_lote_suap') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            modalAviso('success', 'Lote Retificado Finalizado', data.message);
+            setTimeout(() => window.location.reload(), 2000);
+        } else {
+            modalAviso('error', 'Erro no Lote Retificado', data.message);
+        }
+    } catch (error) {
+        modalAviso('error', 'Erro', 'Erro ao executar o lote de retificados.');
+    } finally {
+        destravarPagina();
+    }
 }
 
 </script>
