@@ -17,11 +17,12 @@ def calcular_pontuacao(dados_form: dict):
         ################################################################################################################
         ########################################## EFETIVO EXERCÍCIO ###################################################
         ################################################################################################################
-        pontuacao_unica, minimo = calcular_pontuacao_efetivo_exercicio(dt_inicio_pontos=dados_form["dt_inicio_pontos"])
+        pontuacao_unica, pontuacao_unica_afastamentos, minimo = calcular_pontuacao_efetivo_exercicio(dt_inicio_pontos=dados_form["dt_inicio_pontos"], afastamentos=dados_form["afastamentos"])
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "mínimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["Efetivo exercício"] = {pontuacao_unica: dados_form["dt_inicio_pontos"]}
+        logs["Afastamentos Não Considerados como Efetivo Exercício"] = {pontuacao_unica_afastamentos: dados_form["afastamentos"]}
         minimo = None
 
         ################################################################################################################
@@ -125,6 +126,8 @@ def calcular_pontuacao(dados_form: dict):
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["Estágio Pós-doutoral Desenvolvido no Órgão"] = {pontuacao_unica: dados_form["doutoral"]}
 
+        pontuacao_total = round(pontuacao_total, 3)
+
     except Exception as e:
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
         raise ArithmeticError("Falha no cálculo da pontuação do servidor.")
@@ -191,6 +194,7 @@ def calcular_pontuacao_unica(mapping: dict = {}, lista: list = [], keyword: str 
 def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_obrigatorios: dict | float = REQ_OBRIGATORIOS, pontuacao: float = 0, dt_inicio_pontos: datetime.date = None, afastamentos = None) -> float:
     try:
         pontuacao_efetivo_exercicio = 0
+        pontuacao_afastamentos = 0
 
         # Busca as datas
         dt_inicio_pontos = datetime.strptime(dt_inicio_pontos, "%Y-%m-%d").date()
@@ -202,15 +206,20 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
         pontuacao_efetivo_exercicio = pontuacao_efetivo_exercicio + (periodo_exercicio.days * mapping["diario"])
 
         if afastamentos:
-            ... # To-do: Adicionar o desconto de afastamentos na pontuação de efetivo exercício
+            for afastamento in afastamentos:
+                _pontuacao = 0 - (float(afastamento["total_dias"]) * mapping["diario"])
+                pontuacao_afastamentos = pontuacao_afastamentos + _pontuacao
+                afastamento["pontuacao"] = _pontuacao
+
+        pontuacao_efetivo_exercicio = pontuacao_efetivo_exercicio + pontuacao_afastamentos
 
         # Checa se atingiu os requisitos mínimos por ciclo
         if isinstance(req_obrigatorios, dict):
             if pontuacao_efetivo_exercicio < req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]:
-                return pontuacao_efetivo_exercicio, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio,  pontuacao_afastamentos, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
         else:
             if pontuacao_efetivo_exercicio < req_obrigatorios:
-                return pontuacao_efetivo_exercicio, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
+                return pontuacao_efetivo_exercicio, pontuacao_afastamentos, f"Apenas \"{pontuacao_efetivo_exercicio}\" pontos realizados da pontuação mínima de \"{req_obrigatorios["pontuacao"]["pontuacao_efetivo_exercicio_minima"]}\" pontos de \"Efetivo exercício\"."
 
     except Exception as e:
         logging.error("Erro \"calcular_pontuacao_efetivo_exercicio\". Erro: ", e)
@@ -218,7 +227,7 @@ def calcular_pontuacao_efetivo_exercicio(mapping: dict = EFETIVO_EXERCICIO, req_
 
     else:
         # Retorno
-        return pontuacao_efetivo_exercicio, None
+        return pontuacao_efetivo_exercicio, pontuacao_afastamentos, None
 
 
 def calcular_pontuacao_desempenho_atribuicoes():

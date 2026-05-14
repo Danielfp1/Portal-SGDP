@@ -7,7 +7,7 @@ from ...config.requests import requests_session
 
 def calcular_pontuacao_service(dados_form: dict) -> tuple:
     try:
-        pontuacao_total, req_nao_atingidos = calcular_pontuacao(dados_form)
+        pontuacao_total, req_nao_atingidos, _logs = calcular_pontuacao(dados_form)
 
     except Exception as e:
         logging.error(f"Erro no cálculo da pontuação. Erro: {e}")
@@ -16,7 +16,7 @@ def calcular_pontuacao_service(dados_form: dict) -> tuple:
         return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}, 200
 
 
-def detalhar_servidor(servidor_cpf: str) -> dict:
+def detalhar_servidor_service(servidor_cpf: str) -> dict:
     try:
         response = buscar_detalhes_servidor_service(servidor_cpf)
         if response["status"] == "error":

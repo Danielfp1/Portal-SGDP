@@ -7,11 +7,13 @@ from ._campos_calcular_progressao_page import *
 
 class Servidor_section(FlaskForm):
     nome_servidor = StringField(
+        label="Nome do servidor:",
         validators=[
             validators.DataRequired()
         ]
     )
     cpf_servidor = StringField(
+        label="CPF do servidor:",
         validators=[
             validators.DataRequired()
         ],
@@ -20,7 +22,8 @@ class Servidor_section(FlaskForm):
         }
     )
     vinculo_servidor = SelectField(
-        choices=("", "Nenhum vínculo encontrado"), # To-do: Colocar um get para buscar os vínculos e atrelar as choices
+        label="Vínculo:",
+        choices=["Nenhum vínculo encontrado"], # To-do: Colocar um get para buscar os vínculos e atrelar as choices
         validators=[                                            # ref: https://wtforms.readthedocs.io/en/2.3.x/fields/
             validators.DataRequired()
         ],
@@ -55,7 +58,7 @@ class Dados_servidor(FlaskForm):
     pontos_excedentes_servidor = IntegerField(
         label="Pontuação Excedente da Última Evolução",
         validators=[
-            validators.Optional()
+            validators.DataRequired()
         ]
     )
 

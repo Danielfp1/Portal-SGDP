@@ -13,9 +13,10 @@
     //////////////////////////////////////////////////////////////////////////////////////////////////////
 
     async function chamar_rota(url = "", method = "", data = {}) {
+        let response;
 
         if (method === "POST") {
-            const response = await fetch(url, {
+            response = await fetch(url, {
                 method: method,
                 headers: {
                     "Content-Type": "application/json",
@@ -26,7 +27,7 @@
         }
         else if (method === "GET") {
             const params = new URLSearchParams(data).toString();
-            const response = await fetch(`${url}?${params}`, {
+            response = await fetch(`${url}?${params}`, {
                 method: 'GET',
                 headers: {
                     "Content-Type": "application/json",
@@ -35,8 +36,7 @@
         }
 
     const json = await response.json();
-
-    return json.data;
+    return json;
     }
 
     // Valida se sem_data_fim está marcada OU se possui data_fim
@@ -62,7 +62,7 @@
 
     // Valida se a data_fim é maior que a data_inicio (deve ser passado os elementos)
     function validar_datas(element_data_inicio, element_data_fim) {
-        var [data_inicio, data_fim] = converter_datas(element_data_inicio, element_data_fim);
+        var [data_inicio, data_fim] = converter_datas_element(element_data_inicio, element_data_fim);
         if (isNaN(data_fim)) {
             return false;
         }
@@ -107,7 +107,7 @@
         // Faz o cálculo do Total de Dias baseado nas datas fornecidas
         if (campos[0].value && campos[1].value) {
             // document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = 
-            var [data_inicio, data_fim] = converter_datas(campos[0], campos[1]);
+            var [data_inicio, data_fim] = converter_datas_element(campos[0], campos[1]);
             var total_dias = (data_fim - data_inicio) / (1000 * 60 * 60 * 24);
 
             document.getElementById("requisitos_obrigatorios_section-afastamentos-total_dias_afastamento").value = total_dias;
@@ -116,12 +116,11 @@
         return true;
     };
 
-    // Converte as datas da formatação UTC para local
-    function converter_datas(...elements) {
+    // Converte as datas vindo do element 
+    function converter_datas_element(...elements) {
         response = [];
         elements.forEach(element => {
-            var [y, m, d] = element.value.split("-");
-            var result = new Date(y, m - 1, d);
+            result = converter_datas_value(element.value);
 
             if (!isNaN(result)){
                 response.push(result);
@@ -130,6 +129,14 @@
 
         return response;
     };
+
+    // Converte as datas vindo de um valor (str)
+    function converter_datas_value(value) {
+        var [y, m, d] = value.split("-");
+        var result = new Date(y, m - 1, d);
+
+        return result
+    }
 
     // Helper Incluir / Remover da linha (row)
     function incluir_remover_tabela(element_tabela, element_campos) {
@@ -154,7 +161,7 @@
             }
             if ((`${campo.name}`.includes("data_inicio") || `${campo.name}`.includes("data_fim") || `${campo.name}`.includes("data_validacao")) && !`${campo.name}`.includes("sem_data_fim")) {
                 try{
-                    td.textContent = converter_datas(campo)[0].toLocaleDateString("pt-BR");
+                    td.textContent = converter_datas_element(campo)[0].toLocaleDateString("pt-BR");
                 }
                 catch {
                     if (`${campo.name}` === "requisitos_obrigatorios_section-afastamentos-data_fim_afastamento") {
@@ -504,6 +511,14 @@
     // EventListener Calcular Pontuação
     const btn_calcular_pontuacao = document.getElementById("btn-calcular-pontuacao");
     btn_calcular_pontuacao.addEventListener("click", () => {
+        const element_data_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
+        const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
+
+        if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity()) {
+            alert("Campo \"Data do Enquadramento\" e \"Data de Início dos Pontos obrigatórios.\"");
+            return;
+        }
+
         document.querySelectorAll('input, textarea, select').forEach(element => {
             element.readOnly = true;
             element.style.pointerEvents = 'none';
@@ -745,12 +760,19 @@
             ).filter(item => item.situacao === "Incluso")
         };
 
-        console.log(dados_form);
-
         chamar_rota("/sistema_de_progressao_promove/calcular_progressao", "POST", {dados_form})
             .then(response => {
-                pontuacao = response;
-                document.getElementById("pontuacao-total").value = response;
+                if (response.status === "success") {
+                    pontuacao_data = response.data
+
+                    pontuacao = pontuacao_data[0];
+                    req_minimos = pontuacao_data[1];
+                    document.getElementById("pontuacao-total").value = pontuacao;
+                }
+                else {
+                    btn_resetar_pontuacao.click()
+                    alert(`Erro: ${response.message}`)
+                }
         });
     });
 
@@ -773,13 +795,52 @@
     // EventListener Buscar Servidor
     const btn_buscar_servidor = document.getElementById("btn-buscar-servidor");
     btn_buscar_servidor.addEventListener("click", () => {
-        const servidor_cpf = document.getElementById("servidor_section-cpf_servidor").value.trim();
+        element_cpf = document.getElementById("servidor_section-cpf_servidor");
+        const servidor_cpf = element_cpf.value.trim();
+
+        if (!servidor_cpf) {
+            element_cpf.value = "";
+            alert("Preencha o campo de CPF para buscar um servidor.");
+            return;
+        }
         // To-do: Adicionar verificação na hora de digitar para auto formatar o cpf
 
+        let servidor_data;
         chamar_rota("/sistema_de_progressao_promove/buscar_detalhes_servidor", "GET", {servidor_cpf})
-                .then(response => {
-                    pontuacao = response;
-                    document.getElementById("pontuacao-total").value = response;
+            .then(response => {
+                if (response.status === "success") {
+                    servidor_data = response.data;
+
+                    const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
+                    const element_data_inicio_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_inicio_afastamento");
+                    const element_data_fim_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_fim_afastamento");
+                    const element_tipo_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-tipo_afastamento");
+                    const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+                    const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
+                    const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
+
+                    element_nome_servidor.value = servidor_data.servidor_nome;
+                    select_vinculo.add(option_vinculo);
+                    select_vinculo.remove(0);
+                    select_vinculo.value = `${servidor_data.vinculo_vinculo}`;
+                    servidor_data.afastamentos.forEach(afastamento => {
+                        element_data_inicio_afastamento.value = afastamento.data_de_inicio;
+                        element_data_fim_afastamento.value = afastamento.data_de_termino;
+                        element_tipo_afastamento.value = afastamento.tipo_de_ocorrencia;
+                        btn_incluir_afastamentos.click();
+                    })
+                    if (servidor_data.pontos_excedentes) {
+                        element_pontos_excedentes.value = servidor_data.pontos_excedentes;
+                    }
+                    else {
+                        element_pontos_excedentes.value = 0.0;
+                    }
+
+
+                }
+                else {
+                    alert(`Erro: ${response.message}`)
+                }
             });
     })
 </script>
