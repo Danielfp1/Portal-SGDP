@@ -865,44 +865,61 @@
     // LÓGICA: OFÍCIO RETIFICAÇÃO CASA CIVIL
     // ============================================================================
 
+    const STORAGE_KEY_SECRETARIO = 'secretario_casa_civil_default';
+
+    // Adicione esta lógica dentro do seu document.addEventListener('DOMContentLoaded', ...)
+    const inputSecretario = document.getElementById('nome_secretario_casa_civil');
+    if (inputSecretario) {
+        // Carrega o valor salvo ou usa o fallback "Bruno Belem"
+        inputSecretario.value = localStorage.getItem(STORAGE_KEY_SECRETARIO) || "Bruno Belem";
+    }
+
     /**
-     * Função principal: Carrega template e aplica substituições
+     * Salva o nome atual do input como o novo padrão no localStorage
+     */
+    function salvarSecretarioPadrao() {
+        const nome = document.getElementById('nome_secretario_casa_civil').value.trim();
+        if (!nome) {
+            alert("Por favor, digite um nome antes de salvar.");
+            return;
+        }
+        
+        localStorage.setItem(STORAGE_KEY_SECRETARIO, nome);
+        
+        // Utiliza a função de aviso do sistema se disponível, caso contrário usa alert
+        if (typeof modalAviso === 'function') {
+            modalAviso('success', 'Sucesso', 'Nome do secretário atualizado como padrão!');
+        } else {
+            alert("Nome do secretário salvo como padrão!");
+        }
+    }
+
+    /**
+     * Atualização da função carregarTextoRetificacaoCasaCivil para ler do storage
      */
     function carregarTextoRetificacaoCasaCivil() {
         const TEMPLATE_KEY = 'texto_retificacao_casa_civil';
-        
-        CURRENT_RETIFICACAO_CASA_CIVIL_KEY = TEMPLATE_KEY;
-
-        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) {
-            console.warn(`Template '${TEMPLATE_KEY}' não encontrado.`);
-            setRichText('texto_retificacao_casa_civil', ""); 
-            return;
-        }
+        if (!GLOBAL_TEMPLATES || !GLOBAL_TEMPLATES[TEMPLATE_KEY]) return;
 
         let texto = GLOBAL_TEMPLATES[TEMPLATE_KEY];
+        const getVal = (id) => document.getElementById(id)?.value || "";
 
-        const getVal = (id) => { 
-            const el = document.getElementById(id); 
-            return el ? el.value : ""; 
-        };
-
-        // --- DADOS ---
         const nome = DADOS_CACHE.nome || "{NOME}";
         const cpf = DADOS_CACHE.cpf_servidor || "{CPF}";
         const evento1 = getVal('num_evento_retificacao_1') || "{EVENTO_1}";
         const evento2 = getVal('num_evento_retificacao_2') || "{EVENTO_2}";
         
-        // NOVO: Pega o secretário. Se estiver vazio, usa o padrão ou o placeholder
+        // Busca o valor do input; se vazio, busca o padrão salvo ou o fallback final
         let secretario = getVal('nome_secretario_casa_civil');
-        if (!secretario) secretario = "Bruno Belem";
+        if (!secretario) {
+            secretario = localStorage.getItem(STORAGE_KEY_SECRETARIO) || "Bruno Belem";
+        }
 
-        // --- SUBSTITUIÇÕES ---
-        texto = texto.replace(/{NOME_SECRETARIO}/g, secretario) // <--- NOVA LINHA
-                     .replace(/{NOME}/g, nome)
-                     .replace(/{CPF}/g, cpf)
-                     .replace(/{CPF_SERVIDOR}/g, cpf)
-                     .replace(/{EVENTO_1}/g, evento1)
-                     .replace(/{EVENTO_2}/g, evento2);
+        texto = texto.replace(/{NOME_SECRETARIO}/g, secretario)
+                    .replace(/{NOME}/g, nome)
+                    .replace(/{CPF}/g, cpf)
+                    .replace(/{EVENTO_1}/g, evento1)
+                    .replace(/{EVENTO_2}/g, evento2);
 
         setRichText('texto_retificacao_casa_civil', texto);
     }

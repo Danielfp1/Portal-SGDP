@@ -565,15 +565,18 @@
                         <h5 class="fw-bold mb-3 text-dark">Dados Ofício Retificação Casa Cívil</h5>
 
                         <div class="row mb-3">
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label for="nome_secretario_casa_civil" class="form-label small fw-bold text-dark">Nome do Secretário</label>
-                                <!-- ADICIONADO: value="Bruno Belem" -->
-                                <input type="text" class="form-control" 
-                                    id="nome_secretario_casa_civil" 
-                                    name="nome_secretario_casa_civil" 
-                                    value="Bruno Belem" 
-                                    placeholder="Ex: Bruno Belem" 
-                                    oninput="carregarTextoRetificacaoCasaCivil()">
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control" 
+                                        id="nome_secretario_casa_civil" 
+                                        name="nome_secretario_casa_civil" 
+                                        placeholder="Ex: Bruno Belem" 
+                                        oninput="carregarTextoRetificacaoCasaCivil()">
+                                    <button class="btn btn-outline-primary" type="button" onclick="salvarSecretarioPadrao()" title="Salvar como padrão">
+                                        <i class="bi bi-floppy"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="col-md-3">
                                 <label for="num_evento_retificacao_1" class="form-label small fw-bold text-dark">N° Evento (1)</label>
