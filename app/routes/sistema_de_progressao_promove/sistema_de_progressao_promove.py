@@ -12,7 +12,11 @@ from flask import Blueprint, flash, jsonify, redirect, request, render_template,
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
-from ...services.sistema_de_progressao_promove.calcular_progressao_page import (
+from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
+    Buscar_servidor,
+    Docs_aperfeicoamento_servidor
+)
+from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_pontuacao_service,
     detalhar_servidor_service
 )
@@ -27,7 +31,7 @@ sistema_de_progressao_promove_blueprint= Blueprint('sistema_de_progressao_promov
 # Rotas
 ################################################################################################################################################################################################
 
-@sistema_de_progressao_promove_blueprint.route("/")
+@sistema_de_progressao_promove_blueprint.route("/", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def home_page():
@@ -44,7 +48,12 @@ def home_page():
                             hide_btn_voltar=True,
                            )
 
-@sistema_de_progressao_promove_blueprint.route("/calcular_progressao_page")
+
+################################################################################################################
+################################## CÁLCULO DE PROGRESSÕES PROMOVE ##############################################
+################################################################################################################
+
+@sistema_de_progressao_promove_blueprint.route("/calcular_progressao_page", methods=["GET", "POST"])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_progressao_page():
@@ -88,3 +97,22 @@ def buscar_detalhes_servidor():
     response = detalhar_servidor_service(servidor_cpf, dt_inicio_pontos)
 
     return response
+
+
+################################################################################################################
+################################## CONTROLE DE PROGRESSÕES PROMOVE #############################################
+################################################################################################################
+
+@sistema_de_progressao_promove_blueprint.route("/controle_progressao_page", methods=["GET", "POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def controle_progressao_page():
+    buscar_servidor_form = Buscar_servidor()
+    aperfeicoamento_servidor_form = Docs_aperfeicoamento_servidor()
+
+
+    return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
+                           hide_btn_voltar=True,
+                           buscar_servidor_form=buscar_servidor_form,
+                           aperfeicoamento_servidor_form=aperfeicoamento_servidor_form
+                        )

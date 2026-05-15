@@ -1,0 +1,286 @@
+{% extends 'base/template/template.html' %}
+{# Conteúdo da página #}
+{% block content %}
+    {# Especificamente para essa página, o container deve possuir largura máxima #}
+    <div class="d-flex flex-column justify-content-center align-items-center">
+        <section class="m-3">
+            <div>
+                <form>
+                    {{ buscar_servidor_form.hidden_tag() }}
+                    <div class="m-2 d-flex flex-row justify-content-center">
+                        {{
+                            buscar_servidor_form.buscar_field.label()
+                        }}
+                    </div>
+                    <div class="m-2 d-flex flex-row justify-content-center">
+                        {{
+                            buscar_servidor_form.submit_busca_btn()
+                        }}
+                        {{
+                            buscar_servidor_form.buscar_field()
+                        }}
+                    </div>
+                </form>
+            </div>
+        </section>
+        <section class="d-flex flex-column justify-content-center" style="width: 960px; margin-top: 30px;">
+            <div>
+                <table class="table" style="width: 960px; border-collapse: separate; border-spacing: 0; overflow: hidden;">
+                    <colgroup>
+                        <col style="width: 10%;">
+                        <col style="width: 15%;">
+                        <col style="width: 40%;">
+                        <col style="width: 20%">
+                        <col style="width: 15%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="bg-custom-green-1" style="border-top-left-radius: 10px;"><p class="m-1" style="text-align: center; color: white;">Vínculo</p></th>
+                            <th class="bg-custom-green-1"><p class="m-1" style="text-align: center; color: white;">CPF</p></th>
+                            <th class="bg-custom-green-1"><p class="m-1" style="text-align: center; color: white;">Nome</p></th>
+                            <th class="bg-custom-green-1"><p class="m-1" style="text-align: center; color: white;">Ações</p></th>
+                            <th class="bg-custom-green-1" style="border-top-right-radius: 10px;"><p class="m-1" style="text-align: center; color: white;">Status</p></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><p class="m-1" style="text-align: center;">@0123456@</p></td>
+                            <td><p class="m-1" style="text-align: center;">@000.000.000-00@</p></td>
+                            <td><p class="m-1" style="text-align: left;">@Eduardo Quinta Lima@</p></td>
+                            <td>
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                            </td>
+                            <td><p class="m-1" style="text-align: center;">@Status@</p></td>
+                        </tr>
+                        <tr>
+                            <td><p class="m-1" style="text-align: center;">@0123456@</p></td>
+                            <td><p class="m-1" style="text-align: center;">@000.000.000-00@</p></td>
+                            <td><p class="m-1" style="text-align: left;">@Eduardo Quinta Lima@</p></td>
+                            <td>
+                                {# Botão Aperfeiçoamentos #}
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" id="btn-docs-aperfeicoamento" name="btn-docs-aperfeicoamento"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                {# Botão Atuações  Únicas #}
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" id="btn-docs-atuacoes-unicas" name="btn-docs-atuacoes-unicas"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                {# Botão Atuações Mensais - Convênios #}
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" id="btn-docs-atuacoes-mensais-convenios" name="btn-docs-atuacoes-mensais-convenios"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                {# Botão Atuações Mensais - Geral #}
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" id="btn-docs-atuacoes-mensais-geral" name="btn-docs-atuacoes-mensais-geral"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                                {# Botão Titulação Acadêmica #}
+                                <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" id="btn-docs-titulacao-academica" name="btn-docs-titulacao-academica"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                            </td>
+                            <td><p class="m-1" style="text-align: center;">@Status@</p></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-row m-2">
+                <div class="d-flex flex-column justify-content-between">
+                    <div class="d-flex flex-row">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" style="height: 25px;"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                        </div>
+                        <p class="m-1" style="text-align: left; font-size: smaller;">Aperfeiçoamento - Servidor</p>
+                    </div>
+                    <div class="d-flex flex-row">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" style="height: 25px;"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                        </div>
+                        <p class="m-1" style="text-align: left; font-size: smaller;">Assunção de Responsabilidades - Atuações Mensais - Geral</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-column justify-content-between">
+                    <div class="d-flex flex-row">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" style="height: 25px;"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                        </div>
+                        <p class="m-1" style="text-align: left; font-size: smaller;">Assunção de Responsabilidades - Atuações Únicas</p>
+                    </div>
+                    <div class="d-flex flex-row">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" style="height: 25px;"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                        </div>
+                        <p class="m-1" style="text-align: left; font-size: smaller;">Assunção de Responsabilidades - Atuações Mensais - Contratos ou Convênios</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-column justify-content-between">
+                    <div class="d-flex flex-row">
+                        <div class="d-flex flex-column justify-content-center">
+                            <button class="btn btn-primary bg-custom-green-1 border-0 m-1 btn-sm" style="height: 25px;"><p style="font-size: smaller; margin-bottom: 0;">D</p></button>
+                        </div>
+                        <p class="m-1" style="text-align: left; font-size: smaller;">Titulação Acadêmica - Geral</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {# Aperfeiçoamento - Servidor #}
+        <section style="position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;" id="modal-docs" name="modal-docs">
+            <div style="width: 1400px; height: 75vh; overflow-y: auto; border-top-left-radius: 13px; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background-color: whitesmoke;">
+                <div class="bg-custom-green-1 d-flex flex-row justify-content-between" style="height: 30px;">
+                    <div>
+                    </div>
+                    <div class="d-flex flex-column align-content-center">
+                        <h1 style="font-size: medium;"><p class="m-1" style="color: white;">Aperfeiçoamento - Servidor</p></h1>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-danger btn-sm btn-fechar-modal" style="border-bottom-right-radius: 0; width: 80px; height: 30px;" id="btn-fechar-modal" name="btn-fechar-modal">Fechar</button>
+                    </div>
+                </div>
+                <div class="d-flex flex-row justify-content-center">
+                    <form>
+                        <div class="d-flex flex-row justify-content-center" style="margin-top: 20px; width: 1200px; border-left: 2px solid #3b9c20;">
+                            <table class="table m-1" style="width: 1170px;">
+                                <colgroup>
+                                    <col style="width: 25%;">
+                                    <col style="width: 75%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <td colspan="2" style="vertical-align: middle; padding: 0; background-color: #3b9c20; border-radius: 12px;"><p class="m-1" style="text-align: center; color: white;"><b>Dados do Servidor</b></p></td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.nome_completo_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.nome_completo_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.cpf_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.cpf_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.cargo_efetivo_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.cargo_efetivo_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.cod_vinculo_cargo_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.cod_vinculo_cargo_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.nivel_atual_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.nivel_atual_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.orgao_origem_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.orgao_origem_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.orgao_lotacao_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.orgao_lotacao_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.unidade_lotacao_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.unidade_lotacao_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.telefone_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.telefone_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.e_mail_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.e_mail_servidor() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.aposentadoria_especial_servidor.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.aposentadoria_especial_servidor() }}</p></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex flex-row justify-content-center" style="margin-top: 20px; width: 1200px; border-left: 2px solid #3b9c20;">
+                            <table class="table m-1" style="width: 1170px;">
+                                <colgroup>
+                                    <col style="width: 25%;">
+                                    <col style="width: 75%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <td colspan="2" style="vertical-align: middle; padding: 0; background-color: #3b9c20; border-radius: 12px;"><p class="m-1" style="text-align: center; color: white;"><b>Dados da chefia</b></p></td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.nome_completo_chefia.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.nome_completo_chefia() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.cpf_chefia.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.cpf_chefia() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.telefone_chefia.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.telefone_chefia() }}</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;"><b>{{ aperfeicoamento_servidor_form.e_mail_chefia.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: left;">{{ aperfeicoamento_servidor_form.e_mail_chefia() }}</p></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex flex-row justify-content-center" style="margin-top: 20px; width: 1200px; border-left: 2px solid #3b9c20;">
+                            <table class="table m-1" style="width: 1170px;">
+                                <colgroup>
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                    <col style="width: 14%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <td colspan="7" style="vertical-align: middle; padding: 0; background-color: #3b9c20; border-radius: 12px;"><p class="m-1" style="text-align: center; color: white;"><b>Aperfeiçoamentos</b></p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_acao_educacional.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_tipo.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_modalidade.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_carga_horaria.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_instituicao.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_dt_conclusao.label() }}</b></p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;"><b>{{ aperfeicoamento_servidor_form.aperfeicoamento_comprovante.label() }}</b></p></td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_acao_educacional() }}</p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_tipo() }}</p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_modalidade() }}</p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_carga_horaria() }}</p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_instituicao() }}</p></td>
+                                        <td style="padding: 0; vertical-align: middle; background-color: whitesmoke;"><p class="m-1" style="text-align: center;">{{ aperfeicoamento_servidor_form.aperfeicoamento_dt_conclusao() }}</p></td>
+                                        <td class="justify-content-center" style="padding: 0; vertical-align: middle; background-color: whitesmoke; align-content: center; align-items: center;">
+                                            {{ aperfeicoamento_servidor_form.aperfeicoamento_comprovante() }}
+                                            <div class="d-flex flex-row justify-content-center">
+                                                <button class="btn btn-primary bg-custom-green-1" type="button" onclick="document.getElementById('aperfeicoamento_comprovante').click();">Procurar</button>
+                                            </div>
+                                            <p class="m-1" id="detalhes-arquivo" style="max-width: inherit; word-break: break-word; padding-left: 25px;"></p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+
+
+    {# Botão de voltar #}
+    <a href="{{ url_for('sistema_de_progressao_promove.home_page') }}"
+    class="px-5 text-decoration-none text-custom-green-3 d-flex gap-2 align-content-center mt-auto mb-2" style="max-width: 100px;">
+        <img src="{{ url_for('static', filename='base/template/_voltar/arrow-left.svg') }}" alt="Voltar" height="20" class="mt-1">
+        <span>Voltar</span>
+    </a>
+
+    {# script #}
+    {% include 'sistema_de_progressao_promove/controle_progressao_page/_scripts.html' %}
+
+{% endblock %}
