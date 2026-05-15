@@ -2,7 +2,7 @@ import logging
 import os
 
 from .calculo_progressao_promove import calcular_pontuacao
-from ...config.requests import requests_session
+from ....config.requests import requests_session
 
 
 def calcular_pontuacao_service(dados_form: dict) -> tuple:
