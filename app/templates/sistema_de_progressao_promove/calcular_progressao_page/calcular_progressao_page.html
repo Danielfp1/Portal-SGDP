@@ -41,37 +41,56 @@
                     <div class="accordion-body d-flex justify-content-center align-items-center">
                         {#=============== Servidor ===============#}
                         <section class="d-flex flex-column">
-                            {{
-                                form_calcular_progressao.servidor_section.nome_servidor(
-                                    class="form-control m-1",
-                                    style="font-size: medium; width: 920px; background-color: #dee2e6;",
-                                    placeholder="Nome do servidor",
-                                    aria_label="Digite o nome do servidor. Preenchido automaticamente ao buscar o servidor pelo CPF.",
-                                    readonly="readonly"
-                                )
-                            }}
                             <div class="d-flex flex-row align-items-center" style="width: 940px;">
-                                <div style="width: 500px;">
+                                <p style="margin: 4px 15px 8px 10px; width: 135px;">
+                                    {{
+                                        form_calcular_progressao.servidor_section.nome_servidor.label()
+                                    }}
+                                </p>
+                                {{
+                                    form_calcular_progressao.servidor_section.nome_servidor(
+                                        class="form-control m-1",
+                                        style="font-size: medium; width: 785px; background-color: #dee2e6;",
+                                        placeholder="Nome do servidor",
+                                        aria_label="Digite o nome do servidor. Preenchido automaticamente ao buscar o servidor pelo CPF.",
+                                        readonly="readonly"
+                                    )
+                                }}
+                            </div>
+                            <div class="d-flex flex-row align-items-center" style="width: 940px;">
+                                <div class="d-flex flex-row align-items-center" style="width: 500px;">
+                                    <p style="margin: 4px 15px 4px 10px; width: 135px;">
+                                        {{
+                                            form_calcular_progressao.servidor_section.cpf_servidor.label()
+                                        }}
+                                    </p>
                                     {{
                                         form_calcular_progressao.servidor_section.cpf_servidor(
                                             class="form-control m-1",
+                                            style="font-size: medium; width: 340px;",
                                             aria_label="Digite o CPF do servidor."
                                         )
                                     }}
                                 </div>
-                                <div style="width: 75px; margin-left: 15px; margin-right: 10px;" class="d-flex flex-row">
-                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0 m-1" style="width: 75px; height: 38px;" id="btn-buscar-servidor" name="btn-buscar-servidor">
-                                        Buscar
-                                    </button>
-                                </div>
-                                <div style="width: 320px;">
+                                <div class="d-flex flex-row align-items-center" style="width: 340px;">
+                                    <p style="margin: 4px 15px 4px 10px; width: 50px;">
+                                        {{
+                                            form_calcular_progressao.servidor_section.vinculo_servidor.label()
+                                        }}
+                                    </p>
                                     {{
                                         form_calcular_progressao.servidor_section.vinculo_servidor(
                                             class="form-select m-1",
+                                            style="font-size: medium; width: 257px;",
                                             placeholder="Selecione o vínculo em questão do servidor.",
                                             aria_label="Selecione o vínculo em questão do servidor."
                                         )
                                     }}
+                                </div>
+                                <div style="width: 83px; margin-left: 15px; margin-right: 0px;" class="d-flex flex-row">
+                                    <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="width: 81px; height: 38px; margin-right: 2px;" id="btn-buscar-servidor" name="btn-buscar-servidor">
+                                        Buscar
+                                    </button>
                                 </div>
                             </div>
                         </section>
@@ -1459,14 +1478,14 @@
         </div>
         <div class="d-flex flex-column" style="width: 155px; margin-left: 5px;">
             <div class="d-flex flex-column" style="width: 155px;">
-                <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 57px; margin-top: 1px;" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
                 <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; height: 57px; margin-top: 1px;" id="btn-calcular-pontuacao" name="btn-calcular-pontuacao">Calcular Pontos</button>
                 <div class="d-flex flex-row mt-2 justify-content-between" style="margin-right: 5px; margin-left: 5px; margin-top: 4px !important; margin-bottom: 4px !important;">
-                    <label for="pontuacao-total" style="margin-left: 5px; width: 80px;">Pontos<br/>Totais:</label>
-                    <input aria-label="Resultado da pontuação calculada." placeholder="" class="form-control" style="text-align: center; height: 57px; width: 75px;" id="pontuacao-total" name="pontuacao-total" readonly="readonly">
+                    <label for="pontuacao-total" style="margin-left: 5px; width: 70px;">Pontos<br/>Totais:</label>
+                    <input aria-label="Resultado da pontuação calculada." placeholder="" class="form-control" style="text-align: center; height: 57px; width: 85px;" id="pontuacao-total" name="pontuacao-total" readonly="readonly">
                 </div>
             </div>
-            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 2px; height: 57px;" id="btn-gerar-documento" name="btn-gerar-documento">Gerar Documento</button>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 1px; height: 57px;" id="btn-gerar-documento" name="btn-gerar-documento">Gerar Documento</button>
+            <button type="button" class="btn btn-primary bg-custom-green-1 border-0" style="margin-right: 5px; margin-left: 5px; margin-top: 2px; height: 57px;" id="btn-resetar-pontuacao" name="btn-resetar-pontuacao">Desbloquear</button>
         </div>
     </form>
 

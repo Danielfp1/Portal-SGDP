@@ -13,8 +13,8 @@ from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, login_requerido
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...services.sistema_de_progressao_promove.calcular_progressao_page import (
-    calcular_pontuacao,
-    detalhar_servidor
+    calcular_pontuacao_service,
+    detalhar_servidor_service
 )
 
 ################################################################################################################################################################################################
@@ -64,13 +64,13 @@ def calcular_progressao_page():
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def calcular_progressao():
-    request = request.get_json()
-    dados_form = request["dados_form"]
+    _request = request.get_json()
+    dados_form = _request["dados_form"]
 
     if not dados_form:
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
-    response = calcular_pontuacao(dados_form)
+    response = calcular_pontuacao_service(dados_form)
 
     return response
 
@@ -84,6 +84,6 @@ def buscar_detalhes_servidor():
     if not servidor_cpf:
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
-    response = detalhar_servidor(servidor_cpf)
+    response = detalhar_servidor_service(servidor_cpf)
 
     return response

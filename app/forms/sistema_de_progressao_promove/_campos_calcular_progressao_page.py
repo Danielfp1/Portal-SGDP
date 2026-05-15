@@ -1,6 +1,8 @@
 NIVEIS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S")
 
 AFASTAMENTOS = (
+    # =========================================================================================================
+    # Lei
     "Licença para tratamento de saúde (Superior a 180 dias no ciclo de evolução)",
     "Afastamento por doença de notificação compulsória (Superior a 180 dias no ciclo de evolução)",
     "Licença por doença em pessoa da família",
@@ -16,7 +18,20 @@ AFASTAMENTOS = (
     "Período anterior ao ato de enquadramento na carreira atual ou de aproveitamento em novo cargo",
     "Período de inabilitação funcional no cumprimento de penalidade por transgressão disciplinar",
     "Período de licença para tratar de interesses particulares",
-    "Período de falta injustificada"
+    "Período de falta injustificada",
+
+    # =========================================================================================================
+    "Licença para Tratamento de Saúde",
+    "Licença para Tratamento de Saúde - A partir do 16 dia - Requisitado Externo - RPPS",
+    "Licença para Tratamento de Saúde - Decisão Judicial",
+    "Licença para Tratamento de Saúde - RGPS (INSS)",
+    "Licença para Tratamento de Saúde - Requisitado Externo",
+    "Licença para Tratamento de Saúde - Requisitado Externo - Ônus Compartilhado",
+    "Licença para Tratamento de Saúde - Requisitado Externo RJ/TO/PE",
+    "Licença para Tratamento de Saúde de Pessoa da Família - Militar",
+    "Prorrogação de Licença para Tratamento de Saúde",
+    "Prorrogação de Licença para Tratamento de Saúde - Decisão Judicial",
+    "Prorrogação de Licença para Tratamento de Saúde - RGPS (INSS)"
 )
 
 APERFEICOAMENTOS = (
