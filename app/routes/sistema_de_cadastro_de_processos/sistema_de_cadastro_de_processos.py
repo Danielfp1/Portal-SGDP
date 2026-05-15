@@ -25,7 +25,8 @@ from app.utils.acessos_utils import save_user_data
 from app.services.sistema_de_cadastro_de_processos.suap.lote import executar_lote
 from app.services.sistema_de_cadastro_de_processos.gefop.etapa_final import finalizar_vinculo_rhnet
 from app.services.sistema_de_cadastro_de_processos.gefop.lote_finalizar import executar_lote_finalizar
-
+from app.services.sistema_de_cadastro_de_processos.suap.retificados.geral_retificado import gerar_docs_retificados
+from app.services.sistema_de_cadastro_de_processos.suap.retificados.lote_retificado import executar_lote_retificados
 
 sistema_de_cadastro_de_processos_blueprint = Blueprint('sistema_de_cadastro_de_processos', __name__)
 
@@ -2332,6 +2333,8 @@ def suap_page():
     mes_padrao = hoje.month
     ano_padrao = hoje.year
 
+    bloco_f = request.args.get("blocoInterno")
+
     # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
     if hoje.day > 10:
         if mes_padrao == 12:
@@ -2359,7 +2362,8 @@ def suap_page():
         "status": status,
         "page": page,
         "page_size": 15,
-        "usuario_logado": usuario_logado
+        "usuario_logado": usuario_logado,
+        "bloco_finalizados": bloco_f
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -2423,7 +2427,8 @@ def suap_page():
 
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True
+        hide_btn_voltar = True,
+        bloco_f=bloco_f
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento", methods=["POST"])
@@ -2508,6 +2513,101 @@ def executar_automacao_apostilamento_lote_suap():
 
         # Executa o lote com a lista completa (ex: 200 processos)
         results = executar_lote(processos_para_executar, assinaturas)
+        
+        return jsonify({
+            "status": "success",
+            "message": f"Lote de {len(processos_para_executar)} processos processado.",
+            "results": results
+        }), 200
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ==============================================================================
+# SUAP: Executar Automação Apostilamento Retificados Individual
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento/retificado", methods=["POST"])
+@login_requerido()
+def automacao_apostilamento_retificado():
+
+    data = request.get_json()
+    processo = data.get('processo') # Apenas o número do processo é necessário agora
+    cpf = request.json.get("cpf")
+    vinculo = request.json.get("vinculo")
+    
+    assinaturas = data.get("assinaturas")
+
+    # EXTRAÇÃO DO ANO
+    ano_vinc = ""
+    if vinculo:
+        import re
+        match = re.search(r'/(\d{4})', vinculo)
+        ano_vinc = match.group(1) if match else ""
+        ano_vinculo = int(ano_vinc)
+
+    # Extração do Cargo
+    cargo_vinculo = ""
+    if vinculo:
+        import re
+        # Busca o que está entre o primeiro " - " e o " ["
+        match_cargo = re.search(r' - (.*?) \s*\[', vinculo)
+        cargo_vinculo = match_cargo.group(1).strip() if match_cargo else ""
+
+    try:
+        # O serviço agora cuida da extração do CPF, Cargo e Ano automaticamente
+        resultado = gerar_docs_retificados(process_number=processo, cpf=cpf, vinculo=vinculo, assinaturas=assinaturas, ano_vinculo=ano_vinculo, cargo_vinculo=cargo_vinculo)
+        
+        # 7. Retorna o feedback final detalhado
+        if resultado['success']:
+            return jsonify({
+                "status": "success", 
+                "message": f"Apostilamento concluído!"
+            }), 200
+        else:
+            return jsonify({
+                "status": "error", 
+                "message": "Nenhuma ocorrência pôde ser processada no lote."
+            }), 400
+
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ==============================================================================
+# SUAP: Executar Automação Apostilamento Retificados em Lote
+# ==============================================================================
+@sistema_de_cadastro_de_processos_blueprint.route("/executar_automacao_apostilamento_retificados_lote_suap", methods=["POST"])
+@login_requerido()
+def executar_automacao_apostilamentos_retificados_lote_suap():
+    try:
+        data = request.get_json()
+        mode = data.get('mode')
+        assinaturas = data.get('assinaturas', {})
+        processos_para_executar = []
+
+        if mode == 'selected':
+            processos_para_executar = data.get('processos', [])
+        
+        else: # mode == 'all'
+            filters = data.get('filters', {})
+            
+            # Chamada para a API buscar a lista completa
+            response = requests_session.post(
+                f"{os.getenv('API_BASE_URL')}/api/sistema_de_cadastro_de_processos/obter_lista_completa_sei",
+                json={"filters": filters}
+            )
+
+            # CORREÇÃO AQUI: Extrair os dados do JSON da resposta
+            if response.ok:
+                resp_json = response.json()
+                processos_para_executar = resp_json.get('data', [])
+            else:
+                return jsonify({"status": "error", "message": "Falha ao obter lista total da API."}), 500
+
+        if not processos_para_executar:
+            return jsonify({"status": "error", "message": "Nenhum processo encontrado para execução."}), 400
+
+        # Executa o lote com a lista completa (ex: 200 processos)
+        results = executar_lote_retificados(processos_para_executar, assinaturas)
         
         return jsonify({
             "status": "success",
