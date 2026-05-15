@@ -5798,9 +5798,12 @@
         // --- 2. CÁLCULOS BÁSICOS ---
         let horaAula = 0;
         if (base200h > 0) {
-            horaAula = base200h / 200;
-            // Keep Hora-Aula rounded to 4 decimal places
-            horaAula = Math.round((horaAula + Number.EPSILON) * 10000) / 10000;
+            // Cálculo bruto: 6076,57 / 200 = 30,38285
+            let horaAulaBruta = base200h / 200;
+            
+            // FIX: Truncamento para exatamente 4 casas decimais sem arredondar para cima
+            // 30,38285 * 10000 = 303828,5 -> Math.floor = 303828 -> / 10000 = 30,3828
+            horaAula = Math.floor(horaAulaBruta * 10000) / 10000;
         }
         
         // RAW monthly value (e.g., 6464.038125) - USED FOR MATH
