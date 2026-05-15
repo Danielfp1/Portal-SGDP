@@ -80,10 +80,11 @@ def calcular_progressao():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def buscar_detalhes_servidor():
     servidor_cpf = request.args.get("servidor_cpf")
+    dt_inicio_pontos = request.args.get("dt_inicio_pontos")
 
     if not servidor_cpf:
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
-    response = detalhar_servidor_service(servidor_cpf)
+    response = detalhar_servidor_service(servidor_cpf, dt_inicio_pontos)
 
     return response
