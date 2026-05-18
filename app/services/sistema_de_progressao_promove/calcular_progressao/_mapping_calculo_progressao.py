@@ -56,9 +56,9 @@ APERFEICOAMENTOS = {
 
 TITULACOES = {
     "Graduação de nível superior": 6,
-    "Pós-graduação lato sensu – Especialização": 8,
-    "Pós-graduação stricto sensu – Mestrado": 24,
-    "Pós-graduação stricto sensu – Doutorado": 48
+    "Pós-graduação lato sensu - Especialização": 8,
+    "Pós-graduação stricto sensu - Mestrado": 24,
+    "Pós-graduação stricto sensu - Doutorado": 48
 }
 
 # ========================================================================================

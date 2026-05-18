@@ -14,7 +14,9 @@ from app.utils.acessos_utils import get_nivel_acesso_usuario, acesso_requerido, 
 from ...forms.sistema_de_progressao_promove.calcular_progressao_page import Calcular_progressao_form
 from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Buscar_servidor,
-    Docs_aperfeicoamento_servidor
+    Docs_aperfeicoamento_servidor,
+    Docs_titulacao_geral,
+    Docs_assuncoes_unicas
 )
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_pontuacao_service,
@@ -109,10 +111,14 @@ def buscar_detalhes_servidor():
 def controle_progressao_page():
     buscar_servidor_form = Buscar_servidor()
     aperfeicoamento_servidor_form = Docs_aperfeicoamento_servidor()
+    titulacao_geral_form = Docs_titulacao_geral()
+    assuncoes_unicas_form = Docs_assuncoes_unicas()
 
 
     return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
                            hide_btn_voltar=True,
                            buscar_servidor_form=buscar_servidor_form,
-                           aperfeicoamento_servidor_form=aperfeicoamento_servidor_form
+                           aperfeicoamento_servidor_form=aperfeicoamento_servidor_form,
+                           titulacao_geral_form=titulacao_geral_form,
+                           assuncoes_unicas_form=assuncoes_unicas_form
                         )
