@@ -4648,7 +4648,7 @@
 
                 if (valor) {
                     let valorStr = String(valor).trim().toUpperCase();
-                    if (['LIP', 'LAC', 'LPF', '-'].includes(valorStr)) {
+                    if (['LIP', 'LAC', 'LPF', 'LAPOL', '-'].includes(valorStr)) {
                         valorFormatado = valorStr;
                     } else if (!isNaN(parseFloat(String(valor).replace(',', '.')))) {
                         let v = parseFloat(String(valor).replace(',', '.'));
@@ -4661,6 +4661,7 @@
                 if (valorFormatado === 'LIP') bgStyle = 'background-color: #cfe2ff;';
                 else if (valorFormatado === 'LAC') bgStyle = 'background-color: #d1e7dd;';
                 else if (valorFormatado === 'LPF') bgStyle = 'background-color: #fff3cd;';
+                else if (valorFormatado === 'LAPOL') bgStyle = 'background-color: #f8d7da;';
 
                 html += `<td class="text-center p-0 align-middle" contenteditable="true" 
                             style="${bgStyle}"
@@ -4942,6 +4943,11 @@
             celula.innerText = 'LPF';
             celula.classList.remove('bg-danger', 'text-white');
             return;
+        } else if (valorTexto === 'LAPOL') {
+            celula.style.backgroundColor = '#f8d7da';
+            celula.innerText = 'LAPOL';
+            celula.classList.remove('bg-danger', 'text-white');
+            return;            
         } else if (valorTexto === '-') {
             // Se for traço, limpa background
             celula.style.backgroundColor = '';

@@ -18,7 +18,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
-from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, paraparser
 from pypdf import PdfReader, PdfWriter
 
 logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ GRUPOS_ORDEM = [
     "ferias",
     "funcao_comissionada",
     "gratificacao",
-    "outro",
+    "cessao",
 ]
 GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
@@ -40,7 +40,7 @@ GRUPOS_LABEL = {
     "ferias": "Férias",
     "funcao_comissionada": "Funções Comissionadas",
     "gratificacao": "Gratificações",
-    "outro": "Outros",
+    "cessao": "Cessão e Disposição",
 }
 
 FONTE = "Helvetica"
@@ -212,12 +212,20 @@ def _tipo_ocorrencia_eh_licenca_tratamento_saude(item: dict) -> bool:
     return _normalizar_tipo_grupo_cargo(str(raw)) == _normalizar_tipo_grupo_cargo(TIPO_OCORRENCIA_INSS)
 
 
-def _dias_corridos_inclusivos_ocorrencia(item: dict) -> int | None:
+def _dias_corridos_inclusivos_ocorrencia(item: dict) -> tuple[int | None, bool]:
+    if _ocorrencia_invalidada(item):
+        return None, False
     di = _parse_data_ocorrencia_bruta(item.get("data_de_inicio"))
+    if not di:
+        return None, False
     df = _parse_data_ocorrencia_bruta(item.get("data_de_termino"))
-    if not di or not df or df < di:
-        return None
-    return (df - di).days + 1
+    ate_hoje = False
+    if not df:
+        df = date.today()
+        ate_hoje = True
+    if df < di:
+        return None, False
+    return (df - di).days + 1, ate_hoje
 
 
 TIPO_LICENCA_PREMIO = "Licença-Prêmio"
@@ -236,10 +244,10 @@ def _particionar_com_remuneracao(itens: list) -> tuple[list, list]:
     return lp, demais
 
 
-def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: list) -> tuple[Table | None, bool]:
-    """Monta a tabela ReportLab de ocorrências. Retorna (tabela ou None, houve linha INSS)."""
+def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: list) -> tuple[Table | None, bool, bool]:
+    """Monta a tabela ReportLab de ocorrências. Retorna (tabela ou None, houve linha INSS, contagem até hoje)."""
     if not itens:
-        return None, False
+        return None, False, False
 
     header_cells = [
         "Tipo de ocorrência",
@@ -253,9 +261,17 @@ def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: l
     table_data = [header_cells]
     linhas_destaque: list[int] = []
     possui_linha_inss_local = False
+    possui_contagem_ate_hoje_local = False
     for item in itens:
-        dias_val = _dias_corridos_inclusivos_ocorrencia(item)
-        dias_txt = "-" if dias_val is None else str(dias_val)
+        dias_val, ate_hoje = _dias_corridos_inclusivos_ocorrencia(item)
+        if ate_hoje:
+            possui_contagem_ate_hoje_local = True
+        if dias_val is None:
+            dias_txt = "-"
+        elif ate_hoje:
+            dias_txt = f"{dias_val}*"
+        else:
+            dias_txt = str(dias_val)
         invalidada = _ocorrencia_invalidada(item)
         if _linha_destaca_inss(cabecalho, item):
             possui_linha_inss_local = True
@@ -291,13 +307,15 @@ def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: l
 
     table = Table(table_data, repeatRows=1, colWidths=col_widths)
     table.setStyle(TableStyle(table_cmds))
-    return table, possui_linha_inss_local
+    return table, possui_linha_inss_local, possui_contagem_ate_hoje_local
 
 
 def _linha_destaca_inss(cabecalho: dict, item: dict) -> bool:
+    if _ocorrencia_invalidada(item):
+        return False
     if not _tipo_ocorrencia_eh_licenca_tratamento_saude(item):
         return False
-    dias = _dias_corridos_inclusivos_ocorrencia(item)
+    dias, _ = _dias_corridos_inclusivos_ocorrencia(item)
     if dias is None or dias <= 15:
         return False
     return _tipo_grupo_contrato_ou_comissao(cabecalho.get("tipo_grupo_cargo"))
@@ -365,6 +383,7 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
     col_widths = [ 82 * mm, 8 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
 
     possui_linha_inss = False
+    possui_contagem_ate_hoje = False
 
     for grupo in GRUPOS_ORDEM:
         itens = ocorrencias_por_grupo.get(grupo) or []
@@ -382,20 +401,22 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
             ):
                 if not subitens:
                     continue
-                table, pinss = _montar_tabela_ocorrencias_grupo(cabecalho, subitens, col_widths)
+                table, pinss, pate_hoje = _montar_tabela_ocorrencias_grupo(cabecalho, subitens, col_widths)
                 if table is None:
                     continue
                 possui_linha_inss = possui_linha_inss or pinss
+                possui_contagem_ate_hoje = possui_contagem_ate_hoje or pate_hoje
                 if subtitle:
-                    story.append(Paragraph(subtitle, sub_style))
+                    story.append(Paragraph(subtitle, secao_style))
                 story.append(table)
                 story.append(Spacer(1, 4 * mm))
             continue
 
-        table, pinss = _montar_tabela_ocorrencias_grupo(cabecalho, itens, col_widths)
+        table, pinss, pate_hoje = _montar_tabela_ocorrencias_grupo(cabecalho, itens, col_widths)
         if table is None:
             continue
         possui_linha_inss = possui_linha_inss or pinss
+        possui_contagem_ate_hoje = possui_contagem_ate_hoje or pate_hoje
         bloco_secao = [
             Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style),
             table,
@@ -412,6 +433,10 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
                 celula_style,
             )
         )
+        story.append(Spacer(1, 3 * mm))
+
+    if possui_contagem_ate_hoje:
+        story.append(Paragraph("* Contagem até o dia de hoje.", celula_style))
         story.append(Spacer(1, 3 * mm))
 
     def desenhar_rodape_e_logo(canvas, doc):
