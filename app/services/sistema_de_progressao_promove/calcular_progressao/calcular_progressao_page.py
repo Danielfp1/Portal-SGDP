@@ -2,7 +2,7 @@ import logging
 import os
 
 from .calculo_progressao_promove import calcular_pontuacao
-from ...config.requests import requests_session
+from ....config.requests import requests_session
 
 
 def calcular_pontuacao_service(dados_form: dict) -> tuple:
@@ -16,14 +16,16 @@ def calcular_pontuacao_service(dados_form: dict) -> tuple:
         return {"status": "success", "message": "success", "data": (pontuacao_total, req_nao_atingidos)}, 200
 
 
-def detalhar_servidor_service(servidor_cpf: str) -> dict:
+def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
     try:
         response = buscar_detalhes_servidor_service(servidor_cpf)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}, 500
         servidor = response["data"]
 
-        response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]))
+        if not dt_inicio_pontos:
+            ... # To-do: Buscar do banco de dados a data da última progressão registrada
+        response = buscar_afastamentos_servidor_service(int(servidor["vinculo_id"]), dt_inicio_pontos)
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}, 500
         servidor["afastamentos"] = response["data"]
@@ -55,11 +57,12 @@ def buscar_detalhes_servidor_service(servidor_cpf: str) -> dict:
         return response
 
 
-def buscar_afastamentos_servidor_service(vinculo_id: int) -> dict:
+def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str) -> dict:
     try:
         response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_afastamentos_servidor",
                                         params={
-                                            "vinculo_id": vinculo_id
+                                            "vinculo_id": vinculo_id,
+                                            "dt_inicio_pontos": dt_inicio_pontos
                                         },
                                         timeout=300
                                     )

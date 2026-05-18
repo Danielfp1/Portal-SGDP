@@ -612,7 +612,10 @@ def inserir_documento_service(
                         elif val_display == 'LAC':
                             bg_style = 'background-color:#d1e7dd;' 
                         elif val_display == 'LPF':
-                            bg_style = 'background-color:#fff3cd;' 
+                            bg_style = 'background-color:#fff3cd;'
+                        elif val_display == 'LAPOL':
+                            bg_style = 'background-color:#f8d7da;'
+                        
                             
                         html_table += f'<td style="{bg_style}">{val_display}</td>'
                     html_table += "</tr>"
@@ -627,6 +630,10 @@ def inserir_documento_service(
                     '<span style="background-color:#cfe2ff; border:1px solid #ccc; padding:0px 4px;"><b>LIP</b></span> Licença por interesse particular &nbsp; '
                     '<span style="background-color:#d1e7dd; border:1px solid #ccc; padding:0px 4px;"><b>LAC</b></span> Licença por afastamento de cônjuge &nbsp; '
                     '<span style="background-color:#fff3cd; border:1px solid #ccc; padding:0px 4px;"><b>LPF</b></span> Licença para acompanhamento de pessoa da família sem remuneração'
+                    '<br>'
+                    '</div>'
+                    '<div style="font-family:Calibri, sans-serif; font-size:9pt; margin-top:5px;">'
+                    '&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&ensp;&ensp;&ensp;<span style="background-color:#f8d7da; border:1px solid #ccc; padding:0px 4px;"><b>LAPOL</b></span> Licença para Atividade Política sem Remuneração'
                     '</div>'
                 )
                 

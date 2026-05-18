@@ -796,7 +796,14 @@
     const btn_buscar_servidor = document.getElementById("btn-buscar-servidor");
     btn_buscar_servidor.addEventListener("click", () => {
         element_cpf = document.getElementById("servidor_section-cpf_servidor");
+        element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor")
+
         const servidor_cpf = element_cpf.value.trim();
+        const dt_inicio_pontos = element_dt_inicio_pontos.value.trim()
+        data_request = {
+            servidor_cpf: servidor_cpf,
+            dt_inicio_pontos: dt_inicio_pontos
+        }
 
         if (!servidor_cpf) {
             element_cpf.value = "";
@@ -806,7 +813,7 @@
         // To-do: Adicionar verificação na hora de digitar para auto formatar o cpf
 
         let servidor_data;
-        chamar_rota("/sistema_de_progressao_promove/buscar_detalhes_servidor", "GET", {servidor_cpf})
+        chamar_rota("/sistema_de_progressao_promove/buscar_detalhes_servidor", "GET", data_request)
             .then(response => {
                 if (response.status === "success") {
                     servidor_data = response.data;

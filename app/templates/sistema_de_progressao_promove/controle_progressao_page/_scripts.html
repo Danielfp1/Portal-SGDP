@@ -1,0 +1,39 @@
+<script>
+    document.getElementById("aperfeicoamento_comprovante").addEventListener("change", function () {
+        const fileName = this.files.length ? this.files[0].name : "";
+        document.getElementById("detalhes-arquivo").textContent = fileName;
+    });
+
+    document.addEventListener("click", (event) => {
+        if (event.target.matches(".btn-fechar-modal")) {
+            const modal_aberto = document.getElementById("modal-docs");
+            modal_aberto.hidden = true;
+        }
+    })
+
+    const btn_docs_aperfeicoamento = document.getElementById("btn-docs-aperfeicoamento");
+    btn_docs_aperfeicoamento.addEventListener("click", () => {
+
+    })
+
+    const btn_docs_atuacoes_unicas = document.getElementById("btn-docs-atuacoes-unicas");
+    btn_docs_atuacoes_unicas.addEventListener("click", () => {
+
+    })
+
+    const btn_docs_atuacoes_mensais_convenios = document.getElementById("btn-docs-atuacoes-mensais-convenios");
+    btn_docs_atuacoes_mensais_convenios.addEventListener("click", () => {
+
+    })
+
+    const btn_docs_atuacoes_mensais_geral = document.getElementById("btn-docs-atuacoes-mensais-geral");
+    btn_docs_atuacoes_mensais_geral.addEventListener("click", () => {
+
+    })
+
+    const btn_docs_titulacao_academica = document.getElementById("btn-docs-titulacao-academica");
+    btn_docs_titulacao_academica.addEventListener("click", () => {
+
+    })
+
+</script>
