@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
+    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -93,7 +94,8 @@ class Vinculo(db.Model):
     cargas_horarias_referencias: Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='vinculo')
     processo_goiasprev:          Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:             Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
-
+    vinculo_solicitacoes_atestados:     Mapped[List["SolicitacaoAtestadoVinculo"]] = db.relationship("SolicitacaoAtestadoVinculo", back_populates="vinculo")
+    
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================
