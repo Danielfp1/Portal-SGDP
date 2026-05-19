@@ -35,85 +35,54 @@
     // Modals
 
     // Fechar modal
-    document.addEventListener("click", (event) => {
-        const btn_close = event.target;
-
-
-        if (btn_close.matches(".btn-fechar-docs-aperfeicoamento-servidor")) {
-            const modal_aberto = document.getElementById("modal-docs-aperfeicoamento-servidor");
-            modal_aberto.hidden = true;
-
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.remove("btn-hidden");
-        }
-        else if (btn_close.matches(".btn-fechar-docs-assuncoes-unicas")) {
-            const modal_aberto = document.getElementById("modal-docs-assuncoes-unicas")
-            modal_aberto.hidden = true;
-
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.remove("btn-hidden");
-        }
-        else if (btn_close.matches(".btn-fechar-docs-atuacoes-mensais-convenios")) {
-            // To-do:
-            modal_aberto.hidden = true;
-
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.remove("btn-hidden");
-        }
-        else if (btn_close.matches(".btn-fechar-docs-atuacoes-mensais-geral")) {
-            // To-do:
-            modal_aberto.hidden = true;
-
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.remove("btn-hidden");
-        }
-        else if (btn_close.matches(".btn-fechar-docs-titulacao-academica")) {
-            const modal_aberto = document.getElementById("modal-docs-titulacao-geral");
-            modal_aberto.hidden = true;
-
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.remove("btn-hidden");
-        }
+    const btn_fechar_docs = document.getElementById("btn-fechar-modal-docs")
+    btn_fechar_docs.addEventListener("click", () => {
+            document.getElementById("modal-docs-aperfeicoamento-servidor").hidden = true;
+            document.getElementById("modal-docs-titulacao-geral").hidden = true;
+            document.getElementById("modal-docs-assuncoes-unicas").hidden = true;
+            document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = true;
+            document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = true;
+            document.getElementById("modal-docs").hidden = true;
     })
 
     // Abrir modal
     document.addEventListener("click", (event) => {
-        const btn_open = event.target
+        const btn_open = event.target;
 
         if (btn_open.closest(".btn-docs-aperfeicoamento")) {
-            const modal_abrir = document.getElementById("modal-docs-aperfeicoamento-servidor");
-            modal_abrir.hidden = false;
+            document.getElementById("modal-docs").hidden = false;
+            document.getElementById("modal-docs-aperfeicoamento-servidor").hidden = false;
+            document.getElementById("modal-docs-titulo").textContent = "Aperfeiçoamento";
 
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.add("btn-hidden");
+            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
         else if (btn_open.closest(".btn-docs-assuncoes-unicas")) {
-            const modal_abrir = document.getElementById("modal-docs-assuncoes-unicas");
-            modal_abrir.hidden = false;
+            document.getElementById("modal-docs").hidden = false;
+            document.getElementById("modal-docs-assuncoes-unicas").hidden = false;
+            document.getElementById("modal-docs-titulo").textContent = "Atuações Únicas";
 
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.add("btn-hidden");
+            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
-        else if (btn_open.closest(".btn-docs-atuacoes-mensais-convenios")) {
-            // To-do:
-            modal_abrir.hidden = false;
+        else if (btn_open.closest(".btn-docs-assuncoes-mensais-convenios")) {
+            document.getElementById("modal-docs").hidden = false;
+            document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = false;
+            document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Contratos ou Convênios";
 
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.add("btn-hidden");
+            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
-        else if (btn_open.closest(".btn-docs-atuacoes-mensais-geral")) {
-            // To-do:
-            modal_abrir.hidden = false;
+        else if (btn_open.closest(".btn-docs-assuncoes-mensais-geral")) {
+            document.getElementById("modal-docs").hidden = false;
+            document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = false;
+            document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Geral";
 
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.add("btn-hidden");
+            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
         else if (btn_open.closest(".btn-docs-titulacao-academica")) {
-            const modal_abrir = document.getElementById("modal-docs-titulacao-geral");
-            modal_abrir.hidden = false;
+            document.getElementById("modal-docs").hidden = false;
+            document.getElementById("modal-docs-titulacao-geral").hidden = false;
+            document.getElementById("modal-docs-titulo").textContent = "Titulação Acadêmica - Geral";
 
-            const btn_voltar = document.getElementById("custom-btn-voltar");
-            btn_voltar.classList.add("btn-hidden");
+            document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
     })
 

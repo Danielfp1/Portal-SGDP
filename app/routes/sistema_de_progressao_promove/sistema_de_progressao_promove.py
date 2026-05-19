@@ -16,7 +16,9 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Buscar_servidor,
     Docs_aperfeicoamento_servidor,
     Docs_titulacao_geral,
-    Docs_assuncoes_unicas
+    Docs_assuncoes_unicas,
+    Docs_assuncoes_mensais_agente_gestor,
+    Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria
 )
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_pontuacao_service,
@@ -110,9 +112,13 @@ def buscar_detalhes_servidor():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def controle_progressao_page():
     buscar_servidor_form = Buscar_servidor()
+    
+    # Docs
     aperfeicoamento_servidor_form = Docs_aperfeicoamento_servidor()
     titulacao_geral_form = Docs_titulacao_geral()
     assuncoes_unicas_form = Docs_assuncoes_unicas()
+    assuncoes_mensais_agente_gestor_form = Docs_assuncoes_mensais_agente_gestor()
+    assuncoes_mensais_fcs_grats_conselho_prioritaria_form = Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria()
 
 
     return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
@@ -120,5 +126,7 @@ def controle_progressao_page():
                            buscar_servidor_form=buscar_servidor_form,
                            aperfeicoamento_servidor_form=aperfeicoamento_servidor_form,
                            titulacao_geral_form=titulacao_geral_form,
-                           assuncoes_unicas_form=assuncoes_unicas_form
+                           assuncoes_unicas_form=assuncoes_unicas_form,
+                           assuncoes_mensais_agente_gestor_form=assuncoes_mensais_agente_gestor_form,
+                           assuncoes_mensais_fcs_grats_conselho_prioritaria_form=assuncoes_mensais_fcs_grats_conselho_prioritaria_form
                         )
