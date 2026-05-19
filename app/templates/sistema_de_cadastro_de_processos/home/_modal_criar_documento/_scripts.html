@@ -5809,7 +5809,8 @@
             
             // FIX: Truncamento para exatamente 4 casas decimais sem arredondar para cima
             // 30,38285 * 10000 = 303828,5 -> Math.floor = 303828 -> / 10000 = 30,3828
-            horaAula = Math.floor(horaAulaBruta * 10000) / 10000;
+            // horaAula = Math.floor(horaAulaBruta * 10000) / 10000;
+            horaAula = horaAulaBruta
         }
         
         // RAW monthly value (e.g., 6464.038125) - USED FOR MATH
