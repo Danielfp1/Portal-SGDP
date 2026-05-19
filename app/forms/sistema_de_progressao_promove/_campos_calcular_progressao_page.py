@@ -51,9 +51,9 @@ APERFEICOAMENTOS = (
 
 TITULACOES = (
     "Graduação de nível superior",
-    "Pós-graduação lato sensu – Especialização",
-    "Pós-graduação stricto sensu – Mestrado",
-    "Pós-graduação stricto sensu – Doutorado"
+    "Pós-graduação lato sensu - Especialização",
+    "Pós-graduação stricto sensu - Mestrado",
+    "Pós-graduação stricto sensu - Doutorado"
 )
 ############################
 ##### PONTUAÇÃO MENSAL #####
