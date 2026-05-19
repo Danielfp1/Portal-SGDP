@@ -10,8 +10,10 @@ from ._campos_calcular_progressao_page import (
     ISSN,
     ISBN,
     EVENTOS_CIENTIFICOS,
-    PATENTE_CULTIVAR
+    PATENTE_CULTIVAR,
+    AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS
 )
+
 
 
 
@@ -89,7 +91,7 @@ class Docs_dados_servidor_chefia(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
             "aria-label": "Digite o nível atual do servidor."
         }
@@ -156,9 +158,21 @@ class Docs_dados_servidor_chefia(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
             "aria-label": "Selecione se o servidor possui direito a aposentadoria especial."
+        }
+    )
+    vinculo_servidor = IntegerField(
+        label="Vínculo",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+            "aria-label": "Vínculo do servidor.",
+            "readonly": True
         }
     )
     nome_completo_chefia = StringField(
@@ -208,17 +222,6 @@ class Docs_dados_servidor_chefia(FlaskForm):
 
 
 class List_docs_aperfeicoamentos(FlaskForm):
-    aperfeicoamento_tipo = StringField(
-        label="Tipo",
-        validators=[
-            validators.data_required()
-        ],
-        render_kw={
-            "class": "m-1 form-control",
-            "style": "text-align: left; font-size: medium;",
-            "aria-label": "Digite o tipo do aperfeiçoamento."
-        }
-    )
     aperfeicoamento_acao_educacional = StringField(
         label="Ação Educacional",
         validators=[
@@ -230,13 +233,26 @@ class List_docs_aperfeicoamentos(FlaskForm):
             "aria-label": "Digite a ação educacional do aperfeiçoamento."
         }
     )
-    aperfeicoamento_modalidade = StringField(
-        label="Modalidade",
+    aperfeicoamento_tipo = SelectField(
+        label="Tipo",
+        choices=("Alinhamento", "Conferência", "Congresso", "Curso", "Encontro", "Exposição", "Fórum", "Mediação", "Oficina", "Palestra", "Roda de conversa", "Seminário", "Simpósio", "Treinamento", "Viagem de estudo ou workshop"),
         validators=[
             validators.data_required()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+            "aria-label": "Digite o tipo do aperfeiçoamento."
+        }
+    )
+    aperfeicoamento_modalidade = SelectField(
+        label="Modalidade",
+        choices=("Presencial", "Educação à distância - EaD", "Híbrido"),
+        validators=[
+            validators.data_required()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
             "aria-label": "Digite a modalidade do aperfeiçoamento."
         }
@@ -291,18 +307,23 @@ class List_docs_aperfeicoamentos(FlaskForm):
 
 class Docs_aperfeicoamento_servidor(FlaskForm):
     dados_servidor_chefia = FormField(Docs_dados_servidor_chefia)
-    list_docs_aperfeicoamentos = FieldList(FormField(List_docs_aperfeicoamentos), min_entries=1)
+    list_docs_aperfeicoamentos = FieldList(FormField(List_docs_aperfeicoamentos), min_entries=2)
 
 
 class List_docs_titulacoes(FlaskForm):
     titulacao_tipo = SelectField(
         label="Tipo do título",
-        choices=TITULACOES,
+        choices=[
+            (TITULACOES[0], "Graduação de nível superior"), 
+            (TITULACOES[1], "Especialização"),
+            (TITULACOES[2], "Mestrado"),
+            (TITULACOES[3], "Doutorado")
+        ],
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
             "aria-label": "selecione o tipo da títulação."
         }
@@ -374,13 +395,17 @@ class List_docs_titulacoes(FlaskForm):
             "aria-label": "Digite a data de conclusão do título."
         }       
     )
-    titulacao_bool_utilizado = BooleanField(
+    titulacao_bool_utilizado = SelectField(
         label="Título já utilizado?",
+        choices=[
+            (False, "Não utilizado previamente"),
+            (True, "Utilizado previamente"),
+        ],
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "class": "form-check-input",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium; margin-left: 10px;",
             "aria-label": "Selecione se o título já foi utilizado previamente."
         }       
@@ -401,18 +426,21 @@ class List_docs_titulacoes(FlaskForm):
 
 class Docs_titulacao_geral(FlaskForm):
     dados_servidor_chefia = FormField(Docs_dados_servidor_chefia)
-    list_docs_titulacoes = FieldList(FormField(List_docs_titulacoes), min_entries=1)
+    list_docs_titulacoes = FieldList(FormField(List_docs_titulacoes), min_entries=2)
 
 
 class List_docs_assuncoes_unicas_issn(FlaskForm):
     issn_tipo = SelectField(
         label="Tipo",
-        choices=ISSN,
+        choices=[
+            (ISSN[0], "Não indexado em base de dados"),
+            (ISSN[1], "Indexados em base de dados reconhecidos nacional ou internacionalmente")
+        ],
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
         }
     )
@@ -489,7 +517,7 @@ class List_docs_assuncoes_unicas_isbn(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
         }
     )
@@ -565,7 +593,7 @@ class List_docs_assuncoes_unicas_eventos(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
         }
     )
@@ -626,12 +654,15 @@ class List_docs_assuncoes_unicas_eventos(FlaskForm):
 class List_docs_assuncoes_unicas_cultivares(FlaskForm):
     cultivares_tipo = SelectField(
         label="Tipo",
-        choices=PATENTE_CULTIVAR,
+        choices=[
+            (PATENTE_CULTIVAR[0] , "Patente"),
+            (PATENTE_CULTIVAR[1], "Cultivar")
+        ],
         validators=[
             validators.DataRequired()
         ],
         render_kw={
-            "class": "m-1 form-control",
+            "class": "m-1 form-select",
             "style": "text-align: left; font-size: medium;",
         }
     )
@@ -686,7 +717,7 @@ class List_docs_assuncoes_unicas_cultivares(FlaskForm):
             "style": "text-align: left; font-size: medium;",
         }
     )
-    eventos_comprovante = FileField(
+    cultivares_comprovante = FileField(
         label="Comprovante",
         validators=[
             FileRequired(),
@@ -788,7 +819,415 @@ class List_docs_assuncoes_unicas_doutoral(FlaskForm):
 class Docs_assuncoes_unicas(FlaskForm):
     dados_servidor_chefia = FormField(Docs_dados_servidor_chefia)
     list_docs_assuncoes_unicas_issn = FieldList(FormField(List_docs_assuncoes_unicas_issn), min_entries=2)
-    list_docs_assuncoes_unicas_isbn = FieldList(FormField(List_docs_assuncoes_unicas_isbn), min_entries=1)
-    list_docs_assuncoes_unicas_eventos = FieldList(FormField(List_docs_assuncoes_unicas_eventos), min_entries=1)
-    list_docs_assuncoes_unicas_cultivares = FieldList(FormField(List_docs_assuncoes_unicas_cultivares), min_entries=1)
-    list_docs_assuncoes_unicas_doutoral = FieldList(FormField(List_docs_assuncoes_unicas_doutoral), min_entries=1)
+    list_docs_assuncoes_unicas_isbn = FieldList(FormField(List_docs_assuncoes_unicas_isbn), min_entries=2)
+    list_docs_assuncoes_unicas_eventos = FieldList(FormField(List_docs_assuncoes_unicas_eventos), min_entries=2)
+    list_docs_assuncoes_unicas_cultivares = FieldList(FormField(List_docs_assuncoes_unicas_cultivares), min_entries=2)
+    list_docs_assuncoes_unicas_doutoral = FieldList(FormField(List_docs_assuncoes_unicas_doutoral), min_entries=2)
+
+
+class List_docs_assuncoes_mensais_agente_contratacao(FlaskForm):
+    agente_processo_sei = StringField(
+        label="Processo SEI",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )   
+    agente_obj = StringField(
+        label="Objeto",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    agente_faixa = SelectField(
+        label="Faixa",
+        choices=AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS,
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    agente_portaria_designacao = StringField(
+        label="Portaria de designação",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    agente_periodo = IntegerField(
+        label="Período no mês",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    agente_fcrg_grg = SelectField(
+        label="Designado com FCRG ou GRG da REDECON?",
+        choices=[
+            (True, "Sim"),
+            (False, "Não")
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium; margin-left: 10px;",
+        }
+    )
+    agente_comprovante = FileField(
+        label="Comprovante",
+        validators=[
+            FileRequired(),
+            FileAllowed(["jpg", "png", "pdf"], "Apenas imagens ou PDFs são permitidos.")
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "display: none",
+        }
+    )
+
+
+class List_docs_assuncoes_mensais_gestor_fiscal(FlaskForm):
+    gestor_processo_sei = StringField(
+        label="Processo SEI",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_obj = StringField(
+        label="Objeto",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_nivel_complexidade = SelectField(
+        label="Nível de complexidade",
+        choices=[
+            ("Baixa: Fornecimento contínuo de bens ou itens de pronta entrega, dos quais não decorram obrigações futuras", "I - Baixa"),
+            ("Média: Prestação de serviços contínuos sem dedicação exclusiva de mão de obra e locações de imóveis ou serviços não contínuos", "II - Média"),
+            ("Alta: Prestação de serviços com dedicação exclusiva de mão de obra e obras e serviços de engenharia", "III - Alta")
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_nivel_qt = SelectField(
+        label="Nível de quantidade",
+        choices=[
+            ("Baixa: até 9 processos", "Até 9 processos"),
+            ("Média: de 10 a 19 processos", "De 10 a 19 processos"),
+            ("Alta: 20 ou mais processos", "20 ou mais processos")
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_faixa = SelectField(
+        label="Faixa",
+        choices=[
+            ("V: Baixa complexidade com baixa quantidade", AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[0]),
+            ("IV: Baixa complexidade com alta ou média quantidade", AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[1]),
+            ("III: Média complexidade com baixa quantidade", AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[2]),
+            ("II: média complexidade com alta ou média quantidade", AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[3]),
+            ("I: Alta complexidade, independente da quantidade", AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS[4]),
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_portaria_designacao = StringField(
+        label="Portaria de designação",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_periodo = IntegerField(
+        label="Período no mês",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    gestor_fcrg_grg = SelectField(
+        label="Designado com FCRG ou GRG da REDECON?",
+        choices=[
+            (True, "Sim"),
+            (False, "Não")
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium; margin-left: 10px;",
+        }
+    )
+    gestor_comprovante = FileField(
+        label="Comprovante",
+        validators=[
+            FileRequired(),
+            FileAllowed(["jpg", "png", "pdf"], "Apenas imagens ou PDFs são permitidos.")
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "display: none",
+        }
+    )
+
+
+class Docs_assuncoes_mensais_agente_gestor(FlaskForm):
+    dados_servidor_chefia = FormField(Docs_dados_servidor_chefia)
+    list_docs_assuncoes_mensais_agente_contratacao = FieldList(FormField(List_docs_assuncoes_mensais_agente_contratacao), min_entries=2)
+    list_docs_assuncoes_mensais_gestor_fiscal = FieldList(FormField(List_docs_assuncoes_mensais_gestor_fiscal), min_entries=2)
+
+
+class List_docs_assuncoes_mensais_fcs_grats(FlaskForm):
+    fcs_grats_tipo = SelectField(
+        label="Tipo",
+        choices=[
+            "Cargo em comissão",
+            "Função comissionada",
+            "Função gratificada",
+            "Função designada"
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    fcs_grats_simbolo = StringField( # Em teoria SelectField; Na prática ficaria extenso demais para jogar como Select
+        label="Símbolo ou valor",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    fcs_grats_portaria = StringField(
+        label="Portaria de designação",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    fcs_grats_dt_inicio = DateField(
+        label="Data de início",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    fcs_grats_dt_fim = DateField(
+        label="Data de fim",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    fcs_grats_comprovante = FileField(
+        label="Comprovante",
+        validators=[
+            FileRequired(),
+            FileAllowed(["jpg", "png", "pdf"], "Apenas imagens ou PDFs são permitidos.")
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "display: none",
+        }
+    )
+
+
+class List_docs_assuncoes_mensais_conselho(FlaskForm):
+    conselho_tipo = SelectField(
+        label="Tipo",
+        choices=[
+            ("I - Conselho: órgão colegiado, de instância consultiva ou deliberativa, para atuação específica na área definida pela lei ou pelo decreto que o instituiu", "I - Conselho"),
+            ("II - Comitê: grupo de membros ou servidores previamente designados, constituído para elaborar estudos, promover discussões e articulações, apresentar propostas e projetos e realizar monitoramentos de determinados temas", "II - Comitê"),
+            ("III - Câmara técnica: grupo de membros ou servidores previamente designados, com conhecimentos especializados, reunidos para realizar estudos, pareceres e proposições de melhorias em temáticas delimitadas, em caráter consultivo", "III - Câmara técnica"),
+            ("IV - Comissão: grupo de membros ou servidores designados para realizar estudos e acompanhar determinados assuntos ou temas, além de fornecer subsídios técnicos à formulação, à avaliação e à implementação de políticas e deliberar, quando houver expressa delegação, sobre os assuntos a ela atribuídos", "IV - Comissão"),
+            ("V - Grupo de trabalho: grupo de membros ou servidores designados para a realização de tarefa específica, por período predeterminado", "V - Grupo de trabalho"),
+        ],
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-select",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    conselho_objeto = StringField(
+        label="Objeto",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    conselho_portaria = StringField(
+        label="Portaria de designação",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    conselho_dt_inicio = DateField(
+        label="Data de início",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    conselho_dt_fim = DateField(
+        label="Data de fim",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    conselho_comprovante = FileField(
+        label="Comprovante",
+        validators=[
+            FileRequired(),
+            FileAllowed(["jpg", "png", "pdf"], "Apenas imagens ou PDFs são permitidos.")
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "display: none",
+        }
+    )
+
+
+class List_docs_assuncoes_mensais_prioritaria(FlaskForm):
+    prioritaria_descricao = StringField(
+        label="Descrição",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    prioritaria_portaria = StringField(
+        label="Portaria de designação",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    prioritaria_dt_inicio = DateField(
+        label="Data de início",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    prioritaria_dt_fim = DateField(
+        label="Data de fim",
+        format="%d-%m-%Y",
+        validators=[
+            validators.DataRequired()
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "text-align: left; font-size: medium;",
+        }
+    )
+    prioritaria_comprovante = FileField(
+        label="Comprovante",
+        validators=[
+            FileRequired(),
+            FileAllowed(["jpg", "png", "pdf"], "Apenas imagens ou PDFs são permitidos.")
+        ],
+        render_kw={
+            "class": "m-1 form-control",
+            "style": "display: none",
+        }
+    )
+
+
+class Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria(FlaskForm):
+    dados_servidor_chefia = FormField(Docs_dados_servidor_chefia)
+    list_docs_assuncoes_mensais_fcs_grats = FieldList(FormField(List_docs_assuncoes_mensais_fcs_grats), min_entries=2)
+    list_docs_assuncoes_mensais_conselho = FieldList(FormField(List_docs_assuncoes_mensais_conselho), min_entries=2)
+    list_docs_assuncoes_mensais_prioritaria = FieldList(FormField(List_docs_assuncoes_mensais_prioritaria), min_entries=2)
