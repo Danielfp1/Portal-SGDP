@@ -30,6 +30,7 @@ GRUPOS_ORDEM = [
     "com_remuneracao",
     "sem_remuneracao",
     "ferias",
+    "cargo_em_comissao",
     "funcao_comissionada",
     "gratificacao",
     "cessao",
@@ -38,6 +39,7 @@ GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
     "sem_remuneracao": "Licenças sem Remuneração",
     "ferias": "Férias",
+    "cargo_em_comissao": "Cargos em Comissão",
     "funcao_comissionada": "Funções Comissionadas",
     "gratificacao": "Gratificações",
     "cessao": "Cessão e Disposição",
@@ -380,7 +382,7 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         story.append(Spacer(1, 3 * mm))
         story.append(_texto(mensagem_ocorrencias, "center"))
 
-    col_widths = [ 82 * mm, 8 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
+    col_widths = [ 82 * mm, 10 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
 
     possui_linha_inss = False
     possui_contagem_ate_hoje = False
