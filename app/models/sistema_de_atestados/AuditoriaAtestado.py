@@ -25,13 +25,13 @@ if TYPE_CHECKING:
 # Model de SGDP_SISTEMA_ATESTADOS_AUDITORIA_ATESTADO
 # =================================================================================================================================================================
 
-class AuditoriaAtestado(db.model):
+class AuditoriaAtestado(db.Model):
     # Nome da tabala no banco de dados
     __tablename__ = "SGDP_SISTEMA_ATESTADOS_AUDITORIA_ATESTADO"
 
     # Colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS")) # Id do usuário que criou a justificativa, provido da tabela SGDP_SISTEMA_ACESSOS_USUARIOS.
+    usuario_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id do usuário que criou a justificativa, provido da tabela SGDP_SISTEMA_ACESSOS_USUARIOS.
     solicitacao_atestado_id:        Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.
     info:                           Mapped[str] = mapped_column(String(100)) # Informação sobre ação geradora do log.
     dado_anterior:                  Mapped[dict] = mapped_column(db.JSON) # Objeto antes da modificação.

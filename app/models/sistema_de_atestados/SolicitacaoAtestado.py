@@ -33,7 +33,7 @@ class SolicitacaoAtestado(db.Model):
 
     # Colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    folha_referencia_id:            Mapped[int] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id")) # Id referente a folha de referência atual
+    folha_referencia_id:            Mapped[Optional[int]] = mapped_column(db.ForeignKey("SGDP_REFERENCIAS.id"), nullable=True) # Id referente a folha de referência atual
     categoria:                      Mapped[str] = mapped_column(String(50)) # Categoria do atestado (acompanhemento familiar, médico, comparecimento).
     parentesco:                     Mapped[Optional[str]] = mapped_column(String(20), nullable=True) # Parentesco do beneficiário do atestado com o servidor, caso o atestado seja de acompanhamento familiar.
     codigo_ocorrencia:              Mapped[int] = mapped_column() # Código de ocorrência do atestado, referente ao tipo de atestado.
@@ -54,4 +54,4 @@ class SolicitacaoAtestado(db.Model):
     referencia:                     Mapped["Referencia"] = db.relationship("Referencia", back_populates='solicitacoes_atestados')
     solicitacao_atestado_vinculos:  Mapped[List["SolicitacaoAtestadoVinculo"]] = db.relationship("SolicitacaoAtestadoVinculo", back_populates='solicitacao_atestado')
     justificativas:                 Mapped[List["JustificativaAtestado"]] = db.relationship("JustificativaAtestado", back_populates='solicitacao_atestado')
-    auditorias:                     Mapped[List["AuditoriaAtestado"]] = db.relationship("AuditoriaAtestado", back_populated='solicitacao_atestado')
+    auditorias:                     Mapped[List["AuditoriaAtestado"]] = db.relationship("AuditoriaAtestado", back_populates='solicitacao_atestado')

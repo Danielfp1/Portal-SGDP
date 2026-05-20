@@ -31,7 +31,7 @@ class JustificativaAtestado(db.Model):
 
     # Colunas da tabela
     id:                         Mapped[int] = mapped_column(primary_key=True)
-    usuario_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS")) # Id do usuário que criou a justificativa, provido da tabela SGDP_SISTEMA_ACESSOS_USUARIOS.
+    usuario_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ACESSOS_USUARIOS.id")) # Id do usuário que criou a justificativa, provido da tabela SGDP_SISTEMA_ACESSOS_USUARIOS.
     solicitacao_atestado_id:    Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.
     entidade:                   Mapped[str] = mapped_column(String(15)) # Entidade que criou a justificativa (Servidor, Gerência, Superintendência, Folha).
     justificativa:              Mapped[str] = mapped_column(String(500)) # Texto da justificativa adicionada à solicitação.
