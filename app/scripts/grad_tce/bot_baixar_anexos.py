@@ -15,7 +15,7 @@ import pandas as pd
 from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 from app.utils.selenium_utils import iniciar_chrome, click, send_keys, click_on_invisible_element, find, select_option, alert_is_present
-from app.utils.sei_utils import realizar_login, buscar_processo, trocar_unidade, verificar_por_aviso, salvar_documento_pdf, abrir_arvore
+from app.utils.sei_utils import realizar_login_with_credentials, buscar_processo, trocar_unidade, verificar_por_aviso, salvar_documento_pdf, abrir_arvore
 from selenium.common.exceptions import NoSuchElementException
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -31,11 +31,13 @@ if __name__ == "__main__":
         logging.info(f"Iniciando a leitura do arquivo excel.")
       
         # Define o caminho do arquivo que será percorrido e inicia um df
-        arquivo = r"Z:\SUPGDP\SISTEMA_SGDP\GRAD\CADASTRO\LISTA4_TURMA1\CONTROLE_CADASTRO_POSSE.xlsx"
-        df_servidores = pd.read_excel(arquivo)
+        # arquivo = r"Z:\SUPGDP\SISTEMA_SGDP\GRAD\CADASTRO\LISTA4_TURMA1\CONTROLE_CADASTRO_POSSE.xlsx"
+        arquivo = r"Z:\SUPGDP\SISTEMA_SGDP\GRAD\CADASTRO\SEGUNDA_REMESSA\CONTROLE_CADASTRO_POSSE.xlsx"
+        df_servidores = pd.read_excel(arquivo, "SEGUNDA REMESSA")
 
         # FLitra o DF pelos servidores que já estão pronto para ser cadastrados
-        df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim' ) & (~df_servidores['PROCESSO'].str.contains("-", na=False)) & (df_servidores['STATUS CADASTRO'].str.contains("lancei manualmente e coloquei dossie", na=False))]
+        df_servidores = df_servidores[ df_servidores['cadastro'].str.contains('sucesso')]
+        # df_servidores = df_servidores[(df_servidores['PRONTO'] == 'Sim' ) & (~df_servidores['PROCESSO'].str.contains("-", na=False)) & (df_servidores['STATUS CADASTRO'].str.contains("lancei manualmente e coloquei dossie", na=False))]
 
         logging.info(f"Iniciando o navegador.")
 
@@ -44,19 +46,26 @@ if __name__ == "__main__":
 
         driver.maximize_window()
 
-        realizar_login(driver)
+        realizar_login_with_credentials(driver, "06343161171", "1072697ass")
 
         verificar_por_aviso(driver)
 
-        trocar_unidade(driver, "SEDUC/GEMORF-10994")
+        trocar_unidade(driver, "SEDUC/GEMOS-10994")
 
         for index, row in df_servidores.iterrows():
             # Verifica se já possui anexo baixado
             nome_cpf = rf"{row['NOME CANDIDATO']}_{row['CPF FORMATADO']}.pdf"
-            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\TURMA 1"
+            caminho = rf"Z:\SUPGDP\SISTEMA_SGDP\DOCUMENTOS_CONCURSO_2022\Lista 4\{row['TURMA']}"
+            pasta = Path(caminho)
 
             arquivo = Path(f"{caminho}\{nome_cpf}")
             if arquivo.exists():
+                continue
+            
+            if not pasta.exists():
+                pasta.mkdir()
+            
+            if(row['PROCESSO'] == 202600005002539 or row['PROCESSO'] == 202500005043117):
                 continue
 
             buscar_processo(driver, str(row['PROCESSO']))

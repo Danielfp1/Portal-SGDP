@@ -32,6 +32,9 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
+    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
+    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
+    from app.models.sistema_de_progressao_promove.Progressao import Progressao
 
 # =================================================================================================================================================================
 # Model de Usuario
@@ -52,19 +55,21 @@ class Usuario(db.Model, UserMixin):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    servidor:           Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
-    ferias_coletivas:   Mapped["AnalisesFeriasColetivas"] = db.relationship('AnalisesFeriasColetivas', back_populates="usuario")
-    acessos:            Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
-    solicitacoes:       Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')
-    logs:               Mapped[List["Log"]] = db.relationship('Log', back_populates='usuario')
-    acesso_dashboard:   Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='usuario')
-    pendencias_sfr:     Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
-    registros_lp:       Mapped[List["RegistrosCalculoLp"]] = db.relationship('RegistrosCalculoLp', back_populates='usuario')
-    automacoes:         Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
-    acesso_detalhado:   Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='usuario')
-    processo_goiasprev: Mapped[List["ProcessosGoiasprev"]] = db.relationship('ProcessosGoiasprev', back_populates='usuario')
-    processo_log:       Mapped[List["LogDocumentosSEI"]] = db.relationship('LogDocumentosSEI', back_populates='usuario')
-
+    servidor:               Mapped["Servidor"] = db.relationship('Servidor', back_populates='usuario')
+    ferias_coletivas:       Mapped["AnalisesFeriasColetivas"] = db.relationship('AnalisesFeriasColetivas', back_populates="usuario")
+    acessos:                Mapped[List["Acesso"]] = db.relationship('Acesso', back_populates='usuario')
+    solicitacoes:           Mapped[List["Solicitacao"]] = db.relationship('Solicitacao', back_populates='usuario')
+    logs:                   Mapped[List["Log"]] = db.relationship('Log', back_populates='usuario')
+    acesso_dashboard:       Mapped[List["AcessoDashboard"]] = db.relationship('AcessoDashboard', back_populates='usuario')
+    pendencias_sfr:         Mapped[List["PendenciaSFR"]] = db.relationship('PendenciaSFR', back_populates='usuario')
+    registros_lp:           Mapped[List["RegistrosCalculoLp"]] = db.relationship('RegistrosCalculoLp', back_populates='usuario')
+    automacoes:             Mapped["AutomacaoLog"] = db.relationship("AutomacaoLog", back_populates="usuario")
+    acesso_detalhado:       Mapped[List["AcessoDetalhado"]] = db.relationship('AcessoDetalhado', back_populates='usuario')
+    processo_goiasprev:     Mapped[List["ProcessosGoiasprev"]] = db.relationship('ProcessosGoiasprev', back_populates='usuario')
+    processo_log:           Mapped[List["LogDocumentosSEI"]] = db.relationship('LogDocumentosSEI', back_populates='usuario')
+    progressoes_promove:    Mapped[List["Progressao"]] = db.relationship('Progressao', back_populates="usuario")
+    justificativas:         Mapped[List["JustificativaAtestado"]] = db.relationship('JustificativaAtestado', back_populates='usuario')
+    auditorias_atestados:   Mapped[List["AuditoriaAtestado"]] = db.relationship('AuditoriaAtestado', back_populates='usuario')
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================

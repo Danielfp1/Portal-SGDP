@@ -403,7 +403,15 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
+    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
+    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
+    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
     from app.models.base.UsuarioSei import UsuarioSei
+    from app.models.sistema_de_progressao_promove.Progressao import Progressao
+    from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
+    from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
+    from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
 
 def configure_db(app) -> None:
     """
