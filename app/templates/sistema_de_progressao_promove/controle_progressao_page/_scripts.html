@@ -43,6 +43,12 @@
             document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = true;
             document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = true;
             document.getElementById("modal-docs").hidden = true;
+
+            document.getElementById("modal-docs-aperfeicoamento-servidor-btn-cadastrar").hidden = true;
+            document.getElementById("modal-docs-titulacao-geral-btn-cadastrar").hidden = true;
+            document.getElementById("modal-docs-assuncoes-unicas-btn-cadastrar").hidden = true;
+            document.getElementById("modal-docs-assuncoes-mensais-convenios-btn-cadastrar").hidden = true;
+            document.getElementById("modal-docs-assuncoes-mensais-geral-btn-cadastrar").hidden = true;
     })
 
     // Abrir modal
@@ -53,6 +59,7 @@
             document.getElementById("modal-docs").hidden = false;
             document.getElementById("modal-docs-aperfeicoamento-servidor").hidden = false;
             document.getElementById("modal-docs-titulo").textContent = "Aperfeiçoamento";
+            document.getElementById("modal-docs-aperfeicoamento-servidor-btn-cadastrar").hidden = false;
 
             document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
@@ -60,6 +67,7 @@
             document.getElementById("modal-docs").hidden = false;
             document.getElementById("modal-docs-assuncoes-unicas").hidden = false;
             document.getElementById("modal-docs-titulo").textContent = "Atuações Únicas";
+            document.getElementById("modal-docs-assuncoes-unicas-btn-cadastrar").hidden = false;
 
             document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
@@ -67,6 +75,7 @@
             document.getElementById("modal-docs").hidden = false;
             document.getElementById("modal-docs-assuncoes-mensais-convenios").hidden = false;
             document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Contratos ou Convênios";
+            document.getElementById("modal-docs-assuncoes-mensais-convenios-btn-cadastrar").hidden = false;
 
             document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
@@ -74,6 +83,7 @@
             document.getElementById("modal-docs").hidden = false;
             document.getElementById("modal-docs-assuncoes-mensais-geral").hidden = false;
             document.getElementById("modal-docs-titulo").textContent = "Atuações Mensais - Geral";
+            document.getElementById("modal-docs-assuncoes-mensais-geral-btn-cadastrar").hidden = false;
 
             document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
@@ -81,15 +91,11 @@
             document.getElementById("modal-docs").hidden = false;
             document.getElementById("modal-docs-titulacao-geral").hidden = false;
             document.getElementById("modal-docs-titulo").textContent = "Titulação Acadêmica - Geral";
+            document.getElementById("modal-docs-titulacao-geral-btn-cadastrar").hidden = false;
 
             document.getElementById("custom-btn-voltar").classList.add("btn-hidden");
         }
     })
-
-    // const btn_docs_atuacoes_unicas = document.getElementById("btn-docs-atuacoes-unicas");
-    // const btn_docs_atuacoes_mensais_convenios = document.getElementById("btn-docs-atuacoes-mensais-convenios");
-    // const btn_docs_atuacoes_mensais_geral = document.getElementById("btn-docs-atuacoes-mensais-geral");
-    // const btn_docs_titulacao_academica = document.getElementById("btn-docs-titulacao-academica");
 
     // ###############################################################################################
 

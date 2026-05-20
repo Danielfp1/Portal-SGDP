@@ -818,32 +818,52 @@
                 if (response.status === "success") {
                     servidor_data = response.data;
 
+                    // Servidor
                     const element_nome_servidor = document.getElementById("servidor_section-nome_servidor");
+                    const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+                    // Afastamentos
                     const element_data_inicio_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_inicio_afastamento");
                     const element_data_fim_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-data_fim_afastamento");
                     const element_tipo_afastamento = document.getElementById("requisitos_obrigatorios_section-afastamentos-tipo_afastamento");
-                    const element_pontos_excedentes = document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor");
+                    // Aperfeiçoamentos
+                    const element_dt_validacao_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-data_validacao_aperfeicoamento");
+                    const element_carga_horaria_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento");
+                    const element_tipo_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento");
+                    // Vinculo
                     const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
                     const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
 
+                    // ##########################################################################################################################
                     element_nome_servidor.value = servidor_data.servidor_nome;
+
+                    // Vínculo
                     select_vinculo.add(option_vinculo);
                     select_vinculo.remove(0);
                     select_vinculo.value = `${servidor_data.vinculo_vinculo}`;
+
+                    // Afastamento
                     servidor_data.afastamentos.forEach(afastamento => {
                         element_data_inicio_afastamento.value = afastamento.data_de_inicio;
                         element_data_fim_afastamento.value = afastamento.data_de_termino;
                         element_tipo_afastamento.value = afastamento.tipo_de_ocorrencia;
                         btn_incluir_afastamentos.click();
                     })
+
+                    // Aperfeiçoamentos
+                    servidor_data.aperfeicoamentos.forEach(aperfeicoamento => {
+                        element_dt_validacao_aperfeicoamento.value = aperfeicoamento.dt_validacao;
+                        element_carga_horaria_aperfeicoamento.value = aperfeicoamento.carga_horaria;
+                        element_tipo_aperfeicoamento.value = aperfeicoamento.tipo_atividade;
+                        btn_incluir_aperfeicoamentos.click();
+                    })
+
                     if (servidor_data.pontos_excedentes) {
                         element_pontos_excedentes.value = servidor_data.pontos_excedentes;
                     }
                     else {
                         element_pontos_excedentes.value = 0.0;
                     }
-
-
+                    // ##########################################################################################################################
                 }
                 else {
                     alert(`Erro: ${response.message}`)

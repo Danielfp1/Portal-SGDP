@@ -1,5 +1,6 @@
 import logging
 import os
+from datetime import datetime
 
 from .calculo_progressao_promove import calcular_pontuacao
 from ....config.requests import requests_session
@@ -29,6 +30,11 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}, 500
         servidor["afastamentos"] = response["data"]
+
+        response = buscar_aperfeicoamento_servidor_service(int(servidor["servidor_cpf"].replace(".", "").replace("-", "")), dt_inicio_pontos)
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}, 500
+        servidor["aperfeicoamentos"] = response["data"]
 
     except Exception as e:
         logging.error("Erro detalhar_servidor. Erro: {e}")
@@ -74,5 +80,29 @@ def buscar_afastamentos_servidor_service(vinculo_id: int, dt_inicio_pontos: str)
     except Exception as e:
         logging.error(f"Erro na busca de afastamentos do servidor. Erro: {e}")
         return {"status": "error", "message": "Erro na busca de afastamentos do servidor. Afastamentos não consultados.", "data": "error"}
+    else:
+        return response
+
+
+def buscar_aperfeicoamento_servidor_service(cpf_servidor: int, dt_inicio_pontos: str) -> dict:
+    try:
+        cpf_servidor = int(cpf_servidor)
+        dt_inicio_pontos = datetime(int(dt_inicio_pontos[:4]), int(dt_inicio_pontos[5:7]), int(dt_inicio_pontos[8:10]))
+
+        response = requests_session.get(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_aperfeicoamentos_servidor",
+                                        params={
+                                            "cpf_servidor": cpf_servidor,
+                                            "dt_inicio_pontos": dt_inicio_pontos
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": "Erro na busca de aperfeiçoamentos do servidor. Aperfeiçoamentos não consultados.", "data": "error"}
+
+    except Exception as e:
+        logging.error(f"Erro na busca de aperfeiçoamentos do servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na busca de aperfeiçoamentos do servidor. Aperfeiçoamentos não consultados.", "data": "error"}
     else:
         return response
