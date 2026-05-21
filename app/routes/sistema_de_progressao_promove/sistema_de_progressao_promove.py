@@ -24,7 +24,8 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
 )
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_pontuacao_service,
-    detalhar_servidor_service
+    detalhar_servidor_service,
+    gerar_requisicao_progressao_service
 )
 from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
     buscar_lista_solicitados_service
@@ -89,8 +90,9 @@ def calcular_progressao():
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
     response = calcular_pontuacao_service(dados_form)
-
-    return response
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_detalhes_servidor", methods=["GET"])
@@ -104,8 +106,22 @@ def buscar_detalhes_servidor():
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
     response = detalhar_servidor_service(servidor_cpf, dt_inicio_pontos)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
-    return response
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_requisicao_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_requisicao_progressao():
+    json = request.get_json()
+    dados_form = json.get("dados_form")
+
+    response = gerar_requisicao_progressao_service(dados_form)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
 
 ################################################################################################################
