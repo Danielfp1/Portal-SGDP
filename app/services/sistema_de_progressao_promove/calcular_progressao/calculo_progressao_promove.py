@@ -126,13 +126,22 @@ def calcular_pontuacao(dados_form: dict):
         pontuacao_total = pontuacao_total + pontuacao_unica
         logs["Estágio Pós-doutoral Desenvolvido no Órgão"] = {pontuacao_unica: dados_form["doutoral"]}
 
+        ################################################################################################################
+        ######################################## ADICIONA PRÓXIMO NÍVEL ################################################
+        ################################################################################################################
+        _niveis = [nivel for nivel in NIVEIS.keys()]
+        dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1]
+        logs["Nível Atual"] = dados_form["nivel_atual"]
+        logs["Próximo Nível"] = dados_form["proximo_nivel"]
+
         pontuacao_total = round(pontuacao_total, 3)
+        logs["Pontuação total"] = pontuacao_total
 
     except Exception as e:
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
         raise ArithmeticError("Falha no cálculo da pontuação do servidor.")
     else:
-        session["calcular_pontuacao_logs"] = logs
+        # session["calcular_pontuacao_logs"] = logs
         return pontuacao_total, req_nao_atingidos, logs
 
 
