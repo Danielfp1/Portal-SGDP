@@ -21,7 +21,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
-
+    from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
+    
 # =================================================================================================================================================================
 # Model de CargoGrupo
 # =================================================================================================================================================================
@@ -49,3 +50,4 @@ class Progressao(db.Model):
     usuario:            Mapped["Usuario"] = db.relationship("Usuario", back_populates='progressoes_promove')
     processo:           Mapped["ProcessoPromove"] = db.relationship("ProcessoPromove", back_populates='progressoes')
     aceleradores:       Mapped[List["Acelerador"]] = db.relationship("Acelerador", back_populates='progressao')
+    desempenho:         Mapped[List["Desempenho"]] = db.relationship("Desempenho", back_populates='progressao')

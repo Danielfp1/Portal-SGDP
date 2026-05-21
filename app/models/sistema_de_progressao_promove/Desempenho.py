@@ -40,5 +40,5 @@ class Desempenho(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    progressao:           Mapped["Progressao"] = db.relationship("Progressao", back_populates='aceleradores')
+    progressao:           Mapped["Progressao"] = db.relationship("Progressao", back_populates='desempenho')
     
