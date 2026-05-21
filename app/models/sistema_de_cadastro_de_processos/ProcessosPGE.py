@@ -35,7 +35,7 @@ class ProcessosPGE(db.Model):
 
     # Define as colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    servidor_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_VINCULOS.id')) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
+    servidor_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SERVIDORES.id')) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     vinculo:                        Mapped[Optional[int]] = mapped_column(String(10)) 
     processo:                       Mapped[int] = mapped_column(String(255)) # Número do processo.
     autos_judiciais:                Mapped[int] = mapped_column(String(255)) # Data de autuação do processo.

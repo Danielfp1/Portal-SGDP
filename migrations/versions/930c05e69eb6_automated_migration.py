@@ -1,8 +1,8 @@
 """Automated migration
 
-Revision ID: 533185508dc2
+Revision ID: 930c05e69eb6
 Revises: e10348c9aa07
-Create Date: 2026-05-21 15:06:25.096766
+Create Date: 2026-05-21 15:27:40.346396
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '533185508dc2'
+revision = '930c05e69eb6'
 down_revision = 'e10348c9aa07'
 branch_labels = None
 depends_on = None
@@ -36,7 +36,7 @@ def upgrade():
     sa.Column('criado_em', sa.DateTime(), nullable=False),
     sa.Column('atualizado_em', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['referencia_id'], ['SGDP_REFERENCIAS.id'], ),
-    sa.ForeignKeyConstraint(['servidor_id'], ['SGDP_VINCULOS.id'], ),
+    sa.ForeignKeyConstraint(['servidor_id'], ['SGDP_SERVIDORES.id'], ),
     sa.ForeignKeyConstraint(['usuario_id'], ['SGDP_SISTEMA_ACESSOS_USUARIOS.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
