@@ -3,6 +3,7 @@
     //////// GLOBALS / ON-LOAD ////////
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
     let pontuacao;
+    let dados_form;
 
     window.onload = function() {
         document.getElementById("pontuacao-total").value = "";
@@ -527,10 +528,11 @@
         });
 
 
-        const dados_form = {
+        dados_form = {
             nome_servidor: document.getElementById("servidor_section-nome_servidor").value.trim(),
             cpf_servidor: document.getElementById("servidor_section-cpf_servidor").value.trim(),
             vinculo_servidor: document.getElementById("servidor_section-vinculo_servidor").value.trim(),
+            vinculo_id_servidor: document.getElementById("vinculo-id-servidor").value.trim(),
 
             // Dados do Servidor
             nivel_atual: document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor").value.trim(),
@@ -830,6 +832,8 @@
                     const element_carga_horaria_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-carga_horaria_aperfeicoamento");
                     const element_tipo_aperfeicoamento = document.getElementById("requisitos_obrigatorios_section-aperfeicoamentos-tipo_atividade_aperfeicoamento");
                     // Vinculo
+                    const element_vinculo_id_servidor = document.getElementById("vinculo-id-servidor");
+                    element_vinculo_id_servidor.value = servidor_data.vinculo_id;
                     const select_vinculo = document.getElementById('servidor_section-vinculo_servidor');
                     const option_vinculo = new Option(`${servidor_data.vinculo_vinculo}`, `${servidor_data.vinculo_vinculo}`);
 
@@ -869,5 +873,268 @@
                     alert(`Erro: ${response.message}`)
                 }
             });
+    })
+
+    // EventListener Gerar Requisição
+    const btn_gerar_requisicao = document.getElementById("btn-gerar-requisicao");
+    btn_gerar_requisicao.addEventListener("click", () => {
+        const elements = document.querySelectorAll('input, textarea, select');
+        for (const element of elements) {
+            if (element.readOnly !== true || element.style.pointerEvents !== 'none' || element.style.touchAction !== 'none' || element.tabIndex !== -1){
+                alert("Faça a simulação da pontuação antes de gerar a requisição.");
+                return;
+            }
+        }
+
+        document.getElementById("modal-confirmar-requisicao").hidden = false;
+    })
+
+    // Gerar requisição Confirmar
+    const btn_confirmar_requisicao = document.getElementById("btn-confirmar-requisicao");
+    btn_confirmar_requisicao.addEventListener("click", () => {
+        dados_form = {
+            nome_servidor: document.getElementById("servidor_section-nome_servidor").value.trim(),
+            cpf_servidor: document.getElementById("servidor_section-cpf_servidor").value.trim(),
+            vinculo_servidor: document.getElementById("servidor_section-vinculo_servidor").value.trim(),
+            vinculo_id_servidor: document.getElementById("vinculo-id-servidor").value.trim(),
+
+            // Dados do Servidor
+            nivel_atual: document.getElementById("requisitos_obrigatorios_section-dados_servidor-nivel_atual_servidor").value.trim(),
+            dt_enquadramento: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor").value.trim(),
+            dt_inicio_pontos: document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor").value.trim(),
+            pontos_excedentes: document.getElementById("requisitos_obrigatorios_section-dados_servidor-pontos_excedentes_servidor").value.trim(),
+            pontuacao_total: document.getElementById("pontuacao-total").value.trim(),
+
+            // Afastamentos Não Considerados como Efetivo Exercício
+            afastamentos: Array.from(
+                    document.querySelectorAll("#table-afastamentos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_inicio: celula[0]?.textContent.trim(),
+                    dt_fim: celula[1]?.textContent.trim(),
+                    total_dias: celula[2]?.textContent.trim(),
+                    tipo_afastamento: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Desempenho no Exercício das Atribuições
+            pontuacao_mensal: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_mensal_desempenho").value.trim(),
+            pontuacao_semestral: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_semestral_desempenho").value.trim(),
+            pontuacao_final_ciclo: document.getElementById("requisitos_obrigatorios_section-desempenho_atribuicoes-pontuacao_final_desempenho").value.trim(),
+
+            // Aperfeiçoamentos
+            aperfeicoamentos: Array.from(
+                    document.querySelectorAll("#table-aperfeicoamentos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_validacao: celula[0]?.textContent.trim(),
+                    carga_horaria: celula[1]?.textContent.trim(),
+                    tipo_capacitacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Titulações Acadêmicas
+            titulacoes: Array.from(
+                    document.querySelectorAll("#table-titulacoes tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    dt_validacao: celula[0]?.textContent.trim(),
+                    tipo_titulacao: celula[1]?.textContent.trim(),
+                    situacao: celula[3]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Cargo em Comissão
+            cargo_comissao: Array.from(
+                    document.querySelectorAll("#table-cargo-comissao tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    simbolo: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Função Comissionada / Gratificada
+            fcs_grats: Array.from(
+                    document.querySelectorAll("#table-fcs-grats tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    valor: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício de Função Designada
+            funcao_designada: Array.from(
+                    document.querySelectorAll("#table-funcao-designada tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios
+            agente: Array.from(
+                    document.querySelectorAll("#table-agente tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Atuação em Conselho, Comitê, Câmara Técnica, Comissão ou Grupo de Trabalho
+            conselho: Array.from(
+                    document.querySelectorAll("#table-conselho tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Exercício em Atuação Prioritária
+            prioritaria: Array.from(
+                    document.querySelectorAll("#table-prioritario tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    selecione: celula[0]?.textContent.trim(),
+                    dt_inicio: celula[1]?.textContent.trim(),
+                    dt_fim: celula[2]?.textContent.trim(),
+                    sem_dt_fim: celula[3]?.textContent.trim(),
+                    situacao: celula[5]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Artigos ou Pesquisas Científicos com ISSN
+            issn: Array.from(
+                    document.querySelectorAll("#table-issn tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Livros com Corpo Editorial e ISBN
+            isbn: Array.from(
+                    document.querySelectorAll("#table-isbn tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Publicação de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos
+            eventos: Array.from(
+                    document.querySelectorAll("#table-artigos_eventos tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Registro de Patente ou Cultivas
+            cultivar: Array.from(
+                    document.querySelectorAll("#table-patente tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso"),
+
+            // Estágio Pós-doutoral Desenvolvido no Órgão
+            doutoral: Array.from(
+                    document.querySelectorAll("#table-doutoral tbody tr")
+                ).map(linha => {
+                var celula = linha.querySelectorAll("td");
+
+                return {
+                    faixa: celula[0]?.textContent.trim(),
+                    qt: celula[1]?.textContent.trim(),
+                    dt_validacao: celula[2]?.textContent.trim(),
+                    situacao: celula[4]?.textContent.trim()
+                };
+                }
+            ).filter(item => item.situacao === "Incluso")
+        };
+
+        chamar_rota("/sistema_de_progressao_promove/gerar_requisicao_progressao", "POST", {dados_form})
+            .then(response => {
+                alert("test");
+            })
+    })
+    // Gerar requisição Cancelar
+    const btn_cancelar_requisicao = document.getElementById("btn-cancelar-requisicao");
+    btn_cancelar_requisicao.addEventListener("click", () => {
+        document.getElementById("modal-confirmar-requisicao").hidden = true;
     })
 </script>
