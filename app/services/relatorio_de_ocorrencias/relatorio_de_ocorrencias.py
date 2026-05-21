@@ -11,18 +11,18 @@ from flask import Blueprint, jsonify, request, render_template
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.config.requests import requests_session
 
-def buscar_dados_do_servidor_api(cpf) :
+def buscar_dados_do_servidor_api(termo):
     """
-    Chama a API SGDP para buscar dados do servidor e vínculos por CPF.
+    Chama a API SGDP para buscar dados do servidor e vínculos por CPF ou nome.
 
     Args:
-        cpf (str): CPF enviado pelo frontend.
+        termo (str): CPF ou nome enviado pelo frontend.
 
     Request para SGDP:
         POST /api/relatorio_de_ocorrencias/buscar_dados_do_servidor
-        {"cpf": "<cpf>"}
+        {"termo": "<termo>"}
 
-    Resposta esperada da API SGDP (200 - sucesso):
+    Resposta esperada da API SGDP (200 - CPF):
         {
             "status": "success",
             "dados_do_servidor": {
@@ -31,27 +31,21 @@ def buscar_dados_do_servidor_api(cpf) :
                 "nome": "HUDSON AMARAU DE OLIVEIRA",
                 "sexo": "M"
             },
-            "vinculos": [
-                {
-                    "vinculo_id": 26236,
-                    "vinculo_num": 244537,
-                    "data_inicio": "2004-02-20",
-                    "data_fim": null,
-                    "lotacao": "SUPERINTENDÊNCIA DE GESTÃO E DESENVOLVIMENTO DE PESSOAS",
-                    "cre": "CENTRALIZADA",
-                    "nome_cargo": "Professor - IV",
-                    "tipo_grupo_cargo": "Cargo Efetivo",
-                    "data_inicio_funcao": "2018-03-01",
-                    "funcao": "SUPERINTENDENTE",
-                }
-            ]
+            "vinculos": [...]
         }
 
-    Resposta esperada da API SGDP (200 - servidor não encontrado):
+    Resposta esperada da API SGDP (200 - CPF, servidor não encontrado):
         {
             "status": "success",
             "dados_do_servidor": [],
             "vinculos": []
+        }
+
+    Resposta esperada da API SGDP (200 - nome):
+        {
+            "status": "success",
+            "tipo_busca": "nome",
+            "servidores": [{"nome": "...", "cpf": "..."}]
         }
 
     Returns:
@@ -61,7 +55,7 @@ def buscar_dados_do_servidor_api(cpf) :
 
     response = requests_session.post(
         f'{os.getenv("API_BASE_URL")}/api/relatorio_de_ocorrencias/buscar_dados_do_servidor',
-        json={"cpf": cpf},
+        json={"termo": termo},
     )
 
     return response

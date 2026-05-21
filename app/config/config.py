@@ -99,7 +99,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Referências'] = '0.0.1'
     app.config['DESATIVADO Sistema de Aposentadoria'] = '0.0.1'
     app.config['Sistema de Consultas de PAD'] = '1'
-    app.config['Sistema de Relatórios de Ocorrências'] = '1.3.0'
+    app.config['Sistema de Relatórios de Ocorrências'] = '1.4.2'
     app.config['Sistema de Progressão Promove'] = '0.0.1'
 
 
@@ -412,6 +412,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
 
 def configure_db(app) -> None:
     """

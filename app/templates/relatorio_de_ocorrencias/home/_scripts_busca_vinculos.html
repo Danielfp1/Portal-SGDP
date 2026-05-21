@@ -1,7 +1,7 @@
 <script>
   (function() {
       const form = document.getElementById('form-busca-cpf');
-      const inputCpf = document.getElementById('input-cpf');
+      const inputCpf = document.getElementById('input-termo');
       const blocoVinculo = document.getElementById('bloco-vinculo');
       const selectVinculo = document.getElementById('select-vinculo');
       const btnLimpar = document.getElementById('btn-limpar');
@@ -19,12 +19,18 @@
       const detalheFuncao = document.getElementById('detalhe-funcao');
       const detalheFuncaoDataInicio = document.getElementById('detalhe-funcao-data-inicio');
       const detalheFuncaoTempo = document.getElementById('detalhe-funcao-tempo');
+      const modalSelecaoEl = document.getElementById('modal-selecao-servidor');
+      const modalSelecaoLista = document.getElementById('modal-selecao-servidor-lista');
+      const modalSelecaoVazio = document.getElementById('modal-selecao-servidor-vazio');
       let servidorSelecionado = {};
       let vinculosDoServidor = [];
+      let modoBusca = null;
 
       if (!form || !inputCpf || !selectVinculo || !blocoVinculo || !btnLimpar || !btnRelatorio) {
           return;
       }
+
+      const modalSelecao = modalSelecaoEl ? new bootstrap.Modal(modalSelecaoEl) : null;
 
       function formatarCpfComMascara(valor) {
           const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
@@ -38,8 +44,49 @@
           return /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(String(valor || '').trim());
       }
 
+      function aplicarModoCpf() {
+          modoBusca = 'cpf';
+          inputCpf.setAttribute('maxlength', '14');
+          inputCpf.setAttribute('inputmode', 'numeric');
+      }
+
+      function aplicarModoNome() {
+          modoBusca = 'nome';
+          inputCpf.removeAttribute('maxlength');
+          inputCpf.removeAttribute('inputmode');
+      }
+
+      function resetarModoBusca() {
+          modoBusca = null;
+          inputCpf.removeAttribute('maxlength');
+          inputCpf.removeAttribute('inputmode');
+      }
+
+      function detectarModoPorPrimeiroCaractere(valor) {
+          const texto = String(valor || '').trim();
+          if (!texto) {
+              resetarModoBusca();
+              return;
+          }
+          const primeiro = texto[0];
+          if (/\d/.test(primeiro)) {
+              if (modoBusca !== 'cpf') aplicarModoCpf();
+          } else {
+              if (modoBusca !== 'nome') aplicarModoNome();
+          }
+      }
+
       inputCpf.addEventListener('input', function() {
-          inputCpf.value = formatarCpfComMascara(inputCpf.value);
+          const valorAnterior = inputCpf.value;
+          detectarModoPorPrimeiroCaractere(valorAnterior);
+
+          if (modoBusca === 'cpf') {
+              inputCpf.value = formatarCpfComMascara(valorAnterior);
+          } else if (modoBusca === 'nome') {
+              inputCpf.value = valorAnterior.replace(/[^\p{L}\s'-]/gu, '');
+          } else if (!valorAnterior.trim()) {
+              inputCpf.value = '';
+          }
       });
 
       function preencherDatasPorVinculoSelecionado() {
@@ -128,6 +175,18 @@
           window.relatorioOcorrenciasVinculo = { tipo_grupo_cargo: null };
       }
 
+      function sincronizarRelatorioOcorrenciasServidor(dadosServidor) {
+          const cpf = dadosServidor?.cpf;
+          if (cpf) {
+              window.relatorioOcorrenciasServidor = {
+                  cpf: cpf,
+                  nome: dadosServidor?.nome || '',
+              };
+          } else {
+              window.relatorioOcorrenciasServidor = null;
+          }
+      }
+
       function limparDetalhesServidor() {
           sincronizarRelatorioOcorrenciasVinculo();
           if (blocoDetalhesServidor) {
@@ -191,43 +250,79 @@
           blocoDetalhesServidor.classList.remove('d-none');
       }
 
-      selectVinculo.addEventListener('change', function() {
-          preencherDatasPorVinculoSelecionado();
-          atualizarDetalhesDoVinculoSelecionado();
-      });
-
-      form.addEventListener('submit', function(event) {
-          event.preventDefault();
-
-          const cpf = (inputCpf.value || '').trim();
-          if (!cpf) {
-              alert('Informe um CPF.');
-              return;
-          }
-          if (!cpfCompleto(cpf)) {
-              alert('Informe um CPF completo no formato 000.000.000-00.');
-              return;
-          }
-
+      function prepararCarregamentoVinculos() {
           blocoVinculo.style.display = 'none';
-
           selectVinculo.innerHTML = '';
           const placeholderOption = document.createElement('option');
           placeholderOption.value = '';
           placeholderOption.textContent = 'Carregando vínculos...';
           selectVinculo.appendChild(placeholderOption);
-
           nomeServidorEl.textContent = '';
           servidorSelecionado = {};
           vinculosDoServidor = [];
+          sincronizarRelatorioOcorrenciasServidor({});
           limparDetalhesServidor();
+      }
 
-          fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
+      function processarRespostaDadosServidor(data) {
+          const vinculos = data.vinculos || [];
+          const dadosServidor = (data.dados_do_servidor && typeof data.dados_do_servidor === 'object' && !Array.isArray(data.dados_do_servidor))
+              ? data.dados_do_servidor
+              : {};
+          servidorSelecionado = dadosServidor;
+          vinculosDoServidor = Array.isArray(vinculos) ? vinculos : [];
+          sincronizarRelatorioOcorrenciasServidor(dadosServidor);
+          const nomeServidor = dadosServidor.nome || data.nome_servidor_local || '';
+          nomeServidorEl.textContent = nomeServidor ? ('Servidor(a): ' + nomeServidor) : '';
+
+          selectVinculo.innerHTML = '';
+
+          if (!vinculos.length) {
+              const opt = document.createElement('option');
+              opt.value = '';
+              opt.textContent = 'Nenhum vínculo encontrado.';
+              selectVinculo.appendChild(opt);
+              blocoVinculo.style.display = 'block';
+              limparDetalhesServidor();
+              return;
+          }
+
+          vinculos.forEach(function(v, index) {
+              const opt = document.createElement('option');
+              const dtIniV = parseDataIsoLocal(v.data_inicio);
+              const dataInicio = dtIniV
+                  ? window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(dtIniV)
+                  : '';
+              const cargoDesc = v.nome_cargo;
+              const numeroVinculo = v.vinculo_num;
+              const vinculoId = v.vinculo_id;
+
+              opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
+              opt.value = numeroVinculo;
+              opt.setAttribute('data-data-inicio', dataInicio || '');
+              opt.setAttribute('data-vinculo-id', vinculoId || '');
+
+              if (index === 0) {
+                  opt.selected = true;
+              }
+
+              selectVinculo.appendChild(opt);
+          });
+
+          blocoVinculo.style.display = 'block';
+          preencherDatasPorVinculoSelecionado();
+          atualizarDetalhesDoVinculoSelecionado();
+      }
+
+      function carregarDadosDoServidor(termo) {
+          prepararCarregamentoVinculos();
+
+          return fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
               method: 'POST',
               headers: {
                   'Content-Type': 'application/json'
               },
-              body: JSON.stringify({ cpf: cpf })
+              body: JSON.stringify({ termo: termo })
           })
           .then(response => response.json().then(data => ({ ok: response.ok, data })))
           .then(({ ok, data }) => {
@@ -236,78 +331,168 @@
                   alert(msg);
                   servidorSelecionado = {};
                   vinculosDoServidor = [];
+                  sincronizarRelatorioOcorrenciasServidor({});
                   limparDetalhesServidor();
                   return;
               }
 
-              const vinculos = data.vinculos || [];
-              const dadosServidor = (data.dados_do_servidor && typeof data.dados_do_servidor === 'object' && !Array.isArray(data.dados_do_servidor))
-                  ? data.dados_do_servidor
-                  : {};
-              servidorSelecionado = dadosServidor;
-              vinculosDoServidor = Array.isArray(vinculos) ? vinculos : [];
-              const nomeServidor = dadosServidor.nome || data.nome_servidor_local || '';
-              nomeServidorEl.textContent = nomeServidor ? ('Servidor(a): ' + nomeServidor) : '';
-
-              selectVinculo.innerHTML = '';
-
-              if (!vinculos.length) {
-                  const opt = document.createElement('option');
-                  opt.value = '';
-                  opt.textContent = 'Nenhum vínculo encontrado.';
-                  selectVinculo.appendChild(opt);
-                  blocoVinculo.style.display = 'block';
-                  limparDetalhesServidor();
+              if (data.tipo_busca === 'nome') {
+                  abrirModalSelecaoServidor(data.servidores || []);
                   return;
               }
 
-              vinculos.forEach(function(v, index) {
-                  const opt = document.createElement('option');
-
-                  const dtIniV = parseDataIsoLocal(v.data_inicio);
-                  const dataInicio = dtIniV
-                      ? window.relatorioOcorrenciasDatas?.formatarDataParaBr?.(dtIniV)
-                      : '';
-                  const cargoDesc = v.nome_cargo;
-                  const numeroVinculo = v.vinculo_num;
-                  const vinculoId = v.vinculo_id;
-
-                  opt.textContent = `${dataInicio} - ${cargoDesc} - [${numeroVinculo}]`;
-                  opt.value = numeroVinculo;
-                  opt.setAttribute('data-data-inicio', dataInicio || '');
-                  opt.setAttribute('data-vinculo-id', vinculoId || '');
-
-                  if (index === 0) {
-                      opt.selected = true;
-                  }
-
-                  selectVinculo.appendChild(opt);
-              });
-
-              blocoVinculo.style.display = 'block';
-              preencherDatasPorVinculoSelecionado();
-              atualizarDetalhesDoVinculoSelecionado();
+              processarRespostaDadosServidor(data);
           })
           .catch(function() {
               alert('Erro ao buscar vínculos.');
               servidorSelecionado = {};
               vinculosDoServidor = [];
+              sincronizarRelatorioOcorrenciasServidor({});
               limparDetalhesServidor();
           });
+      }
 
+      function selecionarServidorModal(cpf) {
+          if (!cpf) return;
+          const cpfFormatado = formatarCpfComMascara(cpf);
+          aplicarModoCpf();
+          inputCpf.value = cpfFormatado;
+          if (modalSelecao) {
+              modalSelecao.hide();
+          }
+          carregarDadosDoServidor(cpfFormatado);
+      }
+
+      function abrirModalSelecaoServidor(servidores) {
+          if (!modalSelecaoLista || !modalSelecao) {
+              if (!servidores.length) {
+                  alert('Nenhum servidor encontrado.');
+                  return;
+              }
+              if (servidores.length === 1) {
+                  selecionarServidorModal(servidores[0].cpf);
+                  return;
+              }
+              const cpfEscolhido = prompt(
+                  'Selecione o CPF:\n' + servidores.map(function(s) {
+                      return s.cpf + ' - ' + s.nome;
+                  }).join('\n')
+              );
+              if (cpfEscolhido) selecionarServidorModal(cpfEscolhido);
+              return;
+          }
+
+          modalSelecaoLista.innerHTML = '';
+
+          if (!servidores.length) {
+              if (modalSelecaoVazio) modalSelecaoVazio.classList.remove('d-none');
+          } else {
+              if (modalSelecaoVazio) modalSelecaoVazio.classList.add('d-none');
+              servidores.forEach(function(servidor) {
+                  const tr = document.createElement('tr');
+                  tr.style.cursor = 'pointer';
+
+                  const tdNome = document.createElement('td');
+                  tdNome.textContent = servidor.nome || '-';
+
+                  const tdCpf = document.createElement('td');
+                  tdCpf.textContent = servidor.cpf || '-';
+
+                  const tdAcao = document.createElement('td');
+                  tdAcao.className = 'text-end';
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'btn btn-sm btn-primary bg-custom-green-1 border-0';
+                  btn.textContent = 'Selecionar';
+                  btn.addEventListener('click', function(e) {
+                      e.stopPropagation();
+                      selecionarServidorModal(servidor.cpf);
+                  });
+
+                  tr.addEventListener('click', function() {
+                      selecionarServidorModal(servidor.cpf);
+                  });
+
+                  tdAcao.appendChild(btn);
+                  tr.appendChild(tdNome);
+                  tr.appendChild(tdCpf);
+                  tr.appendChild(tdAcao);
+                  modalSelecaoLista.appendChild(tr);
+              });
+          }
+
+          modalSelecao.show();
+      }
+
+      selectVinculo.addEventListener('change', function() {
+          preencherDatasPorVinculoSelecionado();
+          atualizarDetalhesDoVinculoSelecionado();
+      });
+
+      form.addEventListener('submit', function(event) {
+          event.preventDefault();
+
+          const termo = (inputCpf.value || '').trim();
+          if (!termo) {
+              alert('Informe um CPF ou nome do servidor.');
+              return;
+          }
+
+          detectarModoPorPrimeiroCaractere(termo);
+
+          if (modoBusca === 'cpf') {
+              if (!cpfCompleto(termo)) {
+                  alert('Informe um CPF completo no formato 000.000.000-00.');
+                  return;
+              }
+              carregarDadosDoServidor(termo);
+              return;
+          }
+
+          if (termo.length < 3) {
+              alert('Informe pelo menos 3 caracteres para buscar por nome.');
+              return;
+          }
+
+          fetch('{{ url_for("relatorio_de_ocorrencias.buscar_dados_do_servidor") }}', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ termo: termo })
+          })
+          .then(response => response.json().then(data => ({ ok: response.ok, data })))
+          .then(({ ok, data }) => {
+              if (!ok || data.status !== 'success') {
+                  const msg = (data && data.message) ? data.message : 'Erro ao buscar servidores.';
+                  alert(msg);
+                  return;
+              }
+              if (data.tipo_busca === 'nome') {
+                  abrirModalSelecaoServidor(data.servidores || []);
+              } else {
+                  prepararCarregamentoVinculos();
+                  processarRespostaDadosServidor(data);
+              }
+          })
+          .catch(function() {
+              alert('Erro ao buscar servidores.');
+          });
       });
 
       btnLimpar.addEventListener('click', function () {
           inputCpf.value = '';
+          resetarModoBusca();
           window.relatorioOcorrenciasDatas?.limparValidacaoDatas?.();
           nomeServidorEl.textContent = '';
           servidorSelecionado = {};
           vinculosDoServidor = [];
+          sincronizarRelatorioOcorrenciasServidor({});
           limparDetalhesServidor();
           selectVinculo.innerHTML = '';
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = 'Digite o CPF e clique em Procurar';
+          opt.textContent = 'Digite o CPF ou nome e clique em Procurar';
           selectVinculo.appendChild(opt);
           blocoVinculo.style.display = 'none';
       });

@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Optional
 
 # Imports de terceiros
-from sqlalchemy import String, Boolean
+from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 # Imports locais
@@ -18,10 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.base.Servidor import Servidor
-    from app.models.sistema_de_cadastro_de_processos.AssuntoUnidade import AssuntoUnidade
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_declaracoes_da_suponto.DeclaracaoSUPONTO import DeclaracaoSUPONTO
     from app.models.base.Referencia import Referencia
     from app.models.sistema_de_acessos.Usuario import Usuario
     from app.models.sistema_de_cadastro_de_processos.TabelaSuperintendente import TabelaSuperintendente

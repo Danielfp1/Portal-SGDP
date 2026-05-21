@@ -18,7 +18,16 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
-from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle, paraparser
+from reportlab.platypus import (
+    CondPageBreak,
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+    paraparser,
+)
 from pypdf import PdfReader, PdfWriter
 
 logger = logging.getLogger(__name__)
@@ -30,6 +39,7 @@ GRUPOS_ORDEM = [
     "com_remuneracao",
     "sem_remuneracao",
     "ferias",
+    "cargo_em_comissao",
     "funcao_comissionada",
     "gratificacao",
     "cessao",
@@ -38,6 +48,7 @@ GRUPOS_LABEL = {
     "com_remuneracao": "Licenças Remuneradas",
     "sem_remuneracao": "Licenças sem Remuneração",
     "ferias": "Férias",
+    "cargo_em_comissao": "Cargos em Comissão",
     "funcao_comissionada": "Funções Comissionadas",
     "gratificacao": "Gratificações",
     "cessao": "Cessão e Disposição",
@@ -244,7 +255,16 @@ def _particionar_com_remuneracao(itens: list) -> tuple[list, list]:
     return lp, demais
 
 
-def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: list) -> tuple[Table | None, bool, bool]:
+NOTA_CONTAGEM_ATE_HOJE = "* Contagem até o dia de hoje."
+
+
+def _montar_tabela_ocorrencias_grupo(
+    cabecalho: dict,
+    itens: list,
+    col_widths: list,
+    *,
+    incluir_header: bool = True,
+) -> tuple[Table | None, bool, bool]:
     """Monta a tabela ReportLab de ocorrências. Retorna (tabela ou None, houve linha INSS, contagem até hoje)."""
     if not itens:
         return None, False, False
@@ -258,7 +278,7 @@ def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: l
         "Data invalidação",
         "Dados invalidação",
     ]
-    table_data = [header_cells]
+    table_data: list = [header_cells] if incluir_header else []
     linhas_destaque: list[int] = []
     possui_linha_inss_local = False
     possui_contagem_ate_hoje_local = False
@@ -288,26 +308,77 @@ def _montar_tabela_ocorrencias_grupo(cabecalho: dict, itens: list, col_widths: l
             ]
         )
 
+    primeira_linha_dados = 1 if incluir_header else 0
     table_cmds = [
-        ("ALIGN", (1, 0), (5, 0), "CENTER"),
         ("GRID", (0, 0), (-1, -1), 0.25, colors.gray),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.lightblue),
-        ("FONTNAME", (0, 0), (-1, 0), FONTE_NEGRITO),
-        ("FONTSIZE", (0, 0), (-1, 0), 7),
-        ("FONTNAME", (0, 1), (-1, -1), FONTE),
-        ("FONTSIZE", (0, 1), (-1, -1), 7),
+        ("FONTNAME", (0, primeira_linha_dados), (-1, -1), FONTE),
+        ("FONTSIZE", (0, primeira_linha_dados), (-1, -1), 7),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 2),
         ("RIGHTPADDING", (0, 0), (-1, -1), 2),
         ("TOPPADDING", (0, 0), (-1, -1), 2),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]
+    if incluir_header:
+        table_cmds.extend(
+            [
+                ("ALIGN", (1, 0), (5, 0), "CENTER"),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.lightblue),
+                ("FONTNAME", (0, 0), (-1, 0), FONTE_NEGRITO),
+                ("FONTSIZE", (0, 0), (-1, 0), 7),
+            ]
+        )
     for r in linhas_destaque:
         table_cmds.append(("BACKGROUND", (0, r), (-1, r), COLOR_FUNDO_INSS))
 
-    table = Table(table_data, repeatRows=1, colWidths=col_widths)
+    table = Table(
+        table_data,
+        repeatRows=(1 if incluir_header else 0),
+        splitByRow=1,
+        colWidths=col_widths,
+    )
     table.setStyle(TableStyle(table_cmds))
     return table, possui_linha_inss_local, possui_contagem_ate_hoje_local
+
+
+def _flush_tabela_pendente(story, pendente, *, com_nota_contagem=False):
+    """Despeja tabela pendente.
+
+    Com nota: a tabela principal quebra entre páginas (repeatRows); só a última linha + texto
+    ficam em KeepTogether — a mensagem abaixo da grade, sem mover a tabela inteira.
+    """
+    if pendente is None:
+        return
+    story.extend(pendente["prefix"])
+
+    if not com_nota_contagem:
+        story.append(pendente["table"])
+        story.append(Spacer(1, 4 * mm))
+        return
+
+    itens = pendente.get("itens") or []
+    cabecalho_pdf = pendente["cabecalho"]
+    col_widths = pendente["col_widths"]
+    nota = Paragraph(NOTA_CONTAGEM_ATE_HOJE, celula_style)
+    bloco_nota = [Spacer(1, 2 * mm), nota, Spacer(1, 3 * mm)]
+
+    if len(itens) <= 1:
+        table, _, _ = _montar_tabela_ocorrencias_grupo(cabecalho_pdf, itens, col_widths)
+        if table is not None:
+            story.append(KeepTogether([table, *bloco_nota]))
+        story.append(Spacer(1, 4 * mm))
+        return
+
+    main_table, _, _ = _montar_tabela_ocorrencias_grupo(cabecalho_pdf, itens[:-1], col_widths)
+    tail_table, _, _ = _montar_tabela_ocorrencias_grupo(
+        cabecalho_pdf, itens[-1:], col_widths, incluir_header=False
+    )
+
+    if main_table is not None:
+        story.append(main_table)
+    if tail_table is not None:
+        story.append(KeepTogether([tail_table, *bloco_nota]))
+    story.append(Spacer(1, 4 * mm))
 
 
 def _linha_destaca_inss(cabecalho: dict, item: dict) -> bool:
@@ -369,7 +440,6 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         cabecalho_table,
     ]
     story.append(CondPageBreak(6 * mm))
-    # story.append(KeepTogether(bloco_inicial)) # Para o titulo ficar junto com a tabela (from reportlab.platypus)
     story.extend(bloco_inicial) 
     story.append(Spacer(1, 5 * mm))
 
@@ -380,10 +450,11 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
         story.append(Spacer(1, 3 * mm))
         story.append(_texto(mensagem_ocorrencias, "center"))
 
-    col_widths = [ 82 * mm, 8 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
+    col_widths = [ 82 * mm, 10 * mm, 20 * mm, 17 * mm, 16 * mm, 23 * mm, 24 * mm]
 
     possui_linha_inss = False
     possui_contagem_ate_hoje = False
+    tabela_pendente = None
 
     for grupo in GRUPOS_ORDEM:
         itens = ocorrencias_por_grupo.get(grupo) or []
@@ -406,10 +477,15 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
                     continue
                 possui_linha_inss = possui_linha_inss or pinss
                 possui_contagem_ate_hoje = possui_contagem_ate_hoje or pate_hoje
-                if subtitle:
-                    story.append(Paragraph(subtitle, secao_style))
-                story.append(table)
-                story.append(Spacer(1, 4 * mm))
+                prefix = [Paragraph(subtitle, secao_style)] if subtitle else []
+                _flush_tabela_pendente(story, tabela_pendente)
+                tabela_pendente = {
+                    "prefix": prefix,
+                    "table": table,
+                    "itens": subitens,
+                    "cabecalho": cabecalho,
+                    "col_widths": col_widths,
+                }
             continue
 
         table, pinss, pate_hoje = _montar_tabela_ocorrencias_grupo(cabecalho, itens, col_widths)
@@ -417,12 +493,20 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
             continue
         possui_linha_inss = possui_linha_inss or pinss
         possui_contagem_ate_hoje = possui_contagem_ate_hoje or pate_hoje
-        bloco_secao = [
-            Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style),
-            table,
-        ]
-        story.extend(bloco_secao)
-        story.append(Spacer(1, 4 * mm))
+        _flush_tabela_pendente(story, tabela_pendente)
+        tabela_pendente = {
+            "prefix": [Paragraph(GRUPOS_LABEL.get(grupo, grupo), secao_style)],
+            "table": table,
+            "itens": itens,
+            "cabecalho": cabecalho,
+            "col_widths": col_widths,
+        }
+
+    _flush_tabela_pendente(
+        story,
+        tabela_pendente,
+        com_nota_contagem=possui_contagem_ate_hoje,
+    )
 
     if possui_linha_inss:
         story.append(
@@ -433,10 +517,6 @@ def build_relatorio_ocorrencias_pdf(cabecalho, periodo, ocorrencias_por_grupo, m
                 celula_style,
             )
         )
-        story.append(Spacer(1, 3 * mm))
-
-    if possui_contagem_ate_hoje:
-        story.append(Paragraph("* Contagem até o dia de hoje.", celula_style))
         story.append(Spacer(1, 3 * mm))
 
     def desenhar_rodape_e_logo(canvas, doc):

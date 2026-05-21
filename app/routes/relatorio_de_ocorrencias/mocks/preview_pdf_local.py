@@ -125,6 +125,19 @@ mock_pdf_preview = {
                 "dados_da_invalidacao": "",
             }
         ],
+        "cargo_em_comissao": [
+            {
+                "identificador": "8001",
+                "rubrica": "0",
+                "tipo_de_ocorrencia": "Investidura em Cargo Público de Provimento em Comissão",
+                "grupo_de_ocorrencia": "Cargo em Comissão",
+                "data_da_transacao": "2024-03-15",
+                "data_de_termino": "2024-06-15",
+                "data_de_inicio": "2024-03-15",
+                "data_de_invalidacao": None,
+                "dados_da_invalidacao": "",
+            }
+        ],
         "cessao": [
             {
                 "identificador": "9001",
