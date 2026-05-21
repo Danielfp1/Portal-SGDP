@@ -412,6 +412,7 @@ def initialize_models():
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador
     from app.models.sistema_de_progressao_promove.Desempenho import Desempenho
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
+    from app.models.sistema_de_cadastro_de_processos.ProcessosPGE import ProcessosPGE
 
 def configure_db(app) -> None:
     """
