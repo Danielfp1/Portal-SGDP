@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from app.models.sistema_processo_seletivo_simplificado.Convocacao import Convocacao
     from app.models.sistema_processo_seletivo_simplificado.ProcessoSeletivo import ProcessoSeletivo
     from app.models.sistema_processo_seletivo_simplificado.SolicitacaoStatus import SolicitacaoStatus
+    from app.models.base.Funcao import Funcao
+    
 
 # =================================================================================================================================================================
 # Model de CargoGrupo
@@ -36,6 +38,7 @@ class Solicitacao(db.Model):
     id:                             Mapped[int] = mapped_column(primary_key=True)
     processo_id:                    Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.id')) # Id referente ao processo seletivo provido da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_PROCESSOS.
     regiao_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_SISTEMA_PROCESSO_SELETIVO_REGIOES.id')) # Id referente à região provida da tabela SGDP_SISTEMA_PROCESSO_SELETIVO_REGIOES.
+    funcao_id:                      Mapped[int] = mapped_column(db.ForeignKey('SGDP_FUNCOES.id'), nullable=True) 
     regiao:                         Mapped[str] = mapped_column(String(100)) # Região a que se refere o candidato.
     processo_sei:                   Mapped[str] = mapped_column(String(255)) # Número do processo SEI relacionado.
     disciplina:                     Mapped[str] = mapped_column(String(100)) # Disciplina a que se refere o candidato.
@@ -52,6 +55,7 @@ class Solicitacao(db.Model):
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
 
+
 # =================================================================================================================================================================
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
@@ -61,3 +65,4 @@ class Solicitacao(db.Model):
     convocacoes:                    Mapped[List["Convocacao"]] = db.relationship("Convocacao", back_populates='solicitacao')
     processo_seletivo:              Mapped["ProcessoSeletivo"] = db.relationship("ProcessoSeletivo", back_populates='solicitacoes')
     status:                         Mapped["SolicitacaoStatus"] = db.relationship("SolicitacaoStatus", back_populates='solicitacoes')
+    funcao:                         Mapped["Funcao"] = db.relationship("Funcao", back_populates='solicitacoes')                            
