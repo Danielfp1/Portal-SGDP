@@ -92,12 +92,10 @@ td:first-child, th:first-child {
 
 <body>
 
-<!-- MACRO DE MOEDA -->
 {% macro moeda(v) -%}
 {{ "{:,.2f}".format(v or 0).replace(",", "X").replace(".", ",").replace("X", ".") }}
 {%- endmacro %}
 
-<!-- CABEÇALHO -->
 <div class="header">
     <img src="data:image/png;base64,{{ logo }}" alt="SEDUC-GO">
 
@@ -109,20 +107,20 @@ td:first-child, th:first-child {
 
 <h1>RELATÓRIO DE CÁLCULO - {{ tipo|upper }}</h1>
 
-<!-- DADOS SERVIDOR -->
 <div class="card">
     <div class="grid-info">
         <div><b>Nome:</b> {{ nome }}</div>
         <div><b>CPF:</b> {{ cpf }}</div>
-        <div><b>Vínculo:</b> {{ vinculo }}</div>
+        <div style="text-align:right;"><b>Vínculo:</b> {{ vinculo }}</div>
 
         <div><b>Cargo:</b> {{ cargo }}</div>
         <div><b>Lotação:</b> {{ lotacao }}</div>
-        <div><b>Admissão:</b> {{ data_inicio }}</div>
 
+        <!-- COMO O BACK DEPENDIA DO FORMATO DE DATA QUE ESTAVA VINDO DO BACK FOI COLOCADO AQUI A FORMATAÇÃO D/M/Y -->
+        <div style="text-align:right;"><b>Admissão:</b> {{ data_inicio[8:10] }}/{{ data_inicio[5:7] }}/{{ data_inicio[0:4] }}</div>
         <div><b>Origem:</b> {{ origem }}</div>
         <div><b>Cessionário:</b> {{ cessionario }}</div>
-        <div><b>Término:</b> {{ data_fim }}</div>
+        <div style="text-align:right;"><b>Término:</b> {{ data_fim[8:10] }}/{{ data_fim[5:7] }}/{{ data_fim[0:4] }}</div>
     </div>
 </div>
 
@@ -158,24 +156,24 @@ td:first-child, th:first-child {
     </tbody>
 </table>
 
-
 {% elif tipo == 'descontos' %}
 
 <div class="card">
 <div class="tables-container">
 
-
+<!-- PROVENTOS -->
 <table>
     <thead>
         <tr><th colspan="5">PROVENTOS</th></tr>
         <tr>
-            <th>Mês/Ano</th>
+            <th>Mês/Ano Referencia.</th>
             <th>Líquido</th>
             <th>Férias</th>
             <th>13°</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -189,17 +187,19 @@ td:first-child, th:first-child {
     </tbody>
 </table>
 
+<!-- PREVIDÊNCIA -->
 <table>
     <thead>
         <tr><th colspan="5">PREVIDÊNCIA</th></tr>
         <tr>
-            <th>Prev</th>
-            <th>13°</th>
+            <th>Civil Prev.</th>
+            <th>Civil 13°</th>
             <th>Patronal</th>
-            <th>13°</th>
+            <th>Patronal 13°</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -212,15 +212,18 @@ td:first-child, th:first-child {
         {% endfor %}
     </tbody>
 </table>
+
+<!-- IRRF -->
 <table>
     <thead>
         <tr><th colspan="3">IRRF</th></tr>
         <tr>
             <th>IRRF</th>
-            <th>13°</th>
+            <th>IRRF 13°</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -232,17 +235,19 @@ td:first-child, th:first-child {
     </tbody>
 </table>
 
+<!-- DESCONTOS DIVERSOS (CORRIGIDO) -->
 <table>
     <thead>
         <tr><th colspan="5">DESCONTOS DIVERSOS</th></tr>
         <tr>
             <th>Ipasgo</th>
             <th>Sintego</th>
-            <th>Emp.</th>
+            <th>Empre. Bancario</th>
             <th>Seguro</th>
             <th>Total</th>
         </tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -250,18 +255,19 @@ td:first-child, th:first-child {
             <td>{{ moeda(item.descontos.sintego) }}</td>
             <td>{{ moeda(item.descontos.emprestimo) }}</td>
             <td>{{ moeda(item.descontos.seguro) }}</td>
-            <td><b>{{ moeda(item.descontos.total_diversos) }}</b></td>
+            <td>{{ moeda(item.descontos.total_diversos) }}</td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 
-
+<!-- TOTAIS -->
 <table>
     <thead>
         <tr><th>TOTAIS</th></tr>
-        <tr><th>Total Mês</th></tr>
+        <tr><th>Total por Mês</th></tr>
     </thead>
+
     <tbody>
         {% for item in valores %}
         <tr>
@@ -271,17 +277,11 @@ td:first-child, th:first-child {
     </tbody>
 </table>
 
-
-
-
-</div>
-
 </div>
 </div>
 
 {% endif %}
 
-<!-- TOTAL GERAL -->
 <div class="total-geral">
     TOTAL GERAL: {{ moeda(total_geral) }}
 </div>
