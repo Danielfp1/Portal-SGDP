@@ -225,13 +225,13 @@ document.addEventListener("DOMContentLoaded", function () {
     function preencherVinculos(nome, ano) {
         resetarVinculo();
 
-        const item = nomesAnos.find(i =>
+        const item = nomesAnos.find(i =>  // Usuário escolhe nome + ano
             i.nome === nome && i.anos[ano]
         );
 
         if (!item) return;
 
-        const vinculos = item.anos[ano];
+        const vinculos = item.anos[ano]; //Pega lista de vínculos daquele ano
 
         vinculos.forEach((v, index) => {
             const option = document.createElement("option");
@@ -243,12 +243,12 @@ document.addEventListener("DOMContentLoaded", function () {
             selectVinculo.appendChild(option);
         });
 
-        const primeiro = vinculos[0];
+        const primeiro = vinculos[0]; //Pega o primeiro vínculo automaticamente
 
         selectVinculo.selectedIndex = 1;
         preencherCampos(primeiro);
 
-        window.vinculoSelecionadoObj = primeiro;
+        window.vinculoSelecionadoObj = primeiro; // Salva no global state foi colocado nome e vinculo do servidor
 
         selectVinculo.disabled = false;
     }
@@ -263,11 +263,9 @@ document.addEventListener("DOMContentLoaded", function () {
         // define tipo do vínculo
         let tipoVinculo = null;
 
-        if (v.vinculo_id) {
-            tipoVinculo = "vinculo_id";
-        } else if (v.vinculo) {
-            tipoVinculo = "vinculo_externo_id";
-        }
+        if (v.vinculo_id) {tipoVinculo = "vinculo_id";}
+        
+        else if (v.vinculo) {tipoVinculo = "vinculo_externo_id";}
 
         // salva globalmente
         window.tipoVinculoSelecionado = tipoVinculo;
@@ -310,7 +308,8 @@ document.addEventListener("DOMContentLoaded", function () {
         inputCessionario.value = vinculo.cessionario || "";
         inputPortaria.value = vinculo.portaria || "";
         selectAto.value = normalizarAto(vinculo.ato);
-        inputObservacao.value = vinculo.status || "";
+        // inputObservacao.value = vinculo.status || "";
+        inputObservacao.value = vinculo.observacao || "";
 
         inputDataPortaria.value = vinculo.ato_data || "";
     }
@@ -341,8 +340,7 @@ document.addEventListener("DOMContentLoaded", function () {
             processo_cessao: inputProcesso.value ||null
         };
 
-        fetch("/sistema_de_ressarcimentos/atualizar_cessao", {
-            method: "POST",
+        fetch("/sistema_de_ressarcimentos/atualizar_cessao", {method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(dados)
         })
@@ -350,7 +348,8 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(response => {
 
             if (response.sucesso) 
-                {alert("Atualizado com sucesso!");} 
+                {alert("Atualizado com sucesso!");}
+
             else 
                 {alert(response.erro || "Erro ao atualizar");}
 
@@ -413,8 +412,7 @@ async function carregarRubricas() {
 
         window.dadosServidor = resposta_api.dados || [];
 
-        if (!Array.isArray(resposta_api.dados)
-        ) {
+        if (!Array.isArray(resposta_api.dados)) {
 
             console.error("Retorno inválido:", resposta_api);
 
@@ -528,18 +526,26 @@ async function carregarRubricas() {
                 </div>
 
 
-                <div style="width:120px">
+                <div style="width:120px" class="d-flex align-items-center gap-2">
 
                     <button
                         type="button"
-
                         class="btn btn-sm btn-primary btn-ver"
-
                         data-id="${id}">
-
                         Ver
-
                     </button>
+
+                    <label class="cb-admin">
+
+                        <input
+                            type="checkbox"
+                            name="selecao"
+                            data-id="${id}"
+                        />
+
+                        <span></span>
+
+                    </label>
 
                 </div>
 
@@ -1003,31 +1009,25 @@ function mostrarDescontos(dados){
 
     document.getElementById("btnRelatorioDescontos").addEventListener("click", () => {gerarPdf("descontos");});
 
-    document.getElementById("btnAtualizarDados").addEventListener("click", async function () {
+    document.getElementById("btnSalvarDados").addEventListener("click", async function () {
 
         const btn = this;
         btn.disabled = true;
-        btn.innerText = "Atualizando...";
+        btn.innerText = "Salvando...";
 
         try {
 
-            // pega data_inicio aqui
-            const data_inicio = document.getElementById("selectDataInicio").value;
-
-            if (!data_inicio) {
-                alert("Data início não informada!");
-                btn.disabled = false;
-                btn.innerText = "Atualizar Dados";
-                return;
-            }
-
-            // pega apenas linhas marcadas
             const checkboxes = document.querySelectorAll('input[name="selecao"]:checked');
 
             if (checkboxes.length === 0) {
-                alert("Selecione pelo menos uma linha!");
-                btn.disabled = false;
-                btn.innerText = "Atualizar Dados";
+                alert("Selecione pelo menos uma linha");
+                return;
+            }
+
+            const servidor = window.vinculoSelecionadoObj;
+
+            if (!servidor) {
+                alert("Selecione um servidor/vínculo!");
                 return;
             }
 
@@ -1035,39 +1035,33 @@ function mostrarDescontos(dados){
 
                 const row = cb.closest(".linha-ressarcimento");
 
-                const id = row.dataset.id;
-
-                const selectObs = row.querySelector("select.status");
-                const inputData = row.querySelector("input.data_pagamento");
-
                 return {
-                    id: id,
-                    status: selectObs?.value || null,
-                    data_pagamento: inputData?.value || null,
+                    id: row.dataset.id,
 
-                    bruto: parseFloat(row.dataset.bruto || 0),
-                    ferias: parseFloat(row.dataset.ferias || 0),
-                    decimo_terceiro: parseFloat(row.dataset.decimo || 0),
-                    patronal: parseFloat(row.dataset.patronal || 0),
-                    total: parseFloat(row.dataset.total || 0)
+                    // O que deve ser alterado
+                    status: row.querySelector("select.status")?.value || null,
+                    data_pagamento: row.querySelector("input.data_pagamento")?.value || null,
+                    observacao: row.querySelector("textarea.observacao")?.value || null,
+
+                    // contexto do servidor (uma vez por linha se quiser manter histórico)
+                    cpf: servidor.cpf,
+                    vinculo: servidor.vinculo
                 };
             });
 
-            const payload = {
-                data_inicio,
-                itens
-            };
-
             const response = await fetch("/sistema_de_ressarcimentos/atualizar_dados_ressarcimento", {
                 method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(payload)});
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ dados })
+            });
 
             const result = await response.json();
 
-            if (!response.ok) {throw new Error(result.erro || "Erro ao atualizar");}
+            if (!response.ok) {
+                throw new Error(result.erro || "Erro ao salvar");
+            }
 
-            alert("Atualizado com sucesso!");
+            alert("Dados atualizados com sucesso!");
 
         } catch (error) {
             console.error(error);
@@ -1075,16 +1069,9 @@ function mostrarDescontos(dados){
 
         } finally {
             btn.disabled = false;
-            btn.innerText = "Atualizar Dados";
+            btn.innerText = "Salvar Dados";
         }
     });
-
-    
-    const botoes = document.querySelectorAll('btn-voltar');
-
-    if (botoes.length > 1) {
-        botoes[1].remove(); // remove o segundo
-    }
 
 });
 
