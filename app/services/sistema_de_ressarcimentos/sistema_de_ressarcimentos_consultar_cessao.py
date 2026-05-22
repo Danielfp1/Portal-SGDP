@@ -726,7 +726,7 @@ def relatorio_cessoes_service():
             "erro": str(e)
         }
         
-def atualizar_ados_pagamento_service(dados):
+def atualizar_dados_pagamento_service(dados):
     """ Atualiza dados digitado pelo usuario
     status:
     Data pagamento:
