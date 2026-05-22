@@ -1,105 +1,194 @@
+<style>
+.modal-box {
+    border: none;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
 
-<div class="modal" id="modalInformativos" tabindex="-1" style="backdrop-filter: blur(4px);">
+.modal-header-custom {
+    background: linear-gradient(90deg,#0f7a16,#22c55e);
+    border: none;
+    color: white;
+}
+
+.modal-body-custom {
+    background: #f4f6f9;
+    padding: 30px;
+}
+
+.container-custom {
+    max-width: 1200px;
+    margin: auto;
+}
+
+.header-info {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.label-small {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+}
+
+.title-main {
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.grid-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+/* @media (max-width: 768px) {
+    .grid-cards {
+        grid-template-columns: 1fr;
+    }
+} */
+
+.card-info {
+    background: white;
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    transition: all .2s ease;
+}
+
+.card-info:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+}
+
+.card-green { border-top: 3px solid #16a34a; }
+.card-blue { border-top: 3px solid #2563eb; }
+.card-purple { border-top: 3px solid #7c3aed; }
+.card-red { border-top: 3px solid #dc2626; }
+.card-orange { border-top: 3px solid #ea580c; }
+
+.card-label {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+}
+
+.card-title-green {
+    font-size: 14px;
+    font-weight: 700;
+    color: #16a34a;
+}
+
+.card-value-blue { font-size: 14px; font-weight: 700; color: #2563eb; }
+.card-value-purple { font-size: 14px; font-weight: 700; color: #7c3aed; }
+.card-value-red { font-size: 14px; font-weight: 700; color: #dc2626; }
+.card-value-orange { font-size: 14px; font-weight: 700; color: #ea580c; }
+
+.card-text {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.card-text-muted {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.footer-btn {
+    text-align: center;
+    margin-top: 35px;
+}
+
+.btn-fechar {
+    background: linear-gradient(90deg,#0f7a16,#22c55e);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 30px;
+    font-weight: 600;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.btn-fechar:hover {
+    transform: scale(1.06);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+}
+</style>
+
+<div class="modal" id="modalInformativos" tabindex="-1">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content" style="border:none; border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+    <div class="modal-content modal-box">
 
       <!-- HEADER -->
-      <div class="modal-header" style="background:linear-gradient(90deg,#0f7a16,#22c55e); border:none;">
-        <h5 class="modal-title" style="color:white; font-weight:600; letter-spacing:.3px;">
-          Informativos
-        </h5>
+      <div class="modal-header modal-header-custom">
+        <h5 class="modal-title">Informativos</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
 
       <!-- BODY -->
-      <div class="modal-body" style="background:#f4f6f9; padding:30px;">
+      <div class="modal-body modal-body-custom">
 
-        <div style="max-width:1200px; margin:auto;">
+        <div class="container-custom">
 
           <!-- TÍTULO -->
-          <div style="text-align:center; margin-bottom:30px;">
-            <div style="font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:.1em;">
-              SERVIDOR
-            </div>
-            <div id="modalNomeServidor"
-                style="font-size:24px; font-weight:700; color:#111827;">
-            </div>
-            <div id="modalReferencia" style="font-size:13px; color:#6b7280;"></div>
+          <div class="header-info">
+            <div class="label-small">SERVIDOR</div>
+            <div id="modalNomeServidor" class="title-main"></div>
+            <div id="modalReferencia" class="subtitle"></div>
           </div>
 
           <!-- GRID -->
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:20px;">
+          <div class="grid-cards">
 
-            <!-- CARD 1 -->
-            <div style="background:white; border-radius:14px; padding:18px; border-top:3px solid #16a34a;
-                        box-shadow:0 10px 25px rgba(0,0,0,0.06); border:1px solid #e5e7eb; transition:.2s;"
-                onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 15px 30px rgba(0,0,0,0.12)'"
-                onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.06)'">
-                <div style="font-size:11px; color:#9ca3af; text-transform:uppercase;">REC. RECEITAS</div>
-                <div style="font-size:22px; font-weight:700; color:#16a34a;">R$ 4.491,00</div>
-                <div id="modalDescricao"
-                    style="margin-top:10px; font-size:13px; color:#374151;">
-                </div>
+            <div class="card-info card-green">
+              <div class="card-label">REC. RECEITAS 4491</div>
+              <div class="card-title-green">RESSARCIMENTO DE DESPESAS (LÍQUIDO)</div>
+              <div id="modalReceita" class="card-text"></div>
             </div>
 
-            <!-- CARD 2 -->
-            <div style="background:white; border-radius:14px; padding:18px; border-top:3px solid #2563eb;
-                        box-shadow:0 10px 25px rgba(0,0,0,0.06); border:1px solid #e5e7eb; transition:.2s;"
-                 onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 15px 30px rgba(0,0,0,0.12)'"
-                 onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.06)'">
-              <div style="font-size:11px; color:#9ca3af; text-transform:uppercase;">IPASGO</div>
-              <div style="font-size:22px; font-weight:700; color:#2563eb;">R$ 1.585,00</div>
-              <div style="margin-top:10px; font-size:13px; color:#9ca3af;">
-                Nenhuma informação detalhada
-              </div>
+            <div class="card-info card-blue">
+              <div class="card-label">IPASGO 1585</div>
+              <div class="card-value-blue">RESSARCIMENTO DE IPASGO</div>
+              <div id="modalIpasgo" class="card-text"></div>
             </div>
 
-            <!-- CARD 3 -->
-            <div style="background:white; border-radius:14px; padding:18px; border-top:3px solid #7c3aed;
-                        box-shadow:0 10px 25px rgba(0,0,0,0.06); border:1px solid #e5e7eb; transition:.2s;"
-                 onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 15px 30px rgba(0,0,0,0.12)'"
-                 onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.06)'">
-              <div style="font-size:11px; color:#9ca3af; text-transform:uppercase;">PREVIDÊNCIA</div>
-              <div style="font-size:22px; font-weight:700; color:#7c3aed;">R$ 4.505,00</div>
-              <div style="margin-top:10px; font-size:13px; color:#374151;">
-                RESSARCIMENTO DE PREVIDÊNCIA...<br>
-                PREFEITURA MUNICIPAL...
-              </div>
+            <div class="card-info card-purple">
+              <div class="card-label">PREVIDÊNCIA 4505</div>
+              <div class="card-value-purple">RESSARCIMENTO DE PREVIDÊNCIA</div>
+              <div id= "modalPrevidencia" class="card-text"></div>
             </div>
 
-            <!-- CARD 4 -->
-            <div style="background:white; border-radius:14px; padding:18px; border-top:3px solid #dc2626;
-                        box-shadow:0 10px 25px rgba(0,0,0,0.06); border:1px solid #e5e7eb; transition:.2s;"
-                 onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 15px 30px rgba(0,0,0,0.12)'"
-                 onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.06)'">
-              <div style="font-size:11px; color:#9ca3af; text-transform:uppercase;">IRRF</div>
-              <div style="font-size:22px; font-weight:700; color:#dc2626;">R$ 1.210,00</div>
-              <div style="margin-top:10px; font-size:13px; color:#374151;">
-                RESSARCIMENTO DE IRRF...<br>
-                VALORES DETALHADOS...
-              </div>
+            <div class="card-info card-red">
+              <div class="card-label">IRRF 1210</div>
+              <div class="card-value-red">RESSARCIMENTO DE IRRF</div>
+              <div id="modalIrrf" class="card-text"></div>
             </div>
 
-            <!-- CARD 5 -->
-            <div style="background:white; border-radius:14px; padding:18px; border-top:3px solid #ea580c;
-                        box-shadow:0 10px 25px rgba(0,0,0,0.06); border:1px solid #e5e7eb; transition:.2s;"
-                 onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 15px 30px rgba(0,0,0,0.12)'"
-                 onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.06)'">
-              <div style="font-size:11px; color:#9ca3af; text-transform:uppercase;">CONSIGNAÇÃO</div>
-              <div style="font-size:22px; font-weight:700; color:#ea580c;">R$ 1.589,00</div>
-              <div style="margin-top:10px; font-size:13px; color:#374151;">
-                RESSARCIMENTO DE CONSIGNAÇÃO...<br>
-                EMPRÉSTIMOS: R$ 645,63
-              </div>
+            <div class="card-info card-orange">
+              <div class="card-label">CONSIGNAÇÃO</div>
+              <div class="card-value-orange">RESSARCIMENTO DE CONSIGNAÇÃO</div>
+              <div id="modalEmprestimo" class="card-text"></div>
             </div>
 
           </div>
 
           <!-- BOTÃO -->
-          <div style="text-align:center; margin-top:35px;">
-            <button class="btn"
-                    style="background:linear-gradient(90deg,#0f7a16,#22c55e); color:white; border:none; border-radius:10px; padding:10px 30px; font-weight:600; box-shadow:0 6px 15px rgba(0,0,0,0.15);"
-                    data-bs-dismiss="modal">
+          <div class="footer-btn">
+            <button class="btn-fechar" data-bs-dismiss="modal">
               Fechar
             </button>
           </div>
