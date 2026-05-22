@@ -349,11 +349,10 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(res => res.json())
         .then(response => {
 
-            if (response.sucesso) {
-                alert("Atualizado com sucesso!");
-            } else {
-                alert(response.erro || "Erro ao atualizar");
-            }
+            if (response.sucesso) 
+                {alert("Atualizado com sucesso!");} 
+            else 
+                {alert(response.erro || "Erro ao atualizar");}
 
         })
         .catch(err => {
@@ -364,25 +363,29 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-      // CARREGAR AS RUBRICAS PARA CALCULO
-    btnCalcular.addEventListener("click", carregarRubricas);
+    // CARREGAR AS RUBRICAS PARA CALCULO
+btnCalcular.addEventListener("click", carregarRubricas);
 
-    async function carregarRubricas() {
-        try {
+async function carregarRubricas() {
 
-            const select = document.getElementById("selectVinculo");
+    try {
 
-            if (!select.value) {
-                alert("Selecione um vínculo");
-                return;
-            }
+        const select = document.getElementById("selectVinculo");
 
-            const selectedOption = select.options[select.selectedIndex];
-            const vinculoObj = JSON.parse(selectedOption.dataset.obj);
+        if (!select.value) {
+            alert("Selecione um vínculo");
+            return;
+        }
 
-            const response = await fetch("/sistema_de_ressarcimentos/calcular_ressarcimentos_rubricas", {
+        const selectedOption = select.options[select.selectedIndex];
+
+        const vinculoObj = JSON.parse(selectedOption.dataset.obj);
+
+        const response = await fetch("/sistema_de_ressarcimentos/calcular_ressarcimentos_rubricas",
+            {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {"Content-Type": "application/json"},
+
                 body: JSON.stringify({
                     cpf: document.getElementById("inputCpf").value,
                     vinculo: vinculoObj.vinculo,
@@ -390,262 +393,417 @@ document.addEventListener("DOMContentLoaded", function () {
                     data_fim: document.getElementById("selectDataFim").value,
                     ano_buscado: document.getElementById("selectAno").value
                 })
-            });
-
-            if (!response.ok) {
-                const erroText = await response.text();
-                console.error("Erro HTTP:", erroText);
-                alert("Erro ao consultar API");
-                return;
             }
+        );
 
-            const resposta_api = await response.json();
+        if (!response.ok) {
 
-            console.log("RESPOSTA API:", resposta_api);
+            const erroText = await response.text();
 
-            window.dadosServidor = resposta_api.dados;
+            console.error("Erro HTTP:", erroText);
 
-            if (resposta_api.alerta?.length > 0) {
-                alert(resposta_api.alerta.join("\n"));
-            }
+            alert("Erro ao consultar API");
 
-            if (!resposta_api.dados || !Array.isArray(resposta_api.dados)) {
-                console.error("API não retornou dados válidos:", resposta_api);
-                alert(resposta_api.erro || "Erro ao carregar dados");
-                return;
-            }
-
-            const container = document.getElementById("containerExibir");
-            container.innerHTML = "";
-
-            let html = "";
-
-            const dadosFiltrados = resposta_api.dados.filter(item =>
-                (item.proventos?.total_proventos || item.total_geral || 0) > 0
-            );
-
-            dadosFiltrados.forEach(item => {
-
-                console.log("ITEM:", item);
-
-                // =========================
-                // MAPEAMENTO CORRETO BACKEND
-                // =========================
-
-                const mes = item.referencia?.mes || "";
-                const ano = item.referencia?.ano || "";
-
-                const brutoTotal = item.proventos?.valor || 0;
-                const ferias = item.proventos?.ferias || 0;
-                const decimo = item.proventos?.decimo_bruto || 0;
-                const patronal = item.proventos?.patronal || 0;
-                // const patronal_13 = item.proventos?.patronal_13 || 0;
-
-                const total = item.proventos?.total_proventos || 0;
-
-                const id = item.id || "";
-
-                html += `
-                    <div class="linha-ressarcimento d-flex align-items-center mb-2 border-bottom pb-1 gap-3"
-                        data-id="${id}"
-                        data-bruto="${brutoTotal}"
-                        data-ferias="${ferias}"
-                        data-decimo="${decimo}"
-                        data-patronal="${patronal}"
-                        data-total="${total}">
-
-                        <div style="width: 80px;" class="text-center">${mes}/${ano}</div>
-
-                        <div style="width: 120px;" class="text-center">${formatarMoeda(brutoTotal)}</div>
-
-                        <div style="width: 100px;" class="text-center">${formatarMoeda(ferias)}</div>
-
-                        <div style="width: 100px;" class="text-center">${formatarMoeda(decimo)}</div>
-
-                        <div style="width: 120px;" class="text-center">${formatarMoeda(patronal)}</div>
-
-                        <div style="width: 120px;" class="text-center fw-bold">${formatarMoeda(total)}</div>
-
-                        <div style="width: 140px;" class="text-center">
-                            <select class="form-select form-select-sm status"
-                                data-id="${id}">
-                                <option value="">Selecione</option>
-                                <option value="pendente">Pendente</option>
-                                <option value="Ressarcido">Ressarcido</option>
-                            </select>
-                        </div>
-
-                        <div style="width: 150px;" class="text-center">
-                            <input type="date"
-                                class="form-control form-control-sm data_pagamento"
-                                data-id="${id}"
-                                value="">
-                        </div>
-
-                        <div style="width: 220px;" class="text-center">
-                            <textarea class="form-control form-control-sm observacao"
-                                data-id="${id}"
-                                rows="1"
-                                placeholder="Observação..."></textarea>
-                        </div>
-
-                        <div style="width: 120px;">
-                            <button type="button"
-                                class="btn btn-sm btn-primary btn-ver"
-                                data-id="${id}">
-                                Ver
-                            </button>
-                        </div>
-
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-
-        } catch (erro) {
-            console.error("Erro inesperado:", erro);
-            alert("Erro inesperado ao carregar rubricas");
+            return;
         }
-    }
+
+        const resposta_api = await response.json();
+
+        console.log("RESPOSTA API:", resposta_api);
+
+        window.dadosServidor = resposta_api.dados || [];
+
+        if (!Array.isArray(resposta_api.dados)
+        ) {
+
+            console.error("Retorno inválido:", resposta_api);
+
+            return;
+        }
+
+        const container = document.getElementById("containerExibir");
+
+        container.innerHTML = "";
+
+        let html = "";
+
+        resposta_api.dados.forEach(item => {
+
+            const mes = item.referencia?.mes || "";
+            const ano = item.referencia?.ano || "";
+
+            const brutoTotal = item.proventos?.valor || 0;
+            const ferias = item.proventos?.ferias || 0;
+            const decimo = item.proventos?.decimo_bruto || 0;
+            const patronal = item.proventos?.patronal || 0;
+            const total =item.total_mes || 0;
+
+            const ipasgo =item.descontos?.ipasgo?.total || 0;
+            const civil_prev = item.descontos?.civil_prev || 0;
+            const civil_prev_13 = item.descontos?.civil_prev_13 || 0;
+
+            const patronal_13 = item.descontos?.patronal_13 || 0;
+
+            const irrf = item.descontos?.irrf || 0;
+            const irrf_13 = item.descontos?.irrf_13 || 0;
+
+            const emprestimo = item.descontos?.emprestimo || 0;
+
+            const id =item.id || "";
+
+            html += `
+
+            <div class="linha-ressarcimento d-flex align-items-center mb-2 border-bottom pb-1 gap-3"
+
+                data-id="${id}"
+
+                data-bruto="${brutoTotal}"
+                data-ferias="${ferias}"
+                data-decimo="${decimo}"
+                data-patronal="${patronal}"
+                data-total="${total}"
+                data-ipasgo="${ipasgo}"
+                data-civil_prev="${civil_prev}"
+                data-civil_prev_13="${civil_prev_13}"
+                data-patronal="${patronal}"
+                data-patronal_13="${patronal_13}"
+                data-irrf="${irrf}"
+                data-irrf_13="${irrf_13}"
+                data-emprestimo="${emprestimo}">
+
+                <div style="width:80px" class="text-center">${mes}/${ano}</div>
+                <div style="width:120px"class="text-center">${formatarMoeda(brutoTotal)}</div>
+                <div style="width:100px"class="text-center">${formatarMoeda(ferias)}</div>
 
 
-    // MOSTRAR PROVENTOS
-    function mostrarProventos(dados) {
+                <div style="width:100px"class="text-center">${formatarMoeda(decimo)}</div>
+                <div style="width:120px"class="text-center">${formatarMoeda(patronal)}</div>
 
-        const tabela = document.getElementById("tabela");
-        tabela.innerHTML = "";
 
-        dados.forEach(item => {
+                <div style="width:120px"class="text-center fw-bold">${formatarMoeda(total)}</div>
 
-            tabela.innerHTML += `
-                <tr>
-                    <td>${item.referencia?.mes}/${item.referencia?.ano}</td>
+                <div style="width:140px"class="text-center">
 
-                    <td>${item.proventos?.valor || 0}</td>
-                    <td>${item.proventos?.ferias || 0}</td>
-                    <td>${item.proventos?.decimo_bruto || 0}</td>
-                    <td>${item.proventos?.patronal || 0}</td>
-                    <td>${item.proventos?.patronal_13 || 0}</td>
+                    <select class="form-select form-select-sm status"data-id="${id}">
 
-                    <td>${item.proventos?.total_proventos || 0}</td>
-                </tr>
+                        <option value="">Selecione</option>
+                        <option value="pendente">Pendente</option>
+                        <option value="Ressarcido">Ressarcido</option>
+
+                    </select>
+
+                </div>
+
+
+                <div style="width:150px" class="text-center">
+
+                    <input
+                        type="date"
+
+                        class="form-control
+                               form-control-sm
+                               data_pagamento"
+
+                        data-id="${id}"
+                        value="">
+
+                </div>
+
+
+                <div style="width:220px"
+                     class="text-center">
+
+                    <textarea
+
+                        class="form-control form-control-sm observacao"
+
+                        data-id="${id}"
+
+                        rows="1"
+
+                        placeholder="Observação...">
+
+                    </textarea>
+
+                </div>
+
+
+                <div style="width:120px">
+
+                    <button
+                        type="button"
+
+                        class="btn btn-sm btn-primary btn-ver"
+
+                        data-id="${id}">
+
+                        Ver
+
+                    </button>
+
+                </div>
+
+            </div>
+
             `;
+
         });
+
+        container.innerHTML = html;
+
     }
 
+    catch (erro) {
 
-    // MOSTRAR DESCONTOS
-    function mostrarDescontos(dados) {
+        console.error("Erro inesperado:",erro);
 
-        const tabela = document.getElementById("tabela");
-        tabela.innerHTML = "";
-
-        dados.forEach(item => {
-
-            const d = item.descontos || {};
-
-            const civilPrevTotal = (d.civil_prev || 0) + (d.civil_prev_13 || 0);
-
-            const irrfTotal = (d.irrf || 0) + (d.irrf_13 || 0);
-
-            const outrosTotal =
-                (d.ipasgo?.total || 0) +
-                (d.sintego || 0) +
-                (d.emprestimo || 0) +
-                (d.seguro || 0);
-
-            const totalGeral = d.total || 0;
-
-            tabela.innerHTML += `
-                <tr>
-
-                    <!-- PROVENTOS -->
-                    <td>${item.referencia?.mes || ""}/${item.referencia?.ano || ""}</td>
-                    <td>${formatarMoeda(d.liquido || 0)}</td>
-                    <td>${formatarMoeda(d.ferias || 0)}</td>
-                    <td>${formatarMoeda(d.decimo_liquido || 0)}</td>
-                    <td>${formatarMoeda(d.total_liquido || 0)}</td>
-
-                    <!-- PREVIDÊNCIA -->
-                    <td>${formatarMoeda(d.civil_prev || 0)}</td>
-                    <td>${formatarMoeda(d.civil_prev_13 || 0)}</td>
-                    <td>${formatarMoeda(civilPrevTotal)}</td>
-
-                    <!-- IRRF -->
-                    <td>${formatarMoeda(d.irrf || 0)}</td>
-                    <td>${formatarMoeda(d.irrf_13 || 0)}</td>
-                    <td>${formatarMoeda(irrfTotal)}</td>
-
-                    <!-- OUTROS -->
-                    <td>${formatarMoeda(d.ipasgo?.total || 0)}</td>
-                    <td>${formatarMoeda(d.sintego || 0)}</td>
-                    <td>${formatarMoeda(d.emprestimo || 0)}</td>
-                    <td>${formatarMoeda(d.seguro || 0)}</td>
-                    <td>${formatarMoeda(outrosTotal)}</td>
-
-                    <!-- TOTAL -->
-                    <td><b>${formatarMoeda(totalGeral)}</b></td>
-
-                </tr>
-            `;
-        });
+        alert("Erro inesperado ao carregar rubricas");
     }
+}
+
+
+// MOSTRAR PROVENTOS
+function mostrarProventos(dados){
+
+    const tabela =document.getElementById("tabela");
+
+    tabela.innerHTML="";
+
+    dados.forEach(item=>{
+
+        tabela.innerHTML +=`
+
+        <tr>
+
+            <td>
+
+                ${item.referencia?.mes}/
+                ${item.referencia?.ano}
+
+            </td>
+
+            <td>${formatarMoeda(item.proventos?.valor || 0)}</td>
+
+            <td>${formatarMoeda(item.proventos?.ferias || 0)}</td>
+            <td>${formatarMoeda( item.proventos?.decimo_bruto || 0)}</td>
+
+            <td>${formatarMoeda(item.proventos?.patronal || 0)}</td>
+            <td>${formatarMoeda(item.proventos?.patronal_13 || 0)}</td>
+
+            <td><b>${formatarMoeda(item.proventos?.total_proventos || 0)}</b></td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+
+
+
+// MOSTRAR DESCONTOS
+function mostrarDescontos(dados){
+
+    const tabela = document.getElementById("tabela");
+
+    tabela.innerHTML="";
+
+    dados.forEach(item=>{
+
+        const d = item.descontos || {};
+
+        const totalGeral = item.total_mes || 0;
+
+
+        tabela.innerHTML +=`
+
+        <tr>
+
+            <td>
+                ${item.referencia?.mes}/
+                ${item.referencia?.ano}
+            </td>
+
+            <td>${formatarMoeda(d.liquido)}</td>
+            <td>${formatarMoeda(d.ferias)}</td>
+            <td>${formatarMoeda(d.decimo_liquido)}</td>
+            <td>${formatarMoeda(d.total_proventos_desc)}</td>
+
+
+            <td>${formatarMoeda(d.civil_prev)}</td>
+            <td>${formatarMoeda(d.civil_prev_13)}</td>
+            <td>${formatarMoeda(d.patronal)}</td>
+            <td>${formatarMoeda(d.patronal_13)}</td>
+            <td>${formatarMoeda(d.total_previdencia)}</td>
+
+
+            <td>${formatarMoeda(d.irrf)}</td>
+            <td>${formatarMoeda(d.irrf_13)}</td>
+            <td>${formatarMoeda(d.total_irrf)}</td>
+
+
+            <td>${formatarMoeda(d.ipasgo?.total)}</td>
+            <td>${formatarMoeda(d.sintego)}</td>
+            <td>${formatarMoeda(d.emprestimo)}</td>
+            <td>${formatarMoeda(d.seguro)}</td>
+            <td>${formatarMoeda(d.total_diversos)}</td>
+
+            <td><b>${formatarMoeda(totalGeral)}</b></td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
 
 
     // BOTÃO VER: Quando o usuario clicar em ver vai abrir um modal ver
-    document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("btn-ver")) {
+    document.addEventListener("click", function (ver_informativos) {
+        if(!ver_informativos.target.classList.contains("btn-ver")) return;
 
-        // =========================
-        // DADOS DO FORM
-        // =========================
+        //DADOS DO FORM
         const nome = selectNome.value || "Não informado";
         const cpf = inputCpf.value || "-";
-
         const vinculoObj = getVinculoSelecionado();
         const vinculo = vinculoObj?.vinculo || "-";
+
         const cessionario = inputCessionario.value || "-";
 
+        //DADOS DA LINHA
+        const linha = ver_informativos.target.closest(".linha-ressarcimento");
+        if(!linha) return;
+
+        const mesAno = linha.children[0]?.innerText || "-";
+        const mes = mesAno.split('/')[0];
+
+        const bruto = linha.dataset.bruto || 0;
+        const ferias = linha.dataset.ferias || 0;
+        const decimo = linha.dataset.decimo || 0;
+        const liquido = linha.dataset.total || 0;
+        const ipasgo = linha.dataset.ipasgo || 0;
+
+        const civil_prev = linha.dataset.civil_prev || 0;
+        const civil_prev_13 = linha.dataset.civil_prev_13 || 0;
+        const patronal = linha.dataset.patronal || 0;
+        const patronal_13 = linha.dataset.patronal_13 || 0;
+
+        const irrf = linha.dataset.irrf || 0;
+        const irrf_13 = linha.dataset.irrf_13 || 0;
+
+        const emprestimo = linha.dataset.emprestimo || 0;
+
         // =========================
-        // DADOS DA LINHA
+        // ELEMENTOS DO MODAL
         // =========================
-        const linha = e.target.closest(".linha-ressarcimento");
-
-        const mesAno = linha.children[0].innerText;
-
-        const bruto = linha.dataset.bruto;
-        const total = linha.dataset.total;
-        const ferias = linha.dataset.ferias;
-        const decimo = linha.dataset.decimo;
-        const liquido = linha.dataset.total;
+        const modalNomeServidor = document.getElementById("modalNomeServidor");
+        const modalReferencia = document.getElementById("modalReferencia");
+        const modalReceita = document.getElementById("modalReceita");
+        const modalIpasgo = document.getElementById("modalIpasgo");
+        const modalPrevidencia = document.getElementById("modalPrevidencia");
+        const modalIrrf = document.getElementById("modalIrrf");
+        const modalEmprestimo = document.getElementById("modalEmprestimo");
 
         // =========================
-        // JOGAR NO MODAL
+        // PREENCHER MODAL
         // =========================
-        document.getElementById("modalNomeServidor").innerText = nome;
+        if (modalNomeServidor) { modalNomeServidor.innerText = nome;}
 
-        document.getElementById("modalReferencia").innerText =
-            "Referência: " + mesAno;
+        if (modalReferencia) {modalReferencia.innerText = "Referência: " + mesAno;}
 
-        document.getElementById("modalDescricao").innerText =
-            `RESSARCIMENTO DE DESPESAS (LÍQUIDO), SOBRE CESSÃO DE ${nome}, CPF: ${cpf}, VÍNCULO: ${vinculo}, REFERÊNCIA: ${mesAno} - CESSIONÁRIO: ${cessionario}, SENDO LIQUIDO: R$${liquido},
-            FÉRIAS(1/12): R$${ferias}, 13° SALÁRIO(1/12): R$${decimo} `;
+        if (modalReceita) {
+            modalReceita.innerHTML = `
+                SOBRE CESSÃO DE:<br>
+
+                <strong>NOME:</strong> ${nome}
+                <strong>CPF:</strong> ${cpf}<br>
+                <strong>VÍNCULO:</strong> ${vinculo}
+                <strong>REFERÊNCIA:</strong> ${mesAno}<br>
+                <strong>CESSIONÁRIO:</strong> ${cessionario}<br><br>
+
+                <strong>LÍQUIDO:</strong> ${formatarMoeda(liquido)}<br>
+                <strong>FÉRIAS (${mes}/12):</strong> ${formatarMoeda(ferias)}<br>
+                <strong>13° SALÁRIO (${mes}/12):</strong> ${formatarMoeda(decimo)}
+            `.trim();
+        }
+
+        if (modalIpasgo) {
+            modalIpasgo.innerHTML = `
+                SOBRE CESSÃO DE:<br>
+
+                <strong>NOME:</strong> ${nome}
+                <strong>CPF:</strong> ${cpf}<br>
+                <strong>VÍNCULO:</strong> ${vinculo}
+                <strong>REFERÊNCIA:</strong> ${mesAno}<br>
+                <strong>CESSIONÁRIO:</strong> ${cessionario}<br><br>
+
+                <strong>IPASGO:</strong> ${formatarMoeda(ipasgo)}
+            `.trim();
+        }
+
+        if (modalPrevidencia){
+            modalPrevidencia.innerHTML = `
+                SOBRE CESSÃO DE:<br>
+
+                <strong>NOME:</strong> ${nome}
+                <strong>CPF:</strong> ${cpf}<br>
+                <strong>VÍNCULO:</strong> ${vinculo}
+                <strong>REFERÊNCIA:</strong> ${mesAno}<br>
+                <strong>CESSIONÁRIO:</strong> ${cessionario}<br><br>
+
+                <strong>PREVIDÊNCIA:</strong> ${formatarMoeda(civil_prev)}<br>
+                <strong>PREV. (${mes}/12):</strong> ${formatarMoeda(civil_prev_13)}<br>
+                <strong>PATRONAL:</strong> ${formatarMoeda(patronal)}<br>
+                <strong>PATRONAL (${mes}/12):</strong> ${formatarMoeda(patronal_13)}
+            `.trim();
+        }
+
+        if (modalIrrf){
+            modalIrrf.innerHTML = `
+                SOBRE CESSÃO DE:<br>
+
+                <strong>NOME:</strong> ${nome}
+                <strong>CPF:</strong> ${cpf}<br>
+                <strong>VÍNCULO:</strong> ${vinculo}
+                <strong>REFERÊNCIA:</strong> ${mesAno}<br>
+                <strong>CESSIONÁRIO:</strong> ${cessionario}<br><br>
+
+                <strong>IRRF:</strong> ${formatarMoeda(irrf)}<br>
+                <strong>IRRF 13: (${mes}/12):</strong> ${formatarMoeda(irrf_13)}<br>
+            
+            `.trim();
+        }
+
+        if (modalEmprestimo){
+            modalEmprestimo.innerHTML = `
+                SOBRE CESSÃO DE:<br>
+
+                <strong>NOME:</strong> ${nome}
+                <strong>CPF:</strong> ${cpf}<br>
+                <strong>VÍNCULO:</strong> ${vinculo}
+                <strong>REFERÊNCIA:</strong> ${mesAno}<br>
+                <strong>CESSIONÁRIO:</strong> ${cessionario}<br><br>
+
+                <strong>EMPRÉSTIMOS:</strong> ${emprestimo}`
+        }
 
         // =========================
         // ABRIR MODAL
         // =========================
-        const modal = new bootstrap.Modal(document.getElementById("modalInformativos"));
-        modal.show();
-    }
-});
+        const modalEl = document.getElementById("modalInformativos");
+
+        if (modalEl) {const modal = new bootstrap.Modal(modalEl);modal.show();}
+    });
+        
        
 
     // Controle visual do select "status"
     // Aplica cores automaticamente conforme o status selecionado:"Ressarcido" = verde, "pendente" = vermelho 
-    document.addEventListener('change', function(e) {
-        if (e.target.classList.contains('status')) {
-            const select = e.target;
+    document.addEventListener('change', function(selecione_status) {
+        if (selecione_status.target.classList.contains('status')) {
+            const select = selecione_status.target;
 
             select.classList.remove(
                 'border-danger', 'text-danger',
@@ -719,10 +877,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             new bootstrap.Modal(document.getElementById("modalPdf")).show();
 
-        } catch (err) {
-            console.error(err);
-            alert("Erro inesperado");
-        }
+        } catch (err) {console.error(err); alert("Erro inesperado");}
     }
 
 
@@ -771,10 +926,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 };
             });
 
-            total_geral = window.dadosServidor.reduce(
-                (acc, item) => acc + (item.proventos?.total_proventos || 0),
-                0
-            );
+            total_geral = window.dadosServidor.reduce((acc, item) => acc + (item.proventos?.total_proventos || 0),0);
         }
 
         // =========================
@@ -786,40 +938,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const d = item.descontos || {};
 
-                const civilPrev = (d.civil_prev || 0) + (d.civil_prev_13 || 0);
-
-                const irrf =(d.irrf || 0) + (d.irrf_13 || 0);
-
-                const outros =
-                    (d.ipasgo?.total || 0) +
-                    (d.sintego || 0) +
-                    (d.emprestimo || 0) +
-                    (d.seguro || 0);
-
-                const total = d.total || 0;
-
                 return {
+
+                    referencia: item.referencia,
+
                     liquido: d.liquido || 0,
+
                     ferias: d.ferias || 0,
+
                     decimo_liquido: d.decimo_liquido || 0,
+
+                    total_proventos_desc:d.total_proventos_desc || 0,
+
 
                     civil_prev: d.civil_prev || 0,
                     civil_prev_13: d.civil_prev_13 || 0,
+                    patronal: d.patronal || 0,
+                    patronal_13: d.patronal_13 || 0,
+                    total_previdencia: d.total_previdencia || 0,
 
-                    irrf: d.irrf || 0,
-                    irrf_13: d.irrf_13 || 0,
 
-                    ipasgo: d.ipasgo?.total || 0,
-                    sintego: d.sintego || 0,
-                    emprestimo: d.emprestimo || 0,
-                    seguro: d.seguro || 0,
+                    irrf:d.irrf || 0,
+                    irrf_13:d.irrf_13 || 0,
+                    total_irrf:d.total_irrf || 0,
 
-                    total: d.total_liquido || d.total || 0,
+
+                    ipasgo:d.ipasgo?.total || 0,
+                    sintego:d.sintego || 0,
+                    emprestimo:d.emprestimo || 0,
+
+                    seguro:d.seguro || 0,
+
+                    total_diversos:d.total_diversos || 0,
+
+                    total:item.total_mes || 0
                 };
             });
 
             total_geral = window.dadosServidor.reduce(
-                (acc, item) => acc + (item.descontos?.total || 0),
+                (acc,item)=>
+                    acc + (item.total_mes || 0),
                 0
             );
         }
