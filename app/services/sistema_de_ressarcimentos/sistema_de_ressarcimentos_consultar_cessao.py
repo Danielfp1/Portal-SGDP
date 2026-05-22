@@ -725,3 +725,61 @@ def relatorio_cessoes_service():
             "sucesso": False,
             "erro": str(e)
         }
+        
+def atualizar_ados_pagamento_service(dados):
+    """ Atualiza dados digitado pelo usuario
+    status:
+    Data pagamento:
+    Observação:
+    
+    """
+    try:
+        response =  requests_session.patch(
+                    f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
+                    headers={"Content-Type": "application/json"},
+                    json = dados
+        )
+        
+        #Tratar erro http
+        if not response.ok:
+            return {
+                "sucesso": False,
+                "status_code": response.status_code,
+                "erro": response.text
+            }
+        
+        return{
+            "sucesso": True,
+            "dados": response.json()
+        }
+             
+    except Exception as e:
+        return{
+            "sucesso": False,
+            "erro": str(e)
+        }
+    
+    
+# Atualizar dados ressarcimento - olhar depois com mais cuidado depois de montar o relatorio
+# @sistema_de_ressarcimentos_blueprint.route("/atualizar_dados_ressarcimento", methods=["POST"])
+# @login_requerido()
+# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+# def atualizar_dados_ressarcimento():
+
+#     data = request.get_json() 
+
+#     try:
+#         response = requests_session.post(
+#             f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
+#             headers={"Content-Type": "application/json"},
+#             json=data
+#         )
+
+#         return response.json(), response.status_code
+
+#     except Exception as e:
+#         return {
+#             "sucesso": False,
+#             "erro": str(e)
+#         }, 500
+    

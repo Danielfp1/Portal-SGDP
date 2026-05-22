@@ -47,7 +47,9 @@ from ...services.sistema_de_ressarcimentos.sistema_de_ressarcimentos_consultar_c
     finalizar_cessao_service,
     gerar_pdf_service,
     nomes_disponiveis_service,
-    relatorio_cessoes_service
+    relatorio_cessoes_service,
+    atualizar_dados_pagamento_service
+    
 )
 
 
@@ -508,29 +510,25 @@ def calcular_ressarcimentos_rubricas():
     except Exception as e:
         return
 
+@sistema_de_ressarcimentos_blueprint.route("/calcular_ressarcimentos_rubricas", methods=["PATCH"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
+def atualizar_dados_pagamento():
+    try:
+        
+        data = request.get_json()
+        dados = data.get("dados")
+        
+        if not dados:
+            return jsonify({"erro": "Nenhum dados enviado"}), 400
+        
+        resultado = atualizar_dados_pagamento_service(dados)
+  
+        return jsonify(resultado), 200
 
-# Atualizar dados ressarcimento - olhar depois com mais cuidado depois de montar o relatorio
-# @sistema_de_ressarcimentos_blueprint.route("/atualizar_dados_ressarcimento", methods=["POST"])
-# @login_requerido()
-# @acesso_requerido(sistema="Sistema de Ressarcimentos", descricao_nivel_minimo="Usuário")
-# def atualizar_dados_ressarcimento():
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 500
 
-#     data = request.get_json() 
-
-#     try:
-#         response = requests_session.post(
-#             f'{os.getenv("API_BASE_URL").rstrip("/")}/api/sistema_de_ressarcimentos/atualizar_dados_ressarcimento',
-#             headers={"Content-Type": "application/json"},
-#             json=data
-#         )
-
-#         return response.json(), response.status_code
-
-#     except Exception as e:
-#         return {
-#             "sucesso": False,
-#             "erro": str(e)
-#         }, 500
     
     
 @sistema_de_ressarcimentos_blueprint.route("/gerar_pdf", methods=["POST"])
