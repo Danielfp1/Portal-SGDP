@@ -37,5 +37,5 @@ class EncaminhamentoExcecao(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    unidade: Mapped["Unidade"] = db.relationship("Unidade", back_populates="encaminhamento")
-    unidade_responsavel: Mapped["Unidade"] = db.relationship("Unidade", back_populates="encaminhamento_responsavel")
+    unidade: Mapped["Unidade"] = db.relationship("Unidade", foreign_keys=[unidade_id], back_populates="encaminhamento")
+    unidade_responsavel: Mapped["Unidade"] = db.relationship("Unidade", foreign_keys=[unidade_responsavel_id], back_populates="encaminhamento_responsavel")

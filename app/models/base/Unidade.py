@@ -65,5 +65,5 @@ class Unidade(db.Model):
     assuntos:                   Mapped[List["AssuntoUnidade"]] = db.relationship("AssuntoUnidade", back_populates='unidade')
     vinculos:                   Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='unidade')
     contratos:                  Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='unidade')
-    encaminhamento:             Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", back_populates='unidade')
-    encaminhamento_responsavel: Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", back_populates='unidade_responsavel')
+    encaminhamento:             Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", foreign_keys="EncaminhamentoExcecao.unidade_id", back_populates='unidade')
+    encaminhamento_responsavel: Mapped["EncaminhamentoExcecao"] = db.relationship("EncaminhamentoExcecao", foreign_keys="EncaminhamentoExcecao.unidade_responsavel_id", back_populates='unidade_responsavel')
