@@ -18,7 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
@@ -43,5 +43,5 @@ class Auditoria(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    solicitacao:                    Mapped["Solicitacao"] = db.relationship("Solicitacao", back_populates='auditorias')
+    solicitacao:                    Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='auditorias')
     usuario:                        Mapped["Usuario"] = db.relationship("Usuario", back_populates='auditorias')

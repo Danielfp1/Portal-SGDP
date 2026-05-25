@@ -19,7 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
 
 # =================================================================================================================================================================
 # Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES_VINCULOS
@@ -40,5 +40,5 @@ class SolicitacaoVinculo(db.Model):
 # Relacionamentos com outras tabelas
 # =================================================================================================================================================================
 
-    solicitacao:                    Mapped["Solicitacao"] = db.relationship("Solicitacao", back_populates='solicitacao_vinculos')
+    solicitacao:                    Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='solicitacao_vinculos')
     vinculo:                        Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='vinculo_solicitacoes')

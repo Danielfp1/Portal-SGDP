@@ -18,7 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
     from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
@@ -42,5 +42,5 @@ class Justificativa(db.Model):
 # Relacionamentos com as outras tabelas
 # =================================================================================================================================================================
 
-    solicitacao:                Mapped["Solicitacao"] = db.relationship("Solicitacao", back_populates='justificativas')
+    solicitacao:                Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='justificativas')
     usuario:                    Mapped["Usuario"] = db.relationship("Usuario", back_populates='justificativas')

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 # Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES
 # =================================================================================================================================================================
 
-class Solicitacao(db.Model):
+class SolicitacaoAtestado(db.Model):
     # Nome da tabela no banco dados
     __tablename__ = "SGDP_SISTEMA_ATESTADOS_SOLICITACOES"
 
