@@ -118,7 +118,7 @@
                         <div class="col-md-6">
                             <label class="form-label mb-1"><b>Análise Final: </b></label>
                             {% if dados.vinculo.status == "ANALISADO" %}
-                                {% if dados.vinculo.pre_analise == True %}
+                                {% if dados.vinculo.analise_final == True %}
                                     <span class="badge bg-success fw-semibold ">Férias Coletivas</span>
                                 {% else %}
                                     <span class="badge bg-danger fw-semibold">Carta de Férias</span>
@@ -129,7 +129,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label mb-1"><b>Tem direito a: </b></label>
+                            <label class="form-label mb-1"><b>Pré análise: </b></label>
                             {% if dados.vinculo.pre_analise == True %}
                                 <span class="badge bg-success fw-semibold ">Férias Coletivas</span>
                             {% else %}
