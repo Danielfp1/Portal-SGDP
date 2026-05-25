@@ -19,19 +19,19 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
+    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
 
 # =================================================================================================================================================================
-# Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS_VINCULOS
+# Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES_VINCULOS
 # =================================================================================================================================================================
 
-class SolicitacaoAtestadoVinculo(db.Model):
+class SolicitacaoVinculo(db.Model):
     #  Nome da tabela no banco de dados
-    __tablename__ = "SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS_VINCULOS"
+    __tablename__ = "SGDP_SISTEMA_ATESTADOS_SOLICITACOES_VINCULOS"
 
     # Colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
-    solicitacao_atestado_id:        Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS.
+    solicitacao_id:                 Mapped[int] = mapped_column(db.ForeignKey("SGDP_SISTEMA_ATESTADOS_SOLICITACOES.id")) # Id referente ao processo provido da tabela SGDP_SISTEMA_ATESTADOS_SOLICITACOES.
     vinculo_id:                     Mapped[int] = mapped_column(db.ForeignKey("SGDP_VINCULOS.id")) # Id referente ao vínculo provido da tabela SGDP_VINCULOS.
     criado_em:                      Mapped[datetime] = mapped_column(default=datetime.now) # Data e hora da criação do registro.
     atualizado_em:                  Mapped[datetime] = mapped_column(default=datetime.now, onupdate=datetime.now) # Data e hora da última atualização do registro.
@@ -40,5 +40,5 @@ class SolicitacaoAtestadoVinculo(db.Model):
 # Relacionamentos com outras tabelas
 # =================================================================================================================================================================
 
-    solicitacao_atestado:           Mapped["SolicitacaoAtestado"] = db.relationship("SolicitacaoAtestado", back_populates='solicitacao_atestado_vinculos')
-    vinculo:                        Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='vinculo_solicitacoes_atestados')
+    solicitacao:                    Mapped["Solicitacao"] = db.relationship("Solicitacao", back_populates='solicitacao_vinculos')
+    vinculo:                        Mapped["Vinculo"] = db.relationship("Vinculo", back_populates='vinculo_solicitacoes')

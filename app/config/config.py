@@ -403,10 +403,10 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
-    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
-    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
-    from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
-    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
+    from app.models.sistema_de_atestados.Auditoria import Auditoria
+    from app.models.sistema_de_atestados.Justificativa import Justificativa
+    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
