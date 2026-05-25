@@ -405,7 +405,7 @@ def initialize_models():
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
     from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_atestados.Justificativa import Justificativa
-    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
     from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
     from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.base.UsuarioSei import UsuarioSei

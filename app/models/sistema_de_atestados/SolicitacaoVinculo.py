@@ -19,7 +19,7 @@ from app.config.db import db
 
 if TYPE_CHECKING:
     from app.models.base.Vinculo import Vinculo
-    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
 
 # =================================================================================================================================================================
 # Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES_VINCULOS

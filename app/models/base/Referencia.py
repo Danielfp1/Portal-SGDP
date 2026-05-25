@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_aposentadoria.SalarioMinimo import SalarioMinimo
     from app.models.sistema_de_aposentadoria.EstruturaSalarial import EstruturaSalarial
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
-    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
 
 # =================================================================================================================================================================
 # Model de Referencia

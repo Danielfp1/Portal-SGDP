@@ -18,7 +18,7 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_atestados.Solicitacao import Solicitacao
+    from app.models.sistema_de_atestados.SolicitacaoAtestado import Solicitacao
     from app.models.sistema_de_acessos.Usuario import Usuario
 
 # =================================================================================================================================================================
