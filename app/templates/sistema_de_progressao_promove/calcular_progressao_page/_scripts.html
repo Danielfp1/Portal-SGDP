@@ -11,6 +11,8 @@
 
     };
 
+
+
     //////////////////////////////////////////////////////////////////////////////////////////////////////
 
     async function chamar_rota(url = "", method = "", data = {}) {
@@ -48,7 +50,7 @@
             return true;
         }
         else if (!element_data_fim.value && !element_sem_data_fim.checked) {
-            alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".");
+            show_custom_alert("Certifique-se de que \"Sem Data Fim\" esteja marcado na ausência de \"Data de Fim\".");
             return false;
         }
         else {
@@ -69,7 +71,7 @@
         }
 
         if (!isNaN(data_fim.getTime()) && (data_fim <= data_inicio)) {
-            alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
+            show_custom_alert("Certifique-se de que a \"Data de Fim\" seja maior que a \"Data de Início\".");
             return false;
         }
         return true;
@@ -80,7 +82,7 @@
         for (var campo of campos) {
             if (!campo.value.trim() || campo.value.trim() === "Não houve" || campo.value.trim() <= "0") {
                 var label = document.querySelector(`label[for="${campo.id}"]`);
-                alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
+                show_custom_alert(`Dado inserido inválido.\n\nCampo: "${label.textContent}"`);
                 return false;
             }
         };
@@ -102,7 +104,7 @@
         }
         // Valida que esteja marcado como Faltas, caso não possua Data de Fim
         if (!campos[1].value.trim() && campos[2].value.trim() && campos[3].value.trim() !== "Período de falta injustificada"){
-            alert("Certifique-se de que o campo \"Tipo do Afastamento\" esteja preenchido como \"Período de falta injustificada\" para ocorrências sem Data de Fim.");
+            show_custom_alert("Certifique-se de que o campo \"Tipo do Afastamento\" esteja preenchido como \"Período de falta injustificada\" para ocorrências sem Data de Fim.");
             return false;
         }
         // Faz o cálculo do Total de Dias baseado nas datas fornecidas
@@ -210,6 +212,24 @@
         tbody.appendChild(tr);
     };
 
+    const _element_cpf = document.getElementById('servidor_section-cpf_servidor');
+    _element_cpf.addEventListener('input', (e) => {
+        let valor = e.target.value;
+
+        valor = valor.replace(/\D/g, "");
+        if (valor.length > 11) {
+            valor = valor.slice(0, 11);
+        }
+
+        // Aplica a formatação (000.000.000-00)
+        valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
+        valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
+        valor = valor.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+
+        e.target.value = valor;
+    });
+
+
     // EventListener (row)
     document.addEventListener("click", (event) => {
         if (event.target.matches(".btn-remover-incluir")) {
@@ -231,6 +251,19 @@
                 btn.classList.add("bg-custom-green-1");
                 tr.classList.add("bg-danger-subtle");
             }
+        }
+        else if (event.target.matches(".btn-incluir-titulacoes-db")) {
+            var btn = event.target;
+            var tr = btn.closest("tr");
+            var situacao = tr.querySelector(".formacoes-encontradas-row");
+
+            var dt_conclusao = tr.cells[2].firstChild.value.trim();
+            var tipo_titulacao = tr.cells[3].firstChild.value.trim();
+
+            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-data_validacao_titulacoes").value = dt_conclusao
+            document.getElementById("requisitos_aceleradores_section-titulacoes_academicas-tipo_titulacoes").value = tipo_titulacao
+            document.getElementById("btn-incluir-titulacoes").click();
+            tr.hidden = true;
         }
     });
 
@@ -516,7 +549,7 @@
         const element_data_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
 
         if (!element_data_inicio_pontos.checkValidity() || !element_data_enquadramento.checkValidity()) {
-            alert("Campo \"Data do Enquadramento\" e \"Data de Início dos Pontos obrigatórios.\"");
+            show_custom_alert("Campo \"Data do Enquadramento\" e \"Data de Início dos Pontos obrigatórios.\"");
             return;
         }
 
@@ -773,7 +806,7 @@
                 }
                 else {
                     btn_resetar_pontuacao.click()
-                    alert(`Erro: ${response.message}`)
+                    show_custom_alert(`Erro: ${response.message}`)
                 }
         });
     });
@@ -798,21 +831,24 @@
     const btn_buscar_servidor = document.getElementById("btn-buscar-servidor");
     btn_buscar_servidor.addEventListener("click", () => {
         element_cpf = document.getElementById("servidor_section-cpf_servidor");
-        element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor")
+        element_dt_inicio_pontos = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_inicio_pontos_servidor");
+        element_dt_enquadramento = document.getElementById("requisitos_obrigatorios_section-dados_servidor-data_enquadramento_servidor");
 
         const servidor_cpf = element_cpf.value.trim();
-        const dt_inicio_pontos = element_dt_inicio_pontos.value.trim()
+        const dt_inicio_pontos = element_dt_inicio_pontos.value.trim();
+        const dt_enquadramento = element_dt_enquadramento.value.trim();
+
         data_request = {
             servidor_cpf: servidor_cpf,
-            dt_inicio_pontos: dt_inicio_pontos
+            dt_inicio_pontos: dt_inicio_pontos,
+            dt_enquadramento: dt_enquadramento
         }
 
-        if (!servidor_cpf) {
+        if (!servidor_cpf || !dt_inicio_pontos || !dt_enquadramento) {
             element_cpf.value = "";
-            alert("Preencha o campo de CPF para buscar um servidor.");
+            show_custom_alert("Preencha os campos obrigatórios para buscar os dados do servidor. Campos obrigatórios: \"CPF\", \"Dt. Enquadramento\", \"Dt. Início Pontos\"");
             return;
         }
-        // To-do: Adicionar verificação na hora de digitar para auto formatar o cpf
 
         let servidor_data;
         chamar_rota("/sistema_de_progressao_promove/buscar_detalhes_servidor", "GET", data_request)
@@ -861,16 +897,161 @@
                         btn_incluir_aperfeicoamentos.click();
                     })
 
+                    // Pontos excedentes
                     if (servidor_data.pontos_excedentes) {
                         element_pontos_excedentes.value = servidor_data.pontos_excedentes;
                     }
                     else {
                         element_pontos_excedentes.value = 0.0;
                     }
+
+                    // Titulações
+                    if (servidor_data.titulacoes_academicas) {
+                        const element_titulacoes_encontradas = document.getElementById("div-titulacoes-encontradas");
+                        if (element_titulacoes_encontradas.hidden === true) {
+                            element_titulacoes_encontradas.hidden = false;
+                        }
+
+                        const element_titulacoes_encontradas_body = document.getElementById("titulacoes-encontradas-body")
+                        servidor_data.titulacoes_academicas.forEach(titulacao => {
+                            var tr = document.createElement("tr");
+
+                            // Curso
+                            var td_curso = document.createElement("td");
+                            td_curso.className = "table-custom-border";
+                            td_curso.style.textAlign = "center";
+                            td_curso.style.margin = "0px";
+                            var p_txt_curso = document.createElement("p");
+                            p_txt_curso.className = "m-2";
+                            p_txt_curso.textContent = titulacao.curso;
+
+                            td_curso.appendChild(p_txt_curso);
+                            tr.appendChild(td_curso);
+
+                            // Instituição
+                            var td_instituicao = document.createElement("td");
+                            td_instituicao.className = "table-custom-border";
+                            td_instituicao.style.textAlign = "center";
+                            td_instituicao.style.margin = "0px";
+                            var p_txt_instituicao = document.createElement("p");
+                            p_txt_instituicao.className = "m-2";
+                            p_txt_instituicao.textContent = titulacao.instituicao;
+
+                            td_instituicao.appendChild(p_txt_instituicao);
+                            tr.appendChild(td_instituicao);
+
+                            // Data de Conclusão
+                            var td_dt_conclusao = document.createElement("td");
+                            td_dt_conclusao.className = "table-custom-border";
+                            td_dt_conclusao.style.textAlign = "center";
+                            td_dt_conclusao.style.margin = "0px";
+
+                            var input_data = document.createElement("input");
+                            input_data.className = "form-control";
+                            input_data.type = "date";
+                            input_data.style.textAlign = "center";
+
+                            var _dt_conclusao = new Date(titulacao.data_conclusao);
+                            var ano = _dt_conclusao.getUTCFullYear();
+                            var mes = String(_dt_conclusao.getUTCMonth() + 1).padStart(2, '0');
+                            var dia = String(_dt_conclusao.getUTCDate()).padStart(2, '0');
+                            var dt_conclusao = `${ano}-${mes}-${dia}`; 
+
+                            input_data.value = dt_conclusao;
+                            input_data.readOnly = true;
+                            td_dt_conclusao.appendChild(input_data);
+
+                            // Tipo de Titulação
+                            var td_tipo_titulacao = document.createElement("td");
+                            td_dt_conclusao.className = "table-custom-border";
+                            td_dt_conclusao.style.textAlign = "center";
+                            td_dt_conclusao.style.margin = "0px";
+
+                            var select_titulacao = document.createElement("select");
+                            select_titulacao.className = "form-select";
+                            var optionsData = [
+                                "Graduação de nível superior",
+                                "Pós-graduação lato sensu - Especialização",
+                                "Pós-graduação stricto sensu - Mestrado",
+                                "Pós-graduação stricto sensu - Doutorado"
+                            ];
+                            optionsData.forEach(function(text) {
+                                var option = document.createElement("option");
+                                option.value = text;
+                                option.textContent = text;
+                                select_titulacao.appendChild(option);
+                            });
+
+                            td_tipo_titulacao.appendChild(select_titulacao);
+
+                            // Incluir / Remover
+                            var td_btn_incluir_remover = document.createElement("td");
+                            td_btn_incluir_remover.className = "table-custom-border";
+                            td_btn_incluir_remover.style.textAlign = "center";
+                            td_btn_incluir_remover.style.margin = "0px";
+
+                            var btn_incluir = document.createElement("button");
+                            btn_incluir.type = "button";
+                            btn_incluir.textContent = "Incluir";
+                            btn_incluir.classList.add("btn", "btn-primary", "bg-custom-green-1", "border-0", "btn-incluir-titulacoes-db");
+                            btn_incluir.style.width = "100%";
+
+                            td_btn_incluir_remover.appendChild(btn_incluir);
+
+                            // // // // // // // // // // // // // // // // // // // // // // // // // // // // // // //
+
+                            tr.appendChild(td_curso);
+                            tr.appendChild(td_instituicao);
+                            tr.appendChild(td_dt_conclusao);
+                            tr.appendChild(td_tipo_titulacao);
+                            tr.appendChild(td_btn_incluir_remover);
+                            tr.classList.add("bg-danger-subtle", "formacoes-encontradas-row");
+                            element_titulacoes_encontradas_body.appendChild(tr);
+                        })
+                    }
+
+                    // FCs e GRATs
+                    // ano_referencia: 2025, cpf_servidor: "002.845.661-01", geral_nome: "Dedicação Plena e Integral", id: 49231, mes_referencia: 12, nivel_fc: "", nome_servidor: "ADERCINA FERREIRA LEITE", referencia_completa: "12/2025", tipada_descricao: "GDPI - C - Lei 21.316", tipada_obs: null, valor: 500
+                    const fcs_grats = servidor_data.FCs_GRATs;
+                    const element_valor_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-valor_fcs_grats");
+                    const element_dt_inicio_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_inicio_fcs_grats");
+                    const element_dt_fim_fcs_grats = document.getElementById("assuncoes_responsabilidades_section-pontuacoes_mensais-fcs_grats-data_fim_fcs_grats");
+                    fcs_grats.forEach(fc_grat => {
+                        _valor = fc_grat.valor;
+                        if (_valor <= 750) {
+                            element_valor_fcs_grats.value = "até R$ 750,00";
+                        }
+                        else if (_valor >= 751 && _valor <= 1200) {
+                            element_valor_fcs_grats.value = "R$ 751,00 a R$ 1.200,00";
+                        }
+                        else if (_valor >= 1201 && _valor <= 1650) {
+                            element_valor_fcs_grats.value = "R$ 1.201,00 a R$ 1.650,00";
+                        }
+                        else if (_valor >= 1651 && _valor <= 2250) {
+                            element_valor_fcs_grats.value = "R$ 1.651,00 a R$ 2.250,00";
+                        }
+                        else if (_valor > 2250) {
+                            element_valor_fcs_grats.value = "acima de R$ 2.250,00";
+                        }
+
+                        var dt_inicio_fc_grat = `${fc_grat.ano_referencia}-${String(fc_grat.mes_referencia).padStart(2, "0")}-01`;
+                        ano_dt_fim_fc_grat = fc_grat.ano_referencia;
+                        mes_dt_fim_fc_grat = fc_grat.mes_referencia + 1;
+                        if (mes_dt_fim_fc_grat > 12) {
+                            ano_dt_fim_fc_grat = fc_grat.ano_referencia + 1;
+                            mes_dt_fim_fc_grat = 1;
+                        }
+                        var dt_fim_fc_grat = `${ano_dt_fim_fc_grat}-${String(mes_dt_fim_fc_grat).padStart(2, "0")}-01`;
+
+                        element_dt_inicio_fcs_grats.value = dt_inicio_fc_grat;
+                        element_dt_fim_fcs_grats.value = dt_fim_fc_grat;
+
+                        document.getElementById("btn-incluir-fcs-grats").click();
+                    })
                     // ##########################################################################################################################
                 }
                 else {
-                    alert(`Erro: ${response.message}`)
+                    show_custom_alert(`Erro: ${response.message}`)
                 }
             });
     })
@@ -881,7 +1062,7 @@
         const elements = document.querySelectorAll('input, textarea, select');
         for (const element of elements) {
             if (element.readOnly !== true || element.style.pointerEvents !== 'none' || element.style.touchAction !== 'none' || element.tabIndex !== -1){
-                alert("Faça a simulação da pontuação antes de gerar a requisição.");
+                show_custom_alert("Faça a simulação da pontuação antes de gerar a requisição.");
                 return;
             }
         }
@@ -1129,7 +1310,16 @@
 
         chamar_rota("/sistema_de_progressao_promove/gerar_requisicao_progressao", "POST", {dados_form})
             .then(response => {
-                alert("test");
+                document.getElementById("modal-confirmar-requisicao").hidden = true;
+                if (response.status === "success") {
+                    solicitacao_data = response.data;
+
+                    show_custom_alert(`Solicitação criada com sucesso para o servidor ${solicitacao_data.nome_servidor}; Nº do processo: ${solicitacao_data.processo_promove.processo}; Progressão: ${solicitacao_data.progressao_promove.nivel_atual} -> ${solicitacao_data.progressao_promove.proximo_nivel}`);
+                }
+                else {
+                    btn_resetar_pontuacao.click();
+                    show_custom_alert(`Erro: ${response.message}`);
+                }
             })
     })
     // Gerar requisição Cancelar
@@ -1137,4 +1327,16 @@
     btn_cancelar_requisicao.addEventListener("click", () => {
         document.getElementById("modal-confirmar-requisicao").hidden = true;
     })
+
+    // Modal de alert
+    function show_custom_alert(text = "Unexpected Error") {
+        document.getElementById("modal-alert-requisicao").hidden = false;
+        document.getElementById("modal-alert-texto").textContent = text;
+    }
+
+    const btn_confirmar_alert = document.getElementById("modal-alert-requisicao");
+    btn_confirmar_alert.addEventListener("click", () => {
+        document.getElementById("modal-alert-requisicao").hidden = true;
+    })
+
 </script>

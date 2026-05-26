@@ -21,8 +21,8 @@ def calcular_pontuacao(dados_form: dict):
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Efetivo exercício", "mínimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Efetivo exercício"] = {pontuacao_unica: dados_form["dt_inicio_pontos"]}
-        logs["Afastamentos Não Considerados como Efetivo Exercício"] = {pontuacao_unica_afastamentos: dados_form["afastamentos"]}
+        logs["efetivo_exercicio"] = {"dt_inicio_pontos": dados_form["dt_inicio_pontos"], "pontuacao_total": pontuacao_unica}
+        logs["afastamentos_nao_considerados_efetivo_exercicio"] = {"pontuacao_total": pontuacao_unica, "afastamentos": dados_form["afastamentos"]}
         minimo = None
 
         ################################################################################################################
@@ -40,102 +40,104 @@ def calcular_pontuacao(dados_form: dict):
         if minimo is not None:
             req_nao_atingidos.append({"requisito": "Aperfeiçoamento", "mínimo": minimo})
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Aperfeiçoamentos"] = {pontuacao_unica: dados_form["aperfeicoamentos"]}
+        logs["aperfeicoamentos"] = {"pontuacao_total": pontuacao_unica, "aperfeicoamentos": dados_form["aperfeicoamentos"]}
 
         ################################################################################################################
         ###################################### Titulações Acadêmicas ###################################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_titulacoes(pontuacao=pontuacao_total, titulacoes=dados_form["titulacoes"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Titulações Acadêmicas"] = {pontuacao_unica: dados_form["titulacoes"]}
+        logs["titulacoes_academicas"] = {"pontuacao_total": pontuacao_unica, "titulacoes": dados_form["titulacoes"]}
 
         ################################################################################################################
         ################################## Exercício de Cargo em Comissão ##############################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_cargo_comissao(pontuacao=pontuacao_total, cargos_comissao=dados_form["cargo_comissao"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Exercício de Cargo em Comissão"] = {pontuacao_unica: dados_form["cargo_comissao"]}
+        logs["cargo_em_comissao"] = {"pontuacao_total": pontuacao_unica, "cargos_em_comissao": dados_form["cargo_comissao"]}
 
         ################################################################################################################
         ########################### Exercício de Função Comissionada / Gratificada #####################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_fcs_grats(pontuacao=pontuacao_total, fcs_grats=dados_form["fcs_grats"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Exercício de Função Comissionada / Gratificada"] = {pontuacao_unica: dados_form["fcs_grats"]}
+        logs["fc_grat"] = {"pontuacao_total": pontuacao_unica, "fcs_grats": dados_form["fcs_grats"]}
 
         ################################################################################################################
         ################################ Exercício de Função Designada #################################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_funcao_designada(pontuacao=pontuacao_total, funcoes_designadas=dados_form["funcao_designada"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Exercício de função designada"] = {pontuacao_unica: dados_form["funcao_designada"]}
+        logs["funcao_designada"] = {"pontuacao_total": pontuacao_unica, "funcoes_designada": dados_form["funcao_designada"]}
 
         ################################################################################################################
         ############## Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios ####################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_agente(pontuacao=pontuacao_total, agentes=dados_form["agente"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Atuação como Agente de Contratação, Gestor / Fiscal de Contratos / Convênios"] = {pontuacao_unica: dados_form["agente"]}
+        logs["agente_contratacao"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["agente"]}
 
         ################################################################################################################
         ############## Atuação em Conselho, Comitê, Cãmara tècnica, Comissão ou Grupo de Trabalho ######################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_conselho(pontuacao=pontuacao_total, conselhos=dados_form["conselho"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Atuação em Conselho, Comitê, Cãmara Técnica, Comissão ou Grupo de Trabalho"] = {pontuacao_unica: dados_form["conselho"]}
+        logs["conselho_comite"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["conselho"]}
 
         ################################################################################################################
         ############################# Exercício em Atuação Prioritária #################################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_prioritaria(pontuacao=pontuacao_total, prioritarias=dados_form["prioritaria"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Exercício em Atuação Prioritária"] = {pontuacao_unica: dados_form["prioritaria"]}
+        logs["prioritaria"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["prioritaria"]}
 
         ################################################################################################################
         ##################### Publicação de Artigos ou Pesquisas Científicos com ISSN ##################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_issn(pontuacao=pontuacao_total, issns=dados_form["issn"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Publicação de Artigos ou Pesquisas Científicos com ISSN"] = {pontuacao_unica: dados_form["issn"]}
+        logs["publicacoes_issn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["issn"]}
 
         ################################################################################################################
         ######################## Publicação de Livros com Corpo Editorial e ISBN #######################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_isbn(pontuacao=pontuacao_total, isbns=dados_form["isbn"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Publicação de Livros com Corpo Editorial e ISBN"] = {pontuacao_unica: dados_form["isbn"]}
+        logs["publicacoes_isbn"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["isbn"]}
 
         ################################################################################################################
         ############# Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos #################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_eventos(pontuacao=pontuacao_total, eventos=dados_form["eventos"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Publicações de Artigos ou Pesquisas Científicas Aprovadas em Eventos Científicos"] = {pontuacao_unica: dados_form["eventos"]}
+        logs["publicacoes_eventos"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["eventos"]}
 
         ################################################################################################################
         ################################## Registro de Patente ou Cultivar #############################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_cultivar(pontuacao=pontuacao_total, cultivars=dados_form["cultivar"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Registro de Patente ou Cultivar"] = {pontuacao_unica: dados_form["cultivar"]}
+        logs["publicacoes_patente_cultivar"] = {"pontuacao_total": pontuacao_unica, "publicacoes": dados_form["cultivar"]}
 
         ################################################################################################################
         ############################# Estágio Pós-doutoral Desenvolvido no Órgão #######################################
         ################################################################################################################
         pontuacao_unica = calcular_pontuacao_doutoral(pontuacao=pontuacao_total, doutorals=dados_form["doutoral"])
         pontuacao_total = pontuacao_total + pontuacao_unica
-        logs["Estágio Pós-doutoral Desenvolvido no Órgão"] = {pontuacao_unica: dados_form["doutoral"]}
+        logs["estagio_pos_doutoral"] = {"pontuacao_total": pontuacao_unica, "atuacoes": dados_form["doutoral"]}
 
         ################################################################################################################
         ######################################## ADICIONA PRÓXIMO NÍVEL ################################################
         ################################################################################################################
         _niveis = [nivel for nivel in NIVEIS.keys()]
         dados_form["proximo_nivel"] = _niveis[_niveis.index(dados_form["nivel_atual"]) + 1]
-        logs["Nível Atual"] = dados_form["nivel_atual"]
-        logs["Próximo Nível"] = dados_form["proximo_nivel"]
 
         pontuacao_total = round(pontuacao_total, 3)
-        logs["Pontuação total"] = pontuacao_total
+        logs["progressao"] = {
+            "nivel_atual": dados_form["nivel_atual"],
+            "proximo_nivel": dados_form["proximo_nivel"],
+            "pontuacao_total": pontuacao_total
+        }
 
     except Exception as e:
         logging.error(f"Erro na execução de cálculo da pontuação. Erro: {e}")
