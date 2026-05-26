@@ -1229,26 +1229,26 @@ def inserir_documento_service(
                 <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
             """
 
-        assunto_urgente = f"""
-            <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
-            <br>
-            <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
-        """
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
 
-        payload = {
-            "IdUnidade": str(id_unidade_sei),
-            "Documento": {
-                "Interessados": [{"Nome": nome_servidor}],
-                "IdProcedimento": str(numero_processo),
-                "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
-                "ConteudoSecoes": [
-                    {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
-                    {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
-                    {"Nome": "Data do Documento", "Conteudo": ''},
-                    {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
-                ]
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
             }
-        }
 
         # ==============================================================================
         # 4. ENVIO PARA API
