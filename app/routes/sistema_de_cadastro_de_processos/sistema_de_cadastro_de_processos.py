@@ -604,6 +604,8 @@ def home_page_criar_documento():
         texto_intro = request.form.get("texto_goiasprev_intro")
     elif tipo_documento == "retificacao_casa_civil":
         texto_intro = request.form.get("texto_retificacao_casa_civil")
+    elif tipo_documento == "despacho_suplic":
+        texto_intro = request.form.get("texto_despacho_suplic_intro")
 
     nome_analista = session["servidor"]["nome"]
     detalhes_declaracao = request.form.getlist("detalhe_declaracao[]")
@@ -1234,7 +1236,6 @@ def portal_get_dados_mainframe():
 
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
-
 
 # =================================================================================================================================================================
 # Alterar Data Envio (ProcessosSEI)
@@ -2333,7 +2334,7 @@ def suap_page():
     mes_padrao = hoje.month
     ano_padrao = hoje.year
 
-    bloco_f = request.args.get("blocoInterno")
+    # bloco_f = request.args.get("blocoInterno")
 
     # Regra de virada de folha (ajuste o dia conforme sua regra de negócio, ex: 10 ou 19)
     if hoje.day > 10:
@@ -2362,8 +2363,7 @@ def suap_page():
         "status": status,
         "page": page,
         "page_size": 15,
-        "usuario_logado": usuario_logado,
-        "bloco_finalizados": bloco_f
+        "usuario_logado": usuario_logado
     }
 
     # Variáveis padrão para o template (caso a API falhe, a página carrega vazia mas não quebra)
@@ -2427,8 +2427,8 @@ def suap_page():
 
         processos_novos=processos_novos, 
         tem_processo_novo=tem_processo_novo,
-        hide_btn_voltar = True,
-        bloco_f=bloco_f
+        hide_btn_voltar = True
+        # bloco_f=bloco_f
     )
 
 @sistema_de_cadastro_de_processos_blueprint.route("/automacao/apostilamento", methods=["POST"])

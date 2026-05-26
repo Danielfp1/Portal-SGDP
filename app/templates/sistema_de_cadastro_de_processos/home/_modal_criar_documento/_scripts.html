@@ -39,6 +39,7 @@
     var CURRENT_CORSET_INTRO_KEY = "";
     var CURRENT_CERTIDAO_INTRO_KEY = "";
     var CURRENT_DESPACHO_CORSET_INTRO_KEY = "";
+    var CURRENT_DESPACHO_SUPLIC_INTRO_KEY = "";
     var CURRENT_OFICIO_KEY = "";
     var CURRENT_GOIASPREV_INTRO_KEY = "";
     
@@ -98,6 +99,11 @@
         'despacho_ch_cre': {
             needs_servidor_data: true,
             container_id: 'form_despacho_ch_cre_container'
+        }
+        ,
+        'despacho_suplic': {
+            needs_servidor_data: true,
+            container_id: 'form_despacho_suplic_container'
         }
     };
 
@@ -954,6 +960,7 @@
             diligencia: document.getElementById('form_diligencia_container'),
             certidaoCorset: document.getElementById('form_certidao_corset_container'),
             despachoCorset: document.getElementById('form_despacho_corset_container'),
+            despachoSuplic: document.getElementById('form_despacho_suplic_container'),
             oficioCompulsoria: document.getElementById('form_oficio_compulsoria_container'),
             despachoGoiasprev: document.getElementById('form_despacho_goiasprev_container'),
             areaTabelaCargaHoraria: document.getElementById('form_tabela_carga_horaria_container'),
@@ -1128,6 +1135,11 @@
             case 'despacho_ch_cre':
                 if (typeof carregarTextoDespachoCHCre === 'function') {
                     carregarTextoDespachoCHCre();
+                }
+                break;
+            case 'despacho_suplic':
+                if (typeof atualizarDespachoSuplicIntro === 'function') {
+                    atualizarDespachoSuplicIntro();
                 }
                 break;
         }
@@ -1571,6 +1583,60 @@
         }
 
         setRichText('texto_despacho_corset_intro', textoBase);
+    }
+
+    // Atualiza o texto do Despacho SUPLIC
+    function atualizarDespachoSuplicIntro() {
+        const cpfInput = document.getElementById('cpf_interessado_doc');
+        const vinculoSelect = document.getElementById('vinculo_interessado');
+
+        // 1. Validação de CPF
+        if (!cpfInput || !cpfInput.value.trim()) {
+            if (cpfInput) {
+                cpfInput.classList.add('is-invalid', 'border-danger');
+                cpfInput.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+                cpfInput.focus();
+            }
+            return;
+        }
+
+        // 2. Validação de Vínculo
+        if (vinculoSelect && !vinculoSelect.value) {
+            vinculoSelect.classList.add('is-invalid', 'border-danger');
+            vinculoSelect.addEventListener('input', function() { this.classList.remove('is-invalid', 'border-danger'); }, {once: true});
+            vinculoSelect.focus();
+            return;
+        }
+
+        // Seleciona a chave do template (fixa para SUPLIC)
+        const templateKey = 'despacho_suplic';
+        CURRENT_DESPACHO_SUPLIC_INTRO_KEY = templateKey;
+
+        // Recupera texto base
+        let textoBase = GLOBAL_TEMPLATES[templateKey] || "";
+
+        // Substituições padrão
+        textoBase = textoBase.replace(/{NOME}/g, DADOS_CACHE.nome || "NOME")
+                             .replace(/{CPF_SERVIDOR}/g, DADOS_CACHE.cpf_servidor || "CPF")
+                             .replace(/{CARGO}/g, DADOS_CACHE.cargo || "CARGO")
+                             .replace(/{LOTACAO}/g, DADOS_CACHE.lotacao || "LOTAÇÃO")
+                             .replace(/{CRE}/g, DADOS_CACHE.cre || "CRE")
+                             .replace(/{NUMERO_PROCESSO}/g, document.getElementById('numero_processo_doc').value || "{PROCESSO}");
+
+        setRichText('texto_despacho_suplic_intro', textoBase);
+    }
+
+    // Abre o modal de edição para Despacho SUPLIC
+    function abrirModalEdicaoDespachoSuplic(tipo) {
+        if (!CURRENT_DESPACHO_SUPLIC_INTRO_KEY) {
+            // tenta carregar o texto automaticamente antes de abrir
+            atualizarDespachoSuplicIntro();
+            if (!CURRENT_DESPACHO_SUPLIC_INTRO_KEY) {
+                alert('Template não disponível para o Despacho SUPLIC selecionado.');
+                return;
+            }
+        }
+        prepararModal(CURRENT_DESPACHO_SUPLIC_INTRO_KEY, 'texto_despacho_suplic_intro', true);
     }
 
     // --- HELPER PARA APLICAR TEMPLATE ---
@@ -2729,7 +2795,7 @@
         }
     }   
 
-    // FUNÇÃO PARA SALVAR TEMPLATE PERSONALIZADO
+// FUNÇÃO PARA SALVAR TEMPLATE PERSONALIZADO
     async function salvarTemplatePersonalizado() {
         const key = document.getElementById('edit_template_key').value;
         const idRef = document.getElementById('edit_row_id').value;
@@ -2770,10 +2836,23 @@
                 }
                 else if (idRef === 'texto_retificacao_casa_civil') {
                     console.debug('Atualizando visual Retificação');
-                    // Recarrega o texto usando o novo template + os valores dos inputs atuais
                     carregarTextoRetificacaoCasaCivil(); 
                 }
-                // --------------------------------
+                // =========================================================
+                // ADICIONADO AQUI: BLOCO PARA O DESPACHO SUPLIC
+                // =========================================================
+                else if (idRef === 'texto_despacho_suplic_intro') {
+                    console.debug('Atualizando visual Despacho SUPLIC via JS (sem refresh)');
+                    
+                    // 1. Atualiza a caixa azul editável visualmente
+                    const displayDiv = document.getElementById('div_texto_despacho_suplic_intro');
+                    if (displayDiv) displayDiv.innerHTML = novoTexto;
+                    
+                    // 2. Atualiza o input invisível que vai no formulário pro backend
+                    const hiddenTextarea = document.getElementById('texto_despacho_suplic_intro');
+                    if (hiddenTextarea) hiddenTextarea.value = novoTexto;
+                }
+                // =========================================================
                 else if (idRef.startsWith('texto_situacao_')) {
                     const idUnico = idRef.replace('texto_situacao_', '');
                     const selectElement = document.getElementById(`select_situacao_${idUnico}`);
@@ -2938,7 +3017,6 @@
                     // >>> 2. CHAMA A NOVA FUNÇÃO DE OCORRÊNCIAS <<<
                     carregarOcorrencias(vinculoId);
                     carregarMAINFRAME(vinculoId);
-
                 }
             } catch (error) { console.error(error); }
         });
@@ -3276,27 +3354,81 @@
         }
 
         // 3. Remunerados
-        if (dados.remunerados.length > 0) {
-            html += `
-                <div class="mb-3">
-                    <h6 class="fw-bold text-success" style="font-size: 0.85rem;"><i class="bi bi-check-circle-fill"></i> Afastamentos Remunerados</h6>
-                    <!-- Added 'small' and 'align-middle' classes -->
-                    <table class="table table-sm table-bordered table-hover bg-white mb-0 small align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="small py-1">Ocorrência</th>
-                                <th class="text-center small py-1" style="width: 90px;">Início</th>
-                                <th class="text-center small py-1" style="width: 90px;">Término</th>
-                                <th class="text-center small py-1" style="width: 90px;">Invalidação</th>
-                            </tr>
-                        </thead>
-                        <tbody>${gerarLinhas(dados.remunerados, false)}</tbody>
-                    </table>
+    // 2. AFASTAMENTOS REMUNERADOS (UNIFICADO)
+    if (dados.remunerados && dados.remunerados.length > 0) {
+        html += `
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-header bg-primary text-white fw-bold py-2">
+                    <i class="bi bi-check-circle-fill me-2"></i>Afastamentos Remunerados
                 </div>
-            `;
+                <div class="card-body p-0">`;
+
+        // INJETA O DASHBOARD DE QUINQUÊNIOS NO TOPO DO CARD
+        if (dados.quinquenios_dashboard) {
+            const q = dados.quinquenios_dashboard;
+            html += `
+                <div class="p-3 border-bottom bg-light">
+                    <div class="d-flex gap-2">
+                        <div class="border rounded p-2 text-center flex-fill bg-white shadow-sm">
+                            <div class="small text-muted fw-bold" style="font-size: 0.65rem;">TOTAL QQ</div>
+                            <div class="fw-bold text-dark">${q.total}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #d1e7dd; color: #0f5132;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">USUFRUÍDOS</div>
+                            <div class="fw-bold">${q.usufruidos}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #cff4fc; color: #055160;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">USUFRUINDO</div>
+                            <div class="fw-bold">${q.usufruindo}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #fff3cd; color: #664d03;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">A USUFRUIR</div>
+                            <div class="fw-bold">${q.a_usufruir}</div>
+                        </div>
+                        <div class="border rounded p-2 text-center flex-fill shadow-sm" style="background-color: #cfe2ff; color: #084298;">
+                            <div class="small fw-bold" style="font-size: 0.65rem;">RESTANTES</div>
+                            <div class="fw-bold">${q.restantes}</div>
+                        </div>
+                    </div>
+                </div>`;
         }
 
-        container.innerHTML = html;
+        html += `
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Tipo de Ocorrência</th>
+                            <th class="text-center">Início</th>
+                            <th class="text-center">Término</th>
+                            <th class="text-center">Dias</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+        dados.remunerados.forEach(oc => {
+            let badgeHtml = '-';
+            if (oc.tipo === 'Licença-Prêmio') {
+                let badgeClass = 'bg-success';
+                if (oc.status_uso === 'Usufruindo') badgeClass = 'bg-info text-dark';
+                if (oc.status_uso === 'A Usufruir') badgeClass = 'bg-warning text-dark';
+                badgeHtml = `<span class="badge ${badgeClass}" style="font-size: 0.65rem;">${oc.status_uso}</span>`;
+            }
+
+            html += `
+                <tr class="${oc.is_invalidado ? 'table-danger opacity-50' : ''}">
+                    <td class="small fw-bold ps-3">${oc.tipo} ${oc.is_invalidado ? '<small>(Invalidado)</small>' : ''}</td>
+                    <td class="text-center small text-primary">${oc.inicio}</td>
+                    <td class="text-center small text-primary">${oc.termino}</td>
+                    <td class="text-center small">${oc.texto_dias}</td>
+                    <td class="text-center">${badgeHtml}</td>
+                </tr>`;
+        });
+
+        html += `</tbody></table></div></div>`;
+    }
+
+    container.innerHTML = html;
     }
 
     // VARIÁVEL DE CONTROLE DE CARGA

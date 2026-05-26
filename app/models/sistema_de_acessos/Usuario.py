@@ -32,8 +32,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_contratos.inclusao.AutomacaoLog import AutomacaoLog
     from app.models.sistema_de_acessos.AcessoDetalhado import AcessoDetalhado
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
-    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
-    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
+    from app.models.sistema_de_atestados.Justificativa import Justificativa
+    from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
 
 # =================================================================================================================================================================
@@ -68,8 +68,8 @@ class Usuario(db.Model, UserMixin):
     processo_goiasprev:     Mapped[List["ProcessosGoiasprev"]] = db.relationship('ProcessosGoiasprev', back_populates='usuario')
     processo_log:           Mapped[List["LogDocumentosSEI"]] = db.relationship('LogDocumentosSEI', back_populates='usuario')
     progressoes_promove:    Mapped[List["Progressao"]] = db.relationship('Progressao', back_populates="usuario")
-    justificativas:         Mapped[List["JustificativaAtestado"]] = db.relationship('JustificativaAtestado', back_populates='usuario')
-    auditorias_atestados:   Mapped[List["AuditoriaAtestado"]] = db.relationship('AuditoriaAtestado', back_populates='usuario')
+    justificativas:         Mapped[List["Justificativa"]] = db.relationship('Justificativa', back_populates='usuario')
+    auditorias:             Mapped[List["Auditoria"]] = db.relationship('Auditoria', back_populates='usuario')
 # =================================================================================================================================================================
 # Métodos da classe
 # =================================================================================================================================================================

@@ -86,7 +86,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.5.92' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.1' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -316,6 +316,7 @@ def initialize_models():
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
+    from app.models.base.CargoComissao import CargoComissao
     from app.models.base.Formacao import Formacao
     from app.models.base.Log import Log
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
@@ -403,10 +404,11 @@ def initialize_models():
     from app.models.sistema_de_ressarcimentos.Ressarcimento import Ressarcimento
     from app.models.sistema_de_ressarcimentos.RessarcimentoValores import RessarcimentoValores
     from app.models.sistema_de_cadastro_de_processos.LogDocumentosSEI import LogDocumentosSEI
-    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
-    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
+    from app.models.sistema_de_atestados.Auditoria import Auditoria
+    from app.models.sistema_de_atestados.Justificativa import Justificativa
     from app.models.sistema_de_atestados.SolicitacaoAtestado import SolicitacaoAtestado
-    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
+    from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
+    from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
     from app.models.base.UsuarioSei import UsuarioSei
     from app.models.sistema_de_progressao_promove.Progressao import Progressao
     from app.models.sistema_de_progressao_promove.Acelerador import Acelerador

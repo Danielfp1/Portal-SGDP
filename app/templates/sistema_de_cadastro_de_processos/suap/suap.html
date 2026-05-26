@@ -52,13 +52,6 @@
                                     <i class="bi bi-x-lg"></i>
                                 </button>
 
-                                <!-- NOVO FILTRO DE STATUS -->
-                                <select class="form-select" name="status" style="max-width: 150px;" onchange="this.form.submit()">
-                                    <option value="todos" {% if 'todos' in status %}selected{% endif %}>Todos</option>
-                                    <option value="pendentes" {% if 'pendentes' in status %}selected{% endif %}>Pendentes</option>
-                                    <option value="finalizados" {% if 'finalizados' in status %}selected{% endif %}>Finalizados</option>
-                                </select>
-
                                 <!-- No card-header, altere o botão para: -->
                                 <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" id="btnExecutarLote" onclick="executarAutomacaoLote()">
                                     <i class="bi bi-play-all-fill me-1"></i> <span id="btnLoteText">Executar Todos</span>

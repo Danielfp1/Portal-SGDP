@@ -1202,7 +1202,53 @@ def inserir_documento_service(
             except Exception as e:
                 return {"status": "error", "message": f"Erro na geração da planilha: {str(e)}"}
 
+        # ==============================================================================
+        # LÓGICA ESPECÍFICA: DESPACHO p/ CORSET ou SUAP
+        # ==============================================================================
+        elif tipo_documento == 'despacho_suplic':
 
+            id_unidade_sei = "12479"
+            assunto = "Aposentadoria"
+
+            html_intro = f"<p class='Texto_Justificado_Recuo_Primeira_Linha'>{texto_intro_processado}</p>" if texto_intro_processado else ""
+            serie_documento = "291"
+            corpo_texto = f"""
+                {html_intro}
+            """
+
+            rodape = f"""
+                <br>
+                <br>
+                <p class='Texto_Justificado_Recuo_Primeira_Linha'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens, em Goiânia, data da assinatura eletrônica.</p>
+                <br>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'><i><strong>{nome_analista}</strong></i></p><p class='Texto_Centralizado'><i>Analista de Processos</i></p>
+                <br>
+                <br>
+                <p class='Texto_Centralizado'>Superintendência de Gestão e Desenvolvimento de Pessoas</p><p class='Texto_Centralizado'>Supervisão de Aposentadoria da Gerência de Direitos e Vantagens</p><p class='Texto_Centralizado'>Quinta Avenida, Quadra 71, n.º 212, Setor Leste Vila Nova CEP 74643-030 - Goiânia- GO</p>
+            """
+
+            assunto_urgente = f"""
+                <p class='Texto_Justificado'>Assunto: Aposentadoria.</p>
+                <br>
+                <p class='Texto_Centralizado'><span style="color: red;"><b>U R G E N T E</b></span></p>
+            """
+
+            payload = {
+                "IdUnidade": str(id_unidade_sei),
+                "Documento": {
+                    "Interessados": [{"Nome": nome_servidor}],
+                    "IdProcedimento": str(numero_processo),
+                    "Tipo": "G", "IdSerie": serie_documento, "NivelAcesso": "0",
+                    "ConteudoSecoes": [
+                        {"Nome": "Endereçamento-assunto", "Conteudo": assunto_urgente},
+                        {"Nome": "Corpo do Texto", "Conteudo": corpo_texto},
+                        {"Nome": "Data do Documento", "Conteudo": ''},
+                        {"Nome": "Nome e cargo/função do servidor", "Conteudo": rodape}
+                    ]
+                }
+            }
 
         # ==============================================================================
         # 4. ENVIO PARA API

@@ -43,7 +43,8 @@ if TYPE_CHECKING:
     from app.models.sistema_de_cadastro_de_processos.ProcessosGoiasprev import ProcessosGoiasprev
     from app.models.sistema_de_cadastro_de_processos.RegistroInteressados import RegistroInteressados
     from app.models.sistema_de_progressao_promove.ProcessoPromove import ProcessoPromove
-    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
+    from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
+    from app.models.base.CargoComissao import CargoComissao
 
 # =================================================================================================================================================================
 # Model de Vinculo
@@ -96,7 +97,8 @@ class Vinculo(db.Model):
     processo_goiasprev:                 Mapped["ProcessosGoiasprev"] = db.relationship("ProcessosGoiasprev", back_populates='vinculo', uselist=False)
     sei_interessados:                   Mapped["RegistroInteressados"] = db.relationship("RegistroInteressados", back_populates='vinculo', foreign_keys='RegistroInteressados.vinculo_id')
     processo_pregressao_promove:        Mapped["ProcessoPromove"] = db.relationship("ProcessoPromove", back_populates="vinculo")
-    vinculo_solicitacoes_atestados:     Mapped[List["SolicitacaoAtestadoVinculo"]] = db.relationship("SolicitacaoAtestadoVinculo", back_populates="vinculo")
+    vinculo_solicitacoes:               Mapped[List["SolicitacaoVinculo"]] = db.relationship("SolicitacaoVinculo", back_populates="vinculo")
+    cargos_comissoes:                   Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates="vinculo")
     
 # =================================================================================================================================================================
 # Métodos da classe

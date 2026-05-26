@@ -18,18 +18,18 @@ from app.config.db import db
 # =================================================================================================================================================================
 
 if TYPE_CHECKING:
-    from app.models.sistema_de_atestados.SolicitacaoAtestadoVinculo import SolicitacaoAtestadoVinculo
-    from app.models.sistema_de_atestados.JustificativaAtestado import JustificativaAtestado
-    from app.models.sistema_de_atestados.AuditoriaAtestado import AuditoriaAtestado
+    from app.models.sistema_de_atestados.SolicitacaoVinculo import SolicitacaoVinculo
+    from app.models.sistema_de_atestados.Justificativa import Justificativa
+    from app.models.sistema_de_atestados.Auditoria import Auditoria
     from app.models.base.Referencia import Referencia
 
 # =================================================================================================================================================================
-# Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS
+# Model de SGDP_SISTEMA_ATESTADOS_SOLICITACOES
 # =================================================================================================================================================================
 
 class SolicitacaoAtestado(db.Model):
     # Nome da tabela no banco dados
-    __tablename__ = "SGDP_SISTEMA_ATESTADOS_SOLICITACOES_ATESTADOS"
+    __tablename__ = "SGDP_SISTEMA_ATESTADOS_SOLICITACOES"
 
     # Colunas da tabela
     id:                             Mapped[int] = mapped_column(primary_key=True)
@@ -51,7 +51,7 @@ class SolicitacaoAtestado(db.Model):
 # Relacionamentos com outras tabelas
 # =================================================================================================================================================================
 
-    referencia:                     Mapped["Referencia"] = db.relationship("Referencia", back_populates='solicitacoes_atestados')
-    solicitacao_atestado_vinculos:  Mapped[List["SolicitacaoAtestadoVinculo"]] = db.relationship("SolicitacaoAtestadoVinculo", back_populates='solicitacao_atestado')
-    justificativas:                 Mapped[List["JustificativaAtestado"]] = db.relationship("JustificativaAtestado", back_populates='solicitacao_atestado')
-    auditorias:                     Mapped[List["AuditoriaAtestado"]] = db.relationship("AuditoriaAtestado", back_populates='solicitacao_atestado')
+    referencia:                     Mapped["Referencia"] = db.relationship("Referencia", back_populates='solicitacoes')
+    solicitacao_vinculos:           Mapped[List["SolicitacaoVinculo"]] = db.relationship("SolicitacaoVinculo", back_populates='solicitacao')
+    justificativas:                 Mapped[List["Justificativa"]] = db.relationship("Justificativa", back_populates='solicitacao')
+    auditorias:                     Mapped[List["Auditoria"]] = db.relationship("Auditoria", back_populates='solicitacao')
