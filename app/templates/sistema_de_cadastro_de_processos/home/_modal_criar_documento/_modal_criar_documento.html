@@ -174,6 +174,7 @@
                                 <option value="grupo_carga_horaria">Carga Horária</option>
                                 <option value="retificacao_casa_civil">Ofício Retificação Casa Cívil</option>
                                 <option value="despacho_ch_cre" hidden>Despacho Carga Horária CRE</option>
+                                <option value="despacho_suplic">Despacho/SUPLIC</option>
                             </select>
                         </div>
                     </div>
@@ -611,6 +612,34 @@
                         </div>
                     </div>
                     <!-- FIM DO BLOCO RETIFICACAO -->
+
+                    <!-- ================================================= -->
+                    <!-- ÁREA ESPECÍFICA: DESPACHO/SUPLIC -->
+                    <!-- ================================================= -->
+                    <div id="form_despacho_suplic_container" class="d-none p-4 border rounded bg-light">
+                        <h5 class="fw-bold mb-3 text-dark">Dados Despacho SUPLIC</h5>
+
+                        <!-- Texto Introdutório DESPACHO SUPLIC-->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-end mb-1">
+                                <label class="form-label small label-dark">Texto Introdutório</label>
+                                <div>
+                                    <div class="btn-group btn-group-sm me-2" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('bold')"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-primary" onclick="execCmd('italic')"><i class="bi bi-type-italic"></i></button>
+                                    </div>
+                                    {% if exibir_btn_edit_html %}
+                                    <button class="btn btn-sm btn-outline-primary border-0" type="button" onclick="abrirModalEdicaoDespachoSuplic('despacho_suplic')">
+                                        <i class="bi bi-pencil-square"></i> Editar HTML
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div id="div_texto_despacho_suplic_intro" class="form-control rich-text-blue" contenteditable="true" style="min-height: 120px; max-height: 300px; overflow-y: auto;" oninput="syncRichText('texto_despacho_suplic_intro')"></div>
+                            <textarea class="d-none" id="texto_despacho_suplic_intro" name="texto_despacho_suplic_intro"></textarea>
+                        </div>
+                    </div> 
+                    <!-- FIM do bloco DESPACHO SUPLIC -->
 
                     <!-- ================================================= -->
                     <!-- ÁREA ESPECÍFICA: DESPACHO CH CRE -->

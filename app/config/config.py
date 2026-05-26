@@ -87,7 +87,7 @@ def configure_flask(app) -> None:
     app.config['Sistema de Gratificação de Formação Avançada'] = '1.8.6'
     app.config['Sistema de Dossiê'] = '0.1.0'
     app.config['Sistema de Progressão Horizontal'] = '0.1.0'
-    app.config['Sistema de Aposentadoria'] = '1.5.92' # Sistema de Cadastro de Processos
+    app.config['Sistema de Aposentadoria'] = '1.6.1' # Sistema de Cadastro de Processos
     app.config['Sistema de Declarações'] = '0.1.0'
     app.config['Sistema de Ressarcimentos'] = '0.1.0'
     app.config['Sistema de Férias Coletivas'] = '1.10.2'
@@ -319,6 +319,7 @@ def initialize_models():
     from app.models.base.Unidade import Unidade
     from app.models.base.UnidadeHistorico import UnidadeHistorico
     from app.models.base.Vinculo import Vinculo
+    from app.models.base.CargoComissao import CargoComissao
     from app.models.base.Formacao import Formacao
     from app.models.base.Log import Log
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia

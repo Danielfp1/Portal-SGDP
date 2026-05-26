@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.sistema_de_inclusao.Vaga import Vaga
     from app.models.sistema_de_contratos.inclusao.Contrato import Contrato
     from app.models.sistema_de_aposentadoria.CargaHorariaReferencia import CargaHorariaReferencia
+    from app.models.base.CargoComissao import CargoComissao
 
 # =================================================================================================================================================================
 # Model de Cargo
@@ -51,3 +52,4 @@ class Cargo(db.Model):
     vinculos:                         Mapped[List["Vinculo"]] = db.relationship("Vinculo", back_populates='cargo')
     contratos:                        Mapped[List["Contrato"]] = db.relationship("Contrato", back_populates='cargo')
     cargas_horarias_referencias:      Mapped[List["CargaHorariaReferencia"]] = db.relationship("CargaHorariaReferencia", back_populates='cargo')
+    cargos_comissoes:                 Mapped[List["CargoComissao"]] = db.relationship("CargoComissao", back_populates='cargo')
