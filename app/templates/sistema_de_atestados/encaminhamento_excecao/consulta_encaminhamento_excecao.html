@@ -1,0 +1,244 @@
+{% extends 'base/template/template.html' %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<style>
+    .report-shell {
+        padding: 2rem 0 3rem;
+    }
+
+    .report-hero {
+        background: linear-gradient(135deg, #0d4f3c 0%, #1f7a5d 100%);
+        color: #fff;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 18px 40px rgba(13, 79, 60, 0.18);
+    }
+
+    .report-hero p {
+        max-width: 70ch;
+        color: rgba(255, 255, 255, 0.84);
+        margin-bottom: 0;
+    }
+
+    .report-filter-card,
+    .report-chart-card,
+    .report-table-card,
+    .report-summary-card {
+        border: 1px solid #d9e5df;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(31, 56, 46, 0.06);
+    }
+
+    .report-filter-card,
+    .report-chart-card,
+    .report-table-card {
+        padding: 1.5rem;
+    }
+
+    .report-filter-card {
+        padding: 1.25rem 1.5rem;
+    }
+
+    .report-filter-layout {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .report-filter-intro {
+        flex: 1 1 320px;
+    }
+
+    .report-filter-eyebrow {
+        display: inline-block;
+        margin-bottom: 0.35rem;
+        color: #1f7a5d;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .report-filter-title {
+        margin-bottom: 0.35rem;
+        color: #163d32;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .report-filter-text {
+        margin: 0;
+        max-width: 56ch;
+        color: #60756d;
+    }
+
+    .report-filter-controls {
+        flex: 1 1 100%;
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .report-filter-panel {
+        padding: 1rem;
+        border: 1px solid #d9e5df;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fbfdfc 0%, #f4faf7 100%);
+        width: 100%;
+    }
+
+    .report-filter-actions {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) auto auto;
+        gap: 0.85rem;
+        align-items: end;
+        width: 100%;
+    }
+
+    .report-filter-field .form-label {
+        margin-bottom: 0.35rem;
+        color: #36564b;
+    }
+
+    .report-filter-field .form-select {
+        min-height: 54px;
+        min-width: 0;
+        border-color: #c9d9d1;
+        border-radius: 14px;
+    }
+
+    .report-filter-btn {
+        min-height: 54px;
+        padding-inline: 1.25rem;
+        border-radius: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .report-summary-card {
+        padding: 1.25rem;
+        height: 100%;
+    }
+
+    .report-summary-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #60756d;
+    }
+
+    .report-summary-value {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #163d32;
+        margin-top: 0.25rem;
+    }
+
+    .report-summary-accent-green {
+        border-top: 5px solid #1c9b65;
+    }
+
+    .report-summary-accent-yellow {
+        border-top: 5px solid #d6a700;
+    }
+
+    .report-summary-accent-red {
+        border-top: 5px solid #d9534f;
+    }
+
+    .report-summary-accent-dark {
+        border-top: 5px solid #17493a;
+    }
+
+    .report-section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #163d32;
+        margin-bottom: 1rem;
+    }
+
+    .report-chart-wrap {
+        position: relative;
+        min-height: 420px;
+    }
+
+    .report-table thead th {
+        background: #eff7f3;
+        color: #163d32;
+        border-bottom-width: 1px;
+    }
+
+    .report-table tbody tr:hover {
+        background: #f7fbf9;
+    }
+
+    @media (max-width: 991.98px) {
+        .report-filter-actions {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .report-filter-field {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .report-filter-card,
+        .report-chart-card,
+        .report-table-card {
+            padding: 1rem;
+        }
+
+        .report-filter-panel {
+            padding: 0.9rem;
+        }
+
+        .report-filter-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-shell">
+    <section class="report-table-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <div class="report-section-title mb-1">Encaminhamentos Especiais</div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered border-light-subtle table-striped align-middle report-table mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 10%;" class="text-center">ID Unidade</th>
+                        <th style="width: 40%;" class="text-center">Unidade</th>
+                        <th style="width: 15%;" class="text-center">ID Responsável</th>
+                        <th style="width: 35%;" class="text-center">Unidade Responsável</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in linhas_encaminhamentos %}
+                    <tr>
+                        <td class="text-center">{{ linha['unidade_id'] }}</td>
+                        <td class="text-start text-wrap" style="max-width: 0; word-wrap: break-word;">{{ linha['unidade_nome'] }}</td>
+                        <td class="text-center text-wrap" style="max-width: 0; word-wrap: break-word;">{{ linha['unidade_responsavel_id'] }}</td>
+                        <td class="text-start text-wrap" style="max-width: 0; word-wrap: break-word;">{{ linha['unidade_responsavel_nome'] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+{% endblock %}

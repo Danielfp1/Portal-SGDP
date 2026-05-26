@@ -1,0 +1,46 @@
+# =================================================================================================================================================================
+# Imports
+# =================================================================================================================================================================
+
+# Imports padrões
+from datetime import datetime
+import os
+import logging
+import traceback
+
+# Imports de terceiros
+from flask import flash, redirect, request, url_for, render_template, session, jsonify
+
+# Imports locais
+from app.config.requests import requests_session
+from app.models.sistema_de_atestados.EncaminhamentoExcecao import EncaminhamentoExcecao
+
+################################################################################################################################################################################################
+# Services
+################################################################################################################################################################################################
+
+def buscar_encaminhamento_excecao():
+    """
+    Busca os registros de unidades com encaminhamentos especiais.
+    """
+
+    try:
+
+        response = requests_session.post(
+            f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento_excecao",
+            headers={'Content-type': 'application/json'}
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+        
+        # Retorna a mensagem de sucesso
+        return data
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar encaminhamentos exceções: {str(e)}\n{traceback.format_exc()}')
+        return{
+            "status": "error",
+            "message": "Error ao buscar encaminhamentos exceções"
+        }
