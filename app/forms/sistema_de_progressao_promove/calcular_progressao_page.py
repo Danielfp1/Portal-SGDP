@@ -18,7 +18,8 @@ class Servidor_section(FlaskForm):
             validators.DataRequired()
         ],
         render_kw={
-            "placeholder": "Digite o CPF do servidor para a pesquisa"
+            "placeholder": "Digite o CPF do servidor para a pesquisa",
+            "maxlength": 14
         }
     )
     vinculo_servidor = SelectField(
