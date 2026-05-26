@@ -43,12 +43,37 @@
         height: 1rem;
         background: rgba(255, 224, 178, 0.92);
     }
+
+    #modal-ocorrencias .modal-header.ocorrencias-modal-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.35rem;
+    }
+
+    #modal-ocorrencias .modal-header .ocorrencias-header-titulo {
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+
+    #modal-ocorrencias .modal-header .ocorrencias-header-checkboxes {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    #modal-ocorrencias .modal-header .ocorrencias-header-checkboxes .form-check-label {
+        font-size: 0.875em;
+        font-weight: 600;
+    }
 </style>
 
 {% set grupos_ocorrencias = [
   {"key": "com_remuneracao", "titulo": "Remunerados", "checkbox_label": "Selecionar grupo"},
   {"key": "sem_remuneracao", "titulo": "Sem Remuneração", "checkbox_label": "Selecionar grupo"},
   {"key": "ferias", "titulo": "Férias", "checkbox_label": "Selecionar grupo"},
+  {"key": "cargo_em_comissao", "titulo": "Cargos em Comissão", "checkbox_label": "Selecionar grupo"},
   {"key": "funcao_comissionada", "titulo": "Funções Comissionadas", "checkbox_label": "Selecionar grupo"},
   {"key": "gratificacao", "titulo": "Gratificações", "checkbox_label": "Selecionar grupo"},
   {"key": "cessao", "titulo": "Cessão e Disposição", "checkbox_label": "Selecionar grupo"}
@@ -57,26 +82,26 @@
 <div class="modal fade" id="modal-ocorrencias" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable modal-ocorrencias-wide">
         <div class="modal-content">
-            <div class="modal-header d-flex align-items-center flex-wrap gap-2">
-                <h5 class="modal-title flex-grow-1 mb-0">Ocorrências</h5>
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                    <div class="form-check m-0">
-                        <input class="form-check-input" type="checkbox" id="ocorrencias-mostrar-invalidadas">
-                        <label class="form-check-label small" for="ocorrencias-mostrar-invalidadas">Mostrar invalidadas</label>
-                    </div>
+            <div class="modal-header ocorrencias-modal-header">
+                <div class="ocorrencias-header-titulo">
+                    <h5 class="modal-title mb-0 flex-grow-1">Ocorrências</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="ocorrencias-header-checkboxes">
+                    <div class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" id="ocorrencias-selecionar-todos" disabled>
+                        <label class="form-check-label" for="ocorrencias-selecionar-todos">Selecionar todos</label>
+                    </div>
+                    <div class="form-check m-0 ms-auto">
+                        <input class="form-check-input" type="checkbox" id="ocorrencias-mostrar-invalidadas">
+                        <label class="form-check-label" for="ocorrencias-mostrar-invalidadas">Mostrar invalidadas</label>
+                    </div>
                 </div>
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-2">
                     Selecione as ocorrências desejadas.
                 </p>
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="ocorrencias-selecionar-todos" disabled>
-                    <label class="form-check-label fw-semibold" for="ocorrencias-selecionar-todos">
-                        Selecionar todos
-                    </label>
-                </div>
 
                 <div id="ocorrencias-empty" class="alert alert-info d-none mb-0">
                     Nenhuma ocorrência encontrada.

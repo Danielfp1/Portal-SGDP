@@ -4,6 +4,7 @@
 
 # Imports padrões
 import os
+import logging
 from datetime import date,datetime
 # Imports de terceiros
 from flask import Blueprint, flash, jsonify, redirect, request, render_template, url_for
@@ -16,11 +17,18 @@ from ...forms.sistema_de_progressao_promove.controle_progressao_page import (
     Buscar_servidor,
     Docs_aperfeicoamento_servidor,
     Docs_titulacao_geral,
-    Docs_assuncoes_unicas
+    Docs_assuncoes_unicas,
+    Docs_assuncoes_mensais_agente_gestor,
+    Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria,
+    Docs_dados_servidor_chefia
 )
 from ...services.sistema_de_progressao_promove.calcular_progressao.calcular_progressao_page import (
     calcular_pontuacao_service,
-    detalhar_servidor_service
+    detalhar_servidor_service,
+    gerar_requisicao_progressao_service
+)
+from ...services.sistema_de_progressao_promove.controle_progressao.controle_progressao_service import (
+    buscar_lista_solicitados_service
 )
 
 ################################################################################################################################################################################################
@@ -82,8 +90,9 @@ def calcular_progressao():
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
     response = calcular_pontuacao_service(dados_form)
-
-    return response
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
 
 @sistema_de_progressao_promove_blueprint.route("/buscar_detalhes_servidor", methods=["GET"])
@@ -97,8 +106,22 @@ def buscar_detalhes_servidor():
         return {"status": "error", "message": "Dados do formulário não enviados.", "data": "error"}, 400
 
     response = detalhar_servidor_service(servidor_cpf, dt_inicio_pontos)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
-    return response
+
+@sistema_de_progressao_promove_blueprint.route("/gerar_requisicao_progressao", methods=["POST"])
+@login_requerido()
+@acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
+def gerar_requisicao_progressao():
+    json = request.get_json()
+    dados_form = json.get("dados_form")
+
+    response = gerar_requisicao_progressao_service(dados_form)
+    if response["status"] == "success":
+        return response, 200
+    return response, 500
 
 
 ################################################################################################################
@@ -110,15 +133,35 @@ def buscar_detalhes_servidor():
 @acesso_requerido(sistema="Sistema de Progressão Promove", descricao_nivel_minimo="Desenvolvedor")
 def controle_progressao_page():
     buscar_servidor_form = Buscar_servidor()
+
+    # Docs
+    dados_servidor_chefia_form = Docs_dados_servidor_chefia()
     aperfeicoamento_servidor_form = Docs_aperfeicoamento_servidor()
     titulacao_geral_form = Docs_titulacao_geral()
     assuncoes_unicas_form = Docs_assuncoes_unicas()
+    assuncoes_mensais_agente_gestor_form = Docs_assuncoes_mensais_agente_gestor()
+    assuncoes_mensais_fcs_grats_conselho_prioritaria_form = Docs_assuncoes_mensais_fcs_grats_conselho_prioritaria()
+
+    try:
+        servidores_solicitados = list()
+        # servidores_solicitados = buscar_lista_solicitados_service()
 
 
-    return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
-                           hide_btn_voltar=True,
-                           buscar_servidor_form=buscar_servidor_form,
-                           aperfeicoamento_servidor_form=aperfeicoamento_servidor_form,
-                           titulacao_geral_form=titulacao_geral_form,
-                           assuncoes_unicas_form=assuncoes_unicas_form
-                        )
+        if request.method == "POST":
+            # if buscar_servidor_form
+            ...
+
+    except Exception as e:
+        logging.error(f"Erro: {e}")
+    else:
+        return render_template("sistema_de_progressao_promove/controle_progressao_page/controle_progressao_page.html",
+                            hide_btn_voltar=True,
+                            buscar_servidor_form=buscar_servidor_form,
+                            aperfeicoamento_servidor_form=aperfeicoamento_servidor_form,
+                            titulacao_geral_form=titulacao_geral_form,
+                            assuncoes_unicas_form=assuncoes_unicas_form,
+                            assuncoes_mensais_agente_gestor_form=assuncoes_mensais_agente_gestor_form,
+                            assuncoes_mensais_fcs_grats_conselho_prioritaria_form=assuncoes_mensais_fcs_grats_conselho_prioritaria_form,
+                            dados_servidor_chefia_form=dados_servidor_chefia_form,
+                            servidores_solicitados=servidores_solicitados
+                            )

@@ -192,6 +192,7 @@ def save_document_pages(driver, download_dir):
 
     for page_number in range(1, 4):
         try:
+            time.sleep(0.5)
             result = driver.execute_cdp_cmd('Page.printToPDF', {})
             pdf_data = base64.b64decode(result['data'])
             
@@ -199,7 +200,7 @@ def save_document_pages(driver, download_dir):
             file_path = os.path.join(download_dir, file_name)
             
             os.makedirs(download_dir, exist_ok=True)
-
+            time.sleep(0.5)
             if os.path.exists(file_path):
                 os.remove(file_path)
                 print(f"Arquivo antigo {file_name} removido.")
