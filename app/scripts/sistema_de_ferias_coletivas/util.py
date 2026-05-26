@@ -338,6 +338,52 @@ def servidores_lap(ano):
 
     print("Finalizou")
 
+def buscar_afastamentos_vinculos_analisados(ano):
+    """
+    Retorna os servidores que já foram analisados e possuem afastamentos para serem analisados novamente
+    """
+    # Licenças que não devem ser consideradas
+    licencas_aprimoramento = [
+        "Licença para Aprimoramento Profissional e Participação em Curso de Pós-Graduação - Lei 13.909",
+        "Licença para Aprimoramento Profissional - Lei 13.909 - Decisão Judicial",
+    ]
+
+    # Servidores que já foram análisados e concedidos férias coletivas
+    servidores_analisados = VinculosFeriasColetivas.query\
+        .with_entities(VinculosFeriasColetivas.vinculo_id)\
+        .filter(VinculosFeriasColetivas.ano == ano, VinculosFeriasColetivas.status == 'ANALISADO', VinculosFeriasColetivas.analise_final == True)
+    
+    # Consulta de servidores análisados que possuem afastamentos durante as férias coletivas
+    ocorrencias = Ocorrencia.query\
+        .filter(
+            Ocorrencia.vinculo_id.in_(servidores_analisados),
+            and_(Ocorrencia.data_de_inicio <= datetime(ano, 7, 31), Ocorrencia.data_de_termino >= datetime(ano, 6, 30)),
+            Ocorrencia.data_de_invalidacao.is_(None),
+            Ocorrencia.tipo_de_ocorrencia.not_in(licencas_aprimoramento),
+            Ocorrencia.grupo_de_ocorrencia == "Afastamento"
+        ).all()
+    
+    # Verifica se tem servidores
+    if ocorrencias:
+        logging.info("Alterando o status dos servidores")
+        
+        for vinculo in ocorrencias:
+            # Busca o registro e altera o status para ser análisado novamente
+            analiseVinculo = VinculosFeriasColetivas.query.filter(
+                VinculosFeriasColetivas.vinculo_id == vinculo.vinculo_id,
+                VinculosFeriasColetivas.ano == ano
+            ).first()
+
+            analiseVinculo.status = "PENDENTE CRE"
+            analiseVinculo.analise_inicial = 0
+            analiseVinculo.analise_cre = 0
+            analiseVinculo.analise_final = 0
+            analiseVinculo.justificativa = "Servidor possui afastamento(s) lançado(s). "
+
+        db.session.commit()
+
+    logging.info("Finalizado")
+
 if __name__ == "__main__":
 
     # Cria o contexto do app
@@ -348,4 +394,5 @@ if __name__ == "__main__":
         # excluir_vinculos_desativados(2026)
         # acrescentar_servidores_ferias(2026)
         # pre_analise_acrescentados_recentemente(2026)
-        servidores_lap(2026)
+        # servidores_lap(2026)
+        buscar_afastamentos_vinculos_analisados(2026)
