@@ -19,15 +19,20 @@ from app.models.sistema_de_atestados.EncaminhamentoExcecao import Encaminhamento
 # Services
 ################################################################################################################################################################################################
 
-def buscar_encaminhamento_excecao():
+def buscar_encaminhamento_excecao(query: str):
     """
     Busca os registros de unidades com encaminhamentos especiais.
     """
 
     try:
+        # Gera json para requisição a API
+        json_payload = {
+            'query': query
+        }
 
         response = requests_session.post(
             f"{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_encaminhamento_excecao",
+            json = json_payload,
             headers={'Content-type': 'application/json'}
         )
 

@@ -54,7 +54,7 @@ def home_page():
         hide_btn_voltar=True
     )
 
-@sistema_de_atestados_blueprint.route('/encaminhamento_excecao', methods=['GET'])
+@sistema_de_atestados_blueprint.route('/encaminhamento_excecao', methods=['GET', 'POST'])
 @login_requerido()
 @acesso_requerido(sistema="Sistema de Atestados", descricao_nivel_minimo="Desenvolvedor")
 def encaminhamento_excecao_page():
@@ -62,34 +62,42 @@ def encaminhamento_excecao_page():
     Rota para acessar a página de consulta de unidades com encaminhamento especial.
     """
 
-    # Busca todos os encaminhamento exceção registrados
-    dados = buscar_encaminhamento_excecao()
+    try:
+        query = request.args.get('query', default=None, type=str)
 
-    if dados['status'] == 'error':
-        logging.error(f'{dados['message']} - {dados['traceback']}')
-        flash(dados['message'], dados['status'])
-        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        # Busca todos os encaminhamento exceção registrados
+        dados = buscar_encaminhamento_excecao(query)
 
-    dados_encaminhamento_excecao = dados.get('data', [])
-    linhas_encaminhamentos = []
+        if dados['status'] == 'error':
+            logging.error(f'{dados['message']} - {dados['traceback']}')
+            flash(dados['message'], dados['status'])
+            return redirect(url_for('sistema_de_atestados.home_page', **request.args))
 
-    id = dados_encaminhamento_excecao.get('id', [])
-    unidades_id = dados_encaminhamento_excecao.get('unidade_id', [])
-    unidades_nome = dados_encaminhamento_excecao.get('unidade_nome', [])
-    unidades_responsaveis_id = dados_encaminhamento_excecao.get('unidade_responsavel_id', [])
-    unidades_responsaveis_nome = dados_encaminhamento_excecao.get('unidade_responsavel_nome', [])
+        dados_encaminhamento_excecao = dados.get('data', [])
+        linhas_encaminhamentos = []
+
+        id = dados_encaminhamento_excecao.get('id', [])
+        unidades_id = dados_encaminhamento_excecao.get('unidade_id', [])
+        unidades_nome = dados_encaminhamento_excecao.get('unidade_nome', [])
+        unidades_responsaveis_id = dados_encaminhamento_excecao.get('unidade_responsavel_id', [])
+        unidades_responsaveis_nome = dados_encaminhamento_excecao.get('unidade_responsavel_nome', [])
+
+        for unidade_id, unidade_nome, unidade_responsavel_id, unidade_responsavel_nome in zip(unidades_id, unidades_nome,  unidades_responsaveis_id, unidades_responsaveis_nome):
+            linhas_encaminhamentos.append({
+                'unidade_id': unidade_id,
+                'unidade_nome': unidade_nome,
+                'unidade_responsavel_id': unidade_responsavel_id,
+                'unidade_responsavel_nome': unidade_responsavel_nome
+            })
+
+        # Renderiza a página
+        return render_template(
+            'sistema_de_atestados/encaminhamento_excecao/consulta_encaminhamento_excecao.html',
+            linhas_encaminhamentos = linhas_encaminhamentos,
+            voltar_href=url_for('sistema_de_atestados.home_page')
+        )
     
-    for unidade_id, unidade_nome, unidade_responsavel_id, unidade_responsavel_nome in zip(unidades_id, unidades_nome,  unidades_responsaveis_id, unidades_responsaveis_nome):
-        linhas_encaminhamentos.append({
-            'unidade_id': unidade_id,
-            'unidade_nome': unidade_nome,
-            'unidade_responsavel_id': unidade_responsavel_id,
-            'unidade_responsavel_nome': unidade_responsavel_nome
-        })
-
-    # Renderiza a página
-    return render_template(
-        'sistema_de_atestados/encaminhamento_excecao/consulta_encaminhamento_excecao.html',
-        linhas_encaminhamentos = linhas_encaminhamentos,
-        voltar_href=url_for('sistema_de_atestados.home_page')
-    )
+    except Exception as e:
+        flash('Erro ao buscar os encaminhamentos exceções.', 'error')
+        logging.error('Erro ao buscar os dados de encaminhamento exceção: ' + str(e) + '\n' + traceback.format_exc())
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
