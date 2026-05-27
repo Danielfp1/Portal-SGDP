@@ -20,6 +20,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '../../..')) # Altera o 
 from app.config.config import db
 from app.config.config import create_context
 from app.models.sistema_de_ferias_coletivas.VinculosFeriasColetivas import VinculosFeriasColetivas
+from app.models.sistema_de_ferias_coletivas.AnalisesFeriasColetivas import AnalisesFeriasColetivas
 from app.models.base.Vinculo import Vinculo
 from app.models.base.Cargo import Cargo
 from app.models.base.Funcao import Funcao
@@ -27,6 +28,7 @@ from app.models.base.Modulacao import Modulacao
 from app.models.base.Ocorrencia import Ocorrencia
 from app.models.base.Servidor import Servidor
 from app.models.base.Unidade import Unidade
+from app.models.base.CoordenacaoRegional import CoordenacaoRegional
 
 def excluir_vinculos_desativados(ano: int):
     # Busca os vinculos que não estão mais ativos
@@ -384,6 +386,30 @@ def buscar_afastamentos_vinculos_analisados(ano):
 
     logging.info("Finalizado")
 
+def retirar_servidores_regionais(ano):
+    """
+    Retira os servidores que trabalham na regional
+    """
+    # Busca os vinculos a serem excluidos
+    vinculos = VinculosFeriasColetivas.query\
+        .join(Vinculo, Vinculo.id == VinculosFeriasColetivas.vinculo_id)\
+        .join(Unidade, Unidade.id == Vinculo.unidade_id)\
+        .filter(Unidade.nome_analitico.ilike("COORDENAÇÃO REGIONAL DE EDUCAÇÃO%"), VinculosFeriasColetivas.ano == ano).all()
+
+    logging.info(f"Foram encontrados {len(vinculos)} a serem excluidos")
+    # Percorre e exclui
+    for vinculo in vinculos:
+        analises = AnalisesFeriasColetivas.query.filter(AnalisesFeriasColetivas.ferias_id == vinculo.id).all()
+
+        if analises:
+            for analise in analises:
+                db.session.delete(analise)
+                
+        db.session.delete(vinculo)
+
+    db.session.commit()
+
+    logging.info("Registros excluidos com sucesso")
 if __name__ == "__main__":
 
     # Cria o contexto do app
@@ -395,4 +421,5 @@ if __name__ == "__main__":
         # acrescentar_servidores_ferias(2026)
         # pre_analise_acrescentados_recentemente(2026)
         # servidores_lap(2026)
-        buscar_afastamentos_vinculos_analisados(2026)
+        # buscar_afastamentos_vinculos_analisados(2026)
+        retirar_servidores_regionais(2026)
