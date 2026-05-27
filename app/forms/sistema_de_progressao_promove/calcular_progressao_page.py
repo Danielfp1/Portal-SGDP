@@ -293,6 +293,51 @@ class Funcao_designada(FlaskForm):
     )
 
 
+# gestor ou fiscal de contratos ou convênios
+# agente de contratação
+class Atuacao_gestor(FlaskForm):
+    faixa_atuacao_gestor = SelectField(
+        label="Faixa",
+        choices=AGENTE_CONTRATACAO_GESTOR_FISCAL_CONVENIOS,
+        render_kw={
+            "aria-label": "Selecione a faixa de atuação como agente de contratação do servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    data_inicio_atuacao_gestor = DateField(
+        label="Data de Início",
+        format="%d-%m-%Y",
+        render_kw={
+            "aria-label": "Digite a data de início de atuação como agente de contratação executado pelo servidor."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    data_fim_atuacao_gestor = DateField(
+        label="Data de Fim",
+        format="%d-%m-%Y",
+        render_kw={
+            "aria-label": "Digite a data de fim do exercício de atuação como agente de contratação executado pelo servidor. Deixe em branco em caso de ainda estar em exercício."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+    sem_data_fim_atuacao_gestor = BooleanField(
+        label="Sem Data Fim",
+        render_kw={
+            "aria-label": "Marque esta opção caso o exercício de atuação como agente de contratação ainda esteja em efeito."
+        },
+        validators=[
+            validators.Optional()
+        ]
+    )
+
+
+
 class Atuacao_agente(FlaskForm):
     faixa_atuacao_agente = SelectField(
         label="Faixa",
@@ -584,6 +629,7 @@ class Pontuacoes_mensais(FlaskForm):
     fcs_grats = FormField(Fcs_grats)
     funcao_designada = FormField(Funcao_designada)
     atuacao_agente = FormField(Atuacao_agente)
+    atuacao_gestor = FormField(Atuacao_gestor)
     atuacao_conselho = FormField(Atuacao_conselho)
     atuacao_prioritaria = FormField(Atuacao_prioritaria)
 
