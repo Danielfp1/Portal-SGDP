@@ -16,7 +16,10 @@ from flask import Blueprint, flash, jsonify, make_response, redirect, request, u
 from app.utils.acessos_utils import acesso_requerido, login_requerido
 from app.utils.log_utils import registrar_log
 from app.utils.acessos_utils import get_nivel_acesso_usuario
-from app.services.sistema_de_atestados.sistema_de_atestados import buscar_encaminhamento_excecao
+from app.services.sistema_de_atestados.sistema_de_atestados import (
+    buscar_encaminhamento_excecao,
+    buscar_unidades
+)
 
 ################################################################################################################################################################################################
 # Blueprint
@@ -60,6 +63,9 @@ def home_page():
 def encaminhamento_excecao_page():
     """
     Rota para acessar a página de consulta de unidades com encaminhamento especial.
+
+    Returns:
+        render_template: Template HTML da página de encaminhamentos exceções.
     """
 
     try:
@@ -99,5 +105,41 @@ def encaminhamento_excecao_page():
     
     except Exception as e:
         flash('Erro ao buscar os encaminhamentos exceções.', 'error')
-        logging.error('Erro ao buscar os dados de encaminhamento exceção: ' + str(e) + '\n' + traceback.format_exc())
-        return redirect(url_for('sistema_de_atestados.home_page', **request.args))
+        logging.error(f'Erro ao buscar os dados de encaminhamento exceção: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.home_page', **request.args))    
+
+@sistema_de_atestados_blueprint.route('/criar_encaminhamento_excecao', methods=['GET', 'POST'])
+@login_requerido()
+@acesso_requerido(sistema='Sistema de Atestados', descricao_nivel_minimo='Desenvolvedor')
+def criar_encaminhamento_excecao_page():
+    """
+    Rota para a página de cadatro de um novo encaminhamento exceção.
+    
+    Returns:
+        render_template: Template HTML da página de criação de encaminhamento exceção.
+    """
+
+    try:
+        if request.method == 'GET':
+            #Busca Unidades para popular o select
+            data = buscar_unidades()
+
+            #Verifica se a requisição foi bem sucedida
+            if data['status'] == 'error':
+                logging.error(f'{data['message']} - {data['traceback']}')
+                flash(data['message'], data['status'])
+                return redirect(url_for('sistema_de_atestados.encaminhamento_excecao_page', **request.args))
+
+            unidades = data.get('unidades')
+
+            return render_template(
+                'sistema_de_atestados/encaminhamento_excecao/criar_encaminhamento_excecao.html',
+                unidades = unidades,
+                unidades_responsavel = unidades,
+                voltar_href=url_for('sistema_de_atestados.encaminhamento_excecao_page')
+            )
+        
+    except Exception as e:
+        flash('Erro na rota principal.', 'error')
+        logging.error(f'Erro ao buscar dados de unidades: {str(e)}\n{traceback.format_exc()}')
+        return redirect(url_for('sistema_de_atestados.encaminhamento_excecao_page', **request.args))

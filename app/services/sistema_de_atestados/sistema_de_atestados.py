@@ -38,10 +38,7 @@ def buscar_encaminhamento_excecao(query: str):
 
         response.raise_for_status()
 
-        data = response.json()
-        
-        # Retorna a mensagem de sucesso
-        return data
+        return response.json()
     
     except Exception as e:
         logging.error(f'Erro ao buscar encaminhamentos exceções: {str(e)}\n{traceback.format_exc()}')
@@ -49,3 +46,20 @@ def buscar_encaminhamento_excecao(query: str):
             "status": "error",
             "message": "Error ao buscar encaminhamentos exceções"
         }
+    
+def buscar_unidades():
+    """
+    Busca unidades.
+    """
+
+    try:
+        response = requests_session.post(
+            f'{os.getenv('API_BASE_URL')}/api/sistema_de_atestados/buscar_unidades',
+            headers={'Content-Type': 'application/json'}
+        )
+
+        return response.json()
+    
+    except Exception as e:
+        logging.error(f'Erro ao buscar unidades: {str(e)}\n{traceback.format_exc()}')
+        return {'status': 'error', 'messagem': 'Erro ao buscar unidades.'}
