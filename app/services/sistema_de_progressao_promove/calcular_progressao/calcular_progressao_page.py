@@ -27,6 +27,8 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
         if response["status"] == "error":
             return {"status": "error", "message": response["message"], "data": "error"}
         data = response["data"]
+        if not data:
+            return {"status": "error", "message": "O servidor não possui nenhum vínculo ativo nos cargos elegíveis para o programa de Progressão Promove."}
         if len(data) > 1:
             vinculos = [vinculo["vinculo_vinculo"] for vinculo in data]
             servidor = data[0]
@@ -58,7 +60,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
         servidor["FCs_GRATs"] = response["data"]
 
     except Exception as e:
-        logging.error("Erro detalhar_servidor. Erro: {e}")
+        logging.error(f"Erro detalhar_servidor. Erro: {e}")
         return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
     else:
         return {"status": "success", "message": "success", "data": servidor}
@@ -169,6 +171,8 @@ def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
         else:
             logging.error("Erro gerar_requisicao_progressao_service. Erro: Não foi possível recuperar os dados do banco de dados para os logs; ou os logs do cálculo.")
             return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
+        if dados_form["pontuacao_total"] < 48:
+            return {"status": "error", "message": "Pontos necessários para a progressão não atingidos.", "data": "error"}
         dados_form["usuario_id"] = int(session["usuario"]["id"])
 
         # Verifica se já existe uma progressão requisitada para o servidor atual, de nível atual e para o próximo nível
