@@ -1,7 +1,7 @@
 import logging
 import os
 
-from datetime import datetime
+from datetime import datetime, date
 from flask import session
 
 from .calculo_progressao_promove import calcular_pontuacao
@@ -47,6 +47,16 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
             return {"status": "error", "message": response["message"], "data": "error"}
         servidor["aperfeicoamentos"] = response["data"]
 
+        response = buscar_formacao_servidor_service(cpf_servidor=servidor.get("servidor_cpf"))
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}
+        servidor["titulacoes_academicas"] = response["data"]
+
+        response = buscar_fcs_grats_service(cpf_servidor=servidor.get("servidor_cpf"), dt_inicio_pontos=dt_inicio_pontos, start=True)
+        if response["status"] == "error":
+            return {"status": "error", "message": response["message"], "data": "error"}
+        servidor["FCs_GRATs"] = response["data"]
+
     except Exception as e:
         logging.error("Erro detalhar_servidor. Erro: {e}")
         return {"status": "error", "message": "Erro inesperado no detalhamento do servidor.", "data": "error"}
@@ -56,6 +66,7 @@ def detalhar_servidor_service(servidor_cpf: str, dt_inicio_pontos: str) -> dict:
 
 def buscar_detalhes_servidor_service(servidor_cpf: str) -> dict:
     try:
+
         response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_detalhes_servidor",
                                         json={
                                             "servidor_cpf": servidor_cpf
@@ -120,10 +131,33 @@ def buscar_aperfeicoamento_servidor_service(cpf_servidor: int, dt_inicio_pontos:
         return response
 
 
+def buscar_formacao_servidor_service(cpf_servidor: str) -> dict:
+    try:
+        _cpf = int(cpf_servidor.replace("-", "").replace(".", ""))
+        del _cpf
+
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_formacao_servidor",
+                                        json={
+                                            "cpf_servidor": cpf_servidor,
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+
+        if response["status"] == "error":
+            return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+
+    except Exception as e:
+        logging.error(f"Erro na busca de formação do servidor. Erro: {e}")
+        return {"status": "error", "message": "Erro na busca de formação do servidor. Formação não consultadas.", "data": "error"}
+    else:
+        return response
+
+
 def gerar_requisicao_progressao_service(dados_form: dict) -> dict:
     try:
         # Valida se campos necessários para os dados para logs foram passadas
-        if not dados_form.get("cpf_servidor") or not dados_form.get("dt_inicio_pontos"):
+        if not dados_form.get("cpf_servidor") or not dados_form.get("dt_inicio_pontos") or not dados_form.get("vinculo_servidor") or not dados_form.get("vinculo_id_servidor"):
             logging.error("Dados necessários para a geração da requisição insuficientes.")
             return {"status": "error", "message": "Dados necessários para a geração da requisição insuficientes.", "data": "error"}
 
@@ -192,5 +226,38 @@ def gerar_progressao_requisitada_db(dados_form: dict, dados_banco: dict, logs: d
         logging.error(f"Erro gerar_progressao_requisitada_db. Erro: {e}")
         raise
     else:
-        # Chamar as rota do SEI
-        ... # Gerar os documentos
+        return response
+
+
+def buscar_fcs_grats_service(cpf_servidor: str, dt_inicio_pontos: datetime, start: bool = False):
+    try:
+        lista_fcs_grats = list()
+        dt_inicio_pontos = datetime.strptime(dt_inicio_pontos, "%Y-%m-%d").year if isinstance(dt_inicio_pontos, str) else dt_inicio_pontos
+        if start:
+            ano_atual = datetime.now()
+
+            anos_desde_inicio = list(range(dt_inicio_pontos + 1, ano_atual.year + 1))
+            for anos in anos_desde_inicio:
+                lista_fcs_grats.extend(buscar_fcs_grats_service(cpf_servidor=cpf_servidor, dt_inicio_pontos=anos))
+
+        response = requests_session.post(os.getenv("API_BASE_URL") + "/api/sistema_de_progressao_promove/buscar_fcs_grats",
+                                        json={
+                                            "cpf_servidor": cpf_servidor,
+                                            "ano_consulta": dt_inicio_pontos
+                                        },
+                                        timeout=300
+                                    )
+        response = response.json()
+        if start:
+            lista_fcs_grats.extend(response["data"])
+
+        if response["status"] == "error":
+            raise Exception("Erro na requisição das fcs_grats.")
+
+    except Exception as e:
+        logging.error(f"Erro buscar_fcs_grats_service. Erro: {e}")
+        raise
+    else:
+        if start:
+            return {"status": "success", "message": "success", "data": lista_fcs_grats}
+        return response["data"]
